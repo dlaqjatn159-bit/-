@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261333';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261334';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // space.js — 고객 화면 중심 화면(1-Space): 왼쪽 기둥·공간 칸 그리기·한 톤 밝게/진하게·원단 바꾸기·알림·수정하기 화면 (130-4④에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -604,6 +604,7 @@
         const f = getLiveDb().find(x => x.id === c.fabricId) || null;
         const st = (f && typeof blindStripeMm === 'function') ? blindStripeMm(f) : null;      // 콤비 띠 폭 "85/60mm" (59번)
         return { name: shortFabName(c.fabricId, c.colorName) || (f && f.name) || '', hex: colorFillOf(c.fabricId, c.colorName), density: (f && f.density) || null,
+            blackout: !f ? null : (typeof blindKind === 'function' && blindKind(f)) ? (/암막/.test(String(f.name || '')) ? 'full' : null) : (typeof blackoutLevel === 'function' ? blackoutLevel(f) : null),      // 293번: 입체 방의 빛 — 겉커튼은 빛 가림 네 단계, 블라인드는 암막 원단인지
             blindKind: (f && typeof blindKind === 'function') ? blindKind(f) : null, band: st ? [st.solid / 1000, st.sheer / 1000] : null };
     }
     function room3dMeasure(r) {      // 폰에서 잰 공간 가운데 이름이 같은 것(1.5 '폰에서 잰 크기'와 같은 짝, 245번)
