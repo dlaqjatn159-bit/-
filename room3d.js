@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261332';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261333';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -87,6 +87,25 @@
 .r3d .grip { position: absolute; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; pointer-events: auto; touch-action: none; cursor: grab; }
 .r3d .grip::after { content: ''; position: absolute; left: 18px; top: 18px; width: 12px; height: 12px; background: #fff; border: 1px solid var(--text); }
 .r3d .grip[data-grip="bx"]::after { left: 10px; top: 20px; width: 26px; height: 6px; }
+/* 292번(결정 #484): 선택 화면의 커튼 · 블라인드 · 커튼박스 손잡이(.hg)는 '가장자리 잡기' — 평소에는 안 보이고 가장자리 어디든 잡고 끈다. 잠깐 보일 때(.hgw) · 1 cm 단추를 누를 때(.hgn) · 끄는 동안(.hga)만 가는 선이 보인다. 측정 화면의 손잡이는 흰 네모 그대로 */
+.r3d .grip.hg { cursor: ew-resize; }
+.r3d .grip.hg.ns { cursor: ns-resize; }
+.r3d .grip.hg::after, .r3d .grip.hg.gp::before { left: 50%; top: 50%; border: 0; background: var(--text); opacity: 0; transition: opacity 0.6s ease, transform 0.22s cubic-bezier(0.2, 0, 0, 1); }
+.r3d .grip.hg.pt::after { width: 3px; height: 30px; margin: -15px 0 0 -1.5px; box-shadow: 0 0 0 1px rgba(251, 249, 245, 0.9); }
+.r3d .grip.hg.pt.bh::after { width: 30px; height: 3px; margin: -1.5px 0 0 -15px; }
+.r3d .grip.hg.ln { height: 48px; }
+.r3d .grip.hg.ln::after, .r3d .grip.hg.ln.gp::before { left: 0; right: 0; width: auto; height: 1.5px; margin: -0.75px 0 0; box-shadow: 0 0 0 0.5px rgba(251, 249, 245, 0.75); }
+.r3d .grip.hg.ln.gp::before { content: ''; position: absolute; right: auto; width: var(--g0, 0px); }
+.r3d .grip.hg.ln.gp::after { left: var(--g1, 0px); }
+.r3d .grip.hg.ln[data-grip="co"]::after, .r3d .grip.hg.ln[data-grip="cl"]::after { background: repeating-linear-gradient(90deg, var(--text) 0, var(--text) 7px, transparent 7px, transparent 12px); box-shadow: none; }
+.r3d .over.hgw .grip.hg::after, .r3d .over.hgw .grip.hg.gp::before, .r3d .grip.hg.hgn::after, .r3d .grip.hg.hgn.gp::before { opacity: 0.9; transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.2, 0, 0, 1); }
+@media (hover: hover) { .r3d .grip.hg:hover::after, .r3d .grip.hg.gp:hover::before { opacity: 0.9; transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.2, 0, 0, 1); } }
+.r3d .over.hgd .grip.hg::after, .r3d .over.hgd .grip.hg.gp::before { opacity: 0; transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.2, 0, 0, 1); }
+.r3d .over.hgd .grip.hg.hga::after, .r3d .over.hgd .grip.hg.hga.gp::before { opacity: 1; }
+.r3d .grip.hg.pt.hga::after, .r3d .grip.hg.pt.hgn::after { transform: scale(1.34, 1.5); }
+.r3d .grip.hg.pt.bh.hga::after, .r3d .grip.hg.pt.bh.hgn::after { transform: scale(1.5, 1.34); }
+.r3d .grip.hg.ln.hga::after, .r3d .grip.hg.ln.hga.gp::before, .r3d .grip.hg.ln.hgn::after, .r3d .grip.hg.ln.hgn.gp::before { height: 2.5px; margin-top: -1.25px; }
+@media (prefers-reduced-motion: reduce) { .r3d .grip.hg::after, .r3d .grip.hg.gp::before { transition: none; } }
 .r3d .none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 40px; color: var(--muted); text-align: center; }
 .r3d .board { position: absolute; right: 40px; top: 24px; width: 168px; height: 168px; background: var(--bg); box-shadow: 0 0 0 8px var(--bg), 0 0 0 8.5px var(--ink14); opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
 .r3d .board.show { opacity: 1; }
@@ -1859,9 +1878,69 @@
     sceneSync();      // 19판: 눈 자리에 맞춰 창밖 사진의 조각을 다시 가리킨다
   }
   // 치수 글자와 손잡이 — 지금 순서의 것만 뜬다 (재기: 방 · 창 / 고르기: 커튼 자리)
-  var OV = {}, LABEL = { rw: '공간 가로', rd: '공간 세로', wl: '창 가로', wr: '창 가로', wt: '창 위', wb: '창 아래', ct: '커튼 다는 높이', cb: '커튼 길이', cs: '커튼 폭', cr: '커튼 폭 오른쪽 끝', co: '여닫기', fh: '가구 높이', bx: '커튼박스 자리' };
+  var OV = {}, LABEL = { rw: '공간 가로', rd: '공간 세로', wl: '창 가로', wr: '창 가로', wt: '창 위', wb: '창 아래', ct: '커튼 다는 높이', cb: '커튼 길이', cs: '커튼 폭', cr: '커튼 폭 오른쪽 끝', co: '여닫기', cl: '여닫기 왼쪽 자락', fh: '가구 높이', bx: '커튼박스 자리' };
   ['dw', 'dd', 'dn', 'df', 'dg', 'b1', 'b2', 'dc'].forEach(function (k) { var el = document.createElement('span'); el.className = 'dim'; over.appendChild(el); OV[k] = el; });
-  Object.keys(LABEL).forEach(function (k) { var el = document.createElement('button'); el.className = 'grip'; el.type = 'button'; el.dataset.grip = k; el.setAttribute('aria-label', LABEL[k]); over.appendChild(el); OV[k] = el; });
+  Object.keys(LABEL).forEach(function (k) { var el = document.createElement('button'); el.className = 'grip' + (/^(ct|cb|cs|cr|co|cl)$/.test(k) ? ' hg pt' : ''); el.type = 'button'; el.dataset.grip = k; el.setAttribute('aria-label', LABEL[k]); over.appendChild(el); OV[k] = el; });
+  // ───── 292번(결정 #484): 가장자리 잡기 — 선택 화면에서 커튼 · 블라인드의 가장자리 어디든 잡고 끈다. 평소에는 아무것도 안 보인다 ─────
+  // HG.sig: 손잡이가 놓인 장면(바뀌면 잠깐 보여 준다) · t / nt: 사라지는 때를 재는 시계 · HGK: 가장자리 잡기를 따르는 손잡이
+  var HG = { sig: '', t: 0, nt: 0 }, HGK = ['ct', 'cb', 'cs', 'cr', 'co', 'cl', 'bx'];
+  function hgWake(ms) { over.classList.add('hgw'); clearTimeout(HG.t); HG.t = setTimeout(function () { over.classList.remove('hgw'); }, ms); }      // 잠깐 보였다가 스르르 사라진다 — 선택 화면에 들어올 때 · 방을 톡 누를 때 · 손잡이를 놓은 뒤
+  function hgAct(id) { var on = HGK.indexOf(id) >= 0; HGK.forEach(function (k) { OV[k].classList.toggle('hga', k === id); }); over.classList.toggle('hgd', on); }      // 끄는 동안: 잡은 가장자리만 굵게 남고 나머지는 비킨다
+  function hgNu(k) {      // 오른쪽 장의 − + 를 누르는 동안 그 숫자가 움직이는 가장자리를 방에서 짚어 준다(가로 = 양옆 · 창 왼쪽/오른쪽 = 그쪽 · 높이 = 아랫단)
+    var ids = !k ? [] : kindNow() === 'blind' ? (k === 'w' ? ['cs', 'cr'] : []) : k === 'w' ? ['cs', 'cr'] : k === 'ml' ? ['cs'] : k === 'mr' ? ['cr'] : ['cb'];
+    clearTimeout(HG.nt);
+    if (k) ['cs', 'cr', 'cb'].forEach(function (g) { OV[g].classList.toggle('hgn', ids.indexOf(g) >= 0); });
+    else HG.nt = setTimeout(function () { ['cs', 'cr', 'cb'].forEach(function (g) { OV[g].classList.remove('hgn'); }); }, 900);
+  }
+  function hgCls(el, ln, ns, bh) {      // ln: 가장자리 전체를 따라가는 선 / pt: 가운데 한 점의 짧은 선(가장자리를 화면에 놓을 수 없을 때 · 커튼박스) · ns: 위아래로 움직이는 것 · bh: 누운 짧은 선
+    var cl = el.classList;
+    if (cl.contains('ln') !== ln || cl.contains('pt') === ln) { cl.toggle('ln', ln); cl.toggle('pt', !ln); if (!ln) { cl.remove('gp'); el.style.width = ''; el.style.marginLeft = ''; } }
+    if (cl.contains('ns') !== ns) cl.toggle('ns', ns);
+    if (cl.contains('bh') !== bh) cl.toggle('bh', bh);
+  }
+  function hgXY(wall, lx, y, lz) { var p = L2W(wall, lx, y, lz); tmp.set(p.x, p.y, p.z).project(cam); return tmp.z > -1 && tmp.z < 1 ? [(tmp.x * 0.5 + 0.5) * SW, (-tmp.y * 0.5 + 0.5) * SH] : null; }
+  function hgSeg(el, wall, xa, ya, xb, yb, z, ns, gap) {      // 가장자리 한 변을 화면에 눕힌다 — 변 전체가 폭 48px의 누르는 띠(모서리에서 서로 덜 겹치게 양끝을 20px씩 줄인다). gap: 변 가운데 천이 없는 구간 [시작, 끝](0 ~ 1) — 선은 천이 있는 자리에만 긋는다
+    var p = WG[wall].visible ? hgXY(wall, xa, ya, z) : null, q = p ? hgXY(wall, xb, yb, z) : null;
+    if (!p || !q) { hgCls(el, false, ns, ns); return; }
+    var dx = q[0] - p[0], dy = q[1] - p[1], full = Math.sqrt(dx * dx + dy * dy), len = Math.max(48, full - 40), cut = (full - len) / 2, gp = !!gap && gap[1] - gap[0] > 0.004;
+    hgCls(el, true, ns, false); el.hidden = false;
+    if (el.classList.contains('gp') !== gp) el.classList.toggle('gp', gp);
+    if (gp) { el.style.setProperty('--g0', clamp(gap[0] * full - cut, 0, len).toFixed(1) + 'px'); el.style.setProperty('--g1', clamp(gap[1] * full - cut, 0, len).toFixed(1) + 'px'); }
+    el.style.width = len.toFixed(1) + 'px'; el.style.marginLeft = (-len / 2).toFixed(1) + 'px';
+    el.style.transform = 'translate(' + ((p[0] + q[0]) / 2).toFixed(1) + 'px,' + ((p[1] + q[1]) / 2).toFixed(1) + 'px) rotate(' + Math.atan2(dy, dx).toFixed(4) + 'rad)';
+  }
+  function hgOver(c, bl, b, bb, shp, svw) {      // updateOver가 손잡이를 놓은 바로 뒤에 — 가장자리 전체로 다시 놓는다. 밑단 가까이 보기처럼 가장자리를 화면에 놓을 수 없으면 가운데 한 점 그대로
+    var line = c && V.h < 0.5, pw = b.wall, cur = S.step === 'cur', sig;
+    if (OV.bx.classList.contains('hg') !== cur) OV.bx.classList.toggle('hg', cur);      // 커튼박스 손잡이: 선택 화면에서만 따른다(측정 화면은 흰 막대 그대로)
+    hgCls(OV.bx, false, false, true);
+    OV.cl.hidden = true;      // 왼쪽 자락의 안쪽 끝은 put()을 안 거치므로 여기서 늘 숨겨 두고, 아래에서 놓을 수 있을 때만 다시 보인다
+    if (!line) { hgCls(OV.ct, false, true, true); hgCls(OV.cb, false, true, true); hgCls(OV.cs, false, false, false); hgCls(OV.cr, false, false, false); hgCls(OV.co, false, bl, bl); }
+    else if (bl) {      // 블라인드: 양옆(가로) · 아랫단(올리고 내리기)
+      hgSeg(OV.cs, bb.wall, bb.cx - bb.w / 2, bb.y, bb.cx - bb.w / 2, bb.top, bb.zo, false);
+      hgSeg(OV.cr, bb.wall, bb.cx + bb.w / 2, bb.y, bb.cx + bb.w / 2, bb.top, bb.zo, false);
+      hgSeg(OV.co, bb.wall, bb.cx - bb.w / 2, bb.y, bb.cx + bb.w / 2, bb.y, bb.zo, true);
+    } else {      // 커튼 한 벌: 양옆(가로) · 아랫단 · 윗단(커튼박스가 없을 때) · 두 자락의 안쪽 끝(여닫기 — 점선)
+      var x0 = b.cx - b.cw / 2, x1 = b.cx + b.cw / 2, fw = shp ? Math.min(b.sdw, svw / 2) : b.dw, xr = shp ? b.cx + svw / 2 - fw : x1 - fw, xl = shp ? b.cx - svw / 2 + fw : x0 + fw, zz = shp ? b.zs : b.zd;
+      var gap = [fw / Math.max(0.01, b.cw), 1 - fw / Math.max(0.01, b.cw)];      // 걷힌 커튼 사이(천이 없는 자리)에는 선을 긋지 않는다
+      if (!bx(pw).on) hgSeg(OV.ct, pw, x0, b.topY, x1, b.topY, b.zd, true, gap);
+      hgSeg(OV.cb, pw, x0, b.botY, x1, b.botY, b.zd, true, gap);
+      hgSeg(OV.cs, pw, x0, b.botY, x0, b.topY, b.zd, false);
+      hgSeg(OV.cr, pw, x1, b.botY, x1, b.topY, b.zd, false);
+      hgSeg(OV.co, pw, xr, b.botY, xr, b.topY, zz, false);
+      if (xr - xl > 0.02) hgSeg(OV.cl, pw, xl, b.botY, xl, b.topY, zz, false); else OV.cl.hidden = true;      // 다 쳐서 두 자락이 만나면 하나만
+    }
+    sig = c ? [S.step, kindNow(), S.csel, S.wsel, S.part, S.view].join('|') : '';      // 선택 화면에 들어오거나 · 다른 벌(겹)을 고르거나 · 밑단 보기에서 돌아오면 — 어디를 잡을 수 있는지 잠깐 보여 준다
+    if (sig !== HG.sig) { HG.sig = sig; if (sig) hgWake(2600); }
+  }
+  function hgGrab(e) {      // 잡은 자리와 가장자리의 차이를 기억한다 — 끌기 시작할 때 가장자리가 손가락 밑으로 튀지 않고 잡은 자리 그대로 따라온다
+    hgAct(drag.id);
+    if (S.step !== 'cur' || !/^(cs|cr|ct|cb|co|cl)$/.test(drag.id)) return;
+    var id = drag.id, bl = kindNow() === 'blind', b = bl ? BB() : CB(), p = wallHit(e, b.wall, bl ? b.zo : b.zd), ex = null, ey = null; if (!p) return;
+    if (bl) { if (id === 'cs') ex = b.wx - b.w / 2; else if (id === 'cr') ex = b.wx + b.w / 2; else if (id === 'co') ey = b.y; }      // 블라인드 가로는 창 가운데(wx)에서 양옆으로 세므로 같은 기준으로 — 한쪽이 막혀 치우친 블라인드도 잡는 순간 튀지 않는다
+    else if (id === 'cs') ex = b.cx - b.cw / 2; else if (id === 'cr') ex = b.cx + b.cw / 2; else if (id === 'ct') ey = b.topY; else if (id === 'cb') ey = b.botY;
+    else { var sh2 = kindNow() === 'sheer' || S.part === 'sheer', sv2 = Math.min(b.cw, wlen(b.wall) - 0.006), fw2 = sh2 ? Math.min(b.sdw, sv2 / 2) : b.dw, hw2 = (sh2 ? sv2 : b.cw) / 2; ex = id === 'cl' ? b.cx - hw2 + fw2 : b.cx + hw2 - fw2; }
+    drag.hof = { x: ex == null ? 0 : ex - p.x, y: ey == null ? 0 : ey - p.y };
+  }
   function put(el, x, y, z, on) {
     if (on) tmp.set(x, y, z).project(cam);
     var ok = on && tmp.z > -1 && tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05;
@@ -1890,12 +1969,13 @@
     var cid = c && !bl && drag && drag.type === 'grip' ? drag.id : '', cdo = /^(cs|cr|cb|ct)$/.test(cid);      // 266번(결정 #414): 끄는 동안 손잡이 곁에 cm — 가로와 그쪽 여유 · 높이와 창 아래(바닥에서)
     if (cdo) OV.dc.textContent = cid === 'cs' || cid === 'cr' ? '가로 ' + cm(b.cw) + ' cm' + (b.mode === 'win' ? ' · 창 ' + (cid === 'cs' ? '왼쪽 ' + cm(b.ml) : '오른쪽 ' + cm(b.mr)) + ' cm' : '') : '높이 ' + cm(b.len) + ' cm' + (b.hem === 'win' ? ' · 창 아래 ' + cm(b.below) + ' cm' : ' · 바닥에서 ' + cm(b.botY) + ' cm');
     putL(OV.dc, pw, cid === 'cs' ? b.cx - b.cw / 2 : cid === 'cr' ? b.cx + b.cw / 2 : b.cx, cid === 'cb' ? b.botY : cid === 'ct' ? b.topY : b.cy, b.zd, cdo);
-    if (cdo && !OV.dc.hidden) OV.dc.style.transform += ' translateY(-52px)';      // 손가락에 가리지 않게 한 뼘 위
+    if (cdo && !OV.dc.hidden) { var dcx = (tmp.x * 0.5 + 0.5) * SW, dch = OV.dc.offsetWidth / 2 + 8, dcs = clamp(dcx, dch, Math.max(dch, SW - dch)) - dcx; OV.dc.style.transform += ' translateY(-52px)' + (dcs ? ' translateX(' + dcs.toFixed(1) + 'px)' : ''); }      // 손가락에 가리지 않게 한 뼘 위 · 292번: 화면 끝에서 글자가 잘리지 않게 안쪽으로
     var shp = kd === 'sheer' || (kd === 'double' && S.part === 'sheer'), svw = Math.min(b.cw, wlen(pw) - 0.006);      // 19판: 속지를 고르는 동안에는 여닫기 손잡이가 속지의 안쪽 끝에 뜬다(겉지는 걷혀 있다)
     if (bl) putL(OV.co, bb.wall, bb.cx, bb.y, bb.zo, c); else if (shp) putL(OV.co, pw, b.cx + svw / 2 - Math.min(b.sdw, svw / 2), b.cy, b.zs, c); else putL(OV.co, pw, b.cx + b.cw / 2 - b.dw, b.cy, b.zd, c);
     var bw = boxWall(), bq = bw != null ? bx(bw) : NOBOX, bs = bw != null ? boxSeg(bw) : null, bL = bw != null ? wlen(bw) : 0;      // 커튼박스 자리 손잡이 — 박스가 벽보다 짧을 때만, 박스 앞턱 가운데에
     var bon = bw != null && still && V.h < 0.02 && bq.on && bq.k > 0.999 && !bs.full && (S.step === 'measure' ? answered('box') && S.q !== 'room' : c);      // 박스를 적고 나면(재기) · 고르기에서
     putL(OV.bx, bw || 0, bs ? (bs.a + bs.b) / 2 : 0, R.H, bq.d + 0.014, bon);
+    hgOver(c, bl, b, bb, shp, svw);      // 292번: 가장자리 잡기
     var bdr = bon && drag && drag.type === 'grip' && drag.id === 'bx';      // 끄는 동안만: 박스 양옆에 벽 끝까지 남은 거리
     putL(OV.b1, bw || 0, bs ? (bs.a - bL / 2) / 2 : 0, R.H - 0.05, bq.d, bdr && bs.a > -bL / 2 + 0.005); putL(OV.b2, bw || 0, bs ? (bs.b + bL / 2) / 2 : 0, R.H - 0.05, bq.d, bdr && bs.b < bL / 2 - 0.005);
     if (bs) { OV.b1.textContent = cm(bs.a + bL / 2) + ' cm'; OV.b2.textContent = cm(bL / 2 - bs.b) + ' cm'; }
@@ -2150,12 +2230,12 @@
       else if (id === 'wt') sw.top = clamp(snap(p.y, CM), sw.sill + WMIN, R.H - 0.03);
       else sw.sill = clamp(snap(p.y, CM), 0, sw.top - WMIN);
     } else if (kindNow() === 'blind') {
-      b = BB(); p = wallHit(e, b.wall, b.zo); if (!p) return;
+      b = BB(); p = wallHit(e, b.wall, b.zo); if (!p) return; if (drag.hof) { p.x += drag.hof.x; p.y += drag.hof.y; }      // 292번
       if (id === 'co') C.open = clamp(1 - (b.top - p.y - b.minH) / (b.full - b.minH), 0, 1);      // 블라인드는 아랫단을 잡고 올리고 내린다
-      else if (id === 'cs') blOf(b.j).w = magnet(clamp(snap(2 * (b.wx - p.x), CM), b.minW, b.maxW), [b.recW]);      // 옆을 잡고 가로를 — 창 가운데에서 양옆으로
+      else if (id === 'cs' || id === 'cr') blOf(b.j).w = magnet(clamp(snap(2 * (id === 'cr' ? p.x - b.wx : b.wx - p.x), CM), b.minW, b.maxW), [b.recW]);      // 옆을 잡고 가로를 — 창 가운데에서 양옆으로
       else return;
     } else {      // 고른 커튼 한 벌 — 다는 높이 · 아랫단 · 가로를 1 cm 단위로. 손댄 값은 창이 바뀌어도 남는다
-      b = CB(); p = wallHit(e, b.wall, b.zd); if (!p) return;
+      b = CB(); p = wallHit(e, b.wall, b.zd); if (!p) return; if (drag.hof) { p.x += drag.hof.x; p.y += drag.hof.y; } if (id === 'cl') { p.x = 2 * b.cx - p.x; id = 'co'; }      // 292번
       var z = szOf(b.key);
       if (id === 'ct') z.top = magnet(clamp(snap(p.y + 0.03, CM), Math.min(R.H, b.utop + 0.05), R.H), [b.ceilY, b.frameY]);      // 천장 … 창틀 위
       else if (id === 'cb') {      // 바닥 … 창 아래 — 266번: 바닥에서 10 cm 안이면 '바닥까지', 그 위는 '창 아래 ○ cm'(바닥까지 오는 창은 늘 '바닥까지')
@@ -2192,9 +2272,9 @@
     }
     track(s0); layout(); sharesDirty = true; render(false);
   }
-  function nudgeStop() { if (!NUDGE) return; clearTimeout(NUDGE.t); NUDGE = null; traySig = ''; paintUI(); }
+  function nudgeStop() { if (!NUDGE) return; clearTimeout(NUDGE.t); NUDGE = null; hgNu(null); traySig = ''; paintUI(); }
   function nudgeStart(k, d) {
-    nudgeStop(); keep(); NUDGE = { t: 0 }; nudge(k, d);
+    nudgeStop(); keep(); NUDGE = { t: 0 }; hgNu(k); nudge(k, d);
     NUDGE.t = setTimeout(function again() { if (!NUDGE) return; nudge(k, d); NUDGE.t = setTimeout(again, 70); }, 420);
   }
   var drag = null, ghost = null, DRAGS = { surf: 1, type: 1, cand: 1, fab: 1 };      // 끌어다 놓을 수 있는 칩
@@ -2203,6 +2283,7 @@
     stage.classList.remove('aim');
     if (drag && drag.chip) drag.chip.classList.remove('lifted');
     canvas.style.cursor = '';
+    if (drag && drag.type === 'grip') { hgAct(''); hgWake(1400); }      // 292번
     drag = null;
   }
   on('pointerdown', function (e) {
@@ -2213,7 +2294,7 @@
       drag = { type: 'chip', kind: chip.dataset.chip, key: chip.dataset.key, hex: chip.dataset.hex, sx: e.clientX, sy: e.clientY, moved: false, chip: chip, pid: e.pointerId };
       try { chip.setPointerCapture(e.pointerId); } catch (err) {}
     } else if (grip) {
-      e.preventDefault(); glideStop(); keep(); drag = { type: 'grip', id: grip.dataset.grip, pid: e.pointerId };
+      e.preventDefault(); glideStop(); keep(); drag = { type: 'grip', id: grip.dataset.grip, pid: e.pointerId }; hgGrab(e);
       try { grip.setPointerCapture(e.pointerId); } catch (err) {}
     } else if (e.target === canvas && GUEST) {      // 260번: 손님용은 둘러보기만(창 · 가구를 옮기지 않음)
       e.preventDefault(); drag = { type: 'look', hit: null, sx: e.clientX, sy: e.clientY, moved: false, az0: V.az, el0: V.el, yaw0: V.yaw, hy0: V.hy, pid: e.pointerId };
@@ -2293,6 +2374,7 @@
         V.yaw = 0; render(); return;
       }
       if (!d.moved) {
+        hgWake(2600);      // 292번
         var hh = d.hit;
         if (hh && hh.cur != null && cmpOn()) {      // 속커튼을 볼 때: 누른 벌 · 누른 창에서 네 폭을 견준다(다른 창을 누르면 그리로 옮겨 간다)
           S.csel = hh.cur; var grp = groups()[hh.cur], hp2 = grp ? wallHit(e, grp.wall, CB(grp).zs) : null;
@@ -2526,6 +2608,7 @@
     if (RO) RO.observe(stage); else window.addEventListener('resize', resize);
     GUEST = null; QUICK = !!(I.guest && I.guest.still);
     if (I.guest) guestSetup(I.guest);      // 260번: 손님용 · 멈춘 그림
+    HG.sig = ''; clearTimeout(HG.t); clearTimeout(HG.nt); over.classList.remove('hgw', 'hgd'); HGK.forEach(function (k) { OV[k].classList.remove('hga', 'hgn'); });      // 292번
     lastKind = kindKey(); buildFurs(); resize(); layout(); sharesDirty = true; render(false);
   }
   function stop() {      // 닫기 — 그리기를 멈추고 기다리던 일을 모두 푼다(그리는 판은 다음에 다시 쓴다)
