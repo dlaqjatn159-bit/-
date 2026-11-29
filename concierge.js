@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261344';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261345';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -531,7 +531,7 @@
         if (!r.compOk || !r.planComp) return { kind: 'comp', room: r };      // 138번: 공간마다 구성 사진 화면
         // 123번: 커튼 느낌 · 속지 질감 · 겉지 질감(162번 순서) · 블라인드 종류는 공간마다, 그 공간 원단 고르기 바로 앞에서 (빈 화면으로 새로) · 274번: 블라인드 종류만 구성 바로 다음(아래 줄)
         if (planHas(r, 'blind') && !r.blindWant) return { kind: 'blind', room: r };      // 274번: 블라인드 종류를 느낌보다 먼저 — 앱이 빛 가림 · 바깥 시선 답으로 하나를 권함(결정 #424)
-        if ((planHas(r, 'drape') || (planHas(r, 'blind') && r.blindWant !== 'wood' && r.blindWant !== 'alu')) && !(r.ownTaste && r.ownPres)) return { kind: 'pres', room: r };      // 197번: 속지만 공간은 느낌을 묻지 않음(속지 추천은 느낌 답을 안 씀) · 274번: 우드 · 알루미늄 블라인드만인 공간도 묻지 않음(결정 #424)
+        if ((planHas(r, 'drape') || (planHas(r, 'blind') && ((r.blindWant !== 'wood' && r.blindWant !== 'alu') || hasBlindKindInPool(r.blindWant)))) && !(r.ownTaste && r.ownPres)) return { kind: 'pres', room: r };      // 197번: 속지만 공간은 느낌을 묻지 않음(속지 추천은 느낌 답을 안 씀) · 274번: 우드 · 알루미늄 블라인드만인 공간도 묻지 않음(결정 #424) · 304번: 우드 · 알루미늄도 그 종류 원단이 목록에 있으면 느낌을 물음(결정 #499 — 원단이 없으면 실물 샘플이라 묻지 않음)
         if (planHas(r, 'sheer') && !r.sheerFeel) return { kind: 'sheer', room: r };      // 162번: 속지 결 먼저 (원단도 속지 → 겉지 순)
         if (planHas(r, 'drape') && !(r.ownTaste && r.ownTex) && !(r.colorFirst && r.colorFirst.kind === 'drape')) return { kind: 'tex', room: r };      // 228번: 색으로 고른 겉지는 결을 묻지 않음(원단이 이미 정해짐)
         if (planHas(r, 'blind') && !r.blindWant) return { kind: 'blind', room: r };
