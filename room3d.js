@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261340';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261341';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -392,7 +392,9 @@
   var LTC = [[1, 0.925, 0.8], [1, 0.94, 0.83], [1, 0.97, 0.915], [0.99, 0.98, 0.955], [0.98, 0.983, 0.985], [0.97, 0.985, 1]];      // 방 그림에 곱하는 색 — 3000 · 4000 · 6500은 19판의 전구색 · 주백색 · 주광색 그대로, 나머지는 그 사이
   var LTCH = ['#F6C98A', '#F4D2A0', '#F7E6CB', '#F7F0E2', '#F2F4F5', '#E4EDFB'];      // 빛 색 칸의 색
   var LTSKY = [[0, [43, 48, 64]], [0.25, [124, 133, 151]], [0.5, [207, 211, 214]], [0.78, [242, 230, 196]], [1, [240, 195, 90]]];      // 바깥 빛 막대의 하늘빛 띠
-  var LTS = [0.9, 0.66, 0.4, 0.2];      // 속커튼 비침 넷(많이 비침 → 거의 안 비침) — 빛이 천을 지나는 정도
+  var LTST = [0.93, 0.85, 0.75, 0.5];      // 300번: 속커튼 비침 넷(많이 비침 → 중지)마다 천을 지나 방에 드는 빛의 양 — 바깥이 보이는 정도(비침)와 따로 센다. 쉬폰은 바깥을 가려도 빛을 거의 먹지 않고 퍼뜨린다. 중지는 닫았을 때 방이 생활 암막(밝은 색)을 닫았을 때와 비슷하게(11-29 사장님). 시안 값
+  var LTSG = [0.9, 0.88, 0.85, 0.8];      // 300번: 바깥이 밝을 때 속커튼 천이 빛나는 정도 — 촘촘해도 줄지 않는다(11-29 사장님: 쉬폰은 닫아 두면 집이 어두워지기보다 천이 밝게 빛나 보인다). 시안 값
+  var LTKN = 0.85;      // 300번: 눈이 밝기에 익숙해지는 몫 — 커튼을 다 걷었을 때 드는 빛의 이만큼이 들면 방은 그대로 밝아 보인다. 시안 값
   // 겉커튼이 빛을 가리는 정도(암막률) — [밝은 색(밝기 85)일 때, 짙은 색(밝기 30)일 때]. 같은 원단도 색이 밝으면 덜 가리고 짙으면 더 가린다(11-28 사장님: 생활 암막은 밝은 색 50 ~ 60 · 차콜 · 카키 · 잉크블랙처럼 아주 짙은 색 80 ~ 90). 그 사이는 색의 밝기(L)대로. 완전 암막은 색과 상관없이 다 가린다
   var LTD = { none: [0.3, 0.55], mid: [0.42, 0.72], life: [0.55, 0.88], full: [1, 1] };      // 빛이 들어옴 · 반쯤 가림 · 생활 암막 · 완전 암막 — 생활 암막만 사장님 말, 나머지 둘은 그보다 덜 가리게 잡은 시안 값
   function ltRate(k, hex) { var q = LTD[k] || LTD.mid, L = hex ? lab(hex).L : 60, f = clamp((85 - L) / 55, 0, 1); return q[0] + (q[1] - q[0]) * f; }
@@ -405,7 +407,7 @@
   function ltSun() { return LT.out <= NIGHT ? 0 : sm(0.4, 1, LT.out); }      // 해가 곧바로 드는 정도(바닥의 빛 · 블라인드 날개의 빛) — 흐린 날엔 거의 없다
   function ltBack() { return LT.out <= NIGHT ? 0 : Math.pow(LT.out, 0.8); }      // 뒤에서 비추는 세기
   function ltSunCol() { var k = ltSun(); return [0.93 + 0.07 * k, 0.95 + 0.025 * k, 0.97 - 0.07 * k]; }      // 받은 빛의 색 — 흐린 날은 흰빛, 맑은 날은 따뜻한 햇빛
-  function ltIn() { return sm(0, 0.45, LT.out) * Math.pow(clamp(LT.pv, 0, 1), 0.5); }      // 방 안에 든 바깥 빛 — 눈은 어두움에 익숙해지므로 조금만 들어도 꽤 밝다
+  function ltIn() { return sm(0, 0.45, LT.out) * Math.pow(clamp(LT.pv / LTKN, 0, 1), 0.5); }      // 300번: pv는 다 걷었을 때에 견준 몫 — LTKN을 넘으면 제 밝기
   function ltLampCol() { var i = clamp(Math.floor(LT.kv), 0, 4), f = clamp(LT.kv - i, 0, 1); return [0, 1, 2].map(function (j) { return LTC[i][j] + (LTC[i + 1][j] - LTC[i][j]) * f; }); }
   function ltMul() {      // 방 그림에 곱하는 색 — 조명을 끄면 방에 든 바깥 빛만큼만 밝고(없으면 어둑하고 푸르스름), 켜면 등 색으로 기운다(바깥 빛이 많이 들수록 덜)
     var d = ltIn(), Lc = ltLampCol(), wl = 0.6, w = LT.onv;
@@ -448,16 +450,21 @@
   function ltDT(gi) { var k = (LAYER.drape && LAYER.drape.blackout) || 'mid'; return 1 - ltRate(k, LAYER.drape && LAYER.drape.hex); }      // 천을 지나는 빛 = 1 − 암막률
   function ltWins(wall) { var l = []; WINS.forEach(function (w) { if (w.wall === wall) l.push([w.x - w.w / 2, w.x + w.w / 2, w.sill, w.sill + (w.top - w.sill) * GLS.k, sashN(w)]); }); return l; }
   // 창으로 든 빛이 커튼(블라인드)을 지나 방에 닿는 몫 — 유리를 가로로 스물넷으로 나눠, 가린 천이 없으면 1 · 속커튼이면 그 비침 · 겉커튼이면 그 빛 가림(둘 다면 곱) · 블라인드는 걷어 올린 만큼 + 내린 자리의 빛 조절
+  // 300번: 방 밝기는 '같은 커튼을 다 걷었을 때'에 견준다 — 다 걷으면 늘 1(걷어 모인 천이 유리 가장자리를 조금 덮어도 방은 그대로 밝다). 블라인드는 지금 그대로
   function ltPassT(k) {
-    var tot = 0, sum = 0, lk = 0;
     if (!k) return 1;
-    if (k === 'blind') {
-      return ltPassB();      // 294번: 색에 따른 빛 가림 · 날개 각도 · 둘레로 새는 빛
-    }
+    if (k === 'blind') return ltPassB();      // 294번: 색에 따른 빛 가림 · 날개 각도 · 둘레로 새는 빛
+    var o = C.open, so = C.sopen, p = ltPassC(k), q;
+    C.open = 1; C.sopen = 1;
+    try { q = ltPassC(k); } finally { C.open = o; C.sopen = so; }
+    return q > 0.001 ? clamp(p / q, 0, 1) : p;
+  }
+  function ltPassC(k) {      // 300번: 커튼이 지금 걸린 대로 창으로 든 빛이 방에 닿는 몫(예전 ltPassT의 커튼 부분 그대로)
+    var tot = 0, sum = 0, lk = 0;
     var hasS = k === 'double' || k === 'sheer', hasD = k === 'double' || k === 'drape';
     groups().forEach(function (gr, gi) {
       var c = CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), x0 = c.cx - vw / 2, x1 = c.cx + vw / 2, sd = Math.min(c.sdw, vw / 2), part = C.sopen > 0.001;
-      var Ts = Math.pow(LTS[lvOf(gi)], Math.min(3, (vw / 2) / Math.max(0.01, sd))), Td = Math.pow(ltDT(gi), Math.min(3, (vw / 2) / Math.max(0.01, c.dw)));      // 걷혀서 모이면 천이 겹쳐 덜 지난다
+      var Ts = Math.pow(LTST[lvOf(gi)], Math.min(3, (vw / 2) / Math.max(0.01, sd))), Td = Math.pow(ltDT(gi), Math.min(3, (vw / 2) / Math.max(0.01, c.dw)));      // 걷혀서 모이면 천이 겹쳐 덜 지난다
       gr.js.forEach(function (j) {
         var w = WINS[j], a = w.x - w.w / 2, area = w.w * (w.top - w.sill), i, x, p, q = 0;
         for (i = 0; i < 24; i++) {
@@ -510,8 +517,8 @@
     if (k !== 'blind') groups().forEach(function (gr, gi) {
       var st = POOL['c' + gi]; if (!st || !st.live) return;
       var c = CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), list = ltWins(gr.wall), hasS = k === 'double' || k === 'sheer', hasD = k === 'double' || k === 'drape';
-      var Ts = Math.pow(LTS[lvOf(gi)], Math.min(3, (vw / 2) / Math.max(0.01, Math.min(c.sdw, vw / 2))));
-      ltU(st.sh.material, c.cx - vw / 2, c.cy, hasS ? Ts * B * LTG : 0, sc, M, list, sheerHex());
+      var Ts = Math.pow(LTST[lvOf(gi)], Math.min(3, (vw / 2) / Math.max(0.01, Math.min(c.sdw, vw / 2))));      // 300번: 속커튼을 지난 빛의 양(겉커튼 · 새는 빛 셈에 쓴다)
+      ltU(st.sh.material, c.cx - vw / 2, c.cy, hasS ? LTSG[lvOf(gi)] * B * LTG : 0, sc, M, list, sheerHex());      // 300번: 빛나는 정도는 비침과 상관없이 LTSG
       var Td = Math.pow(ltDT(gi), Math.min(3, (vw / 2) / Math.max(0.01, c.dw))), Bd = B * (hasS ? 1 - 0.45 * (1 - Ts) : 1);      // 속커튼을 지나온 빛은 그만큼 약하다
       [[st.l, -1], [st.r, 1]].forEach(function (q) { var d = q[0]; ltU(d.p.mat, c.cx + q[1] * vw / 2, c.cy, hasD && d.p.hex ? Td * Bd * LTG : 0, sc, M, list, d.p.hex); });      // 색을 모르는 천(빗금)은 그대로
       if (hasS || hasD) ltSpill(st, gr, c, vw, B, sc, hasS, hasD, Ts, Td);
