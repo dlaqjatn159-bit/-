@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261346';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261347';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -723,6 +723,8 @@
         const code = nm.charCodeAt(nm.length - 1) - 0xAC00;
         return nm + (code >= 0 && code < 11172 && code % 28 ? '은' : '는');
     }
+    // 306번: 질문 고르기 글자 아래 작은 색 네모(보기만, 셋까지) — 포인트 방식 질문
+    function askSwatch(hexes) { const h = (hexes || []).filter(Boolean).slice(0, 3); return h.length ? '<span class="ask-swatch" aria-hidden="true">' + h.map(x => `<i style="background:${x}"></i>`).join('') + '</span>' : ''; }
     function askStage(question, sub, opts, o) {
         o = o || {};
         let h = '<div class="ambient-stage ask-stage">' + progHtml();
@@ -1696,7 +1698,7 @@
                         break;
                     }
                     html += askStage('포인트는 어떤 색으로 할까요?', '', techs.map(o => (
-                        { label: o.term, on: `window.concierge.previewPointTech('${o.key}')`, was: ed.pointTech === o.key }))
+                        { label: o.term, extra: askSwatch(typeof pointTechPreview === 'function' ? ((pointTechPreview(ed.measuredColor, curItem.presetType === 'blind' ? '블라인드' : '겉지', o.key, 3, ed) || {}).hexes || []) : []), on: `window.concierge.previewPointTech('${o.key}')`, was: ed.pointTech === o.key }))      // 306번: 색 네모
                         .concat([{ label: '맡길게요', quiet: true, on: "window.concierge.pickPointTech('')", was: ed.pointTech === null && ed.pointAsked }]));
                     break;
                 }

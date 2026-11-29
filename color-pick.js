@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261346';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261347';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // color-pick.js — 4막 커튼 원단 고르기 새 화면 (189번): 속지 "빛 한 장" · 겉지 "색 한 장" → 열림(왼쪽 밝은 띠 + 사진) → 고름(띠가 오른쪽으로 건너가며 어두워짐)
 //  자리·원단은 data.js 세 자리 엔진(seatSheer · seatDrape, 188번). 블라인드와 벽·바닥 색을 못 잰 겉지는 옛 화면(고르고 있습니다 → 원단 카드) 그대로
 //  concierge.js가 부르는 것: wants(칸) · html() · after() · back() · finishHtml(공간) — "3.5-Bridge"·"6-Finish" 화면과 뒤로 가기에서. fabric-pick.js 다음에 읽힘
@@ -207,7 +207,7 @@
         const s = cp(), picked = !!cur().fabricId;
         return cz.askStage('포인트는 어떤 색으로 할까요?', '', r.list.map((y, i) => y.all
             ? { label: '맡길게요', quiet: true, on: `window.concierge.cpTech(${i})`, was: picked && i === s.seat }
-            : { label: esc(y.name), on: `window.concierge.cpTech(${i})`, was: picked && i === s.seat }));
+            : { label: esc(y.name), extra: (c3 => c3.length ? '<span class="ask-swatch" aria-hidden="true">' + c3.map(c => `<i style="background:${c.hex}"></i>`).join('') + '</span>' : '')(chipsOf(y).slice(0, 3)), on: `window.concierge.cpTech(${i})`, was: picked && i === s.seat }));      // 306번: 그 방식으로 고를 수 있는 색 셋까지(보기만)
     }
     // 220번: 방식 설명 한 장의 색 칩 — 그 방식의 커튼 원단 묶음에서(서로 색 차 8 이상, 다섯까지). i = 그 색 원단의 차례
     function chipsOf(x) {
