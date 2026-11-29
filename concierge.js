@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261349';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261350';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -299,6 +299,7 @@
     document.addEventListener('scroll', () => { if (state.keypadTarget) positionKeypad(state.keypadTarget); }, true);
     window.addEventListener('resize', () => { if (state.keypadTarget) positionKeypad(state.keypadTarget); });
     document.addEventListener('redam-visit', () => { if (state.step === "1.5-Room-Type") render(); });      // 245번: 폰에서 잰 크기가 늦게 오면 칩을 그림
+    document.addEventListener('redam-today', () => { if (state.step === "0-Start") render(); });      // 311번: 오늘 예정인 곳이 늦게 오면 시작 화면에 그림
 
     function hideKeypadDirectly() {
         const sheet = document.getElementById("v2VirtualKeypadSheet");
@@ -1406,7 +1407,9 @@
             case "0-Start":
                 html += '<div class="ambient-stage ask-stage wel-stage">';
                 html += '<button type="button" class="txt-cta font-serif-kr" onclick="window.concierge.openWelcome()">시작하기</button>';
+                html += todayPickHtml();      // 311번: 오늘 예정인 곳(서버가 없으면 빈 글자)
                 html += '</div>';
+                if (window.redamToday) window.redamToday.ensure();      // 311번
                 break;
 
             // [Step 0: 첫 화면] 고객명·연락처만 받음. 공간이 없으면 "상담 시작"이 바로 공간 종류 질문으로 넘어감
@@ -1923,6 +1926,21 @@
 
     // 로고 모션(INTRO_…·playIntro)은 intro.js로 옮김 (130-4①)
     function playIntro(then) { return cz.playIntro(then); }
+    // 311번(AI 할 일 #124): 시작 화면 '오늘 예정인 곳' — 줄에는 시간 · 상담/실측 · 단지만(손님과 같이 보는 화면). 서버 목록이 없으면 ''
+    function todayPickHtml() {
+        const t = window.redamToday && window.redamToday.now();
+        if (!t) return '';
+        const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const word = ({ '-1': '어제', '0': '오늘', '1': '내일' })[String(t.day)] || `${Number(t.date.slice(5, 7))}월 ${Number(t.date.slice(8, 10))}일`;
+        let h = '<div class="today-pick">';
+        h += `<div class="today-head"><button type="button" class="today-nav"${t.day <= -7 ? ' disabled' : ''} onclick="window.concierge.todayDay(-1)" aria-label="앞 날">‹</button><span>${word} 예정</span><button type="button" class="today-nav"${t.day >= 7 ? ' disabled' : ''} onclick="window.concierge.todayDay(1)" aria-label="다음 날">›</button></div>`;
+        if (!t.list.length) h += `<p class="today-none">${word} 예정인 곳이 없어요</p>`;
+        t.list.forEach(x => {
+            h += `<button type="button" class="today-row${x.완료 ? ' is-done' : ''}${x.시험 ? ' is-test' : ''}" onclick="window.concierge.pickToday(${Number(x.일)})">`
+                + `<b>${esc(x.때)}</b><span>${x.시험 ? '' : esc(x.갈래)}</span><span>${esc(x.곳)}</span></button>`;
+        });
+        return h + '</div>';
+    }
 
     // 130-4: 나뉜 파일이 쓰는 이 파일의 상태·함수
     Object.assign(cz, { state, stepHistory, goToStep, render, syncToV1MasterRooms, fabricFillStyle, COMP_NAMES, roomPart, roomSize, roomComp, calculateV1ItemPrice, askedRoom, planHas, takeLine, putLine, swapLine, flowPeek, HATCH, hexCode, kindOf, houseColor, furCount, furLabelOf, dirPickerHtml, msrBoxHtml, getLiveDb, getLiveCategoryPool, roomHasLab, paneBlockHtml, askStage, compCardBg });      // 216번: paneBlockHtml · 220번: askStage · 228번: compCardBg(색으로 고르기 구성 카드)
@@ -1980,6 +1998,25 @@
             flowNext();
         },
         // 시작 화면 "시작하기": 로고 모션이 화면을 덮은 뒤 그 아래에 첫 화면을 그려 둠 (뒤로가기로 시작 화면에 돌아오지 않음)
+        // 311번: 시작 화면 '오늘 예정인 곳'에서 하나 고름 → 서버에서 그 손님 성함 · 연락처 → 채운 채 첫 화면(폰에서 잰 크기 · 사진도 바로 받음). 못 받으면 빈 첫 화면(직접 입력)
+        pickToday: async function(id) {
+            if (state.todayBusy) return;
+            state.todayBusy = true;
+            let g = null;
+            try { g = window.redamToday ? await window.redamToday.pick(id) : null; } finally { state.todayBusy = false; }
+            if (state.step !== "0-Start") return;      // 그사이 다른 화면으로 감
+            if (g) {
+                const n = document.getElementById('custName'), p = document.getElementById('custPhone');
+                if (n) n.value = g.name;
+                if (p) p.value = (typeof formatPhone === 'function') ? formatPhone(g.phone) : g.phone;
+                if (window.redamVisit) window.redamVisit.ask();
+            } else if (typeof showToast === 'function') showToast('손님 정보를 못 불러왔어요. 성함 · 연락처를 직접 넣어 주세요', 'info');
+            window.concierge.openWelcome();
+        },
+        todayDay: function(step) {      // 311번: ‹ › 어제 · 내일 (앞뒤 7일)
+            const t = window.redamToday && window.redamToday.now();
+            if (t) window.redamToday.load(t.day + step);
+        },
         openWelcome: function() {
             playIntro(() => goToStep("0-Welcome", false));
         },
@@ -2880,6 +2917,7 @@
             if (el) el.value = '';
             const ph = document.getElementById('custPhone');
             if (ph) ph.value = '';
+            if (window.redamToday) window.redamToday.clear();      // 311번: 새 상담 — 앞에 고른 손님을 잊음
             goToStep("0-Start", false);
         },
         // ---- 216번: 블라인드 여러 장 줄 (크기 화면·수정하기) — 반씩 나누지 않음, 새 줄은 빈칸으로 시작 ----

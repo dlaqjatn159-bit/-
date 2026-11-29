@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261349';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261350';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261349';
+const REDAM_BUILD = '20261350';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'room-color.js', 'room3d.js', 'booking.js'];
     const reg = window.REDAM_FILES || {};
@@ -1007,7 +1007,7 @@ const redamVisit = (() => {
             busy = phone; askedAt = Date.now();
             let v = null;
             try {
-                const res = await redamServerFetch('/app/visit', { method: 'POST', body: JSON.stringify({ phone }) });
+                const res = await redamServerFetch('/app/visit', { method: 'POST', body: JSON.stringify(Object.assign({ phone }, (window.redamToday && window.redamToday.job(phone)) ? { 일: window.redamToday.job(phone) } : {})) });      // 311번: 오늘 곳에서 고른 손님이면 그 작업 건을 먼저(같은 번호의 다른 건과 헷갈리지 않게)
                 if (res.ok) v = shape(phone, await res.json());
             } catch (e) { v = null; }
             busy = '';
@@ -1041,6 +1041,48 @@ const redamVisit = (() => {
     return { ask, now, label, image };
 })();
 window.redamVisit = redamVisit;
+
+// ---- 311번(AI 할 일 #124 · 메모함 #76): 시작 화면 '오늘 예정인 곳' (리담 서버 /app/today · /app/guest) ----
+// 목록 줄에는 시간 · 상담/실측 · 단지(없으면 동네)만 — 손님과 같이 보는 화면이라 성함 · 연락처는 고른 뒤 하나만 받음(메모리에만, 기기에 저장 안 함)
+// 열쇠가 없거나 인터넷이 없거나 옛 서버(문 없음)면 조용히 없음 — 시작 화면은 지금 그대로. 바뀌면 document에 'redam-today'
+const redamToday = (() => {
+    let day = 0, list = null, busy = false, askedAt = 0, picked = null;      // day: 오늘에서 며칠(-7 ~ 7) · picked: { 일, phone }
+    const tell = () => setTimeout(() => { try { document.dispatchEvent(new CustomEvent('redam-today')); } catch (e) {} }, 0);
+    const ymd = n => new Date(Date.now() + 9 * 3600e3 + n * 864e5).toISOString().slice(0, 10);      // 한국 날짜
+    async function load(n) {
+        if (busy) return;
+        const want = Math.max(-7, Math.min(7, Number(n) || 0));
+        if (!notionLedgerRelay() || navigator.onLine === false) { if (list) { list = null; tell(); } return; }
+        busy = true; askedAt = Date.now();
+        let v = null;
+        try {
+            const res = await redamServerFetch('/app/today?day=' + ymd(want));
+            if (res.ok) { const r = await res.json(); if (r && r.ok && Array.isArray(r.목록) && r.날 === ymd(want)) v = r; }
+        } catch (e) { v = null; }
+        busy = false;
+        if (!v) { if (want === 0 && list) { list = null; tell(); } return; }      // 옛 서버 · 못 물음: 오늘이면 숨김, 넘기던 중이면 있던 날 그대로
+        day = want;
+        list = v.목록.filter(x => x && Number(x.일) > 0).slice(0, 31);
+        tell();
+    }
+    function ensure() { if (!busy && Date.now() - askedAt > (list ? 60e3 : 10e3)) load(list ? day : 0); }      // 시작 화면에 올 때마다(받았으면 1분, 못 받았으면 10초 안엔 다시 안 물음 · 처음엔 askedAt 0이라 바로)
+    async function pick(id) {
+        if (!notionLedgerRelay()) return null;
+        try {
+            const res = await redamServerFetch('/app/guest', { method: 'POST', body: JSON.stringify({ 일: Number(id) }) });
+            if (!res.ok) return null;
+            const r = await res.json();
+            if (!r || !r.ok) return null;
+            picked = { 일: Number(r.일), phone: String(r.연락처 || '').replace(/\D/g, '') };
+            return { name: String(r.이름 || ''), phone: String(r.연락처 || '') };
+        } catch (e) { return null; }
+    }
+    function now() { return list ? { day, date: ymd(day), list } : null; }
+    function job(phone) { return (picked && picked.phone && picked.phone === String(phone || '').replace(/\D/g, '')) ? picked.일 : null; }      // 고른 손님 번호 그대로일 때만
+    function clear() { picked = null; }
+    return { load, ensure, now, pick, job, clear };
+})();
+window.redamToday = redamToday;
 
 // ---- 301번: 견적 앱이 원단 목록을 리담 서버에서 받고, 태블릿에서 고친 것은 서버로 올림 (redamPackSync) ----
 const redamPackSync = (() => {

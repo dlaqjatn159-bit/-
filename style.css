@@ -3447,4 +3447,16 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
     .jg-mb-room:has(.has-still) .jg-mb-say { margin: 0; padding-top: 6px; max-width: 380px; }
 }
 
+/* 311번: 시작 화면 '오늘 예정인 곳' — 시작하기 아래 조용한 목록(직원이 고르고 태블릿을 건넴) */
+.today-pick { position: relative; z-index: 10; margin-top: 44px; width: min(420px, 80vw); display: flex; flex-direction: column; gap: 2px; }
+.today-head { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 6px; font-size: var(--t-body); color: var(--muted); }
+.today-nav { background: none; border: none; padding: 6px 14px; font-size: 1.3rem; color: var(--muted); cursor: pointer; }
+.today-nav:disabled { opacity: 0.25; cursor: default; }
+.today-none { text-align: center; font-size: var(--t-body); color: var(--muted); margin: 6px 0 0; }
+.today-row { display: grid; grid-template-columns: 4.2em 3.2em 1fr; align-items: baseline; gap: 10px; background: none; border: none; border-bottom: 1px solid rgba(0, 0, 0, 0.08); padding: 12px 6px; text-align: left; font-size: var(--t-body); color: var(--ink); cursor: pointer; }
+.today-row b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.today-row span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.today-row.is-done, .today-row.is-test { color: var(--muted); }
+#trackCurationSection .wel-stage > .txt-cta:first-child { font-size: var(--t-title); }      /* 311번: 목록이 붙어도 시작하기 글자 크기 그대로(2234줄 :only-child 규칙을 이어받음 — 첫 화면은 로고가 첫 자식이라 영향 없음) */
+
 
