@@ -2405,7 +2405,7 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .bookmark-stage .step-skip:active { background: var(--paper); color: var(--ink); }
 .bookmark-stage .step-skip.was-picked { color: var(--muted); }
 /* 155번: 사진 화면 위 질문 띠 — 가로 전체 종이색 면, 명조 24px. 뒤로 가기(왼쪽)·잘 모르겠어요(오른쪽)와 같은 높이 */
-.bookmark-stage > .photo-q { position: absolute; top: 0; left: 0; right: 0; z-index: 39; box-sizing: border-box; min-height: 100px; margin: 0; padding: 14px 210px; display: flex; align-items: center; justify-content: center; text-align: center; font-family: var(--serif); font-size: 24px; font-weight: 400; line-height: var(--lh-title); color: var(--band-ink); background: rgba(251, 249, 245, 0.85); pointer-events: none; }
+.bookmark-stage > .photo-q { position: absolute; top: 0; left: 0; right: 0; z-index: 39; box-sizing: border-box; min-height: 100px; margin: 0; padding: 14px 210px; display: flex; align-items: center; justify-content: center; text-align: center; font-family: var(--serif); font-size: 24px; font-weight: 400; line-height: var(--lh-title); color: var(--band-ink); background: #fbf9f5; pointer-events: none; }      /* 308번: 질문 띠를 불투명하게 — 사진 칸 사이 흰 줄(2px)이 띠 위로 비쳐 올라오고 '잘 모르겠어요' 뒤 네모가 보이던 것을 없앰(AI 할 일 #120 · 제미나이 점검 맞음 8) */
 @media (max-width: 1000px) { .bookmark-stage > .photo-q { padding: 14px 150px; } }      /* 세로 모드: 양옆 여백만 줄임 */
 /* 사진 화면 앞 안내 장면 (concierge.js playPhotoIntro). 시간은 concierge.js PHOTO_INTRO 한 곳에서 --pi-* 로 넣음 */
 .photo-intro { position: absolute; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 3rem; background: var(--paper); text-align: center; cursor: pointer; transition: opacity var(--pi-focus, 0.65s) ease; }
