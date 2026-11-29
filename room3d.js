@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261337';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261338';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -55,6 +55,9 @@
 .r3d .steps .act.on::before { position: absolute; left: 4px; top: 50%; margin: -4px 0 0; }
 .r3d .steps .rule { width: 20px; height: 1px; background: var(--ink45); flex: none; }
 .r3d .app[data-build="1"] .steps .rule, .r3d .app[data-build="1"] .steps [data-step="cur"] { display: none; }      /* 263번: 공간 짓기에는 '선택'이 없다 */
+.r3d .app[data-fin="1"] .steps { display: none; }      /* 296번: 원단을 고른 뒤 여는 방(마무리) — 측정 · 선택 순서는 숨김 */
+.r3d .fcand { padding: 24px 0 20px; border-top: 1px solid var(--ink14); }      /* 296번: 고를 때 본 후보 — 눌러 바꿔 걸어 봄(손님용 .gc 모양 그대로) */
+.r3d .fsay { padding: 0 0 12px; margin-top: -6px; font-size: 15px; line-height: 1.45; color: var(--muted); word-break: keep-all; }      /* 296번: 이유 한 줄 · 마무리 줄 설명 */
 .r3d .tools { margin-left: auto; display: flex; align-items: center; gap: 0; min-width: 0; overflow-x: auto; scrollbar-width: none; padding-left: 16px; }
 .r3d .tools::-webkit-scrollbar { display: none; }
 .r3d .tool { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; border-radius: 50%; }
@@ -380,7 +383,7 @@
   var HOST = { name: '' }, LAYER = { drape: null, sheer: null, blind: null }, FIXED = false, BKFIX = false;
   var ALIVE = false, SESSION = 0, SIG = '', MSIG = null, SEED = null, ONFIN = null, DELTA = {};
   var CURI = null;      // 266번: 앱 품목의 커튼 크기 { w, h (m), need: 선택에서 품목 크기로 맞출지, hand: 커튼 크기를 손으로 바꿨는지 }
-  var GUEST = null, QUICK = false;      // 260번: GUEST 손님용 { d · s: 후보 목록(겉지 · 속지), di · si: 지금 건 후보, d0 · s0: 처음 후보, last: 마지막에 누른 겹 } · QUICK 움직임 없이(멈춘 그림)      // DELTA: 손으로 바꾼 크기(cm) — cur 커튼 한 벌 · blind 블라인드 { w, h }
+  var GUEST = null, QUICK = false, FIN = null;      // 260번: GUEST 손님용 { d · s: 후보 목록(겉지 · 속지), di · si: 지금 건 후보, d0 · s0: 처음 후보, last: 마지막에 누른 겹 } · QUICK 움직임 없이(멈춘 그림)      // DELTA: 손으로 바꾼 크기(cm) — cur 커튼 한 벌 · blind 블라인드 { w, h }
   // ───── 293번: 빛 둘 — 바깥 빛은 뒤에서(창 쪽에서) 비춰 창 모양으로 천을 밝히고, 커튼을 지나 방에 든 만큼 방 안을 밝힌다. 방 조명은 앞에서 비춰 방 전체의 색을 기울인다. 아래 값은 모두 시안 값 ─────
   // LT.tg: 막대가 가리키는 바깥 빛(0 밤 → 0.5 흐린 날 → 1 맑은 날) · out: 지금 그려진 값(tg로 부드럽게 따라간다) · out0: 처음 자리(창 방향으로)
   // on: 방 조명(손으로 누른 값) · onv: 지금 켜진 정도 · k: 빛 색 칸 · kv: 지금 그려진 칸 · pt: 창으로 든 빛이 커튼을 지나 방에 닿는 몫(0 ~ 1) · pv: 지금 그려진 몫 · touched: 조명을 손으로 켜고 껐는지
@@ -1855,12 +1858,51 @@
   function partDone() { var k = kindNow(); return !!k && roomReady() && (k !== 'blind' || !!BK[bkNow()]); }      // 258번: 원단은 앱에서 고른 것 — 방이 지어지면 끝낼 수 있다      // 블라인드는 종류를 골라야 끝난다('잘 모르겠어요'는 방에서 걸어 보고 고른다)
   var laySig = '', kindSig = '';
   function layChip(key, name, cur) { return '<button type="button" class="chip nd' + (cur ? ' on' : '') + '" data-chip="layer" data-key="' + key + '"><span class="tx"><span class="nm">' + name + '</span></span></button>'; }
+  // ───── 296번: 마무리(원단을 고른 뒤 앱이 엶, 결정 #493) — 선택에서 시작, 겉지는 주름 · 폭 수 대신 형상기억 · 리담 핏, 고를 때 본 후보를 눌러 바꿔 건다 ─────
+  function finSetup(F) {
+    var G = F.cands || {};
+    FIN = { shape: !!F.shape, shapeLocked: !!F.shapeLocked, fit: !!F.fit, d: G.drape ? G.drape.list : [], s: G.sheer ? G.sheer.list : [], di: G.drape ? G.drape.at : -1, si: G.sheer ? G.sheer.at : -1 };
+    FIN.d0 = FIN.di; FIN.s0 = FIN.si;
+    S.step = 'cur'; S.q = null; S.sel = null; S.view = 'eye'; V.t = 1; S.part = kindNow() === 'sheer' ? 'sheer' : 'drape';
+    RISE.k = 1; GLS.k = 1;
+    if (FIN.d[FIN.di]) LAYER.drape = gFab(FIN.d[FIN.di]);      // 이름을 후보 줄과 같게(색 이름 · 원단)
+    if (FIN.fit) groups().forEach(function (g) { var z = szOf(gkey(g)); z.pok = Math.min(POKMAX, (z.pok != null ? z.pok : CB(g).pok) + 1); });      // 리담 핏 = 한 폭 더
+  }
+  function finCands(ly) {      // 이유 한 줄 + 후보 줄(겉지 세 자리 · 속지 네 폭 — 손님용 260번과 같은 값 · 같은 모양)
+    if (!FIN || ly === 'blind') return '';
+    var L = ly === 'sheer' ? FIN.s : FIN.d, at = ly === 'sheer' ? FIN.si : FIN.di, at0 = ly === 'sheer' ? FIN.s0 : FIN.d0, c = L[at];
+    if (!L.length) return '';
+    var row = L.length > 1 ? '<div class="fcand"><div class="gc">' + L.map(function (x, i) {
+      var pic = ly === 'sheer' ? lvIcon(LVD[x.density] != null ? LVD[x.density] : 1) : '';
+      return '<button type="button" class="' + (i === at ? 'on' : '') + (i === at0 ? ' was' : '') + '" data-fk="' + ly + '" data-fi="' + i + '" aria-label="' + esc(x.name) + '"' + (ly === 'drape' ? ' style="background:' + (hexOk(x.hex) || '#ddd') + '"' : '') + '>' + pic + '</button>';
+    }).join('') + '</div></div>' : '';
+    return (c && c.why ? '<p class="fsay">' + esc(c.why) + '</p>' : '') + row;
+  }
+  function finCand(ly, i) {
+    var L = ly === 'sheer' ? FIN.s : FIN.d, c = L[i]; if (!c) return;
+    if (ly === 'sheer') { FIN.si = i; LAYER.sheer = gFab(c); LAYER.sheer.name = String(c.name || '').split(' · ').slice(1).join(' · ') || c.name; if (LVD[c.density] != null) C.sl = LVD[c.density]; }
+    else { FIN.di = i; LAYER.drape = gFab(c); }
+    sharesDirty = true; render();
+  }
+  function finRows() {      // 겉커튼 마무리 — 마무리 화면(139번 · 212번 · 230번)과 같은 이름 · 같은 설명. 늘 형상인 원단은 '넣기'만(248번)
+    var h = srow('형상기억', FIN.shapeLocked ? tapChip('fin', 'lock', '', '넣기', '', true) : tapChip('fin', 'shape0', '', '빼기', '', !FIN.shape) + tapChip('fin', 'shape1', '', '넣기', '', !!FIN.shape)) + '<p class="fsay">주름을 열로 잡아 두어 더 가지런하게 떨어집니다</p>';
+    h += srow('리담 핏', tapChip('fin', 'fit0', '', '빼기', '', !FIN.fit) + tapChip('fin', 'fit1', '', '넣기', '', !!FIN.fit)) + '<p class="fsay">원단을 한 폭 더 넣어 주름이 깊고 풍성해집니다</p>';
+    return h;
+  }
+  function finTap(key) {      // 리담 핏은 방의 커튼이 바로 한 폭 더(빼면 한 폭 덜)
+    if (key === 'shape0' || key === 'shape1') FIN.shape = key === 'shape1';
+    else if ((key === 'fit0' || key === 'fit1') && (key === 'fit1') !== FIN.fit) {
+      FIN.fit = key === 'fit1';
+      groups().forEach(function (g) { var b = CB(g), z = szOf(gkey(g)); z.pok = clamp(b.pok + (FIN.fit ? 1 : -1), b.minPok, POKMAX); });
+      layout();
+    }
+  }
   function hungHtml(ly) {      // 258번: 걸린 원단 한 줄(색 · 이름) + '원단 바꾸기' — 누르면 입체 방을 닫고 앱의 원단 고르기로(어디로 갈지는 공간 화면이 정한다)
     var f = LAYER[ly], sh = ly === 'sheer', lv = lvNow();
     var sw = sh ? '<i class="sw">' + lvIcon(lv) + '</i>' : '<i class="sw" style="background:' + (f && f.hex ? f.hex : 'var(--hatch), var(--bg)') + '"></i>';
     var sub = sh ? LV[lv] : ly === 'blind' ? BK[bkNow()].n : '';
     return '<div class="hung">' + sw + '<span class="tx"><span class="nm">' + (f && f.name ? esc(f.name) : '아직 원단을 고르지 않았습니다') + '</span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + '</span></div>'
-      + '<div class="pdoor"><button type="button" class="act next quiet" data-gofab="' + ly + '"><span>원단 바꾸기 →</span></button></div>';
+      + finCands(ly) + '<div class="pdoor"><button type="button" class="act next quiet" data-gofab="' + ly + '"><span>원단 바꾸기 →</span></button></div>';      // 296번: 마무리면 이유 한 줄 · 후보 줄
   }
   function paintTray() {
     var h = '', lay = '', kh = '', it = selItem(), b, k = kindNow(), sm = sheerMode(), cur = S.step === 'cur' && roomReady() && !!k;
@@ -1876,9 +1918,9 @@
         h += hungHtml('blind');
       } else h += hungHtml('drape');
       // 모양(17판) — 방 위에 떠 있던 크기 · 주름 · 폭수 줄이 걸린 원단 줄 아래로 왔다
-      h += '<div class="shapeblk">' + sizeRows();
-      if (sm || hasD) { var ld = sm ? C.lead : C.dlead; h += srow('밑단', tapChip('hem', 'fold', '', '기본', '', !ld) + tapChip('hem', 'lead', '', '리드밴드', '', !!ld)); }      // 19판(결정 #405): 겉지 장에도 같은 자리에 같은 줄 — 값은 겹마다 따로      // 18판: 속지 밑단 — 시접(기본) · 리드밴드(현행 앱 139번과 같다: 속지가 있을 때만, 겉지는 늘 시접)
-      if (hasD && !sm) {
+      h += '<div class="shapeblk">' + (FIN ? (sm ? srow('밑단', tapChip('hem', 'fold', '', '기본', '', !C.lead) + tapChip('hem', 'lead', '', '리드밴드', '', !!C.lead), 'first') : hasD ? finRows() : '') : '') + sizeRows();      // 296번: 마무리 — 견적에 들어가는 마무리 줄을 크기보다 먼저
+      if (!FIN && (sm || hasD)) { var ld = sm ? C.lead : C.dlead; h += srow('밑단', tapChip('hem', 'fold', '', '기본', '', !ld) + tapChip('hem', 'lead', '', '리드밴드', '', !!ld)); }      // 19판(결정 #405): 겉지 장에도 같은 자리에 같은 줄 — 값은 겹마다 따로      // 18판: 속지 밑단 — 시접(기본) · 리드밴드(현행 앱 139번과 같다: 속지가 있을 때만, 겉지는 늘 시접)
+      if (hasD && !sm && !FIN) {      // 296번: 마무리에서는 주름 · 폭 수 대신 리담 핏
         b = CB();
         h += srow('주름', tapChip('pleat', 'wave', '<i class="ic">' + IC.wave + '</i>', '일반 주름', '', C.pleat === 'wave', true) + tapChip('pleat', 'nabi', '<i class="ic">' + IC.nabi + '</i>', '나비 주름', '', C.pleat === 'nabi', true), 'tall')
           + srow('폭 수', '<span class="stepper"><button type="button" class="pm' + (b.pok <= b.minPok ? ' off' : '') + '" data-pok="-1" data-g="−" aria-label="한 폭 줄이기"></button><span class="nm" data-nm="p">' + b.pok + '폭</span><button type="button" class="pm' + (b.pok >= POKMAX ? ' off' : '') + '" data-pok="1" data-g="+" aria-label="한 폭 늘리기"></button></span>');
@@ -1909,7 +1951,7 @@
       sh += GAP + '<button type="button" class="act" id="r3d-remove"><span>빼기</span></button>';
     }
     if (sh !== shapeSig) { shapeSig = sh; shape.innerHTML = sh; shape.hidden = !sh; }
-    nextBtn.firstChild.textContent = k === 'double' && S.part === 'drape' ? '다음 →' : '완료 →';      // 이중 커튼은 겉커튼 다음에 속커튼, 마지막은 완료 — 공간 화면으로
+    nextBtn.firstChild.textContent = k === 'double' && S.part === 'drape' ? '다음 →' : FIN ? HOST.name + ' 마치기 →' : '완료 →';      // 296번: 마무리면 '○○ 마치기'      // 이중 커튼은 겉커튼 다음에 속커튼, 마지막은 완료 — 공간 화면으로
     nextBtn.classList.toggle('off', !partDone());
   }
   // ───── 오른쪽 장 — 들은 말과 지금 묻는 것 ─────
@@ -2543,6 +2585,7 @@
     else if (kind === 'type') { var p = e ? floorAt(e) : null, it = addFur(key, p && p.x, p && p.z); S.sel = { fur: it.id }; buildFurs(); }
     else if (kind === 'size' && key === 'm') { var fm = selItem(); if (fm && fm.m0) { var fm0 = furNow(fm); fm.m = fm.m0; fm.hc = null; settleFur(fm); furGlide(fm, fm0); } }
     else if (kind === 'size') { a = String(key).split(':'); var f = selItem(); if (f) { var f0 = furNow(f); if (f.m) { f.m0 = f.m; f.m = null; } f.si[+a[0]] = +a[1]; if (TYPES[f.type].sizes[+a[0]][+a[1]].h != null) f.hc = null; settleFur(f); furGlide(f, f0); } }
+    else if (kind === 'fin') finTap(key);      // 296번
     else if (kind === 'pleat') { C.pleat = key; layout(); }
     else if (kind === 'bat') { C.bat = key; layout(); }
     else if (kind === 'cwm' || kind === 'chm') {      // 266번(결정 #414): 커튼 가로 [벽에서 벽 · 창 기준 · 직접] · 기장 [바닥까지 · 창 아래] — 바뀐 크기는 손으로 바꾼 것처럼 견적에 들어간다
@@ -2766,6 +2809,7 @@
     if (e.target.closest('[data-ltx]')) return;
     if (GUEST) { var gt = e.target.closest('[data-g], [data-gk]'); if (gt) guestTap(gt); return; }      // 260번: 손님용
     var t = e.target, kn = t.closest('[data-nudge]'), v = t.closest('[data-view]'), st = t.closest('.steps [data-step]'), pk = t.closest('[data-pok]'), op = t.closest('[data-opt]'), ky = t.closest('[data-key]'), fl = t.closest('[data-fld]'), rc = t.closest('[data-rec]'), gf = t.closest('[data-gofab]');
+    var fk = t.closest('[data-fk]'); if (fk && FIN) { finCand(fk.dataset.fk, +fk.dataset.fi); return; }      // 296번: 후보 바꿔 걸기
     if (gf) { finish(true, gf.dataset.gofab); return; }      // 258번: 원단 바꾸기 — 고친 것은 품목에 넣고 닫은 뒤, 앱이 그 겹의 원단 고르기로
     if (kn) { if (e.detail === 0) { keep(); nudge(kn.dataset.nudge, +kn.dataset.d); } return; }      // 자판으로 누른 것만 여기서(손가락 · 마우스는 누르는 순간에)
     if (v) { if (v.dataset.view !== S.view) setView(v.dataset.view); else if (S.view === 'hem') setView('eye'); return; }      // 밑단 줄을 한 번 더 누르면 눈높이로 돌아온다
@@ -2806,7 +2850,7 @@
     if (NUM.key && NUM.i >= 0 && !NUM.seq) { NUM.i = -1; NUM.buf = ''; paintPanel(); return; }
     if (S.view === 'hem') { setView('eye'); return; }
     if (S.step === 'cur' && S.part === 'sheer' && kindNow() === 'double') { keep(); S.part = 'drape'; render(); return; }
-    if (S.step === 'cur') { goStep('measure', true); return; }
+    if (S.step === 'cur') { if (FIN) { finish(false); return; } goStep('measure', true); return; }      // 296번: 마무리면 닫고 원단 고르기로
     finish(false);
   }
   function sizesOut() {      // 돌려주는 크기(cm) — 공간 · 창 · 커튼박스. 앱 품목에는 쓰지 않는다(room3d에만)
@@ -2885,12 +2929,14 @@
     if (!ALIVE) return;
     if (GUEST) { guestEnd({ ok: false }); return; }      // 260번: 손님용 — 닫기 · 앱의 ← 는 바꾼 것 안 넣음
     if (NUDGE) { clearTimeout(NUDGE.t); NUDGE = null; } if (drag) endDrag(); restoreOpen();
+    if (FIN && FIN.fit) groups().forEach(function (g) { var b = CB(g), z = szOf(gkey(g)); z.pok = Math.max(b.minPok, b.pok - 1); });      // 296번: 리담 핏의 한 폭은 앱 품목(hotelFit)에 — 방 기록에는 그 앞 폭 수로
     var o = JSON.parse(pack(true)), res;
     o.v = 1; o.sig = SIG; o.msig = MSIG; o.seed = SEED; o.wallHex = surfHex('wall'); o.floorHex = surfHex('floor');
     if (done) o.DELTA = {};      // 완료하면 바꾼 크기를 품목에 넣었으니 다음에는 0부터
     res = { done: !!done, pack: o };
     if (done) { res.sizes = sizesOut(); res.layers = layersOut(); res.view = S.view; }
     if (go) res.goFabric = go;
+    if (FIN) res.finish = { shape: FIN.shapeLocked || FIN.shape, fit: FIN.fit, lead: !!C.lead, drape: FIN.di !== FIN.d0 ? FIN.di : null, sheer: FIN.si !== FIN.s0 ? FIN.si : null };      // 296번: 마무리 값 · 바꿔 건 후보
     var cb = ONFIN; ONFIN = null; if (cb) cb(res);
   }
   function builtEnd() {      // 263번: 짓기를 마침 — 선택으로 가지 않고 닫으며 지은 값을 돌려준다(앱이 폰 실측과 같은 꼴로 바꿔 공간을 만든다). 지은 방은 pack으로(공간의 room3d)
@@ -2981,6 +3027,7 @@
     if (RO) RO.observe(stage); else window.addEventListener('resize', resize);
     GUEST = null; QUICK = !!(I.guest && I.guest.still);
     if (I.guest) guestSetup(I.guest);      // 260번: 손님용 · 멈춘 그림
+    FIN = null; if (I.finish && !I.guest) finSetup(I.finish); app.dataset.fin = FIN ? '1' : '';      // 296번: 마무리
     HG.sig = ''; clearTimeout(HG.t); clearTimeout(HG.nt); over.classList.remove('hgw', 'hgd'); HGK.forEach(function (k) { OV[k].classList.remove('hga', 'hgn'); });      // 292번
     if (!SLAT[bkNow()] && C.slit > 1) { C.slit = 1; SLV = 1; }      // 294번: 콤비 · 롤에는 '위로'가 없다
     ltReset(GUEST || QUICK ? null : C.lt);      // 293번: 빛 자리 — 공간에 남긴 것(없으면 창 방향대로). 손님용 · 멈춘 그림은 늘 처음 자리
@@ -2988,7 +3035,7 @@
   }
   function stop() {
     if (LT.raf) { cancelAnimationFrame(LT.raf); LT.raf = 0; } if (LTH) { LTH.el.classList.remove('hold'); LTH = null; }      // 닫기 — 그리기를 멈추고 기다리던 일을 모두 푼다(그리는 판은 다음에 다시 쓴다)
-    SESSION++; ALIVE = false; LIVE = -1; ONFIN = null; GUEST = null; QUICK = false;
+    SESSION++; ALIVE = false; LIVE = -1; ONFIN = null; GUEST = null; QUICK = false; FIN = null;
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     tweens.length = 0; clearTimeout(advT); if (NUDGE) { clearTimeout(NUDGE.t); NUDGE = null; } if (drag) endDrag(); glideId++; GT = null; BEAT = false;
     if (RO) RO.disconnect(); else window.removeEventListener('resize', resize);
@@ -3115,11 +3162,11 @@
     if (STILL) stillStop();      // 260번: 그리던 멈춘 그림은 그만(다음에 다시)
     OPTS = opts || {}; OPEN = true; var tk = ++TOKEN, input;
     ensureStyle(); ensureRoot();
-    ROOT.classList.remove('r3d-still'); ROOT.classList.toggle('r3d-guest', !!OPTS.guest); ROOT.setAttribute('aria-label', OPTS.guest ? '공간' : '입체 방');      // 260번: 손님용(손님 화면은 '공간')
-    setWait('load', (OPTS.guest ? '공간을' : '입체 방을') + ' 준비하고 있습니다');      // 260번: 손님 화면은 '공간'
+    ROOT.classList.remove('r3d-still'); ROOT.classList.toggle('r3d-guest', !!OPTS.guest); ROOT.setAttribute('aria-label', OPTS.guest || OPTS.finish ? '공간' : '입체 방');      // 260번: 손님용(손님 화면은 '공간')
+    setWait('load', (OPTS.guest || OPTS.finish ? '공간을' : '입체 방을') + ' 준비하고 있습니다');      // 260번: 손님 화면은 '공간'
     document.body.appendChild(ROOT);
     document.addEventListener('keydown', onKeyDoc); window.addEventListener('blur', onBlur);
-    try { input = buildInput(OPTS); if (OPTS.guest) input.guest = Object.assign({}, OPTS.guest, { fit: !!OPTS.fit }); } catch (err) { console.error('[입체 방] 받은 값을 읽지 못함', err); setWait('fail', '이 공간의 값을 읽지 못했습니다.'); return true; }
+    try { input = buildInput(OPTS); if (OPTS.guest) input.guest = Object.assign({}, OPTS.guest, { fit: !!OPTS.fit }); if (OPTS.finish) input.finish = OPTS.finish; } catch (err) { console.error('[입체 방] 받은 값을 읽지 못함', err); setWait('fail', '이 공간의 값을 읽지 못했습니다.'); return true; }
     loadThree().then(function () {
       if (!OPEN || tk !== TOKEN) return;
       if (!ENG) { try { ENG = makeEngine(ROOT); } catch (err) { console.error('[입체 방]', err); ENG = null; } }      // 못 만들었으면 다음 열 때 다시 해 본다

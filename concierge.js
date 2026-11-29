@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261337';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261338';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -1315,6 +1315,43 @@
         window.RedamRoom3D.open({ room: o.room, items: o.items, measure: o.measure, fabricOf: o.fabricOf, fit: o.fit, guest: o.guest, onClose: finRoomDone });
     }
 
+    // ---- 296번(결정 #493): 원단을 고른 뒤 — 공간 짓기 때 손으로 돌려 보던 그 입체 방(선택)을 열어 마무리(형상기억 · 리담 핏 · 밑단) · 후보 바꾸기 · '○○ 마치기'까지 ----
+    //  마무리 화면(6-Finish)은 방을 못 열 때만(입체 그림을 못 그리는 기기). 뒤로는 원단 고르기 그 화면으로
+    let finBuildO = null;
+    function finBuildOpen() {
+        const R3 = window.RedamRoom3D, ed = state.editingRoom;
+        if (!R3 || R3.isOpen() || !ed) return false;
+        const o = finRoom3DOpts(); if (!o) return false;
+        const drapes = ed.items.filter(i => i.presetType === 'drape');
+        const shapeLocked = drapes.length > 0 && drapes.every(i => window.Pricing.shapeAlways(window.Pricing.pickFabric(FABRIC_DB, i.fabricId)));      // 248번: 늘 형상인 원단
+        finBuildO = o;
+        return R3.open({ room: o.room, items: o.items, measure: o.measure, fabricOf: o.fabricOf,
+            finish: { shape: !!ed.shapeFee, shapeLocked, fit: !!ed.hotelFit, cands: o.guest }, onClose: finBuildDone }) !== false;
+    }
+    function finBuildDone(res) {
+        const o = finBuildO, ed = state.editingRoom, id = state.editingRoomId; finBuildO = null;
+        if (!o || !ed || !res) return;
+        const base = state.roomsCart.find(r => r.id === id);
+        if (res.pack && base) base.room3d = res.pack;      // 방에서 고친 모양 · 크기 — 다시 열면 이어서
+        const f = res.finish || {};
+        [['drape', f.drape], ['sheer', f.sheer]].forEach(([k, i]) => {      // 방에서 바꿔 건 후보(260번 finRoomDone과 같게)
+            const L = o.guest[k], it = ed.items.find(x => x.presetType === k);
+            if (!L || !it || i == null || i < 0) return;
+            const c = L.list[i]; if (!c || !c.fabricId) return;
+            it.fabricId = c.fabricId; it.colorName = c.colorName; it.seatKey = c.seatKey || null;
+        });
+        if (res.finish) { ed.shapeFee = !!f.shape; ed.hotelFit = !!f.fit; ed.leadBand = !!f.lead; }      // 마무리 화면의 세 줄과 같은 칸
+        if (res.goFabric) {
+            const idx = ed.items.findIndex(x => x.presetType === res.goFabric);
+            if (idx >= 0) { state.pendingItemQueue = ed.items; state.currentItemIndex = idx; state.cp = null; goToStep("3.5-Bridge"); return; }
+        }
+        if (!res.done) { state.cp = null; render(); return; }      // 뒤로 — 원단 고르기 그 화면
+        const L = res.layers || {}, pick = ['drape', 'sheer', 'blind'].map(k => L[k]).find(x => x && (x.dw || x.dh));
+        if (pick) { ed.width = Math.max(10, Math.round((Number(ed.width) || 0) + (pick.dw || 0))); ed.height = Math.max(10, Math.round((Number(ed.height) || 0) + (pick.dh || 0))); }      // 방에서 손으로 바꾼 크기(258번 space.js와 같은 뜻)
+        window.concierge.commitRoomCart();
+        if (pick && base && base.room3d && window.RedamRoom3D.resign) window.RedamRoom3D.resign(base.room3d, base, base.curtains || []);
+    }
+
     // ---- 두 번째 공간부터: 앞에서 진단한 공간과 바닥·벽이 같으면 바로 넘어가기 ----
     // 이름 뒤 조사: 받침 있으면 "과", 없으면 "와" (예: 방과, 거실과, 방 2와)
     function withGwa(name) {
@@ -2519,7 +2556,7 @@
                 state.currentItemIndex++;
                 goToStep("3.5-Bridge", false);
             } else if (state.editingRoom.sizeKnown) {
-                if (state.editingRoom.items.some(i => i.presetType === "sheer" || i.presetType === "drape" || i.presetType === "blind")) goToStep("6-Finish");      // 273번: 블라인드도 마무리로 — 고른 블라인드가 걸린 방을 보고 '○○ 마치기'로 넘어감(결정 #426)
+                if (state.editingRoom.items.some(i => i.presetType === "sheer" || i.presetType === "drape" || i.presetType === "blind")) { if (!finBuildOpen()) goToStep("6-Finish"); }      // 296번: 마무리는 공간 짓기의 입체 방(선택)에서 — 못 열면 옛 마무리 화면(결정 #493)      // 273번: 블라인드도 마무리로 — 고른 블라인드가 걸린 방을 보고 '○○ 마치기'로 넘어감(결정 #426)
                 else window.concierge.commitRoomCart();
             } else {
                 goToStep("6-Measure");
@@ -2586,7 +2623,7 @@
                 goToStep("3.5-Bridge", false);
             } else if (state.editingRoom.sizeKnown) {
                 // 크기는 공간 추가 때 적었음 → 마무리(옵션). 273번: 블라인드만이어도 마무리(옵션 줄 없이 방 그림 · 마치기) — 전엔 바로 마침
-                if (state.editingRoom.items.some(i => i.presetType === "sheer" || i.presetType === "drape" || i.presetType === "blind")) goToStep("6-Finish");      // 273번: 블라인드도 마무리로 — 고른 블라인드가 걸린 방을 보고 '○○ 마치기'로 넘어감(결정 #426)
+                if (state.editingRoom.items.some(i => i.presetType === "sheer" || i.presetType === "drape" || i.presetType === "blind")) { if (!finBuildOpen()) goToStep("6-Finish"); }      // 296번: 마무리는 공간 짓기의 입체 방(선택)에서 — 못 열면 옛 마무리 화면(결정 #493)      // 273번: 블라인드도 마무리로 — 고른 블라인드가 걸린 방을 보고 '○○ 마치기'로 넘어감(결정 #426)
                 else window.concierge.commitRoomCart();
             } else {
                 goToStep("6-Measure");
