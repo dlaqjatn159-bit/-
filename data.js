@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261336';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261337';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -487,10 +487,19 @@ function detectBlindKind(note) {
 // 콤비 블라인드 줄 폭: 비고·규격의 "280 (85/60mm)" → 솔리드 85 · 쉬어 60. 못 읽으면 null (59번)
 function blindStripeMm(f) {
     if (!f) return null;
+    if (Number(f.solidCm) > 0 && Number(f.sheerCm) > 0) return { solid: Math.round(Number(f.solidCm) * 10), sheer: Math.round(Number(f.sheerCm) * 10) };      // 297번: 서버 원단 표의 솔리드 · 쉬어 칸(cm)이 있으면 먼저
     for (const s of [f.note, f.blindSpec]) {
         const m = String(s || '').match(/(\d{2,3})\s*\/\s*(\d{2,3})\s*mm/i);
         if (m) return { solid: Number(m[1]), sheer: Number(m[2]) };
     }
+    return null;
+}
+// 297번: 우드 · 알루미늄 날개 폭(mm) — 서버 원단 표의 살 폭 칸(slatMm) → 이름 · 비고의 "50mm". 10 ~ 100이 아니면 null
+function blindSlatMm(f) {
+    if (!f || !/^(wood|alu)$/.test(f.blindKind || '')) return null;
+    const ok = n => (n >= 10 && n <= 100) ? n : null;
+    if (Number(f.slatMm) > 0) return ok(Number(f.slatMm));
+    for (const s of [f.name, f.note, f.blindSpec]) for (const m of String(s || '').matchAll(/(?<![\d.\/])(\d{2,3})\s*mm/gi)) { if (ok(Number(m[1]))) return Number(m[1]); }      // 앞에 숫자 · 소수점 · 빗금이 붙은 것(0.18mm 두께 · 85/60mm 콤비)은 날개 폭이 아님
     return null;
 }
 function blindKind(f) { return (f && f.blindKind && BLIND_KIND_LABELS[f.blindKind]) ? f.blindKind : null; }

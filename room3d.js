@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261336';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261337';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -294,6 +294,16 @@
 .r3d .ltx { position: relative; height: 56px; flex: none; cursor: pointer; touch-action: none; outline: none; --p: 1; --c: #f0c35a; }
 .r3d .ltx[data-ltx="out"] { width: 236px; }
 .r3d .ltx[data-ltx="k"] { width: 200px; }
+.r3d .ltx[data-ltx="sl"] { width: 200px; --c: #e9e2d6; }      /* 297번: 날개 각도 · 콤비 겹침 — 닫힘(어둠) ↔ 열림(밝음) */
+.r3d .ltx[data-ltx="sl"] .tr { background: linear-gradient(90deg, #5d5852 0%, #efe9df 50%, #3f3b36 100%); }
+.r3d .ltx[data-ltx="sl"].band .tr { background: linear-gradient(90deg, #5d5852 0%, #efe9df 100%); }
+.r3d .ltx[data-ltx="sl"].band .tk { display: none; }
+.r3d .lt.sl3 .ltx[data-ltx="out"] { width: 180px; } .r3d .lt.sl3 .ltx[data-ltx="k"] { width: 150px; } .r3d .lt.sl3 .ltx[data-ltx="sl"] { width: 170px; }      /* 셋째 막대가 있으면 셋 다 조금 좁게(장을 넘지 않게) */
+.r3d .lt [data-slg][hidden] { display: none !important; }
+.r3d .lt .sli { pointer-events: none; color: var(--muted); }
+.r3d .lt .sli .sl-b, .r3d .lt .sli.band .sl-a { display: none; }
+.r3d .lt .sli.band .sl-b { display: inline; }
+.r3d .srow .k .sln { font-size: 12px; color: var(--muted); letter-spacing: 0; }
 .r3d .ltx .tr { position: absolute; left: 14px; right: 14px; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: linear-gradient(90deg, #2b3040 0%, #7c8597 25%, #cfd3d6 50%, #f2e6c4 78%, #f0c35a 100%); box-shadow: inset 0 0 0 0.5px rgba(43, 34, 26, 0.3); transition: opacity 0.25s; }
 .r3d .ltx[data-ltx="k"] .tr { display: flex; gap: 3px; background: none; box-shadow: none; }
 .r3d .ltx .sg { flex: 1; height: 6px; border-radius: 3px; box-shadow: inset 0 0 0 0.5px rgba(43, 34, 26, 0.3); }
@@ -316,6 +326,9 @@
     + '<button type="button" class="gb" data-g="day">낮</button><button type="button" class="gb" data-g="night">밤</button>'
     + '<button type="button" class="gb" data-g="open">열기</button><button type="button" class="gb" data-g="close">닫기</button></div>'
     + '<p class="gnote">창밖은 그림입니다.</p>';      // 263번: 창밖이 그림 층(결정 #409의 문장)
+  // 297번: 빛 조절 줄의 셋째 막대 — 블라인드가 걸렸을 때만 보인다. 우드 · 알루미늄은 날개 각도, 콤비는 두 겹의 겹침
+  var SL_UI = '<i class="ltsep" data-slg hidden></i><span class="lti sli" data-slg hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path class="sl-a" d="M5 7.5l14 2M5 12l14 2M5 16.5l14 2"/><path class="sl-b" d="M5 6h14M5 9h14M5 13h14M5 16h14"/></svg></span>'
+    + '<div class="ltx" id="r3d-ltsl" data-ltx="sl" data-slg hidden role="slider" tabindex="0" aria-label="날개 각도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="tr"></i><i class="tk"></i><i class="th"></i></div>';
   // 293번: 빛 조절 한 줄 — 달 · 바깥 빛 막대 · 해 | 전구 · 방 조명 빛 색 여섯 칸(2700 · 3000 · 4000 · 5000 · 5700 · 6500K)
   var LT_UI = '<div class="lt" id="r3d-lt" hidden>'
     + '<button type="button" class="lti" data-ltb="min" aria-label="밤"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button>'
@@ -324,7 +337,7 @@
     + '<i class="ltsep"></i>'
     + '<button type="button" class="lti" id="r3d-lton" data-ltb="on" aria-label="방 조명" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="glow" d="M12 3.5a6 6 0 0 0-3.7 10.7c.7.6 1.1 1.4 1.2 2.3h5c.1-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3.5z"/><path d="M9.75 19h4.5M10.75 21.25h2.5"/></svg></button>'
     + '<div class="ltx off" id="r3d-ltk" data-ltx="k" role="slider" tabindex="0" aria-label="방 조명 빛 색" aria-valuemin="2700" aria-valuemax="6500" aria-valuenow="6500"><i class="tr"><i class="sg" style="background:#F6C98A"></i><i class="sg" style="background:#F4D2A0"></i><i class="sg" style="background:#F7E6CB"></i><i class="sg" style="background:#F7F0E2"></i><i class="sg" style="background:#F2F4F5"></i><i class="sg" style="background:#E4EDFB"></i></i><i class="th"></i></div>'
-    + '</div>';
+    + SL_UI + '</div>';
   var STILL = 0;      // 260번: 멈춘 그림을 그리는 중이면 그 차례 번호(0 = 아님)
   function ensureStyle() { if (styled) return; var s = document.createElement('style'); s.id = 'r3d-style'; s.textContent = CSS; document.head.appendChild(s); styled = true; }
   function ensureRoot() {
@@ -534,6 +547,7 @@
   // 콤비의 두 겹 사이(실제 1 cm쯤)로 번지는 빛 — w: 막힌 띠의 가장자리에서 번져 들어가는 깊이(m) · back: 비치는 띠 너머로 보이는 뒤 겹 막힌 띠 · front: 앞 겹 막힌 띠(아주 옅게) · low: 띠의 아래 가장자리는 위 가장자리보다 덜(빛은 위에서 든다) · pass: 닫아도 그 틈으로 방에 드는 몫
   var LTGAP = { w: 0.07, back: 1, front: 0.3, low: 0.7, pass: 0.05 };
   var LTSL = { glow: 0.9, shade: 0.07 };      // 날개에 번지는 빛의 세기 · 역광이라 날개의 방 쪽 끝이 가라앉는 정도(색 판단을 흐리지 않게 7%까지만)
+  var LTOV = 0.5;      // 297번: 콤비 솔리드가 겹친 띠의 그림자 세기(시안 값) — 밝은 콤비 · 맑은 날에 10%쯤 짙게. 11-29 사장님 '조금 연하게'(처음 0.75)
   var LTSPB = 0.3;      // 블라인드 둘레로 새는 빛의 세기 — 11-28 밤 사장님: "너무 강하다 · 번짐은 반사광"(벽에 되비친 빛이라 옅게). 처음 0.8 → 0.3
   function ltSlatPh() { return SLCLOSE * (1 - clamp(SLV, 0, 2)); }      // 날개의 기울기 — + 방 쪽 끝이 아래로(0 닫힘) · 0 수평(1) · − 방 쪽 끝이 위로(2 닫힘)
   // 날개 사이로 드는 빛 — 날개와 해를 옆에서 본 그림으로만 센다. dir: 해가 날개 사이를 곧바로 지나는 몫(날개가 햇살과 나란할수록 1) · lit: 날개 윗면에서 해를 바로 받는 폭(창 쪽 끝에서부터)
@@ -600,7 +614,7 @@
     var bb = BB(j), fb = ltFaceB(), hx = fb.hx, list = ltWins(w.wall), ox = bb.cx, oy = bb.top - bb.h / 2, rk = 0.4 + 0.6 * ltRho(hx), e1 = null, e2 = null, t1 = hx ? fb.t1 : 0, t2 = hx ? fb.t2 : 0;      // 색을 모르는 블라인드(빗금)는 그대로
     if (QUICK) e2 = null; else if (hx && fb.slat) e2 = [B * rk * LTSL.glow, ltSun() * GLS.k * SUNK.k * rk * LTSL.glow, 0];      // 날개: 하늘빛 몫 · 햇빛 몫
     else if (hx && fb.band) { e1 = [0, 0, B * rk * LTGAP.front]; e2 = [0, 0, B * rk * LTGAP.back]; }      // 콤비: 두 겹 사이로 번지는 빛(암막 콤비에서도)
-    ltU(b.p.mat, ox, oy, t1 * B * LTG, sc, M, list, hx, e1); ltU(b.ps.mat, ox, oy, t1 * B * LTG, sc, M, list, hx, e2); ltU(b.mat2, ox, oy, t2 * B * LTG, sc, M, list, hx);
+    ltU(b.p.mat, ox, oy, t1 * B * LTG, sc, M, list, hx, e1); ltU(b.ps.mat, ox, oy, t1 * B * LTG, sc, M, list, hx, e2); ltU(b.mat2, ox, oy, t2 * B * LTG, sc, M, list, hx); if (b.ov) b.ov.material.opacity = fb.band && hx && !QUICK ? clamp(LTOV * fb.t1 * B, 0, 0.3) : 0;      // 297번: 바깥 빛이 셀수록 · 솔리드가 빛을 잘 통할수록 겹친 띠가 짙다(암막 · 밤에는 없음)
     if (b.pc) { b.pc.tex.repeat.copy(b.p.tex.repeat); b.pc.set(b.p.hex, false); }      // 윗상자(우드 · 알루미늄)는 방 쪽 물건 — 날개와 같은 색을 따로 칠한다
     ltSpillB(b, w, bb, B, sc, 0.35 + 0.65 * (1 - Math.min(1, fb.low * 1.5)));      // 블라인드가 빛을 막을수록 새는 빛이 도드라진다(열어서 빛이 많이 들면 덜)
   }
@@ -625,15 +639,31 @@
     var el = $('lt'); if (!el) return;
     var show = GUEST ? !GUEST.still : (S.step === 'measure' || S.step === 'cur') && !!A.room && !!A.win && !BLD && roomReady();
     if (el.hidden !== !show) el.hidden = !show; if (!show) return;
-    var o = $('ltout'), kq = $('ltk'), b = $('lton'), lon = ltIsOn(), sig = [LT.tg.toFixed(3), LT.k, lon].join('|');
+    var o = $('ltout'), kq = $('ltk'), b = $('lton'), lon = ltIsOn(), sk = slPaintKind(), sig = [LT.tg.toFixed(3), LT.k, lon, sk, sk ? C.slit.toFixed(3) : ''].join('|');
     if (sig === LT.sig) return; LT.sig = sig;
+    slPaint(sk);      // 297번
     o.style.setProperty('--p', LT.tg.toFixed(4)); o.style.setProperty('--c', ltSky(LT.tg)); o.setAttribute('aria-valuenow', Math.round(LT.tg * 100));
     kq.style.setProperty('--p', ((LT.k + 0.5) / 6).toFixed(4)); kq.style.setProperty('--c', LTCH[LT.k]); kq.setAttribute('aria-valuenow', LTK[LT.k]); kq.classList.toggle('off', !lon);
     b.classList.toggle('on', lon); b.setAttribute('aria-pressed', String(lon));
   }
+  // 297번: 날개 각도(우드 · 알루미늄 0 아래로 닫힘 → 1 수평 → 2 위로 닫힘) · 콤비 겹침(0 닫힘 → 1 열림)을 손으로 — 장의 칩과 같은 값(C.slit)을 움직인다
+  function slPaintKind() { return kindNow() === 'blind' && !QUICK ? slitKind() : null; }
+  function slPaint(sk) {
+    [].forEach.call(root.querySelectorAll('.lt [data-slg]'), function (el) { if (el.hidden !== !sk) el.hidden = !sk; }); $('lt').classList.toggle('sl3', !!sk);
+    if (!sk) return; var el = $('ltsl'), ic = root.querySelector('.lt .sli'), mx = sk === 'slat' ? 2 : 1;
+    el.classList.toggle('band', sk === 'band'); ic.classList.toggle('band', sk === 'band'); el.setAttribute('aria-label', sk === 'slat' ? '날개 각도' : '콤비 겹침');
+    el.style.setProperty('--p', (clamp(C.slit, 0, mx) / mx).toFixed(4)); el.setAttribute('aria-valuenow', Math.round(clamp(C.slit, 0, mx) / mx * 100));
+  }
+  function slSet(v, held) {      // 손을 떼면 칩 자리(아래로 닫힘 · 반쯤 · 열림 …)에 가까우면 살짝 붙는다
+    var sk = slitKind(); if (!sk) return; var mx = sk === 'slat' ? 2 : 1; v = clamp(v, 0, mx);
+    if (!held) SLITS[sk].forEach(function (o) { if (Math.abs(v - o[0]) < 0.03 * mx) v = o[0]; });
+    C.slit = Math.round(v * 1000) / 1000; SLID++; SLV = C.slit; blindsGeo(); paintRoom(false); LT.sig = ''; ltPaint();
+    if (!held) render();      // 칩 줄은 손을 뗀 뒤에 한 번(되돌리기 기록은 잡을 때 — pointerdown · 화살표)
+  }
   function ltGrab(el, e, held) {      // 막대를 잡은 손가락의 자리 → 값
     var r = el.getBoundingClientRect(), v = clamp((e.clientX - r.left - 14) / Math.max(1, r.width - 28), 0, 1);
     if (el.dataset.ltx === 'out') { ltOut(v, held); return; }
+    if (el.dataset.ltx === 'sl') { slSet(v * (slitKind() === 'slat' ? 2 : 1), held); return; }
     LT.k = clamp(Math.floor(v * 6), 0, 5); LT.dirty = true; if (!ltIsOn()) { LT.on = true; LT.touched = true; }      // 꺼져 있을 때 빛 색 칸을 누르면 그 색으로 켜진다
     ltPaint(); ltGo();
   }
@@ -757,7 +787,10 @@
   var SLAT = { wood: { w: 1.1, th: 0.003, st: 0.004, rail: 0.03, back: true, ends: true, soft: true, glow: [0.1, 0.035] }, alu: { w: 1.1, th: 0, st: 0.0012, rail: 0.02, back: false, ends: false, soft: false, glow: [0.12, 0.04] } };      // glow(19판): 살에 번지는 빛 [창 쪽 끝이 밝아지는 정도, 방 쪽 끝이 옅게 가라앉는 정도] · soft: 부드럽게 번지는지(우드) 또렷한 띠인지(알루미늄)
   // 콤비 띠 크기(19판, 결정 #405) — 실제로는 원단마다 막힌 띠(솔리드) · 비치는 띠(쉬어) 크기가 다르다. 책자 칩마다 제 값으로 그린다(아래 셋은 시안 예시 — 사장님 측정). 칩을 안 골랐으면 BK.combi.band
   var CBAND = [[0.1, 0.075], [0.05, 0.03], [0.125, 0.075]];
-  function bandNow() { return (LAYER.blind && LAYER.blind.band) || BK.combi.band; }      // 258번: 고른 콤비 원단의 띠 크기(원단 비고의 mm) — 없으면 시안 값
+  function bandNow() { return (LAYER.blind && LAYER.blind.band) || BK.combi.band; }
+  // 297번: 날개 간격 — 원단에 날개 폭(mm)이 있으면 폭 ÷ SLAT.w(닫으면 조금씩 겹치는 몫, 시안 값 — 실제 간격은 사장님께 여쭘), 없으면 지금 그대로(BK의 살 간격)
+  function slatP(kn) { var w = LAYER.blind && LAYER.blind.slat; return w && SLAT[kn] ? w / SLAT[kn].w : BK[kn].slat; }
+  function slatMm(kn) { return Math.round((LAYER.blind && LAYER.blind.slat ? LAYER.blind.slat : BK[kn].slat * SLAT[kn].w) * 1000); }      // 장에 보이는 날개 폭(mm)      // 258번: 고른 콤비 원단의 띠 크기(원단 비고의 mm) — 없으면 시안 값
   var SLCLOSE = 75 * Math.PI / 180, SLK = [0.93, 0.965, 0.9, 0.975], BACKK = 0.95;      // 닫힌 살의 기울기 · 밝기(아랫면 · 앞 테두리 · 뒤 테두리와 뒤 띠 · 앞 띠) · 콤비 뒤 겹의 밝기 — 주름이 쓰는 정도까지만
   var SLITS = { slat: [[0, '아래로 닫힘'], [0.5, '아래로 반쯤'], [1, '열림'], [1.5, '위로 반쯤'], [2, '위로 닫힘']], band: [[0, '닫힘'], [1, '열림']] };      // 빛 조절 줄 — 살은 셋, 콤비는 둘(겹치지 않음 · 겹침)
   function slitKind() { var k = bkNow(); return SLAT[k] ? 'slat' : BK[k].band ? 'band' : null; }
@@ -1055,7 +1088,8 @@
     b.mat2 = new THREE.MeshBasicMaterial({ color: new THREE.Color(BG), transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide });      // 콤비의 비치는 띠 — 한 겹의 짙기. 두 겹이 겹쳐도 뒤의 창이 비쳐 보인다
     ltMat(b.mat2); b.m2 = mesh(b.mat2); b.m4 = mesh(b.mat2); b.m4.renderOrder = 1; b.m2.renderOrder = 2; b.band = false;      // m2: 앞 겹 · m4: 뒤 겹의 비치는 띠
     b.hit = mesh(new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })); b.hit.userData.hit = 'curtain';      // 누르는 면 — 늘 판 전체(살 사이를 눌러도 블라인드가 눌린다)
-    b.m.add(b.f, b.e, b.id, b.sm, b.m4, b.m2, b.hit);
+    b.ov = mesh(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false })); b.ov.renderOrder = 3; b.ov.position.z = 0.0006;      // 297번: 콤비 앞뒤 솔리드가 겹친 띠의 그림자
+    b.m.add(b.f, b.e, b.id, b.sm, b.m4, b.m2, b.ov, b.hit);
     b.cas = mesh(railMat); b.casE = lines(); b.cas.add(b.casE); b.zone = mesh(idMat(3), 2); return b;
   }
   function hideP(o) {
@@ -1291,7 +1325,7 @@
   function blindGeo(b, bb, L) {
     var kn = bkNow(), K = BK[kn], SL = SLAT[kn], vbw = Math.min(bb.w, L - 0.006), hx = vbw / 2, by = bb.h / 2, e = 0.001, t = clamp(SLV, 0, SLAT[kn] ? 2 : 1), sl = [], ed, y;      // 294번: 날개는 0 아래로 닫힘 → 1 수평 → 2 위로 닫힘
     var bg = new THREE.PlaneGeometry(vbw, bb.h); b.id.geometry.dispose(); b.id.geometry = b.hit.geometry = bg;
-    b.m.position.set(bb.cx, bb.top - by, bb.zo); b.p.size(bb.w, bb.h, 11); b.band = !!K.band; b.m2.visible = b.m4.visible = b.band; b.sm.visible = !!(K.band || SL); b.sm.position.z = b.m4.position.z = 0;
+    b.m.position.set(bb.cx, bb.top - by, bb.zo); b.p.size(bb.w, bb.h, 11); b.band = !!K.band; b.m2.visible = b.m4.visible = b.band; b.ov.visible = b.band && !QUICK; b.sm.visible = !!(K.band || SL); b.sm.position.z = b.m4.position.z = 0;
     if (K.band) {      // 콤비 — 앞 겹은 제자리, 뒤 겹이 sft만큼 아래로(닫힘 = 반 칸)
       var bd = bandNow(), b0 = bd[0], per = b0 + bd[1], sft = (1 - t) * per / 2, opq = [], thin = [], opq2 = [], thin2 = [], a0, a1;
       for (y = 0; y < bb.h - 0.0005; y += per) { opq.push([y, Math.min(bb.h, y + b0)]); if (y + b0 < bb.h - 0.0005) thin.push([y + b0, Math.min(bb.h, y + per)]); }
@@ -1301,10 +1335,12 @@
       }
       setGeo(b.m, ltBandGeo(vbw, bb.h, opq, 0, b0, true)); setGeo(b.m2, bandGeo(vbw, bb.h, thin)); setGeo(b.sm, ltBandGeo(vbw, bb.h, opq2, BACKK, b0, false)); setGeo(b.m4, bandGeo(vbw, bb.h, thin2));
       b.sm.position.z = b.m4.position.z = -0.012;      // 두 겹 사이
+      var ovl = []; opq.forEach(function (q) { opq2.forEach(function (r) { var y0 = Math.max(q[0], r[0]), y1 = Math.min(q[1], r[1]); if (y1 - y0 > 0.0005) ovl.push([y0, y1]); }); }); setGeo(b.ov, bandGeo(vbw, bb.h, ovl));      // 297번: 앞 솔리드 뒤에 뒤 솔리드가 겹친 자리 — 닫힘이면 (솔리드 − 쉬어) 폭만큼, 열림이면 솔리드 전체
       opq.forEach(function (q) { q.forEach(function (yy) { if (yy > 0.001 && yy < bb.h - 0.001) sl.push(-hx, by - yy, e, hx, by - yy, e); }); });
       ed = [-hx, by, e, hx, by, e, hx, by, e, hx, -by, e, hx, -by, e, -hx, -by, e, -hx, -by, e, -hx, by, e, -hx, -by + 0.03, e, hx, -by + 0.03, e];
     } else if (SL) {      // 우드 · 알루미늄 — 살 한 장씩
-      var p = K.slat, hw2 = p * SL.w / 2, nt = SL.th / 2, rail = SL.rail, room = Math.max(p, bb.full - rail), N = Math.max(1, Math.floor(room / p + 0.001)), rem = Math.max(0, room - N * p);
+      var p = slatP(kn), hw2 = p * SL.w / 2, nt = SL.th / 2, rail = SL.rail, room = Math.max(p, bb.full - rail), N = Math.max(1, Math.floor(room / p + 0.001)), rem = Math.max(0, room - N * p);
+      b.nsl = N;      // 297번: 이 블라인드의 날개 장수(그림용 — 견적 · 발주서에는 안 씀)
       var hang = clamp((bb.h - rail - N * SL.st - rem) / (p - SL.st), 0, N), m = Math.floor(hang + 0.001), stT = clamp(bb.h - rail - (N - m) * SL.st, 0, bb.h - rail);      // m: 매달려 있는 살 · stT: 쌓인 살 더미의 윗자리(위에서부터)
       var ph = SLCLOSE * (1 - t), c = Math.cos(ph), s = Math.sin(ph), P = [], Cc = [], I = [], i, yc, o = 0.0008, zf = hw2 * c + nt * Math.abs(s) + 0.002, yT = by - stT, yB = -by, LtA = [];
       ed = [];
@@ -1372,7 +1408,7 @@
   }
   function blindsGeo() { WINS.forEach(function (w, j) { var b = POOL['b' + j]; if (b && b.live) blindGeo(b, BB(j), wlen(w.wall)); }); ltAll(); invalidate(); }
   function slitGo() {      // 닫힘 ↔ 열림 — 뚝 바뀌지 않고 살이 돌아가고 띠가 밀려 간다(방의 다른 움직임과 같은 결)
-    var a = SLV, to = C.slit, id = ++SLID;
+    var a = SLV, to = C.slit, id = ++SLID; ltPaint();      // 297번: 빛 조절 줄의 막대도 같은 자리로
     if (CALM || Math.abs(a - to) < 0.001) { SLV = to; blindsGeo(); return; }
     tween(slitKind() === 'slat' ? 700 : 900, function (k) { if (id !== SLID) return; SLV = a + (to - a) * k; blindsGeo(); paintRoom(false); });
   }
@@ -1794,6 +1830,7 @@
   function stepHtml(k, v, lo, hi, nm) {      // − 값 + : 1 cm씩(누르고 있으면 이어서). k: w 가로 · h 세로
     return '<span class="stepper"><button type="button" class="pm' + (lo ? ' off' : '') + '" data-nudge="' + k + '" data-d="-1" data-g="−" aria-label="' + nm + ' 1 cm 줄이기"></button><span class="nm" data-nm="' + k + '">' + v + '</span><button type="button" class="pm' + (hi ? ' off' : '') + '" data-nudge="' + k + '" data-d="1" data-g="+" aria-label="' + nm + ' 1 cm 늘리기"></button></span>';
   }
+  function slatNote() { var kn = bkNow(), b = POOL['b' + (S.wsel || 0)] || POOL.b0, n = b && b.nsl; return SLAT[kn] && n && LAYER.blind && LAYER.blind.slat ? ' <span class="sln">날개 ' + slatMm(kn) + ' mm · ' + n + '장</span>' : ''; }      // 297번: 고른 블라인드의 날개 장수
   function srow(k, body, cls) { return '<div class="srow' + (cls ? ' ' + cls : '') + '"><span class="k">' + k + '</span>' + body + '</div>'; }      // 장의 모양 한 줄 — 왼쪽에 이름, 오른쪽에 누르는 것
   function hemVal() {      // 밑단 줄에 적는 것 — 커튼은 바닥에서 뜬 거리 / 블라인드는 창턱이 있으면 창턱에서(창턱을 지나 내려오면 '창턱 아래'), 바닥까지 오는 창이면 바닥에서
     var hp = hemPt(); if (!hp) return null;
@@ -1851,7 +1888,7 @@
         var fit = WINS.some(function (w, j) { return BB(j).fits; });
         h += srow('다는 곳', tapChip('bat', 'box', '', '커튼박스에', '', fit ? C.bat !== 'win' : 'off') + tapChip('bat', 'win', '', '창틀에', '', !fit || C.bat === 'win'));
       }
-      if (bl && slitKind()) h += srow(slitKind() === 'slat' ? '각도 조절' : '빛 조절', SLITS[slitKind()].map(function (o) { return tapChip('slit', o[0], '', o[1], '', Math.abs(C.slit - o[0]) < 0.01); }).join(''), slitKind() === 'slat' ? 'ang' : '');      // 19판: 살은 '각도 조절'(11-25 사장님), 콤비는 각도가 아니라 겹침이라 '빛 조절' 그대로
+      if (bl && slitKind()) h += srow(slitKind() === 'slat' ? '각도 조절' + slatNote() : '빛 조절', SLITS[slitKind()].map(function (o) { return tapChip('slit', o[0], '', o[1], '', Math.abs(C.slit - o[0]) < 0.01); }).join(''), slitKind() === 'slat' ? 'ang' : '');      // 19판: 살은 '각도 조절'(11-25 사장님), 콤비는 각도가 아니라 겹침이라 '빛 조절' 그대로
       if (bl && BK[bkNow()].tape) h += srow('줄', tapChip('tape', 'cord', '', '실', '', !C.tape) + tapChip('tape', 'band', '', '리본밴드', '', !!C.tape));      // 19판(결정 #405): 우드의 살 사이 — 실이 기본, 리본밴드는 추가 옵션. 우드에만 뜨는 줄이라 맨 아래      // 18판: 종류에 따라 뜻이 바뀌는 한 줄 — 우드 · 알루미늄은 살 기울기, 콤비는 두 겹의 겹침, 롤은 없음. 맨 아래에 두어 종류를 바꿔도 다른 줄이 움직이지 않는다
       h += '</div>';
     }
@@ -2086,7 +2123,7 @@
     ZT = want; var a = V.s, id = ++ZID; tween(1100, function (k) { if (id === ZID) V.s = a + (want - a) * k; });
   }
   var lastKind = null;
-  function kindKey() { var k = roomReady() ? kindNow() : null; return k === 'blind' ? k + ':' + bkNow() + (BK[bkNow()].band ? ':' + bandNow().join('/') : SLAT[bkNow()] ? ':' + glowNow() : '') : k; }      // 구성(블라인드는 종류까지) — 바뀌면 방을 다시 짓는다
+  function kindKey() { var k = roomReady() ? kindNow() : null; return k === 'blind' ? k + ':' + bkNow() + (BK[bkNow()].band ? ':' + bandNow().join('/') : SLAT[bkNow()] ? ':' + glowNow() + ':' + slatP(bkNow()) : '') : k; }      // 구성(블라인드는 종류까지) — 바뀌면 방을 다시 짓는다
   function render(anim) {
     ltSync();
     if (CURI && CURI.need && !CURI.hand && S.step === 'cur' && roomReady() && kindNow() && kindNow() !== 'blind' && groups().length === 1) seedCur(groups()[0], CURI.w, CURI.h);      // 266번: 커튼 크기를 손대기 전에는 품목 크기로(측정에서 창 · 박스 · 높이가 바뀐 것을 따라감) — 그릴 수 없는 만큼은 처음부터 견적 차이로
@@ -2142,7 +2179,7 @@
   function hemOK() { return S.step === 'cur' && roomReady() && !!kindNow(); }      // 밑단 보기는 고르기에서 커튼(블라인드)이 걸려 있을 때만
   function hemPt() {      // 밑단을 볼 자리(벽 기준) · gap: 아래(바닥 · 창턱)에서 뜬 거리
     var kd = kindNow(); if (!kd) return null;
-    if (kd === 'blind') { var b = BB(), w = WINS[b.j], base = w.sill > 0.005 && b.bot >= w.sill - 0.0005 ? w.sill : 0; var sf = SLAT[bkNow()] ? BK[bkNow()].slat * 0.55 : 0; return { wall: b.wall, x: b.cx - b.w * 0.2, y: b.bot, z: b.zo, f: b.zo + sf, gap: b.bot - base, base: base, bl: true }; }
+    if (kd === 'blind') { var b = BB(), w = WINS[b.j], base = w.sill > 0.005 && b.bot >= w.sill - 0.0005 ? w.sill : 0; var sf = SLAT[bkNow()] ? slatP(bkNow()) * 0.55 : 0; return { wall: b.wall, x: b.cx - b.w * 0.2, y: b.bot, z: b.zo, f: b.zo + sf, gap: b.bot - base, base: base, bl: true }; }
     var c = CB(), vw = Math.min(c.cw, wlen(c.wall) - 0.006), l = c.cx - vw / 2;
     if (kd === 'sheer' || S.part === 'sheer') return { wall: c.wall, x: l + Math.min(0.6, vw * 0.3, c.sdw * 0.6), y: c.botY, z: c.zs, f: c.zs + 0.016, gap: c.botY, base: 0 };
     return { wall: c.wall, x: l + c.dw * 0.6, y: c.botY, z: c.zd, f: c.zd + c.A, gap: c.botY, base: 0 };      // f: 주름 마루의 앞 — 치수선이 서는 자리      // 왼쪽 겉커튼 — 안쪽 끝과 바닥 사이가 함께 보이게
@@ -2714,13 +2751,13 @@
   });
   on('pointercancel', function (e) { nudgeStop(); if (drag && e.pointerId === drag.pid) { var d = drag; endDrag(); if (d.type === 'fur') { d.it.ghost = false; d.it.gx = d.it.gz = null; buildFurs(); } render(); } });
   // 293번: 빛 조절 — 막대는 손가락을 그대로 따라오고(빛은 그 뒤를 미끄러지듯), 빛 색은 칸에 붙는다. 자판 화살표로도
-  on('pointerdown', function (e) { var el = e.target.closest('[data-ltx]'); if (!el || !ALIVE) return; if (LTH) LTH.el.classList.remove('hold'); e.preventDefault(); LTH = { el: el, pid: e.pointerId }; el.classList.add('hold'); over.classList.remove('hgw'); try { el.setPointerCapture(e.pointerId); } catch (err) {} ltGrab(el, e, true); });
+  on('pointerdown', function (e) { var el = e.target.closest('[data-ltx]'); if (!el || !ALIVE) return; if (el.dataset.ltx === 'sl') keep(); if (LTH) LTH.el.classList.remove('hold'); e.preventDefault(); LTH = { el: el, pid: e.pointerId }; el.classList.add('hold'); over.classList.remove('hgw'); try { el.setPointerCapture(e.pointerId); } catch (err) {} ltGrab(el, e, true); });
   on('pointermove', function (e) { if (LTH && e.pointerId === LTH.pid) ltGrab(LTH.el, e, true); });
-  function ltDrop(e) { if (!LTH || e.pointerId !== LTH.pid) return; var el = LTH.el; LTH = null; el.classList.remove('hold'); if (el.dataset.ltx === 'out') ltOut(LT.tg, false); }
+  function ltDrop(e) { if (!LTH || e.pointerId !== LTH.pid) return; var el = LTH.el; LTH = null; el.classList.remove('hold'); if (el.dataset.ltx === 'out') ltOut(LT.tg, false); else if (el.dataset.ltx === 'sl') slSet(C.slit, false); }
   on('pointerup', ltDrop); on('pointercancel', ltDrop);
   on('keydown', function (e) {
     var el = e.target.closest ? e.target.closest('[data-ltx]') : null, d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0; if (!el || !d || !ALIVE) return;
-    e.preventDefault(); if (el.dataset.ltx === 'out') ltOut(LT.tg + d * 0.05, true); else { LT.k = clamp(LT.k + d, 0, 5); LT.dirty = true; if (!ltIsOn()) { LT.on = true; LT.touched = true; } ltPaint(); ltGo(); }
+    e.preventDefault(); if (el.dataset.ltx === 'out') ltOut(LT.tg + d * 0.05, true); else if (el.dataset.ltx === 'sl') { keep(); slSet(C.slit + d * 0.25, false); } else { LT.k = clamp(LT.k + d, 0, 5); LT.dirty = true; if (!ltIsOn()) { LT.on = true; LT.touched = true; } ltPaint(); ltGo(); }
   });
   on('click', function (e) {
     if (!ALIVE) return;
@@ -3004,7 +3041,7 @@
       var c = by[k], f = null; if (!c) return null;
       try { f = fo(c); } catch (e) { f = null; }
       if (!f) return { name: '', hex: null, density: null, blindKind: null, band: null };
-      return { name: clean(f.name), hex: hexOk(f.hex), density: f.density || null, blackout: f.blackout || null, blindKind: f.blindKind || null, band: Array.isArray(f.band) && f.band[0] > 0 && f.band[1] > 0 ? [f.band[0], f.band[1]] : null };
+      return { name: clean(f.name), hex: hexOk(f.hex), density: f.density || null, blackout: f.blackout || null, blindKind: f.blindKind || null, band: Array.isArray(f.band) && f.band[0] > 0 && f.band[1] > 0 ? [f.band[0], f.band[1]] : null, slat: num(f.slat) && f.slat >= 0.01 && f.slat <= 0.1 ? +f.slat : null };      // 297번: 날개 폭(m) — 원단의 mm(10 ~ 100)
     }
     var layers = { drape: fab('drape'), sheer: fab('sheer'), blind: fab('blind') };
     var type = r.roomType || (m && m.종류) || null;
