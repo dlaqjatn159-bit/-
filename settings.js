@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['settings.js']='20261341';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['settings.js']='20261342';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // settings.js — 직원 화면 › 원단 목록 표(책자 고르기·단가 보기)·견적서 창·설정 칸(안내 문구·결제/제작/공급자 글·유효 기간·배수·판매가 곡선·가공·부자재 단가) (130-2에서 app.js에서 떼어 냄)
 
 // 원단 목록의 단가(원단원가·기본가공비·소비자판매단가)는 평소 가림. "단가 보기"를 누른 동안만 보이고,
@@ -146,7 +146,7 @@ function closeTicketModal() {
 // 견적서 하단 안내 문구 (예: 제작 약 7일 · 시공 약 2시간). 직원 화면에서 입력, 이 브라우저에 저장
 const TICKET_NOTE_KEY = 'redam_ticket_note_v1';
 function loadTicketNote() { try { return (localStorage.getItem(TICKET_NOTE_KEY) || '').trim(); } catch (e) { return ''; } }
-function saveTicketNote(v) { try { localStorage.setItem(TICKET_NOTE_KEY, String(v || '').trim()); } catch (e) {} }
+function saveTicketNote(v) { try { localStorage.setItem(TICKET_NOTE_KEY, String(v || '').trim()); } catch (e) {} if (window.redamPackSync) redamPackSync.touched(); }
 // 견적서 아래쪽 글: 결제 조건 / 맞춤 제작 안내 / 공급자 정보 (여러 줄). 사업자 정보가 들어가므로 코드에 적지 않고 이 기기에만 저장 (비공개 팩으로 옮김)
 // 견적서 유효기간(일) — 설정에서 바꿈, 기본 14일, 0이면 표시 안 함 (85번)
 const QUOTE_VALID_KEY = 'redam_quote_valid_days_v1', QUOTE_VALID_DEFAULT = 14;
@@ -176,6 +176,7 @@ function saveMultiples() {
     const o = { cT: num('mxCurtainTarget', MULTIPLES_DEFAULT.cT), cF: num('mxCurtainFloor', MULTIPLES_DEFAULT.cF), bF: num('mxBlindFloor', MULTIPLES_DEFAULT.bF), vat: vat ? vat.checked : MULTIPLES_DEFAULT.vat };
     try { localStorage.setItem(MULTIPLES_KEY, JSON.stringify(o)); } catch (e) {}
     if (typeof calculateAll === 'function') calculateAll();
+    if (window.redamPackSync) redamPackSync.touched();      // 301번
 }
 function initMultiplesInputs() {
     const m = loadMultiples(), set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
@@ -230,7 +231,7 @@ function loadTicketText(k) {
         return t;
     } catch (e) { return ''; }
 }
-function saveTicketText(k, v) { if (!TICKET_TEXT_KEYS[k]) return; try { localStorage.setItem(TICKET_TEXT_KEYS[k], String(v || '').trim()); } catch (e) {} }
+function saveTicketText(k, v) { if (!TICKET_TEXT_KEYS[k]) return; try { localStorage.setItem(TICKET_TEXT_KEYS[k], String(v || '').trim()); } catch (e) {} if (window.redamPackSync) redamPackSync.touched(); }
 // 230번: 계약금 없이 받는 작은 주문 기준(원). 가격 숫자라 코드에 적지 않고 이 기기에 저장 (비공개 팩으로 옮김). 비우면 0 = 제작 주문은 모두 계약금 50%
 const SMALL_ORDER_KEY = 'redam_small_order_limit_v1';
 function loadSmallOrderLimit() { try { const v = localStorage.getItem(SMALL_ORDER_KEY), n = Number(v); return (v !== null && v !== '' && Number.isFinite(n) && n > 0) ? Math.round(n) : 0; } catch (e) { return 0; } }

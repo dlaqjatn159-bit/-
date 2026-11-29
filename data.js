@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261341';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261342';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -76,6 +76,7 @@ function storedOptionPrices() {
 }
 function saveOptionPricesStore(o) {
     try { localStorage.setItem(STORE_KEYS.optionPrices, JSON.stringify(o || {})); } catch (e) {}
+    if (window.redamPackSync) redamPackSync.touched();      // 301번
 }
 const optNum = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0) ? v : null;
 // 283번(AI 할 일 #92): 이을 수 없는 원단(보브)의 한계 제작 높이 — 설정 칸이 비면 처음 값 250cm(사장님 11-26, 길이 — 금액 아님), 0이면 알림 없음
@@ -214,7 +215,8 @@ async function recalcCurvePrices() {      // 254번
     saveUndoSnapshot('판매가 다시 계산');
     changes.forEach(d => { d.f.price = d.np; });
     saveFabricDb();
-    showToast(`판매 단가 ${changes.length}개를 곡선으로 다시 매겼습니다.\n탭에도 반영하려면 [백업 내려받기] → 탭에서 [비공개 팩 불러오기]를 해 주세요.`, 'success');
+    const syncNote = (window.redamPackSync && redamPackSync.hasSynced && redamPackSync.hasSynced()) ? '서버에 올라가 다른 기기도 저절로 받습니다.' : '탭에도 반영하려면 [백업 내려받기] → 탭에서 [비공개 팩 불러오기]를 해 주세요.';
+    showToast(`판매 단가 ${changes.length}개를 곡선으로 다시 매겼습니다.\n${syncNote}`, 'success');
 }
 function hwPriceOf(installType) { return optionPrices().rail[installType] ?? optionPrices().rail.rail; }
 // 품목에 적어 둘 지금 단가 (cost.hw는 그 품목의 설치 기구 원가)
@@ -1172,6 +1174,7 @@ function colorsStore() {
 function saveColorsStore() {
     try { localStorage.setItem(STORE_KEYS.colors, JSON.stringify(colorsStore())); } catch (e) { console.warn('색상 저장 실패', e); }
     if (typeof assignRedamNumbers === 'function') assignRedamNumbers();      // 223번: 새 색이 생기면 리담 번호 (팩 불러오는 중엔 멈춤)
+    if (window.redamPackSync) redamPackSync.touched();      // 301번
 }
 function replaceColorsStore(obj) { __colorsCache = (obj && typeof obj === 'object') ? obj : {}; saveColorsStore(); }
 function colorSort(a, b) {
@@ -2387,6 +2390,7 @@ function loadTagOverrides() {
 }
 function saveTagOverrides(o) {
     try { localStorage.setItem(STORE_KEYS.tags, JSON.stringify(o)); } catch (e) { console.warn('분류 저장 실패', e); }
+    if (window.redamPackSync) redamPackSync.touched();      // 301번
 }
 function applyTagOverrides(list) {
     const o = loadTagOverrides();
@@ -2464,6 +2468,7 @@ function loadPrivateStore() {
 
 function savePrivateStore() {
     localStorage.setItem(STORE_KEYS.priv, JSON.stringify({ rules: Costing.state.rules, costs: Costing.state.costs }));
+    if (window.redamPackSync) redamPackSync.touched();      // 301번
 }
 
 function loadFabricDb() {
@@ -2490,6 +2495,7 @@ function saveFabricDb(triggerRoomsRender = true) {
     if (typeof calculateAll === 'function') calculateAll();
     if (typeof renderDupCleanButton === 'function') renderDupCleanButton();
     updateDbBadgeText(`보관 품목 (${FABRIC_DB.length}개)`);
+    if (window.redamPackSync) redamPackSync.touched();      // 301번
 }
 
 // ==============================================================
@@ -2649,7 +2655,8 @@ async function cleanDuplicateFabrics() {      // 254번
     saveUndoSnapshot('중복 원단 정리');
     const refs = mergeFabricPairs(dups);
     const refMsg = refs ? ` 상담 안의 원단 ${refs}곳도 새 ID로 바꿨습니다.` : '';
-    showToast(`중복 원단 ${dups.length}개를 정리했습니다. (지금 원단 ${FABRIC_DB.length}개)${refMsg}\n탭에도 반영하려면 [백업 내려받기] → 탭에서 [비공개 팩 불러오기]를 해 주세요.`, 'success');
+    const syncNote = (window.redamPackSync && redamPackSync.hasSynced && redamPackSync.hasSynced()) ? '서버에 올라가 다른 기기도 저절로 받습니다.' : '탭에도 반영하려면 [백업 내려받기] → 탭에서 [비공개 팩 불러오기]를 해 주세요.';
+    showToast(`중복 원단 ${dups.length}개를 정리했습니다. (지금 원단 ${FABRIC_DB.length}개)${refMsg}\n${syncNote}`, 'success');
 }
 
 
@@ -2823,7 +2830,8 @@ async function mergeSamboCombiBlinds() {      // 254번
     });
     const refMsg = refs ? ` 상담 안의 원단 ${refs}곳도 한글 이름 원단으로 바꿨습니다.` : '';
     const now = finderColorCount();
-    showToast(`블라인드 ${pairs.length}쌍을 합쳤습니다. (지금 원단 ${FABRIC_DB.length}개${now != null ? ` · ${now}색` : ''})${refMsg}\n탭에도 반영하려면 [백업 내려받기] → 탭에서 [비공개 팩 불러오기]를 해 주세요.`, 'success');
+    const syncNote = (window.redamPackSync && redamPackSync.hasSynced && redamPackSync.hasSynced()) ? '서버에 올라가 다른 기기도 저절로 받습니다.' : '탭에도 반영하려면 [백업 내려받기] → 탭에서 [비공개 팩 불러오기]를 해 주세요.';
+    showToast(`블라인드 ${pairs.length}쌍을 합쳤습니다. (지금 원단 ${FABRIC_DB.length}개${now != null ? ` · ${now}색` : ''})${refMsg}\n${syncNote}`, 'success');
 }
 
 // ==============================================================
@@ -2885,12 +2893,48 @@ async function removeFabricOnlyRows() {      // 254번
     if (typeof renderColorEditor === 'function') renderColorEditor();
     if (typeof renderTagEditor === 'function') renderTagEditor();
     const now = finderColorCount();
-    showToast(`"원단만 시킬때" 줄 ${drop.length}개를 뺐습니다. (지금 원단 ${FABRIC_DB.length}개${before != null && now != null ? ` · ${before}색 → ${now}색` : ''})${keep.length ? ` 확인 필요 ${keep.length}개는 그대로 두었습니다.` : ''}\n탭에도 반영하려면 [백업 내려받기] → 탭에서 [비공개 팩 불러오기]를 해 주세요.`, 'success');
+    const syncNote = (window.redamPackSync && redamPackSync.hasSynced && redamPackSync.hasSynced()) ? '서버에 올라가 다른 기기도 저절로 받습니다.' : '탭에도 반영하려면 [백업 내려받기] → 탭에서 [비공개 팩 불러오기]를 해 주세요.';
+    showToast(`"원단만 시킬때" 줄 ${drop.length}개를 뺐습니다. (지금 원단 ${FABRIC_DB.length}개${before != null && now != null ? ` · ${before}색 → ${now}색` : ''})${keep.length ? ` 확인 필요 ${keep.length}개는 그대로 두었습니다.` : ''}\n${syncNote}`, 'success');
 }
 
 // ==============================================================
 // 단가표 가져오기 (엑셀/CSV 행 → 공개 원단 + 비공개 원가)
 // ==============================================================
+// 301번: 원단 판매가 셈 (단가표 넣기와 서버 새 원단 판매가 매기기가 같이 씀)
+function derivePriceForFabric(fab, pv, rules) {
+    if (!pv) return 0;      // 원가 0은 curvePrice가 null → 예전처럼 derivePrice(가공비만으로)
+    const cp = curvePrice(fab, pv);
+    return cp !== null ? cp : Costing.derivePrice(pv.cost, pv.labor || 0, fab.calcType, rules);
+}
+
+// 301번: 받은 자리에서 판매가 매기기
+function priceNewFabrics() {
+    const rules = Costing.state && Costing.state.rules;
+    const priced = [], zero = [];
+    let changed = false;
+    (FABRIC_DB || []).forEach(f => {
+        if (!f || f.sampleOnly) return;
+        if (f.priceSet || (f.price > 0)) return;
+        const pv = Costing.costOf(f.id);
+        if (pv && pv.cost > 0) {
+            const p = derivePriceForFabric(f, pv, rules);
+            if (p > 0) {
+                f.price = p;
+                f.priceSet = false;
+                if (!f.extra && rules) {
+                    f.extra = Costing.deriveExtra(pv.cost, pv.labor || 0, rules);
+                }
+                priced.push(f.name || f.id);
+                changed = true;
+                return;
+            }
+        }
+        zero.push(f.name || f.id);
+    });
+    if (changed) saveFabricDb(false);
+    return { priced, zero };
+}
+
 function buildFabricRecords(dataRows, rules) {
     let headerIdx = -1;
     for (let i = 0; i < Math.min(dataRows.length, 10); i++) {
@@ -2970,9 +3014,8 @@ function buildFabricRecords(dataRows, rules) {
         let price = cleanNumber(priceRaw);
         const priceSet = price > 0;      // 엑셀에 직접 적힌 판매 단가 = 사장님이 정한 예외 (109번)
         if (price <= 0) {
-            // 109번: 판매가 곡선이 있으면 기준 창으로 곡선 판매가, 없으면 예전 공식
-            const cp = curvePrice({ id: uid, name, calcType: detected.calcType, specCm: (detected.calcType === 'hebe') ? 0 : parseSpecToCm(specRaw, name), categoryType: catRaw || null, blindKind: detectBlindKind(noteRaw) }, { supplier, cost, labor });      // 241번: 우드 배수가 듣게 종류도
-            price = cp !== null ? cp : Costing.derivePrice(cost, labor, detected.calcType, rules);
+            // 109번: 판매가 곡선이 있으면 기준 창으로 곡선 판매가, 없으면 예전 공식 (301번: derivePriceForFabric 공유)
+            price = derivePriceForFabric({ id: uid, name, calcType: detected.calcType, specCm: parsedSpecCm, categoryType: catRaw || null, blindKind: detectBlindKind(noteRaw) }, { supplier, cost, labor }, rules);
             priceDerived++;
         }
 
@@ -3049,10 +3092,11 @@ async function applyImportedRows(dataRows, sourceName) {      // 254번
             Costing.setPrivate({ rules: Costing.state.rules, costs: Object.assign({}, Costing.state.costs, res.costs) });
         } else {
             const missingCount = FABRIC_DB.filter(oldF => !res.fabrics.some(newF => newF.id === oldF.id)).length;
+            const syncServerWarn = (window.redamPackSync && redamPackSync.hasSynced && redamPackSync.hasSynced()) ? '\n서버 원본도 이 내용으로 바뀝니다(빠지는 원단은 서버에서 \'옛것\'으로 남아 되살릴 수 있음).' : '';
             const confirmReplace = await askConfirm(
                 `⚠️ 정말 통째로 바꾸시겠습니까?\n\n` +
                 `기존 원단 ${missingCount}개가 목록에서 완전히 빠집니다.\n` +
-                `(진행 중인 견적이 끊어질 수 있습니다)\n\n` +
+                `(진행 중인 견적이 끊어질 수 있습니다)${syncServerWarn}\n\n` +
                 `[확인]: 기존 원단을 모두 지우고 교체합니다.\n` +
                 `[취소]: 작업을 취소합니다.`
             , { danger: true });      // 254번: 지우는 창 — '취소'가 진한 단추
@@ -3153,6 +3197,7 @@ function redamNoStore() {
 }
 function saveRedamNoStore() {
     try { localStorage.setItem(REDAM_NO_KEY, JSON.stringify(redamNoStore())); } catch (e) { console.warn('리담 번호 저장 실패', e); }
+    if (window.redamPackSync) redamPackSync.touched();      // 301번
 }
 function redamBookLabel(i) { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; return i < 26 ? A[i] : A[Math.floor(i / 26) - 1] + A[i % 26]; }
 function redamColorKey(name) { return normalizeColorName(name); }
@@ -3240,6 +3285,57 @@ function mergeRedamNoFromPack(p) {
     Object.keys(q.pages).forEach(id => { if (!s.pages[id]) s.pages[id] = q.pages[id]; });
     saveRedamNoStore();
 }
+// 301번: 서버 것을 먼저로 합치기 (serverFirst: true)
+function mergeRedamNoServerFirst(p) {
+    if (!p || typeof p !== 'object') return;
+    const s = redamNoStore(), q = redamNoClean(p);
+    // 1) 원단 번호
+    const serverUsedNos = new Set(Object.values(q.fab));
+    const newFab = Object.assign({}, q.fab);
+    Object.keys(s.fab).forEach(id => {
+        if (newFab[id]) return;
+        const localNo = s.fab[id];
+        if (!serverUsedNos.has(localNo)) {
+            newFab[id] = localNo;
+        }
+    });
+    s.fab = newFab;
+    // 2) 색 번호
+    Object.keys(q.nums).forEach(no => {
+        const b = q.nums[no] || {};
+        const a = s.nums[no] || { cols: {}, nextCol: 1 };
+        const combinedCols = Object.assign({}, b.cols || {});
+        Object.keys(a.cols || {}).forEach(c => {
+            if (combinedCols[c] == null && !Object.values(combinedCols).includes(a.cols[c])) combinedCols[c] = a.cols[c];
+        });
+        const maxNext = Math.max(Number(b.nextCol) || 1, Number(a.nextCol) || 1, ...Object.values(combinedCols).map(n => Number(n) + 1));
+        s.nums[no] = { cols: combinedCols, nextCol: maxNext };
+    });
+    Object.keys(s.nums).forEach(no => {
+        if (!q.nums[no]) {
+            const a = s.nums[no];
+            const maxNext = Math.max(Number(a.nextCol) || 1, ...Object.values(a.cols || {}).map(n => Number(n) + 1));
+            a.nextCol = maxNext;
+        }
+    });
+    // 3) 다음 번호는 큰 쪽
+    Object.keys(q.next).forEach(k => { s.next[k] = Math.max(Number(s.next[k]) || 1, Number(q.next[k]) || 1); });
+    Object.keys(s.nums).forEach(no => { const k = no.charAt(0), n = parseInt(no.slice(1), 10); if (n >= (Number(s.next[k]) || 1)) s.next[k] = n + 1; });
+    // 4) 책자 글자 · 쪽
+    const combinedBooks = Object.assign({}, q.books);
+    const serverUsedLabels = new Set(Object.values(q.books));
+    Object.keys(s.books).forEach(b => {
+        if (!combinedBooks[b] && !serverUsedLabels.has(s.books[b])) combinedBooks[b] = s.books[b];
+    });
+    s.books = combinedBooks;
+    s.nextBook = Math.max(s.nextBook, q.nextBook, Object.keys(s.books).length);
+    const combinedPages = Object.assign({}, q.pages);
+    Object.keys(s.pages).forEach(id => {
+        if (!combinedPages[id]) combinedPages[id] = s.pages[id];
+    });
+    s.pages = combinedPages;
+    saveRedamNoStore();
+}
 // 옛 색 보관 (11-12): 원단 줄이 없는 옛 이름 색을 색 저장소에서 보관 칸으로 옮김. 진짜 원단 목록이 들어와 있을 때만(보브가 있을 때)
 function redamColorsArchive() {
     try { return JSON.parse(localStorage.getItem(REDAM_COLOR_ARCHIVE_KEY) || '{}') || {}; } catch (e) { return {}; }
@@ -3290,7 +3386,7 @@ function fixRollsOnce224() {
 // ==============================================================
 // 비공개 팩 (원가 규칙 + 원단 원가 + 원단 목록) 불러오기 / 백업 내보내기
 // ==============================================================
-function applyPrivatePack(pack) {
+function applyPrivatePack(pack, opts = {}) {
     if (!pack || pack.type !== 'redam-private-pack' || !pack.rules) throw new Error('Re.dam 비공개 팩 형식이 아닙니다.');
     __redamNoHold = true;      // 223번: 색·원단이 다 바뀔 때까지 리담 번호를 매기지 않음
     Costing.setPrivate({ rules: pack.rules, costs: pack.costs || {} });
@@ -3309,7 +3405,10 @@ function applyPrivatePack(pack) {
     saveFabricDb(true);
     warnIfQuoteFabricsMissing();
     __redamNoHold = false;
-    if (pack.redamNo) mergeRedamNoFromPack(pack.redamNo);      // 223번: 팩의 번호를 먼저 합치고(이 기기 번호는 그대로)
+    if (pack.redamNo) {
+        if (opts.serverFirst) mergeRedamNoServerFirst(pack.redamNo);      // 301번: 서버 것 먼저
+        else mergeRedamNoFromPack(pack.redamNo);                          // 223번: 이 기기 번호 먼저
+    }
     archiveOldColors(pack.colorsArchive);                      //  옛 이름 색은 보관 칸으로
     assignRedamNumbers();                                       //  그다음 번호 없는 원단·색에만 새 번호
     fixRollsOnce224();                                          // 224번: 롤 숨김·롤 린넨 색 한 번 고치기
@@ -3320,8 +3419,17 @@ function handlePrivatePackUpload(event) {
     const file = event.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = function (e) {
+    reader.onload = async function (e) {
         try {
+            if (window.redamPackSync && redamPackSync.hasSynced && redamPackSync.hasSynced()) {
+                const ok = await askConfirm(
+                    `[비공개 팩 불러오기]\n\n` +
+                    `파일 내용으로 이 기기의 원단·원가·설정을 바꿉니다.\n` +
+                    `서버 원본도 이 내용으로 바뀝니다(빠지는 원단은 서버에서 '옛것'으로 남아 되살릴 수 있음).\n\n` +
+                    `[확인]: 불러옵니다.\n[취소]: 취소합니다.`
+                );
+                if (!ok) return;
+            }
             saveUndoSnapshot('비공개 팩 불러오기');
             const pack = JSON.parse(e.target.result);
             const n = applyPrivatePack(pack);
@@ -3336,16 +3444,41 @@ function handlePrivatePackUpload(event) {
     event.target.value = '';
 }
 
+// 301번: 서버 및 백업용 팩 객체 조각 모으기
+function buildPrivatePackObject(opts = {}) {
+    const forServer = !!(opts && opts.forServer);
+    const pack = {
+        type: 'redam-private-pack',
+        version: 1,
+        ...(forServer ? {} : { savedAt: new Date().toISOString() }),
+        rules: Costing.state.rules,
+        costs: Costing.state.costs,
+        fabrics: FABRIC_DB,
+        tags: loadTagOverrides(),
+        colors: colorsStore(),
+        ticket: (typeof ticketTextsForPack === 'function') ? ticketTextsForPack() : undefined,
+        prices: storedOptionPrices(),
+        multiples: (typeof loadMultiples === 'function') ? loadMultiples() : undefined,
+        redamNo: redamNoStore(),
+        colorsArchive: redamColorsArchive(),
+        ...(forServer ? {} : { history: (typeof loadHistory === 'function') ? loadHistory() : undefined })
+    };
+
+    if (forServer) {
+        try {
+            const sb = JSON.parse(localStorage.getItem('redam_sample_books_v1') || 'null');
+            if (sb && Array.isArray(sb)) pack.sampleBooks = sb;
+        } catch (e) {}
+        // 값이 undefined/null인 맨 위 열쇠 제거 및 순수 JSON 변환
+        return JSON.parse(JSON.stringify(pack));
+    }
+
+    return pack;
+}
+
 function exportPrivatePack() {
     if (!Costing.hasData()) { showToast("내보낼 원가 데이터가 없습니다.", "info"); return; }
-    const pack = { type: 'redam-private-pack', version: 1, savedAt: new Date().toISOString(),
-        rules: Costing.state.rules, costs: Costing.state.costs, fabrics: FABRIC_DB, tags: loadTagOverrides(), colors: colorsStore(),
-        ticket: (typeof ticketTextsForPack === 'function') ? ticketTextsForPack() : undefined,        // 견적서 글(안내 문구·결제 조건·맞춤 제작 안내·공급자 정보)
-        prices: storedOptionPrices(),                                                                 // 가공·부자재 단가와 원가 (이 기기에서 정한 칸만)
-        multiples: (typeof loadMultiples === 'function') ? loadMultiples() : undefined,              // 227번: 배수 기준(코드에는 숫자 없음)
-        redamNo: redamNoStore(),                                                                      // 223번: 리담 번호(원단·색 번호, 견본 책자 이름·쪽)
-        colorsArchive: redamColorsArchive(),                                                          // 223번: 옛 이름 색 보관
-        history: (typeof loadHistory === 'function') ? loadHistory() : undefined };                    // 상담 기록(고객 이름·연락처 포함)
+    const pack = buildPrivatePackObject({ forServer: false });
     const blob = new Blob([JSON.stringify(pack)], { type: 'application/json' });
     const d = new Date();
     const stamp = localYmd(d).replace(/-/g, '');      // 20261031 (130-1번)

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261341';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261342';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261341';
+const REDAM_BUILD = '20261342';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'room-color.js', 'room3d.js', 'booking.js'];
     const reg = window.REDAM_FILES || {};
@@ -48,6 +48,7 @@ window.onload = function() {
     restoreDraftOnLoad();
     initTicketNoteInput();
     initNotionLedgerInputs(); flushNotionLedger(); window.addEventListener('online', flushNotionLedger);      // 201번: 모아 둔 장부 금액 보내기
+    if (window.redamPackSync) redamPackSync.init();      // 301번: 원단 목록 동기화 시작
     if (window.redamBooking) window.redamBooking.initSettings();      // 202번: 시공 날짜 잡기 설정 칸 채우기
     setInterval(saveDraftTick, 3000);
     updateOfflineStatus();
@@ -194,6 +195,7 @@ function enterStaffMode() {
     showStaffView('survey');
     switchMainTrack('express');
     startIdleWatch();
+    if (window.redamPackSync && redamPackSync.onEnterStaff) redamPackSync.onEnterStaff();      // 301번: 미뤄 둔 새 판 넣기
 }
 
 function exitStaffMode(toastMsg, goToProposal) {
@@ -1039,6 +1041,429 @@ const redamVisit = (() => {
     return { ask, now, label, image };
 })();
 window.redamVisit = redamVisit;
+
+// ---- 301번: 견적 앱이 원단 목록을 리담 서버에서 받고, 태블릿에서 고친 것은 서버로 올림 (redamPackSync) ----
+const redamPackSync = (() => {
+    const STORE_PACK_SYNC_KEY = 'redam_server_pack_v1';
+    let busy = false;
+    let uploadTimer = null;
+    let pendingPackToApply = null;
+    let isApplying = false;
+
+    function loadRecord() {
+        try {
+            const v = JSON.parse(localStorage.getItem(STORE_PACK_SYNC_KEY));
+            return (v && typeof v === 'object') ? v : { 판: 0, 해시: null, 올린해시: null, 때: null };
+        } catch (e) {
+            return { 판: 0, 해시: null, 올린해시: null, 때: null };
+        }
+    }
+    function saveRecord(rec) {
+        try { localStorage.setItem(STORE_PACK_SYNC_KEY, JSON.stringify(rec)); } catch (e) {}
+        renderStatus();
+    }
+
+    function packCanon(v) {
+        if (v === undefined) return 'null';
+        if (v === null || typeof v !== 'object') return JSON.stringify(v);
+        if (Array.isArray(v)) return '[' + v.map(packCanon).join(',') + ']';
+        return '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + packCanon(v[k])).join(',') + '}';
+    }
+
+    async function packHash(pack) {
+        if (!pack || typeof pack !== 'object') return null;
+        if (!window.crypto || !window.crypto.subtle) return null;
+        try {
+            const { savedAt, 판, 해시, history, ...rest } = pack;
+            const canon = packCanon(rest);
+            const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(canon));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch (e) {
+            console.warn('packHash 실패', e);
+            return null;
+        }
+    }
+
+    function localPack() {
+        if (typeof buildPrivatePackObject === 'function') {
+            return buildPrivatePackObject({ forServer: true });
+        }
+        return null;
+    }
+
+    async function dirty() {
+        const rec = loadRecord();
+        const lp = localPack();
+        if (!lp) return false;
+        const h = await packHash(lp);
+        if (!h) return false;
+        return h !== rec.해시;
+    }
+
+    function hasRealFabrics() {
+        if (!Costing.hasData()) return false;
+        if (!Array.isArray(FABRIC_DB) || FABRIC_DB.length === 0) return false;
+        if (typeof SAMPLE_FABRICS !== 'undefined' && Array.isArray(SAMPLE_FABRICS)) {
+            const sampleIds = new Set(SAMPLE_FABRICS.map(f => f.id));
+            if (FABRIC_DB.every(f => sampleIds.has(f.id))) return false;
+        }
+        return true;
+    }
+
+    function renderStatus(customMsg) {
+        const stEl = document.getElementById('redamPackStatus');
+        const btn = document.getElementById('redamPackFirstBtn');
+        const relay = notionLedgerRelay();
+        if (!relay) {
+            if (stEl) {
+                stEl.textContent = '원단 목록: 꺼짐';
+                stEl.className = 'text-[11px] font-bold text-slate-400';
+            }
+            if (btn) btn.classList.add('hidden');
+            return;
+        }
+
+        const rec = loadRecord();
+        if (customMsg) {
+            if (stEl) {
+                stEl.textContent = `원단 목록: ${customMsg}`;
+                stEl.className = 'text-[11px] font-bold text-slate-600';
+            }
+        } else if (rec.판 > 0) {
+            let timeStr = '';
+            if (rec.때) {
+                try {
+                    const d = new Date(rec.때);
+                    const mm = String(d.getMonth() + 1).padStart(2, '0');
+                    const dd = String(d.getDate()).padStart(2, '0');
+                    const hh = String(d.getHours()).padStart(2, '0');
+                    const min = String(d.getMinutes()).padStart(2, '0');
+                    timeStr = ` · ${mm}-${dd} ${hh}:${min}`;
+                } catch (e) {}
+            }
+            if (stEl) {
+                stEl.textContent = `원단 목록: 서버와 맞음 (판 ${rec.판}${timeStr})`;
+                stEl.className = 'text-[11px] font-bold text-emerald-700';
+            }
+        } else {
+            if (stEl) {
+                stEl.textContent = '원단 목록: 서버에 아직 없음';
+                stEl.className = 'text-[11px] font-bold text-amber-700';
+            }
+        }
+
+        if (btn) {
+            if (rec.판 === 0 && hasRealFabrics()) {
+                btn.classList.remove('hidden');
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+    }
+
+    function isCustomerConsulting() {
+        if (appMode !== 'customer') return false;
+        const hasRooms = Array.isArray(rooms) && rooms.length > 0;
+        let cartHas = !!(window.concierge && window.concierge.cartCount && window.concierge.cartCount() > 0);
+        return hasRooms || cartHas;
+    }
+
+    async function applyServerPack(pack, resp, opts = {}) {
+        if (isCustomerConsulting()) {
+            pendingPackToApply = { pack, resp, opts };
+            return;
+        }
+        pendingPackToApply = null;
+        isApplying = true;
+        try {
+            saveUndoSnapshot('서버 원단 목록 받기');
+            if (typeof applyPrivatePack === 'function') {
+                applyPrivatePack(pack, { serverFirst: true });
+            }
+            if (Array.isArray(pack.sampleBooks)) {
+                try { localStorage.setItem('redam_sample_books_v1', JSON.stringify(pack.sampleBooks)); } catch (e) {}
+            } else {
+                try { localStorage.removeItem('redam_sample_books_v1'); } catch (e) {}
+            }
+
+            let priceReport = { priced: [], zero: [] };
+            if (typeof priceNewFabrics === 'function') {
+                priceReport = priceNewFabrics();
+            }
+
+            const rec = loadRecord();
+            rec.판 = resp.판;
+            rec.해시 = resp.해시;
+            rec.때 = resp.때 || new Date().toISOString();
+            saveRecord(rec);
+
+            if (appMode === 'staff') {
+                const nPriced = priceReport.priced.length;
+                const nZero = priceReport.zero.length;
+                if (nPriced > 0 || nZero > 0) {
+                    const zeroNames = nZero > 0 ? ` · 원가가 없어 0원인 원단 ${nZero}개: ${priceReport.zero.join(', ')}` : '';
+                    showToast(`새 원단 ${nPriced}개 판매가를 매겼어요${zeroNames}`, 'info');
+                }
+            }
+
+            if (!opts.noUpload && await dirty()) {
+                await upload();
+            }
+        } finally {
+            isApplying = false;
+        }
+    }
+
+    async function upload() {
+        if (!navigator.onLine) return;
+        const relay = notionLedgerRelay();
+        if (!relay) return;
+        const rec = loadRecord();
+        if (!rec.판) return; // 처음 올리기는 단추로만
+        if (!(await dirty())) {
+            renderStatus();
+            return;
+        }
+
+        const lp = localPack();
+        if (!lp) return;
+        const curHash = await packHash(lp);
+        if (!curHash || curHash === rec.올린해시) return;
+
+        if (busy) return;
+        busy = true;
+        try {
+            const r = await redamServerFetch('/app/pack', {
+                method: 'POST',
+                body: JSON.stringify({ 기준판: rec.판, 팩: lp })
+            });
+
+            if (r.status === 401 || r.status === 403 || r.status === 429) {
+                renderStatus('열쇠를 확인해 주세요');
+                return;
+            }
+            if (r.status === 409) {
+                // stale
+                try {
+                    const getRes = await redamServerFetch('/app/pack');
+                    if (getRes.ok) {
+                        const getJson = await getRes.json();
+                        if (getJson && getJson.팩) {
+                            const h = await packHash(getJson.팩);
+                            if (h === getJson.해시) {
+                                rec.올린해시 = curHash;
+                                saveRecord(rec);
+                                busy = false;
+                                await applyServerPack(getJson.팩, getJson);
+                                if (appMode === 'staff') {
+                                    showToast('서버 판이 많이 바뀌어 서버 것으로 맞췄어요. 이 기기에서 고친 것은 [되돌리기]에 있어요.', 'info');
+                                }
+                            }
+                        }
+                    }
+                } catch (e) {}
+                return;
+            }
+
+            let resJson = null;
+            try { resJson = await r.json(); } catch (e) {}
+            if (!r.ok || !resJson) return;
+
+            if (resJson.ok === false && resJson.reason === 'preview') {
+                renderStatus('미리보기 판이라 올리지 않음');
+                return;
+            }
+
+            if (resJson.판) {
+                rec.올린해시 = curHash;
+                saveRecord(rec);
+                if (resJson.팩) {
+                    const h = await packHash(resJson.팩);
+                    if (h === resJson.해시) await applyServerPack(resJson.팩, resJson, { noUpload: true });      // 301번: 넣기는 한 곳에서(상담 중이면 미룸 · 다시 올리지 않음)
+                } else {
+                    rec.판 = resJson.판;
+                    rec.해시 = resJson.해시;
+                    rec.때 = resJson.때 || new Date().toISOString();
+                    saveRecord(rec);
+                }
+
+                if (Array.isArray(resJson.충돌) && resJson.충돌.length > 0 && appMode === 'staff') {
+                    showToast(`서버와 같은 곳을 둘 다 고쳐 서버 것을 두었어요(${resJson.충돌.length}곳).`, 'info');
+                }
+            }
+        } catch (e) {
+            console.warn('pack upload 실패', e);
+        } finally {
+            busy = false;
+        }
+    }
+
+    async function ask() {
+        if (!navigator.onLine) return;
+        const relay = notionLedgerRelay();
+        if (!relay) return;
+        if (busy) return;
+
+        const rec = loadRecord();
+        if (rec.판 > 0 && (await dirty())) {
+            await upload();
+        }
+
+        if (busy) return;
+        busy = true;
+        try {
+            const cur = loadRecord();
+            const haveParam = cur.판 ? `?have=${cur.판}` : '';
+            const r = await redamServerFetch(`/app/pack${haveParam}`);
+            if (r.status === 401 || r.status === 403 || r.status === 429) {
+                renderStatus('열쇠를 확인해 주세요');
+                return;
+            }
+            if (!r.ok) return;
+
+            const resJson = await r.json();
+            if (!resJson) return;
+
+            if (resJson.없음) {
+                renderStatus();
+                return;
+            }
+            if (resJson.같음) {
+                renderStatus();
+                return;
+            }
+            if (resJson.팩) {
+                const h = await packHash(resJson.팩);
+                if (h && h === resJson.해시) {
+                    busy = false;
+                    await applyServerPack(resJson.팩, resJson);
+                }
+            }
+        } catch (e) {
+            console.warn('pack ask 실패', e);
+        } finally {
+            busy = false;
+        }
+    }
+
+    async function firstUpload() {
+        if (busy) return;
+        const relay = notionLedgerRelay();
+        if (!relay) {
+            showToast('먼저 리담 서버 열쇠를 넣어 주세요.', 'error');
+            return;
+        }
+        if (!hasRealFabrics()) {
+            showToast('올릴 원단 데이터가 없습니다.', 'error');
+            return;
+        }
+        const nFab = Array.isArray(FABRIC_DB) ? FABRIC_DB.length : 0;
+        let nCol = 0;
+        try {
+            const cs = colorsStore();
+            Object.values(cs).forEach(arr => { if (Array.isArray(arr)) nCol += arr.length; });
+        } catch (e) {}
+
+        const ok1 = await askConfirm(
+            `이 태블릿의 원단 ${nFab}개 · 색 ${nCol}개 · 원가 · 판매가를 리담 서버에 처음 올립니다.\n` +
+            `앞으로는 서버가 원본이 되고, 다른 기기는 서버에서 받습니다.\n\n계속할까요?`
+        );
+        if (!ok1) return;
+
+        const ok2 = await askConfirm(
+            `⚠️ 서버에 원단 목록을 처음 올립니다.\n\n` +
+            `이 기기의 내용이 서버 원본이 됩니다. 정말 올릴까요?`,
+            { danger: true }
+        );
+        if (!ok2) return;
+
+        busy = true;
+        try {
+            const checkRes = await redamServerFetch('/app/pack');
+            if (!checkRes.ok) throw new Error('서버 확인 실패');
+            const checkJson = await checkRes.json();
+            if (!checkJson.없음) {
+                showToast('서버에 이미 원단 목록이 있습니다. 서버 목록을 먼저 받습니다.', 'info');
+                busy = false;
+                await ask();
+                return;
+            }
+
+            const lp = localPack();
+            const r = await redamServerFetch('/app/pack', {
+                method: 'POST',
+                body: JSON.stringify({ 팩: lp })
+            });
+            const resJson = await r.json();
+            if (resJson && resJson.판) {
+                const rec = loadRecord();
+                rec.판 = resJson.판;
+                rec.해시 = resJson.해시;
+                rec.올린해시 = await packHash(lp);
+                rec.때 = resJson.때 || new Date().toISOString();
+                saveRecord(rec);
+                if (resJson.팩 && (await packHash(resJson.팩)) === resJson.해시) await applyServerPack(resJson.팩, resJson, { noUpload: true });      // 301번
+                showToast(`서버에 원단 ${nFab}개 · 색 ${nCol}개를 처음 올렸어요.`, 'success');
+                busy = false;
+                await ask();
+            } else {
+                throw new Error((resJson && resJson.오류) || '올리기 실패');
+            }
+        } catch (e) {
+            showToast(`처음 올리기 실패: ${e.message}`, 'error');
+        } finally {
+            busy = false;
+        }
+    }
+
+    function touched() {
+        if (isApplying) return;
+        if (loadRecord().판 > 0) renderStatus('올릴 것 있음');
+        if (uploadTimer) clearTimeout(uploadTimer);
+        uploadTimer = setTimeout(() => {
+            uploadTimer = null;
+            upload();
+        }, 2000);
+    }
+
+    function onEnterStaff() {
+        if (pendingPackToApply) {
+            const p = pendingPackToApply;
+            pendingPackToApply = null;
+            applyServerPack(p.pack, p.resp, p.opts);
+        }
+    }
+
+    function hasSynced() {
+        const rec = loadRecord();
+        return rec.판 > 0;
+    }
+
+    function init() {
+        renderStatus();
+        ask();
+        window.addEventListener('online', ask);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') ask();
+        });
+        setInterval(() => {
+            if (document.visibilityState === 'visible') ask();
+        }, 10 * 60 * 1000);
+    }
+
+    return {
+        init,
+        ask,
+        upload,
+        firstUpload,
+        touched,
+        onEnterStaff,
+        hasSynced,
+        renderStatus
+    };
+})();
+window.redamPackSync = redamPackSync;
+
 function notionLedgerQueue() { try { const q = JSON.parse(localStorage.getItem(REDAM_CONSULT_QUEUE_KEY)); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
 function notionLedgerSaveQueue(q) { try { localStorage.setItem(REDAM_CONSULT_QUEUE_KEY, JSON.stringify(q.slice(-REDAM_CONSULT_QUEUE_MAX))); } catch (e) {} }
 function migrateOldLedgerQueue() {      // 237번: 옛 구글 중계로 못 보내고 남은 금액 → 서버 줄로 한 번
@@ -1128,6 +1553,7 @@ function renderNotionLedgerStatus() {
     const on = !!notionLedgerRelay(), n = notionLedgerQueue().length, raw = redamServerRaw();
     el.textContent = on ? ('켜짐' + (n ? ` · 보낼 것 ${n}건 남음` : '')) : ((raw.key ? '꺼짐 — 열쇠는 rd_로 시작하는 긴 글자예요. 상황판 › 견적 앱에서 복사해 붙여 넣어 주세요' : '꺼짐 — 상황판 › 견적 앱 › 태블릿 열쇠 만들기에서 복사해 붙여 넣어 주세요') + (n ? ` · 모아 둔 상담 ${n}건(열쇠를 넣으면 보냄)` : ''));
     el.className = 'text-[11px] font-bold ' + (on ? 'text-emerald-700' : 'text-slate-400');
+    if (window.redamPackSync && redamPackSync.renderStatus) redamPackSync.renderStatus();
 }
 
 // 오프라인 사용 준비 상태 표시
