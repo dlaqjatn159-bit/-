@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261338';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261339';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -817,7 +817,12 @@ function whyItemCands(F, R, facts) {
         const k = String(F.it.keep).replace(/[.!?]$/, '');
         add('B', 'FB:' + k, /(다|요)$/.test(k) ? k + '.' : k + '입니다.');
     }
-    if (kind === 'blind') return list;
+    if (kind === 'blind') {      // 298번: 블라인드 색 한 장에서 본 이유 한 줄(color-pick.js whyLineFor — '공간의 색과 빛'과 같은 말)도 원단 줄에. 못 찾으면 지금처럼 없음
+        const cpk = window.conciergeCore && window.conciergeCore.colorPick;
+        const wl = cpk && cpk.whyLineFor && R.room && R.room.raw ? cpk.whyLineFor(R.room.raw, '블라인드', F.it.fabricId, F.it.colorName) : '';
+        if (wl) add('C', 'BW:' + wl, wl);
+        return list;
+    }
     // C. 원단 색 ↔ 벽·바닥 (밝기 이야기 1 + 기운 이야기 1). 한 톤 밝게/진하게를 누른 원단은 C를 쓰지 않음 (K는 ③ 칸에서 말함, 83번)
     if (!F.it.toneStep && c) {
         if (kind === 'sheer' && c.L >= 88) add('C', 'C8', '밝은 흰색이라, 닫아 두면 햇빛을 받아 커튼 전체가 환하게 보입니다.', '흰빛이 밝아, 닫아 두어도 낮에 창 쪽이 어둡지 않습니다.');

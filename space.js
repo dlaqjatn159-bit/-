@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261338';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261339';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // space.js — 고객 화면 중심 화면(1-Space): 왼쪽 기둥·공간 칸 그리기·한 톤 밝게/진하게·원단 바꾸기·알림·수정하기 화면 (130-4④에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -145,6 +145,8 @@
         if (r.altLine && r.curtains.length === 1) { dropLine(roomId, r.lineNo || 1); return; }      // 167번: 두 줄인 공간에서 마지막 품목 = 그 줄 빼기
         const before = r.curtains.slice();
         r.curtains = r.curtains.filter((x, i) => i !== idx);
+        const bw = r.blindWant;      // 298번: 블라인드를 빼면 고른 종류도 비움 — 다시 넣을 때 종류(콤비 · 롤 · 우드 · 알루미늄)부터 다시 물음. 되돌리기면 다시 채움
+        if (c.presetType === 'blind') r.blindWant = null;
         if (!r.curtains.length) {
             r.isConfigured = false;
             r.planComp = roomComp({ curtains: before });
@@ -155,7 +157,7 @@
         state.activeSpaceId = r.id;
         syncToV1MasterRooms();
         render();
-        spaceToast(`${r.name} ${typeof finderJosa === 'function' ? finderJosa(kindSay(c), '을', '를') : kindSay(c) + '을(를)'} 뺐습니다`, () => restoreCurtains(roomId, before));
+        spaceToast(`${r.name} ${typeof finderJosa === 'function' ? finderJosa(kindSay(c), '을', '를') : kindSay(c) + '을(를)'} 뺐습니다`, () => { restoreCurtains(roomId, before); if (bw && r.isConfigured) r.blindWant = bw; });
     }
     // 167번: 줄 이름 — 구성 이름 (만드는 중이면 빈 글)
     function lineName(o) { return (o && COMP_NAMES[roomComp(o)]) || ''; }

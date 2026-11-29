@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261338';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261339';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -1343,6 +1343,11 @@
         if (res.finish) { ed.shapeFee = !!f.shape; ed.hotelFit = !!f.fit; ed.leadBand = !!f.lead; }      // 마무리 화면의 세 줄과 같은 칸
         if (res.goFabric) {
             const idx = ed.items.findIndex(x => x.presetType === res.goFabric);
+            if (idx >= 0 && res.goFabric === 'blind') {      // 298번: 블라인드는 종류부터 다시(콤비 → 롤 · 우드로도 바꿀 수 있게). 지난 종류는 회색 표시(was-picked) → 고르면 바로 이 칸의 원단 고르기(selectBlindKind)
+                state.pendingItemQueue = ed.items; state.currentItemIndex = idx; state.cp = null;
+                ed.blindAgain = true; ed.prev = Object.assign({}, ed.prev, { blindWant: ed.blindWant || null });
+                goToStep("2-Base-BlindKind"); return;
+            }
             if (idx >= 0) { state.pendingItemQueue = ed.items; state.currentItemIndex = idx; state.cp = null; goToStep("3.5-Bridge"); return; }
         }
         if (!res.done) { state.cp = null; render(); return; }      // 뒤로 — 원단 고르기 그 화면
@@ -2484,6 +2489,11 @@
             goToStep(editTexStep(state.editingRoom) || stepAfterTaste(state.editingRoom));      // 215번: 속지 결 다음 (겉지 결) → 블라인드 종류 → 원단. stepAfterComp를 다시 부르지 않음(속지 결 되풀이 막기)
         },
         selectBlindKind: function(kind) {
+            if (state.editingRoom && state.editingRoom.blindAgain) {      // 298번: 입체 방의 '원단 바꾸기'에서 온 블라인드 — 종류를 이 공간에 담고 바로 그 칸의 원단 고르기로
+                const ed = state.editingRoom, t = state.roomsCart.find(r => r.id === state.editingRoomId);
+                ed.blindAgain = false; ed.blindWant = kind; if (t) t.blindWant = kind;
+                state.cp = null; goToStep("3.5-Bridge"); return;
+            }
             if (state.editingRoom && state.editingRoom.flow) {      // 123번: 이 공간에만 담고 다음으로
                 state.editingRoom.blindWant = kind;
                 const t = state.roomsCart.find(r => r.id === state.editingRoomId);

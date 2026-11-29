@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261338';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261339';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -1652,6 +1652,7 @@ const SEAT_BLOCK = {
     soft: { full: 1, life: 4, mid: 3, none: 0, unknown: 0 },
     light: { full: -1, life: 1, mid: 3, none: 3, unknown: 1 }
 };
+const SEAT_BLIND_BLOCK = { dark: { full: 10, none: -3, see: -5 }, soft: { full: 2, none: 4, see: 1 }, light: { full: -1, none: 2, see: 4 } };      // 298번: 블라인드 자리 안 순서 — 암막 · 일반 · 투시(blindLight). 원단 화면 점수(블라인드 빛 가림)와 같은 값
 function seatLabOk(c) { return !!c && typeof c.L === 'number' && typeof c.a === 'number' && typeof c.b === 'number'; }
 function seatDE(p, c) { return Math.sqrt(Math.pow((p.L - c.L) * 0.7, 2) + Math.pow(p.a - c.a, 2) + Math.pow(p.b - c.b, 2)); }
 function seatName(c) { const p = (typeof proColorName === 'function') ? proColorName(c.L, c.a, c.b) : null; return p ? p.ko : ''; }      // 182번: 손님 색 이름 = 색 사전
@@ -1664,6 +1665,10 @@ function seatBridge(mc) {
 function seatPoolColors(category, room) {
     let pool = [];
     try { pool = window.concierge && window.concierge.categoryPool ? window.concierge.categoryPool(category) : []; } catch (e) { pool = []; }
+    if (category === '블라인드' && room) {      // 298번: 고른 종류(콤비 · 롤)의 원단만(blindKindPool) · '완전히 어둡게요'면 암막 블라인드만 — 3종이 안 되면 거르지 않음(181번 겉지와 같게)
+        pool = blindKindPool(pool, room, category);
+        if (room.lightBlock === 'dark') { const full = pool.filter(f => blindLight(f) === 'full'); if (full.length >= 3) pool = full; }
+    }
     if (category === '겉지' && room && room.lightBlock === 'dark') {      // 181번: 완전 암막만, 3종이 안 되면 거르지 않음(순서로 맨 앞)
         const full = pool.filter(f => blackoutLevel(f) === 'full');
         if (full.length >= 3) pool = full;
@@ -1672,6 +1677,7 @@ function seatPoolColors(category, room) {
     pool.forEach(f => getFabricColors(f.id).filter(colorHasLab).forEach(c => {
         out.push({ f, id: f.id, fabric: f.name, color: c.name, hex: c.hex || null, L: c.light, a: c.a, b: c.b });
     }));
+    out.side = category === '블라인드' ? 'blind' : (category === '속지' ? 'sheer' : 'drape');      // 298번: 포인트 기법 표(colorTechCounts)에서 읽을 줄
     return out;
 }
 // 목표 점 p에서 반경 r 안의 원단(원단마다 가장 가까운 색 하나) → 자리 이름 = 가깝고 많은 색 사전 이름
@@ -1689,9 +1695,10 @@ function seatRegion(p, cols, r) {
 // 자리 안 순서: 빛 가림 맞음 → 손님 결 → 자리 가운데에 가까운 순 (완전 암막 "괜찮음"은 끝)
 function seatOrder(items, room) {
     const t = SEAT_BLOCK[room && room.lightBlock];
-    const fitOf = f => { if (!t) return 1; const s = t[blackoutLevel(f) || 'unknown']; return s >= 3 ? 0 : (s >= 0 ? 1 : 2); };
+    const bt = SEAT_BLIND_BLOCK[room && room.lightBlock], isBlind = f => !!f && f.categoryType === '블라인드';      // 298번: 블라인드는 암막 · 일반 · 투시로, 겉지 결 취향은 안 봄
+    const fitOf = f => { const bl = isBlind(f); if (bl ? !bt : !t) return 1; const s = bl ? (bt[blindLight(f)] || 0) : t[blackoutLevel(f) || 'unknown']; return s >= 3 ? 0 : (s >= 0 ? 1 : 2); };
     const feel = (room && room.drapeFeel) || ({ smooth: 'smooth', texture: 'natural', fluffy: 'cozy' })[room && room.ownTex] || null;
-    const feelOf = f => { const v = feel ? drapeFeelFit(f, feel) : null; return v == null ? 1 : (v >= 0.5 ? 0 : 1); };
+    const feelOf = f => { const v = feel && !isBlind(f) ? drapeFeelFit(f, feel) : null; return v == null ? 1 : (v >= 0.5 ? 0 : 1); };
     return items.map(c => Object.assign({}, c, { fitRank: fitOf(c.f), feelRank: feelOf(c.f) }))
         .sort((x, y) => x.fitRank - y.fitRank || x.feelRank - y.feelRank || (x.d || 0) - (y.d || 0))
         .map(c => ({ id: c.id, fabric: c.fabric, color: c.color, hex: c.hex, L: c.L, a: c.a, b: c.b, fit: ['맞음', '괜찮음', '뒤'][c.fitRank], tech: c.tech || null }));
@@ -1761,7 +1768,7 @@ function seatPoint(mc, cols, room, poolOnly) {      // 220번: poolOnly면 세�
         cols.forEach(c => { byKey[c.id + '__' + c.color] = c; });      // 거른 뒤 남은 색만
         r.rows.forEach(row => {
             if (!KEYS.includes(row.key)) return;
-            row.drape.forEach(x => {
+            (row[cols.side || 'drape'] || []).forEach(x => {      // 298번: 블라인드는 기법 표의 블라인드 줄
                 const c = byKey[x.id + '__' + x.color];
                 if (c && Math.hypot(c.a, c.b) <= SEAT_CFG.pointCMax) pool.push(Object.assign({}, c, { tech: row.key }));
             });
@@ -1819,13 +1826,13 @@ function seatPoint(mc, cols, room, poolOnly) {      // 220번: poolOnly면 세�
 // 220번: 겉지 포인트 방식 자리 — seatPoint와 같은 후보 색을 세기가 아니라 방식(기법)마다 묶음. 손님이 방식을 먼저 고름(11-11 결정)
 //  색 있는 집: 톤인톤·유사색·채도 대비·분열보색·보색 / 무채색·중성 집(1109g): 숨은 기운 쪽(웜·쿨 포인트, 기운이 없으면 톤인톤)·반대 온도·밝기 대비
 //  → { feel: 'point', house, seats: [{ key: 방식, name: 방식 이름, hex·L·a·b: 가장 또렷한 색, fabrics }], at: 0 } · 후보가 없으면 null. 원단은 방식마다 한 번(가장 또렷한 색)
-function seatDrapeTechs(room) {
+function seatDrapeTechs(room, cat) {      // 298번: cat '블라인드'면 블라인드 원단으로(없으면 겉지)
     const mc = room && room.measuredColor;
     if (!mc || !seatLabOk(mc.wall) || !seatLabOk(mc.floor)) return null;
     let r = null;
     try { r = colorTechCounts(mc); } catch (e) { r = null; }
     if (!r) return null;
-    const pool = (seatPoint(mc, seatPoolColors('겉지', room), room, true) || []).filter(c => c && c.e >= SEAT_CFG.pointDE[0]      // 221번: 벽과의 색 차 15 아래는 스며들게 몫이라 뺌(193번 세기 방식과 같은 거름)
+    const pool = (seatPoint(mc, seatPoolColors(cat || '겉지', room), room, true) || []).filter(c => c && c.e >= SEAT_CFG.pointDE[0]      // 221번: 벽과의 색 차 15 아래는 스며들게 몫이라 뺌(193번 세기 방식과 같은 거름)
         && (pointVivid(c) || (mc.wall.L - c.L) >= SEAT_CFG.pointDeepL));      // 285번(결정 #421): 또렷하거나, 벽보다 눈에 띄게 짙은 색만 포인트
     const ORDER = ['tint', 'warm', 'cool', 'analog', 'sat', 'opp', 'split', 'comp', 'value'];      // 순한 것부터 (120번 차례에 맞춤)
     const seats = ORDER.map(k => {
@@ -1839,11 +1846,11 @@ function seatDrapeTechs(room) {
 }
 // 겉지 세 자리. room: 공간(measuredColor 벽·바닥 필요), feel: 'calm' | 'weight' | 'point'(없으면 room.ownPres)
 //  → { feel, house, seats: [자리…](못 채운 자리는 빼서 두 장일 수 있음), gaps: [못 채운 자리 이름], at: 첫 장 번호 }. 못 하면 null
-function seatDrape(room, feel) {
+function seatDrape(room, feel, cat) {      // 298번: cat '블라인드'면 블라인드 원단으로(없으면 겉지)
     const mc = room && room.measuredColor;
     feel = feel || (room && room.ownPres) || null;
     if (!mc || !seatLabOk(mc.wall) || !seatLabOk(mc.floor) || !['calm', 'weight', 'point'].includes(feel)) return null;
-    const cols = seatPoolColors('겉지', room);
+    const cols = seatPoolColors(cat || '겉지', room);
     const three = feel === 'calm' ? seatCalm(mc, cols, room) : (feel === 'weight' ? seatWeight(mc, cols, room) : seatPoint(mc, cols, room));
     const KEYS = { calm: ['light', 'mid', 'deep'], weight: ['warm', 'house', 'cool'], point: ['soft', 'clear', 'bold'] }[feel];
     const LABELS = { calm: ['밝게', '사이', '진하게'], weight: ['따뜻한 짙음', '이 집 기운 짙음', '차가운 짙음'], point: ['은근히', '또렷이', '과감히'] }[feel];

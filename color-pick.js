@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261338';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261339';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // color-pick.js — 4막 커튼 원단 고르기 새 화면 (189번): 속지 "빛 한 장" · 겉지 "색 한 장" → 열림(왼쪽 밝은 띠 + 사진) → 고름(띠가 오른쪽으로 건너가며 어두워짐)
 //  자리·원단은 data.js 세 자리 엔진(seatSheer · seatDrape, 188번). 블라인드와 벽·바닥 색을 못 잰 겉지는 옛 화면(고르고 있습니다 → 원단 카드) 그대로
 //  concierge.js가 부르는 것: wants(칸) · html() · after() · back() · finishHtml(공간) — "3.5-Bridge"·"6-Finish" 화면과 뒤로 가기에서. fabric-pick.js 다음에 읽힘
@@ -85,7 +85,8 @@
     // 278번: 책자 이름은 손님 화면 어디에도 보이지 않음(결정 #435) — 원단 이름 위 "○○ 책자" 줄(옛 bookLine)을 지움
     // 290번(결정 #469): 고른 원단을 부르는 색 이름은 그 원단 색의 색 사전 이름(ticket.js custColorName — 최종 제안 '공간 제안'과 같은 이름). 스며들게 · 무게감 겉커튼만, 못 찾으면 자리 이름 그대로
     function pickedColorName(r, x, id, color) {
-        const own = (r.kind === 'drape' && !r.tech && typeof custColorName === 'function') ? custColorName(id, color) : '';
+        const own = ((r.kind === 'drape' || r.kind === 'blind') && !r.tech && typeof custColorName === 'function')      // 298번: 블라인드도
+            ? custColorName(id, color) : '';
         return own || seatName(r, x);
     }
     function colorHex(id, color) {
@@ -119,10 +120,11 @@
                 const r = typeof seatSheer === 'function' ? seatSheer(room) : null;
                 return r && r.cards && r.cards.length ? { kind: 'sheer', list: r.cards, at: r.at || 0 } : null;
             }
-            if (item.presetType === 'drape') {
+            if (item.presetType === 'drape' || item.presetType === 'blind') {      // 298번(AI 할 일 #127): 블라인드도 겉지와 같은 색 한 장 — 고른 종류(콤비 · 롤)의 원단으로. 우드 · 알루미늄은 그 앞에서 실물 견본(concierge.js)
+                const kind = item.presetType, cat = kind === 'blind' ? '블라인드' : '겉지';
                 if (!roomHasLab(ed)) return null;
                 if (presOf(ed) === 'point' && typeof seatDrapeTechs === 'function') {      // 220번: 포인트는 방식 묶음. 방식이 둘 이상이면 맨 끝에 '맡길게요' 묶음(모든 방식의 원단, 방식 차례)
-                    const t = seatDrapeTechs(room);
+                    const t = seatDrapeTechs(room, cat);
                     if (!t) return null;
                     const list = t.seats.slice();
                     if (list.length > 1) {
@@ -130,15 +132,15 @@
                         list.forEach(y => y.fabrics.forEach(f => { const k = f.id + '__' + f.color; if (!seen.has(k)) { seen.add(k); fabrics.push(f); } }));
                         list.push({ key: 'all', all: true, name: '', hex: list[0].hex, L: list[0].L, a: list[0].a, b: list[0].b, tech: null, n: fabrics.length, fabrics });
                     }
-                    return { kind: 'drape', list, at: 0, house: t.house, feel: 'point', tech: true };
+                    return { kind, list, at: 0, house: t.house, feel: 'point', tech: true };
                 }
-                const r = typeof seatDrape === 'function' ? seatDrape(room, presOf(ed)) : null;
-                return r && r.seats && r.seats.length ? { kind: 'drape', list: r.seats, at: r.at || 0, house: r.house, feel: r.feel } : null;
+                const r = typeof seatDrape === 'function' ? seatDrape(room, presOf(ed), cat) : null;
+                return r && r.seats && r.seats.length ? { kind, list: r.seats, at: r.at || 0, house: r.house, feel: r.feel } : null;
             }
         } catch (e) { return null; }
         return null;
     }
-    // 이 칸을 새 화면으로 고르는지 (속지는 늘, 겉지는 벽·바닥 색과 느낌이 있을 때. 블라인드는 옛 화면)
+    // 이 칸을 새 화면으로 고르는지 (속지는 늘, 겉지 · 블라인드(298번)는 벽·바닥 색과 느낌이 있을 때. 우드 · 알루미늄 견본과 원단이 모자란 블라인드는 옛 화면)
     function wants(item) { return !!result(item || cur()); }
 
     // ---- 화면 상태 (공간·칸마다) ----
@@ -288,8 +290,8 @@
     // 열림: 왼쪽 360px 밝은 띠(그 원단의 잰 색) + 사진. 사진은 손으로 밀거나 ‹ › 로 바꿈
     function openHtml(r) {
         const s = cp(), x = r.list[Math.min(s.seat, r.list.length - 1)], f = fabNow(), fab = fabOf(f.id), band = f.hex || '#efece6';
-        const facts = r.kind === 'sheer' ? [SHEER_GRAIN[f.grain], SHEER_DENSITY[fab.density]] : [DRAPE_TEX[fab.texture], DRAPE_BLOCK[blackoutKey(fab)]];
-        const pair = r.kind === 'drape' && !s.alt ? darkerPair(f.id, f.color) : null;
+        const facts = factsOf(r, f, fab);      // 298번
+        const pair = (r.kind === 'drape' || r.kind === 'blind') && !s.alt ? darkerPair(f.id, f.color) : null;      // 298번: 블라인드도
         const base = s.alt ? x.fabrics[Math.min(s.fab, x.fabrics.length - 1)] : null;
         const groups = groupsOf(r, x), many = x.fabrics.length > 1;
         return `<div class="cp-stage cp-open" style="--cp-ink:${inkOn(band)}">      <!-- 276번: ‹ › · 이 원단으로 글자색 = 원단 밝기(밝으면 먹색 · 짙으면 밝은 글자, 결정 #425) -->
@@ -312,7 +314,7 @@
     // 고름: 사진은 왼쪽, 띠는 오른쪽으로 건너가며 같은 기운 그대로 어두워짐(Lab 밝기 24). 띠 안: 자리 이름(고른 것에 밝은 점) · 책자 · 원단 · 사실 · 다른 원단 보기 · 다음 → · 220번: 맡길게요는 원단의 방식 이름
     function pickedHtml(r) {
         const s = cp(), x = r.list[Math.min(s.seat, r.list.length - 1)], f = fabNow(), fab = fabOf(f.id), band = f.hex || '#efece6';
-        const facts = r.kind === 'sheer' ? [SHEER_GRAIN[f.grain], SHEER_DENSITY[fab.density]] : [DRAPE_TEX[fab.texture], DRAPE_BLOCK[blackoutKey(fab)]];
+        const facts = factsOf(r, f, fab);      // 298번
         const moving = s.anim;      // 방금 "이 원단으로"를 누름 → 열림 자리에서 시작해 건너감
         return `<div class="cp-stage cp-picked${moving ? ' is-start' : ''}">
             <div class="cp-photo" style="background:${band}"><img class="cp-img" data-id="${esc(f.id)}" data-color="${esc(f.color)}" alt=""></div>
@@ -336,6 +338,14 @@
         return groups;
     }
     function blackoutKey(f) { return (typeof blackoutLevel === 'function' ? blackoutLevel(f) : f.blackout) || ''; }
+    function factsOf(r, f, fab) {      // 원단 사실 한 줄 — 298번: 블라인드는 종류(콤비 · 롤 · 프린트)와 암막 · 투시만, 질감 말 없음(결정 #395 · #466)
+        if (r.kind === 'sheer') return [SHEER_GRAIN[f.grain], SHEER_DENSITY[fab.density]];
+        if (r.kind === 'blind') {
+            const k = typeof blindKind === 'function' ? blindKind(fab) : null, l = typeof blindLight === 'function' ? blindLight(fab) : null;
+            return [k ? BLIND_KIND_LABELS[k] : '', (l === 'full' || l === 'see') ? BLIND_LIGHT_LABELS[l] : ''];
+        }
+        return [DRAPE_TEX[fab.texture], DRAPE_BLOCK[blackoutKey(fab)]];
+    }
 
     // ---- 그린 뒤 (concierge.js render 끝에서 부름) ----
     function after() {
@@ -510,12 +520,12 @@
     // 원단 화면: 색으로 고른 겹(겉지·속지)은 "그 색" 한 자리만 — 블라인드는 옛 화면이 altPins로 첫 장에 꽂음(concierge.js startFabric)
     function cfPinned(ed, room, item) {
         const cf = ed && ed.colorFirst, kind = item && item.presetType;
-        if (!cf || !cf.fabricId || cf.kind !== kind || (kind !== 'drape' && kind !== 'sheer') || typeof colorFirstNear !== 'function') return null;
-        if (kind === 'drape' && !roomHasLab(ed)) return null;
+        if (!cf || !cf.fabricId || cf.kind !== kind || (kind !== 'drape' && kind !== 'sheer' && kind !== 'blind') || typeof colorFirstNear !== 'function') return null;      // 298번: 블라인드도
+        if (kind !== 'sheer' && !roomHasLab(ed)) return null;
         const fabrics = colorFirstNear(room, kind, cf);
         if (!fabrics.length) return null;
         const seat = { key: 'chosen', name: cf.name || '', hex: fabrics[0].hex || cf.hex, L: cf.L, a: cf.a, b: cf.b, why: cfWhy(cf, ed), n: fabrics.length, fabrics };
-        return { kind, list: [seat], at: 0, house: cf.house || null, feel: kind === 'drape' ? (cf.feel === 'none' ? 'point' : cf.feel) : null, pinned: true };
+        return { kind, list: [seat], at: 0, house: cf.house || null, feel: kind !== 'sheer' ? (cf.feel === 'none' ? 'point' : cf.feel) : null, pinned: true };
     }
     // 카드 누름: 공간에 구성·색으로 고름을 적고, 고른 원단이 정한 답(느낌·결·종류)을 채워 질문을 건너뛰고 길잡이를 이어감
     function cfPickComp(i) {
@@ -583,16 +593,16 @@
             if (!room || !fabricId) return '';
             kind = ({ '속커튼': '속지', '겉커튼': '겉지' })[kind] || kind;      // 278번: ticket.js가 품목 글자를 '속커튼 · 겉커튼'으로 넘겨도(279번) 아래 '속지' · '겉지' 비교가 그대로 맞게
             const cfw = room.colorFirst;      // 228번: 색으로 고른 겉지는 고를 때 본 한 줄 그대로
-            if (kind === '겉지' && cfw && cfw.kind === 'drape' && cfw.fabricId === fabricId && (!colorName || cfw.colorName === colorName)) return cfWhy(cfw, room);
+            if ((kind === '겉지' || kind === '블라인드') && cfw && cfw.kind === (kind === '블라인드' ? 'blind' : 'drape') && cfw.fabricId === fabricId && (!colorName || cfw.colorName === colorName)) return cfWhy(cfw, room);
             if (kind === '속지') { const d = fabOf(fabricId).density; return (d && WHY.sheer[d]) || ''; }      // 빛 한 장의 장 = 원단 비침(density)
-            if (kind !== '겉지') return '';
+            if (kind !== '겉지' && kind !== '블라인드') return '';      // 298번: 블라인드도 4막에서 본 한 줄
             const rm = cz.roomWithTaste ? cz.roomWithTaste(room) : room;
             const pres = presOf(room);      // 220번: 포인트는 방식 묶음에서 찾음(문장은 그 방식의 지금 문장 그대로)
-            const r = (pres === 'point' && typeof seatDrapeTechs === 'function') ? seatDrapeTechs(rm) : (typeof seatDrape === 'function' ? seatDrape(rm, pres) : null);
+            const r = (pres === 'point' && typeof seatDrapeTechs === 'function') ? seatDrapeTechs(rm, kind) : (typeof seatDrape === 'function' ? seatDrape(rm, pres, kind) : null);
             if (!r || !r.seats || !r.seats.length) return '';
             // 고른 원단이 들어 있는 자리: 같은 색 먼저, 없으면 그 자리 색의 "한 톤 짙게" 짝(darkerPair)으로 고른 색일 때만
             //  213번: 예전엔 같은 원단이면 아무 색이나 그 자리 말을 빌려 써서, 직원 화면에서 색을 바꾸면 바꾸기 전 색의 이유가 붙었음 → 짝이 아니면 '' (ticket.js 계산 문장으로)
-            const mine = (room.curtains || []).find(c => c.presetType === 'drape' && c.fabricId === fabricId && (!colorName || c.colorName === colorName));      // 287번: 담을 때 같이 적어 둔 고른 자리(concierge.js commitRoomCart)
+            const mine = (room.curtains || []).find(c => c.presetType === (kind === '블라인드' ? 'blind' : 'drape') && c.fabricId === fabricId && (!colorName || c.colorName === colorName));      // 287번: 담을 때 같이 적어 둔 고른 자리(concierge.js commitRoomCart)
             const keyed = mine && mine.seatKey ? r.seats.find(x => x.key === mine.seatKey && x.fabrics.some(f => f.id === fabricId && (!colorName || f.color === colorName || (darkerPair(f.id, f.color) || {}).name === colorName))) : null;
             const same = r.seats.find(x => x.fabrics.some(f => f.id === fabricId && (!colorName || f.color === colorName)));
             const twin = !same && colorName ? r.seats.find(x => x.fabrics.some(f => f.id === fabricId && (darkerPair(f.id, f.color) || {}).name === colorName)) : null;
