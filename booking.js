@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['booking.js']='20261339';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['booking.js']='20261340';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 시공 날짜 잡기 (작업목록 202번)
 //  - 견적서 다음 단계에서 고객이 편한 날짜와 도착 시간을 선택
@@ -397,7 +397,7 @@
         html += '    <div class="bk-subtitle">편하신 날과 도착 시간을 골라 주세요.</div>';
         // 279번: 3주씩 앞뒤로 넘기기 (오늘 이전으로는 못 감 · 옛 서버면 줄째 안 보임) — 누르는 것: 짙은 갈색 글자 + 밑줄 1px, 누르는 자리 위아래 14px
         const showPrev = state.page > 0, showNext = state.canPage && state.page < MAX_PAGE;
-        if (showPrev || showNext) {
+        {      // 299번: 날짜 줄(○월 ○일 ~ ○월 ○일)은 언제나 보임 — 몇 월인지 알게. 넘길 곳이 없으면 양옆 단추만 숨음(아래 visibility:hidden)
             const navBtn = 'background:none; border:none; cursor:pointer; padding:14px 2px; font-family:var(--sans); font-size:15px; color:var(--ink); text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px;';
             const lastDay = days[days.length - 1].date;
             html += '    <div class="bk-cal-nav" style="display:flex; align-items:center; justify-content:space-between; margin:-14px 0 14px 0;">';
@@ -426,7 +426,8 @@
             const dot = isSelected ? '<i class="bk-dot"></i>' : '';
             const clickAttr = isDisabled ? '' : `onclick="window.redamBooking.selectDate('${d.dateStr}')"`;
             html += `<div class="bk-cal-cell ${isDisabled ? 'is-disabled' : ''}${isSelected ? ' is-selected' : ''}" ${clickAttr}>`;
-            html += `  <div class="bk-day-num">${dot}${d.date.getDate()}</div>`;
+            const mon = (d.date.getDate() === 1) ? `<span class="bk-day-mon">${d.date.getMonth() + 1}월</span>` : '';      // 299번: 달이 바뀌는 1일 칸에 몇 월인지
+            html += `  <div class="bk-day-num">${dot}${mon}${d.date.getDate()}</div>`;
             html += `  <div class="bk-day-status">${d.status}</div>`;
             html += `</div>`;
         });
