@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261345';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261346';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261345';
+const REDAM_BUILD = '20261346';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'room-color.js', 'room3d.js', 'booking.js'];
     const reg = window.REDAM_FILES || {};
@@ -1751,15 +1751,16 @@ function toggleHotelFit(roomId, curtainId) {
 
 // 우드 블라인드 옵션 (241번): 리본끈(woodRibbon) · 35mm 슬랫(wood35). 켤 때 지금 설정 단가를 품목에 적어 둠(옛 품목은 rates에 칸이 없어서)
 function toggleWoodOption(roomId, curtainId, key) {
-    if (key !== 'woodRibbon' && key !== 'wood35') return;
+    if (key !== 'woodRibbon' && key !== 'wood35' && key !== 'oneCord') return;      // 305번: 알루미늄 원코드도 같은 길
     const room = rooms.find(r => r.id === roomId);
     const c = room && room.curtains.find(item => item.id === curtainId);
     if (!c) return;
     c[key] = !c[key];
     if (c[key]) {
         const now = optionRatesNow(c.installType || 'none');
-        c.rates = Object.assign({}, c.rates || now, { [key]: now[key] });
-        c.rates.cost = Object.assign({}, (c.rates && c.rates.cost) || now.cost, { [key]: now.cost[key] });
+        const ks = key === 'oneCord' ? ['oneCordPlain', 'oneCordPunch'] : [key];      // 305번: 원코드는 무지 · 타공 두 값을 함께 적어 둠(나중에 원단을 바꿔도 맞는 값)
+        c.rates = Object.assign({}, c.rates || now, ...ks.map(x => ({ [x]: now[x] })));
+        c.rates.cost = Object.assign({}, (c.rates && c.rates.cost) || now.cost, ...ks.map(x => ({ [x]: now.cost[x] })));
     }
     renderRooms();
     calculateAll();
@@ -2195,6 +2196,7 @@ function renderRooms() {
                         ${colorSelect}
                         ${isBlind && blindStripeMm(curFab) ? `<div class="text-[10px] text-slate-400 mt-0.5">줄 폭 참고: 솔리드 ${blindStripeMm(curFab).solid}mm · 쉬어 ${blindStripeMm(curFab).sheer}mm</div>` : ''}
                     </div>
+                    ${(isBlind && curFab && curFab.blindKind === 'alu') ? `<div class="grid grid-cols-2 gap-1.5 sm:gap-2"><!-- 305번: 알루미늄 원코드(안 누르면 코드록) --><button type="button" onclick="toggleWoodOption(${room.id}, ${c.id}, 'oneCord')" class="staff-toggle w-full border rounded-lg transition flex items-center justify-center gap-1 ${c.oneCord ? 'is-on' : ''}"><span class="w-3 text-center">${c.oneCord ? '✓' : '+'}</span><span>원코드</span></button></div>` : ''}
                     ${(isBlind && curFab && curFab.blindKind === 'wood') ? `<div class="grid grid-cols-2 gap-1.5 sm:gap-2"><!-- 241번: 우드 옵션 -->
                         ${[['woodRibbon', '리본끈'], ['wood35', '35mm 슬랫']].map(([k, nm]) => `<button type="button" onclick="toggleWoodOption(${room.id}, ${c.id}, '${k}')" class="staff-toggle w-full border rounded-lg transition flex items-center justify-center gap-1 ${c[k] ? 'is-on' : ''}"><span class="w-3 text-center">${c[k] ? '✓' : '+'}</span><span>${nm}</span></button>`).join('')}
                     </div>` : ''}
@@ -2408,7 +2410,7 @@ window.syncFromExternalRooms = function(newRooms, newInstallFee) {
                         shapeFee: isBlind ? 0 : (c.shapeFee || 0),
                         leadBand: isBlind ? false : Boolean(c.leadBand),
                         hotelFit: isBlind ? false : Boolean(c.hotelFit),
-                        woodRibbon: isBlind && !!c.woodRibbon, wood35: isBlind && !!c.wood35,      // 241번
+                        woodRibbon: isBlind && !!c.woodRibbon, wood35: isBlind && !!c.wood35, oneCord: isBlind && !!c.oneCord,      // 241번 · 305번: 알루미늄 원코드
                         colorName: c.colorName || '',
                         pickDir: c.pickDir || null, toneStep: c.toneStep || 0,      // 원단을 고른 이유 카드 (28번)
                         baseFabricId: c.baseFabricId || null, baseColorName: c.baseColorName || null,      // 한 톤 3단계 사다리 기준점 (49번)
