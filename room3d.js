@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261347';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261348';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1685,27 +1685,36 @@
     });
   }
   // 가장 가까운 벽에 등을 대고, 가까우면 벽에 붙는다
-  function settleFur(it) {
+  function settleFur(it, how) {      // 307번(결정 #502) how: 'drag' 손으로 끄는 중(벽에서 5 cm 안이면 붙고, 멀면 그 거리 그대로) · 'add' 새로 놓을 때(전처럼 45 cm 안이면 붙음) · 없음(규격 · 방 크기가 바뀔 때 — 적어 둔 벽 거리 it.gap을 지킴)
     applySize(it);
     var dist = [it.z + R.D / 2, R.W / 2 - it.x, R.D / 2 - it.z, it.x + R.W / 2], rots = [0, -Math.PI / 2, Math.PI, Math.PI / 2];
     var best = 0, i; for (i = 1; i < 4; i++) if (dist[i] < dist[best]) best = i;
+    var wall0 = it.wall;      // 307번: 등을 댄 벽이 바뀌면 벽 거리를 새로 잼
     if (it.wall == null || dist[best] < dist[it.wall] - 0.3) it.wall = best;
     it.rot = rots[it.wall];
     var along = it.wall === 0 || it.wall === 2; it.w = Math.min(it.w, (along ? R.W : R.D) - 0.1); it.d = Math.min(it.d, (along ? R.D : R.W) - 0.1); it.h = Math.min(it.h, R.H - 0.05);
     if (TYPES[it.type].round) it.d = it.w;
     var hx = along ? it.w / 2 : it.d / 2, hz = along ? it.d / 2 : it.w / 2, e = 0.02;
     it.x = clamp(it.x, -R.W / 2 + hx + e, R.W / 2 - hx - e); it.z = clamp(it.z, -R.D / 2 + hz + e, R.D / 2 - hz - e);
-    var gapNow = [it.z + R.D / 2, R.W / 2 - it.x, R.D / 2 - it.z, it.x + R.W / 2][it.wall] - it.d / 2;
-    if (gapNow < 0.45) {
-      if (it.wall === 0) it.z = -R.D / 2 + it.d / 2 + e; else if (it.wall === 2) it.z = R.D / 2 - it.d / 2 - e;
-      else if (it.wall === 1) it.x = R.W / 2 - it.d / 2 - e; else it.x = -R.W / 2 + it.d / 2 + e;
-    }
+    var gapNow = [it.z + R.D / 2, R.W / 2 - it.x, R.D / 2 - it.z, it.x + R.W / 2][it.wall] - it.d / 2 - e;      // 307번: 벽에서 가구 등까지(붙으면 0)
+    if (how === 'drag' || how === 'add' || it.gap == null || (wall0 != null && it.wall !== wall0)) it.gap = gapNow < (how === 'drag' ? 0.05 : 0.45) ? 0 : Math.round(gapNow * 100) / 100;      // 307번(결정 #502): 끄는 동안은 5 cm 안에서만 벽에 붙음 · 옛 저장본(gap 없음)은 전처럼 45 cm
+    var g = it.gap + e;
+    if (it.wall === 0) it.z = -R.D / 2 + it.d / 2 + g; else if (it.wall === 2) it.z = R.D / 2 - it.d / 2 - g;
+    else if (it.wall === 1) it.x = R.W / 2 - it.d / 2 - g; else it.x = -R.W / 2 + it.d / 2 + g;
+    it.x = clamp(it.x, -R.W / 2 + hx + e, R.W / 2 - hx - e); it.z = clamp(it.z, -R.D / 2 + hz + e, R.D / 2 - hz - e);      // 307번: 방이 줄어 벽 거리를 다 못 지키면 방 안에서 멈춤
+  }
+  // 307번(결정 #502): 가구끼리 겹치지 않게 — 바닥에서 차지하는 네모로 셈. 의자는 식탁 · 책상 밑에 들어가므로 셈에서 뺌
+  function furBox(o) { var al = o.wall === 0 || o.wall === 2, hx = (al ? o.w : o.d) / 2, hz = (al ? o.d : o.w) / 2; return [o.x - hx, o.x + hx, o.z - hz, o.z + hz]; }
+  function furHits(it) {
+    if (it.type === 'chair') return false;
+    var a = furBox(it), k = 0.005;
+    return S.items.some(function (o) { if (o === it || o.ghost || o.type === 'chair') return false; var b = furBox(o); return a[0] < b[1] - k && b[0] < a[1] - k && a[2] < b[3] - k && b[2] < a[3] - k; });
   }
   function addFur(type, x, z, m) {      // m: 폰에서 잰 것 { w, d, h, c(색) }
     var T = TYPES[type], it = { id: ++S.seq, type: type, w: T.w, h: T.h, d: T.d, si: (T.def || []).slice(), x: x == null ? T.at[0] : x, z: z == null ? T.at[1] : z, wall: null, rot: 0, hex: null, cn: null, m: null };
     if (m) { it.m = { w: m.w, d: m.d, h: m.h }; if (m.c != null) { it.hex = FURCOLS[m.c].hex; it.cn = FURCOLS[m.c].name; } if (m.hex) { it.hex = m.hex; it.cn = m.cn || '측정한 색'; } }      // 폰 실측 4판은 잰 색을 hex로 보낸다
-    settleFur(it);
-    for (var n = 0; x == null && n < 5 && S.items.some(function (o) { return Math.hypot(o.x - it.x, o.z - it.z) < 0.25; }); n++) { it.z += 0.6; it.x += it.x > 0 ? -0.3 : 0.3; it.wall = null; settleFur(it); }
+    settleFur(it, 'add');      // 307번: 새로 놓을 때는 45 cm 안이면 벽에 붙음
+    for (var n = 0; x == null && n < 5 && S.items.some(function (o) { return Math.hypot(o.x - it.x, o.z - it.z) < 0.25; }); n++) { it.z += 0.6; it.x += it.x > 0 ? -0.3 : 0.3; it.wall = null; settleFur(it, 'add'); }
     S.items.push(it); it.grow = 0.001;
     tween(BMS || 450, function (k) { it.grow = Math.max(0.001, k); if (it.g) it.g.scale.y = it.grow; }, function () { it.grow = null; });      // 263번: 짓기는 0.9초
     return it;
@@ -1952,7 +1961,7 @@
     var sh = '';
     if (S.step === 'measure' && it) {      // 고른 가구의 규격과 빼기 — 방 위에 남긴다: 가구를 고른 동안만 뜨고, 방에서 누른 것 곁에 붙으며, 재기의 장은 들은 말 · 물음 · 숫자판으로 차 있다
       var T = TYPES[it.type], mm = it.m || it.m0;
-      sh = chipHtml('none', it.id, it.hex || HATCH_BG, T.name, it.cn || '', 'nd');
+      sh = chipHtml('none', it.id, it.hex || HATCH_BG, T.name, [it.cn || '', it.gap > 0.005 ? '벽에서 ' + cm(it.gap) + ' cm' : ''].filter(Boolean).join(' · '), 'nd');      // 307번: 벽에서 띄웠으면 그 거리(붙어 있으면 안 보임)
       if (mm) sh += GAP + tapChip('size', 'm', '', '실측 치수', cm(mm.w) + ' × ' + cm(mm.d), !!it.m);      // 폰에서 잰 가구 — 규격을 눌러 바꿨다가도 돌아올 수 있게
       (T.sizes || []).forEach(function (row, a) { sh += GAP; row.forEach(function (o, i) { sh += tapChip('size', a + ':' + i, '', o.n, o.sub, !it.m && it.si[a] === i); }); });
       sh += GAP + '<button type="button" class="act" id="r3d-remove"><span>빼기</span></button>';
@@ -2189,7 +2198,7 @@
   function pack(full) {
     if (LT.dirty && !GUEST && !QUICK) C.lt = { out: Math.round(LT.tg * 1000) / 1000, k: LT.k, on: LT.touched ? LT.on : null };      // 293번: 빛 자리(바깥 빛 · 빛 색 칸 · 조명을 손으로 켜고 껐으면 그 값) — 손님용 · 멈춘 그림에서는 안 남긴다
     var g = GT, o = { R: g ? { W: g[0], D: g[1], H: g[2], T: R.T } : R, WINS: winsNow(), C: C, boxes: BOXES.map(function (b, i) { return { on: b.on, h: g ? g[3 + i * 2] : b.h, d: g ? g[4 + i * 2] : b.d, len: b.len, at: b.at }; }), A: A, P: P, wall: S.wall, floor: S.floor, seq: S.seq, DELTA: DELTA,
-      items: S.items.map(function (i) { return { id: i.id, type: i.type, w: i.w, h: i.h, d: i.d, si: i.si, hc: i.hc, x: i.x, z: i.z, wall: i.wall, rot: i.rot, hex: i.hex, cn: i.cn, m: i.m, m0: i.m0 }; }) };
+      items: S.items.map(function (i) { return { id: i.id, type: i.type, w: i.w, h: i.h, d: i.d, si: i.si, hc: i.hc, x: i.x, z: i.z, wall: i.wall, rot: i.rot, hex: i.hex, cn: i.cn, m: i.m, m0: i.m0, gap: i.gap }; }) };
     if (full) { o.step = S.step; o.q = S.q; o.view = S.view; o.part = S.part; o.cmp = S.cmp; }
     return JSON.stringify(o);
   }
@@ -2713,7 +2722,7 @@
     } else if (e.target === canvas) {
       e.preventDefault();
       var th = thingAt(e), it = th && th.fur != null ? itemOf(th.fur) : null, p = it && floorAt(e), wj = th && th.win != null ? th.win : -1, wh = wj >= 0 && S.step === 'measure' ? wallHit(e, WINS[wj].wall, 0) : null;
-      if (it && p) drag = { type: 'fur', it: it, sx: e.clientX, sy: e.clientY, moved: false, ox: it.x - p.x, oz: it.z - p.z, pid: e.pointerId };
+      if (it && p && S.step === 'measure') drag = { type: 'fur', it: it, sx: e.clientX, sy: e.clientY, moved: false, ox: it.x - p.x, oz: it.z - p.z, pid: e.pointerId };      // 307번(결정 #502): 가구는 공간 만들기에서만 끌림 — 눈높이 · 커튼에서는 둘러보기(창과 같은 규칙)
       else if (wh) drag = { type: 'win', j: wj, sx: e.clientX, sy: e.clientY, moved: false, ox: wh.x - WINS[wj].x, pid: e.pointerId };      // 창을 집었다
       else drag = { type: 'look', hit: th, sx: e.clientX, sy: e.clientY, moved: false, az0: V.az, el0: V.el, yaw0: V.yaw, hy0: V.hy, pid: e.pointerId };
       canvas.style.cursor = 'grabbing';
@@ -2746,7 +2755,12 @@
       var it = drag.it, x = p.x + drag.ox, z = p.z + drag.oz;
       it.ghost = Math.max(Math.abs(x) - R.W / 2, Math.abs(z) - R.D / 2) > 0.5;      // 방 밖으로 끌려 나가는 중
       if (it.ghost) { it.gx = x; it.gz = z; buildFurs(); invalidate(); }
-      else { it.gx = it.gz = null; it.x = x; it.z = z; settleFur(it); buildFurs(); sharesDirty = true; render(false); }
+      else {      // 307번: 끄는 동안 벽에서 5 cm 안이면 붙음 · 다른 가구와 새로 겹치면 겹치기 전 자리에 멈춤(처음부터 겹쳐 있던 가구는 막지 않음)
+        var pv = { x: it.x, z: it.z, wall: it.wall, gap: it.gap }, was = furHits(it);
+        it.gx = it.gz = null; it.x = x; it.z = z; settleFur(it, 'drag');
+        if (!was && furHits(it)) { it.x = pv.x; it.z = pv.z; it.wall = pv.wall; it.gap = pv.gap; settleFur(it); }
+        buildFurs(); sharesDirty = true; render(false);
+      }
     }
   });
   on('pointerup', function (e) {
@@ -2795,6 +2809,7 @@
         }
         else if (hh && (hh.cur != null || hh.bl != null)) { if (hh.cur != null) S.csel = hh.cur; else S.wsel = hh.bl; if (S.step === 'cur') render(); else if (canStep('cur')) goStep('cur'); else { paintUI(); invalidate(); } }
         else if (hh && hh.win != null) { S.wsel = hh.win; goStep('measure', false, A.win ? 'win' : null); }
+        else if (hh && hh.fur != null && itemOf(hh.fur)) { S.step = 'measure'; S.q = A.fur ? null : firstOpen('measure'); S.sel = { fur: hh.fur }; buildFurs(); sharesDirty = true; render(); }      // 307번: 눈높이에서 가구를 누르면 전처럼 공간 만들기로 가서 고름(끌기만 막음)
         else select(null);      // 누른 것의 순서로 · 빈 곳을 누르면 풀린다
       }
     } else if (d.type === 'grip') { refit(); sharesDirty = true; render(); }
