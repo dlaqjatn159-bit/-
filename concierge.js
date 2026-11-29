@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261343';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261344';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -975,7 +975,7 @@
         rows.forEach((p, i) => {
             h += `<div class="pane-row"><span class="pane-no">${i + 1}</span>`
                 + paneBoxHtml(`pw-${i}`, '가로', p.w == null ? ed.width : p.w)
-                + (sameH ? '' : paneBoxHtml(`ph-${i}`, '세로', p.h == null ? ed.height : p.h))
+                + (sameH ? '' : paneBoxHtml(`ph-${i}`, '높이', p.h == null ? ed.height : p.h))      // 303번: 결정 #413
                 + `<span class="pane-qty"><button type="button" aria-label="${i + 1}번 줄 한 장 빼기" onclick="window.concierge.paneQty(${i}, -1)">−</button><b class="font-serif-kr">${p.qty || 1}장</b><button type="button" aria-label="${i + 1}번 줄 한 장 더하기" onclick="window.concierge.paneQty(${i}, 1)">+</button></span>`
                 + `<button type="button" class="r-quiet pane-del" onclick="window.concierge.removePane(${i})">빼기</button></div>`;
         });
@@ -1182,7 +1182,7 @@
 
     function nudgeRowHtml(target, steps) {
         return '<div class="nudge-row">' + steps.map(s =>
-            `<button type="button" class="nudge-btn font-serif-kr" aria-label="${target === 'width' ? '가로' : '세로'} ${s > 0 ? '+' : '−'}${Math.abs(s)}cm" onclick="event.stopPropagation(); window.concierge.nudge('${target}', ${s})">${s > 0 ? '+' : '−'}${Math.abs(s)}</button>`
+            `<button type="button" class="nudge-btn font-serif-kr" aria-label="${target === 'width' ? '가로' : '높이'} ${s > 0 ? '+' : '−'}${Math.abs(s)}cm" onclick="event.stopPropagation(); window.concierge.nudge('${target}', ${s})">${s > 0 ? '+' : '−'}${Math.abs(s)}</button>`      // 303번: 결정 #413
         ).join('') + '</div>';
     }
     // 사진 화면의 질문: 사진 위 어두운 알약 대신 앞의 안내 장면에서 보여 줌 (73번). 사진 위에는 진행 선만
@@ -1492,7 +1492,7 @@
                 if (d.phoneSize) html += '<p class="msr-space-ref font-serif-kr">실측한 값</p>';      // 245번
                 html += '<div class="msr-grid">' +
                     msrBoxHtml('width', '가로', curW) +
-                    msrBoxHtml('height', '세로', curH) +
+                    msrBoxHtml('height', '높이', curH) +      // 303번: 결정 #413
                     '</div>'; // 41번, 43번
                 html += paneBlockHtml(d);      // 216번
                 html += '<button type="button" class="msr-add font-serif-kr" onclick="window.concierge.addRoomColor()">다음 →</button>';
@@ -1761,7 +1761,7 @@
                 html += '<div class="msr-stage">';
                 html += '<div class="msr-grid">';
                 html += msrBoxHtml('width', '가로', curRoom.width); // 41번 · 73번
-                html += msrBoxHtml('height', '세로', curRoom.height);
+                html += msrBoxHtml('height', '높이', curRoom.height);      // 303번: 결정 #413
                 html += '</div>';
 
                 if (hasCurtain) html += finishOptsHtml(curRoom);      // 139번: 마무리 화면과 같은 줄 모양
@@ -3019,7 +3019,7 @@
 
             const pt = paneTarget(target), prow = pt && ed && Array.isArray(ed.panes) && ed.panes[pt.i];      // 216번: 장 줄 칸
             if (prow) curVal = (prow[pt.key] == null ? (pt.key === 'w' ? ed.width : ed.height) : prow[pt.key]) || 0;
-            const lbl = prow ? `${pt.i + 1}번 줄 ${pt.key === 'w' ? '가로' : '세로'}` : (target === "width" ? "가로" : "세로");
+            const lbl = prow ? `${pt.i + 1}번 줄 ${pt.key === 'w' ? '가로' : '높이'}` : (target === "width" ? "가로" : "높이");      // 303번: 결정 #413
             document.getElementById("v2KeypadTargetLabel").textContent = lbl;
             document.getElementById("v2KeypadValueDisplay").textContent = curVal;
             document.getElementById("v2VirtualKeypadSheet").classList.add("active");

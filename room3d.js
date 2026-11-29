@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261343';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261344';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1979,7 +1979,7 @@
     if (a.box != null) {      // 창이 있는 벽마다 — 한 벽뿐이면 풀어서 한 줄로
       var us = []; ws.forEach(function (w) { if (us.indexOf(w.wall) < 0) us.push(w.wall); });
       function side(i, b) { if (b.len == null || b.at == null) return ''; var L = i === 0 || i === 2 ? o.R.W : o.R.D, l = b.at + L / 2, r = L - l - b.len; return l < 0.005 ? ' · 왼쪽 벽에 붙음' : r < 0.005 ? ' · 오른쪽 벽에 붙음' : ' · 왼쪽 벽에서 ' + cm(l); }      // 박스가 벽보다 짧을 때 그 자리
-      out.push(['box', '커튼박스', us.map(function (i) { var b = o.boxes[i]; return !b.on ? '없음' : us.length > 1 ? cm(o.R.H + b.h) + ' · ' + cm(b.d) + (b.len != null ? ' · ' + cm(b.len) : '') + side(i, b) : '있음 · 바닥에서 ' + cm(o.R.H + b.h) + ' · 앞뒤 ' + cm(b.d) + (b.len != null ? ' · 길이 ' + cm(b.len) : '') + side(i, b); }).join(' / ')]);      // 길이는 벽 끝까지가 아닐 때만
+      out.push(['box', '커튼박스', us.map(function (i) { var b = o.boxes[i]; return !b.on ? '없음' : us.length > 1 ? cm(o.R.H + b.h) + ' · ' + cm(b.d) + (b.len != null ? ' · ' + cm(b.len) : '') + side(i, b) : '있음 · 바닥에서 ' + cm(o.R.H + b.h) + ' · 깊이 ' + cm(b.d) + (b.len != null ? ' · 길이 ' + cm(b.len) : '') + side(i, b); }).join(' / ')]);      // 길이는 벽 끝까지가 아닐 때만
     }
     if (a.dir != null) out.push(['dir', '창 방향', dirName(a.dir)]);
     if (o.wall != null && o.floor != null) { out.push(['color', '벽', sw('wall', o.wall)]); out.push(['color', '바닥', sw('floor', o.floor)]); }
@@ -1988,7 +1988,7 @@
   }
   function isNum(k) { return k === 'room' || k === 'win' || k === 'box'; }      // 커튼박스: 창이 있는 벽마다 있음 · 없음, 있으면 바닥에서 높이와 앞뒤 폭
   var NUM = { key: null, i: 0, buf: '', ent: null };
-  var FLD = { room: ['가로', '세로', '높이'], win: ['가로', '세로', '바닥에서'], box: ['바닥에서', '앞뒤 폭', '길이'] };      // 박스 길이: 손대지 않으면 벽 길이 — 벽 끝에서 벽 끝까지가 아닐 때만 고쳐 적는다
+  var FLD = { room: ['가로', '깊이', '높이'], win: ['가로', '높이', '바닥에서'], box: ['바닥에서', '깊이', '길이'] };      // 박스 길이: 손대지 않으면 벽 길이 — 벽 끝에서 벽 끝까지가 아닐 때만 고쳐 적는다 · 303번: 결정 #413 낱말(공간 세로 → 깊이, 창 세로 → 높이, 박스 앞뒤 폭 → 깊이)
   // 폰에서 잰 값이 있거나 이미 답한 물음이면 '확인'(값이 보이고 다음 한 번 — 고칠 칸만 눌러 숫자판) / 처음 적는 물음이면 칸마다 차례로
   // 창은 줄마다 한 장(가로 · 세로 · 바닥에서) — 줄을 더하고 뺄 수 있다. map: 그 줄이 지금의 몇째 창인지(새 줄은 null)
   function openNum(k) {
@@ -2286,7 +2286,7 @@
     sceneSync();      // 19판: 눈 자리에 맞춰 창밖 사진의 조각을 다시 가리킨다
   }
   // 치수 글자와 손잡이 — 지금 순서의 것만 뜬다 (재기: 방 · 창 / 고르기: 커튼 자리)
-  var OV = {}, LABEL = { rw: '공간 가로', rd: '공간 세로', wl: '창 가로', wr: '창 가로', wt: '창 위', wb: '창 아래', ct: '커튼 다는 높이', cb: '커튼 길이', cs: '커튼 폭', cr: '커튼 폭 오른쪽 끝', co: '여닫기', cl: '여닫기 왼쪽 자락', fh: '가구 높이', bx: '커튼박스 자리' };
+  var OV = {}, LABEL = { rw: '공간 가로', rd: '공간 깊이', wl: '창 가로', wr: '창 가로', wt: '창 위', wb: '창 아래', ct: '커튼 다는 높이', cb: '커튼 길이', cs: '커튼 폭', cr: '커튼 폭 오른쪽 끝', co: '여닫기', cl: '여닫기 왼쪽 자락', fh: '가구 높이', bx: '커튼박스 자리' };
   ['dw', 'dd', 'dn', 'df', 'dg', 'b1', 'b2', 'dc'].forEach(function (k) { var el = document.createElement('span'); el.className = 'dim'; over.appendChild(el); OV[k] = el; });
   Object.keys(LABEL).forEach(function (k) { var el = document.createElement('button'); el.className = 'grip' + (/^(ct|cb|cs|cr|co|cl)$/.test(k) ? ' hg pt' : ''); el.type = 'button'; el.dataset.grip = k; el.setAttribute('aria-label', LABEL[k]); over.appendChild(el); OV[k] = el; });
   // ───── 292번(결정 #484): 가장자리 잡기 — 선택 화면에서 커튼 · 블라인드의 가장자리 어디든 잡고 끈다. 평소에는 아무것도 안 보인다 ─────

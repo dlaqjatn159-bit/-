@@ -609,7 +609,7 @@
 
                     <div class="staff-set">
                         <h2 class="font-serif-kr">판매가 곡선</h2><!-- 109번 -->
-                        <p>엑셀 "판매 단가" 칸이 빈 원단의 판매가를 정합니다. 기준 창(가로 300 × 세로 235, 2배 주름)의 폭 하나 기준 매입가(×1.1 포함)에 맞는 배수를 점 사이를 이어 정해요. 이 기기에 저장되고 백업 파일(비공개 팩)로 옮겨집니다.<br><b>점이 비어 있으면 예전 공식으로 셉니다. 이미 만든 견적 금액은 그대로예요.</b></p>
+                        <p>엑셀 "판매 단가" 칸이 빈 원단의 판매가를 정합니다. 기준 창(가로 300 × 높이 235, 2배 주름)의 폭 하나 기준 매입가(×1.1 포함)에 맞는 배수를 점 사이를 이어 정해요. 이 기기에 저장되고 백업 파일(비공개 팩)로 옮겨집니다.<br><b>점이 비어 있으면 예전 공식으로 셉니다. 이미 만든 견적 금액은 그대로예요.</b></p>
                         <div id="priceCurveBox" class="opt-price"></div>
                         <button type="button" class="staff-btn" onclick="recalcCurvePrices()">판매가 다시 계산</button>
                     </div>
@@ -889,28 +889,28 @@
     </div>
 
     <!-- 순서 중요: 계산 엔진 → 데이터 → 화면 -->
-    <script src="logo.js?v=20261343"></script> <!-- 150번: 새 글씨 로고 -->
-    <script src="pricing.js?v=20261343"></script>
-    <script src="costing.js?v=20261343"></script>
-    <script src="data.js?v=20261343"></script>
-    <script src="calculator.js?v=20261343"></script>
-    <script src="concierge.js?v=20261343"></script>
-    <script src="intro.js?v=20261343"></script>
-    <script src="fabric-pick.js?v=20261343"></script>
-    <script src="color-pick.js?v=20261343"></script> <!-- 189번: 커튼 원단 고르기 새 화면 -->
-    <script src="space.js?v=20261343"></script>
-    <script src="final.js?v=20261343"></script>
-    <script src="app.js?v=20261343"></script>
-    <script src="more.js?v=20261343"></script>
-    <script src="survey.js?v=20261343"></script>
-    <script src="ticket.js?v=20261343"></script>
-    <script src="color-dict.js?v=20261343"></script>
-    <script src="fabrics.js?v=20261343"></script>
-    <script src="finder.js?v=20261343"></script>
-    <script src="settings.js?v=20261343"></script>
-    <script src="room-color.js?v=20261343"></script>
-    <script src="room3d.js?v=20261343"></script> <!-- 258번: 입체 방 -->
-    <script src="booking.js?v=20261343"></script> <!-- 202번: 시공 날짜 잡기 -->
+    <script src="logo.js?v=20261344"></script> <!-- 150번: 새 글씨 로고 -->
+    <script src="pricing.js?v=20261344"></script>
+    <script src="costing.js?v=20261344"></script>
+    <script src="data.js?v=20261344"></script>
+    <script src="calculator.js?v=20261344"></script>
+    <script src="concierge.js?v=20261344"></script>
+    <script src="intro.js?v=20261344"></script>
+    <script src="fabric-pick.js?v=20261344"></script>
+    <script src="color-pick.js?v=20261344"></script> <!-- 189번: 커튼 원단 고르기 새 화면 -->
+    <script src="space.js?v=20261344"></script>
+    <script src="final.js?v=20261344"></script>
+    <script src="app.js?v=20261344"></script>
+    <script src="more.js?v=20261344"></script>
+    <script src="survey.js?v=20261344"></script>
+    <script src="ticket.js?v=20261344"></script>
+    <script src="color-dict.js?v=20261344"></script>
+    <script src="fabrics.js?v=20261344"></script>
+    <script src="finder.js?v=20261344"></script>
+    <script src="settings.js?v=20261344"></script>
+    <script src="room-color.js?v=20261344"></script>
+    <script src="room3d.js?v=20261344"></script> <!-- 258번: 입체 방 -->
+    <script src="booking.js?v=20261344"></script> <!-- 202번: 시공 날짜 잡기 -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
@@ -926,7 +926,7 @@
                     <input type="number" id="surveySizeWidth" oninput="sizeInputMark(this)" class="w-full px-3 py-2 border rounded-xl text-base font-bold text-indigo-950 bg-white outline-none focus:ring-2 focus:ring-amber-500" placeholder="300">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-500 mb-1">세로 높이 (cm)</label>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">높이 (cm)</label>
                     <input type="number" id="surveySizeHeight" oninput="sizeInputMark(this)" class="w-full px-3 py-2 border rounded-xl text-base font-bold text-indigo-950 bg-white outline-none focus:ring-2 focus:ring-amber-500" placeholder="230">
                 </div>
             </div>

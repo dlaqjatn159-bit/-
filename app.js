@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261343';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261344';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261343';
+const REDAM_BUILD = '20261344';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'room-color.js', 'room3d.js', 'booking.js'];
     const reg = window.REDAM_FILES || {};
@@ -2021,7 +2021,7 @@ function staffPaneHtml(room, c) {
     rows.forEach((p, i) => {
         h += `<div class="flex items-center gap-1.5"><span class="staff-num sm">${i + 1}</span>`
             + num(i, 'w', p.w == null ? c.width : p.w, '가로', 'w-20')
-            + (sameH ? '' : num(i, 'h', p.h == null ? c.height : p.h, '세로', 'w-20'))
+            + (sameH ? '' : num(i, 'h', p.h == null ? c.height : p.h, '높이', 'w-20'))      // 303번: 결정 #413
             + handBtn(i, p)
             + num(i, 'qty', p.qty, '장', 'w-14') + '<span class="text-[11px] text-slate-500">장</span>'
             + `<button type="button" onclick="removeStaffPane(${room.id}, ${c.id}, ${i})" class="whitespace-nowrap text-[11px] text-rose-500 hover:text-rose-700 font-bold px-1.5">빼기</button></div>`;
@@ -2151,10 +2151,10 @@ function renderRooms() {
                         </div>
                         <div class="min-w-0 flex flex-col justify-end">
                             <div class="flex justify-between items-center mb-1 gap-0.5">
-                                <label class="block text-[10px] font-bold text-slate-500 truncate">세로(cm)</label>
+                                <label class="block text-[10px] font-bold text-slate-500 truncate">높이(cm)</label>
                                 ${!isBlind ? `<span class="staff-chip">제작:${actualCurtainHeight}</span>` : ''}
                             </div>
-                            <input type="number" value="${c.height}" oninput="updateCurtainData(${room.id}, ${c.id}, 'height', parseFloat(this.value)||0); sizeInputMark(this)" onchange="sizeWarnToast(this.value, '세로')" class="w-full h-8 px-2 py-1 border rounded-lg text-xs font-bold text-indigo-950 bg-white outline-none focus:ring-1 focus:ring-amber-500 min-w-0 box-border${sizeClass(c, 'height')}">
+                            <input type="number" value="${c.height}" oninput="updateCurtainData(${room.id}, ${c.id}, 'height', parseFloat(this.value)||0); sizeInputMark(this)" onchange="sizeWarnToast(this.value, '높이')" class="w-full h-8 px-2 py-1 border rounded-lg text-xs font-bold text-indigo-950 bg-white outline-none focus:ring-1 focus:ring-amber-500 min-w-0 box-border${sizeClass(c, 'height')}">
                         </div>
                         <div class="min-w-0 flex flex-col justify-end">
                             ${isBlind ? `

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261343';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261344';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // color-pick.js — 4막 커튼 원단 고르기 새 화면 (189번): 속지 "빛 한 장" · 겉지 "색 한 장" → 열림(왼쪽 밝은 띠 + 사진) → 고름(띠가 오른쪽으로 건너가며 어두워짐)
 //  자리·원단은 data.js 세 자리 엔진(seatSheer · seatDrape, 188번). 블라인드와 벽·바닥 색을 못 잰 겉지는 옛 화면(고르고 있습니다 → 원단 카드) 그대로
 //  concierge.js가 부르는 것: wants(칸) · html() · after() · back() · finishHtml(공간) — "3.5-Bridge"·"6-Finish" 화면과 뒤로 가기에서. fabric-pick.js 다음에 읽힘
@@ -558,7 +558,7 @@
         const rows = picked.map(i => `<div class="cp-fin-row"><i style="background:${colorHex(i.fabricId, i.colorName)}"></i><span>${esc(fabName(i.fabricId, i.colorName))}</span></div>`).join('');
         // 260번: 띠가 넓어지며 칩 · 크기 아래에 이 공간의 멈춘 그림(입체 방 엔진이 그림) — 누르면 손님용 입체 방. 그릴 수 없으면 concierge.js가 좁은 띠로 되돌림
         const w = Number(room.width) || 0, h = Number(room.height) || 0, pic = !!(window.RedamRoom3D && window.RedamRoom3D.still && w && h);
-        const info = w && h ? `<p class="cp-fin-info">가로 ${w} × 세로 ${h}</p>` : '';
+        const info = w && h ? `<p class="cp-fin-info">가로 ${w} × 높이 ${h}</p>` : '';      // 303번: 결정 #413
         const card = pic ? `<button type="button" class="cp-fin-room is-wait" id="finRoom" onclick="window.concierge.finRoomOpen()"><span class="cp-fin-pic"><img alt="" hidden></span><span class="cp-fin-in">누르면 이 공간 안으로 들어갑니다${ARROW}</span></button>` : '';
         return `<div class="cp-strip cp-dark cp-fin-band${pic ? ' cp-fin-wide' : ''}" style="background:${deepOf(colorHex(lead.fabricId, lead.colorName))};color:var(--on-band)">
             <div class="cp-fin-top"><div class="cp-fin-chips">${rows}</div>${info}</div>${card}<div class="cp-next">${door(room.name + ' 마치기', 'window.concierge.commitRoomCart()')}</div></div>`;

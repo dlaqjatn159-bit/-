@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261343';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261344';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // survey.js — 직원 화면 상담란(설문, 115~116번): 우리 집 취향·공간별 생활 답·견적란 자동 채움·세 방향 바꾸기 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -422,7 +422,7 @@ async function saveSurveySizeModal() {      // 253번
     const emptyEl = !(rawW > 0) ? inW : (!(rawH > 0) ? inH : null);
     if (emptyEl) {
         [inW, inH].forEach(el => { if (el) sizeInputMark(el); });
-        showToast('가로·세로를 0보다 큰 숫자로 넣어 주세요. 비운 칸은 저장하지 않았습니다.', 'error');
+        showToast('가로·높이를 0보다 큰 숫자로 넣어 주세요. 비운 칸은 저장하지 않았습니다.', 'error');
         emptyEl.focus();
         return;
     }
