@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-color.js']='20261335';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-color.js']='20261336';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 방 벽·바닥 색 재기 (작업목록 15번, 직원 화면 전용)
 //  - 걸레받이에 회색·흰 카드를 기대어 놓고 찍은 사진 한 장(필요하면 벽 사진 한 장 더)
@@ -696,7 +696,7 @@
         const doneTitle = furOnly ? (st.furKind ? '가구 색을 측정했습니다' : '어떤 가구인가요?') : '이 공간의 색을 측정했습니다';      // 133번(재검토 A7): 리담의 말은 "~습니다"
         h += `<h2 class="cm-title font-serif-kr">${done ? doneTitle : (cv ? (keys[st.active] ? `사진에서 ${CUST_ASK[keys[st.active]]}` : '사진을 눌러 주세요') : '먼저 사진을 찍어 주세요')}</h2>`;
         h += `<p class="cm-sub">${done ? (o.doneNote || '') : (cv ? '잘못 찍은 점은 누르면 지워집니다. 목록을 누르면 그것만 다시 찍습니다.' : '회색·흰 카드로 사진의 빛을 맞춰 실제 색을 측정합니다.')}</p>`;
-        h += '<ul class="cm-steps">';
+        h += `<ul class="cm-steps${done ? ' is-done' : ''}">`;      // 295번: 다 찍은 뒤엔 목록을 낮게
         keys.forEach((k, i) => {
             const n = pinsOf(k).length, full = isFull(k), on = cv && i === st.active;
             const c = full && MULTI[k] ? res[k] : null;
@@ -737,7 +737,10 @@
         if (cv) h += phoneBtnHtml('cm-skip', 0);      // 245번
         if (done && !res.cardsSwapped && !(furOnly && !st.furKind) && (furOnly || matReady(res))) h += `<button type="button" class="cm-go font-serif-kr" onclick="RoomColor.finishCustomer()">${esc(o.doneLabel || '담기')}</button>`;
         h += '</div></div></div>';
+        const oldSide = ov.querySelector('.cm-side'), keepTop = oldSide ? oldSide.scrollTop : 0;      // 295번: 칩을 눌러 다시 그려도 오른쪽 장이 맨 위로 튀지 않게
         ov.innerHTML = h;
+        const newSide = ov.querySelector('.cm-side');
+        if (newSide && keepTop) newSide.scrollTop = keepTop;
         const wrap = document.getElementById('cmWrap');
         if (wrap && cv) { wrap.prepend(cv); wrap.onpointerdown = onTap; }
         fillPhoneThumbs(ov);      // 245번
@@ -755,6 +758,7 @@
             document.body.appendChild(ov);
         }
         ov.hidden = false;
+        ov.innerHTML = '';      // 295번: 새로 열 때는 오른쪽 장을 맨 위부터
         renderCust();
     }
     // 직원 화면 공간 카드의 가구 고치기 (66번): 공간 카드에서 바로 바뀌고 자동 저장
@@ -930,6 +934,7 @@
                 document.body.appendChild(ov);
             }
             ov.hidden = false;
+            ov.innerHTML = '';      // 295번: 새로 열 때는 오른쪽 장을 맨 위부터
             renderCust();
         },
         isCustomerOpen() { return !!(st && st.cust); },

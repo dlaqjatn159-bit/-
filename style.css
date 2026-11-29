@@ -1348,7 +1348,9 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .cm-adj-val i { flex: none; width: 44px; height: 54px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line-ink); }
 .cm-adj-val b { display: block; font-size: 1.05rem; color: #2b221a; }
 .cm-adj-val small { font-size: 0.8rem; color: #6f5f4f; }
-.cm-foot { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 0.6rem 1.2rem; padding-top: 1.4rem; }
+.cm-foot { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 0.6rem 1.2rem; padding-top: 1.4rem; position: sticky; bottom: -2rem; z-index: 11; padding-bottom: 1.2rem; background: #fbf9f5; }      /* 295번: 오른쪽 장이 넘쳐도 아래 단추 줄('담기')이 늘 보이게 — 장 아래에 붙어 있고 내용만 위로 굴러감 (창 방향 .dir-pick이 z-index 10, .cm-side 아래 여백 2rem) */
+.cm-steps.is-done { margin-top: 1rem; gap: 0; }      /* 295번: 다 찍은 뒤 차례 목록을 낮게 */
+.cm-steps.is-done li { padding: 6px 16px; }
 .cm-go { cursor: pointer; font-size: 1.3rem; color: var(--ink); }
 .cm-skip { font-family: Pretendard, sans-serif; font-size: 0.82rem; color: #6f5f4f; text-underline-offset: 3px; }
 @media (max-width: 760px) {
