@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261342';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261343';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -18,7 +18,7 @@ function ticketItemReason(r, c) {
     if (!f) return '';
     const cat = c.presetType === 'blind' ? '블라인드' : (c.presetType === 'sheer' ? '속지' : '겉지');
     const col = c.colorName ? fabricColorOf(f.id, c.colorName) : null;
-    const view = (col && col.tone) ? Object.assign({}, f, { tone: col.tone, manual: Object.assign({}, f.manual, { tone: true }) }) : f;
+    const view = (col && col.tone) ? Object.assign({}, f, { tone: col.tone, manual: Object.assign({}, f.manual, { tone: !col.toneAuto || !!(f.manual && f.manual.tone) }) }) : f;      // 302번: 저절로 매긴 톤으로는 이유를 말하지 않음
     try { return recommendReason(view, r, cat) || ''; } catch (e) { return ''; }
 }
 // "원단을 고른 이유" 카드 셋째 줄: 손님이 답한 조건(바깥 시선·빛 가림·강한 햇빛)을 이 원단이 지켜 주는 점 하나. 없으면 빈칸(그 줄만 생략)
@@ -30,7 +30,7 @@ function ticketKeepWord(r, c) {
     if (!f) return '';
     const cat = c.presetType === 'blind' ? '블라인드' : (c.presetType === 'sheer' ? '속지' : '겉지');
     const col = c.colorName ? fabricColorOf(f.id, c.colorName) : null;
-    const view = (col && col.tone) ? Object.assign({}, f, { tone: col.tone, manual: Object.assign({}, f.manual, { tone: true }) }) : f;
+    const view = (col && col.tone) ? Object.assign({}, f, { tone: col.tone, manual: Object.assign({}, f.manual, { tone: !col.toneAuto || !!(f.manual && f.manual.tone) }) }) : f;      // 302번: 저절로 매긴 톤으로는 이유를 말하지 않음
     try { return recommendReason(view, r, cat, 1, true) || ''; } catch (e) { return ''; }
 }
 // 원단 이름 다듬기: 괄호(폭·암막률·단가 등)·가격·앞의 책자 이름을 뺌. 다 빠지면 원래 이름 (130-1번에서 두 벌을 하나로)

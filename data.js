@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261342';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261343';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -1185,9 +1185,9 @@ function colorSort(a, b) {
 }
 function getFabricColors(id) {
     const store = colorsStore();
-    if (store[id] && store[id].length > 0) return store[id];
+    if (store[id] && store[id].length > 0) return withAutoTones(store[id]);      // 302번: 톤 없는 색은 색 값으로 저절로(저장 안 함)
     const lent = borrowedColorsOf(id);
-    return lent ? lent.map(c => ({ ...c })) : [];      // 빌려 온 색은 복사본으로만 보여 줌 (고쳐도 원래 주인 원단 색은 그대로, 54번)
+    return lent ? withAutoTones(lent.map(c => ({ ...c }))) : [];      // 빌려 온 색은 복사본으로만 보여 줌 (고쳐도 원래 주인 원단 색은 그대로, 54번)
 }
 // 보조 매칭: 색이 없는 원단이 같은 원단(다른 책자·다른 ID)의 색을 빌려 옴 (52번)
 // 영문 품명 또는 한글 품명이 정리 후 "완전히 같을" 때만. 끝만 같은 이름은 안 빌림 (54번)
@@ -1217,7 +1217,23 @@ function ownFabricColors(id) {
     }
     return store[id];
 }
-function hasColorTones(id) { return getFabricColors(id).some(c => !!c.tone); }
+// 302번: 색 값(Lab)으로 톤을 저절로 (결정 #496). 저장하지 않고 읽을 때만 채움 — 사장님이 매긴 톤은 그대로, 사장님이 누르면 그것이 이김
+//  11-29 서버 판 3: 사장님 톤 441색 중 433색(98%)과 같음. 문턱을 고치면 이 표 한 곳만 (근거 Claude outputs/작업/302번.md)
+const AUTO_TONE = { deepL: 40, warmB: 4.75, coolB: -2, coolA: -3, warmA: 3 };
+function autoColorTone(c) {
+    if (!colorHasLab(c)) return null;
+    if (c.light < AUTO_TONE.deepL) return 'deep';
+    if (c.b >= AUTO_TONE.warmB) return 'warm';
+    if (c.b <= AUTO_TONE.coolB || c.a <= AUTO_TONE.coolA) return 'cool';
+    if (c.a >= AUTO_TONE.warmA) return 'warm';
+    return 'neutral';
+}
+// 톤 없는 색에 저절로 톤을 입힌 복사본 목록 (입힌 색만 복사, toneAuto: true). 채울 것이 없으면 받은 목록 그대로
+function withAutoTones(list) {
+    if (!list.some(c => c && !c.tone && colorHasLab(c))) return list;
+    return list.map(c => (c && !c.tone && colorHasLab(c)) ? Object.assign({}, c, { tone: autoColorTone(c), toneAuto: true }) : c);
+}
+function hasColorTones(id) { return getFabricColors(id).some(c => !!c.tone && !c.toneAuto); }      // 302번: 사장님이 매긴 톤만 (저절로 매긴 톤은 '분류함'으로 안 셈)
 function addFabricColors(id, names) {
     const store = colorsStore(); const list = ownFabricColors(id);
     let added = 0;
@@ -1386,7 +1402,7 @@ function rankColorsFor(fabric, room, category) {
     const planned = colorPlanMode(room, category) ? withLab.filter(c => colorPlanAllows(fabric, c, room, category)) : [];      // 98번: 고른 갈래에 맞는 색이 있으면 그 색들 중에서만
     const colors = planned.length ? planned : (withLab.length ? withLab : all);
     const ranked = colors.map(c => {
-        const view = Object.assign({}, fabric, { tone: c.tone || fabric.tone, light: typeof c.light === 'number' ? c.light : fabric.light, chroma: (typeof c.a === 'number' && typeof c.b === 'number') ? Math.hypot(c.a, c.b) : null, manual: Object.assign({}, fabric.manual, { tone: !!c.tone || !!(fabric.manual && fabric.manual.tone) }) });
+        const view = Object.assign({}, fabric, { tone: c.tone || fabric.tone, light: typeof c.light === 'number' ? c.light : fabric.light, chroma: (typeof c.a === 'number' && typeof c.b === 'number') ? Math.hypot(c.a, c.b) : null, manual: Object.assign({}, fabric.manual, { tone: (!!c.tone && !c.toneAuto) || !!(fabric.manual && fabric.manual.tone) }) });      // 302번
         const pop = colorPlanMode(room, category) === 'point' && room.colorAccent !== 'value';      // 160번: 포인트 자리(무게감 빼고)는 집 색 가까움 대신 또렷함
         const link = pop ? pointPopBonus(c) : (room && room.linkDir ? roomLinkBonus(c, room) : roomSoftBonus(c, room));      // 고객이 고른 색 잇기 방향 (20번) / 안 골랐으면 잰 색값으로 작게 (91번). 블라인드도 같음 (92번)
         return { name: c.name, tone: c.tone || null, score: calculateFabricMatchScore(view, room, category) + link + lightFixBonus(c, room) + (c.tone ? 0.5 : 0) };      // 빛 보정 (105번)
@@ -2269,11 +2285,11 @@ function finderEntries() {
             const hasAb = !!(c && typeof c.a === 'number' && typeof c.b === 'number');
             const C = hasAb ? Math.hypot(c.a, c.b) : null;
             // 느낌은 색마다: 색의 톤·밝기를 덮어써서 계산 (rankColorsFor와 같은 방식)
-            const view = c ? Object.assign({}, f, { tone: c.tone || f.tone, light: L, chroma: C, manual: Object.assign({}, m, { tone: !!c.tone || !!m.tone }) }) : f;
+            const view = c ? Object.assign({}, f, { tone: c.tone || f.tone, light: L, chroma: C, manual: Object.assign({}, m, { tone: (!!c.tone && !c.toneAuto) || !!m.tone }) }) : f;      // 302번
             return {
                 key: f.id + '__' + (c ? c.name : ''), fabric: f, fabricId: f.id, group, twins: twinsOf[group] || [f.id], book: f.book, fabName: f.name, cat: blind ? 'blind' : (sheer ? 'sheer' : 'drape'),
                 color: c ? c.name : '', no: c ? colorNoLabel(c.name) : '', label: (c && c.label) || '',
-                tone, L, band: lightBandOf(L), hex: (c && c.hex) || null, a: hasAb ? c.a : null, b: hasAb ? c.b : null,
+                tone, toneAuto: !!(c && c.toneAuto), L, band: lightBandOf(L), hex: (c && c.hex) || null, a: hasAb ? c.a : null, b: hasAb ? c.b : null,
                 C, sat: chromaBandOf(C), hue: hasAb ? hueGroupOf(c.a, c.b) : null,
                 texture: (f.texture && TEXTURE_LABELS[f.texture]) ? f.texture : null,
                 blackout: (sheer || blind) ? null : blackoutLevel(f),

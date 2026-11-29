@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['finder.js']='20261342';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['finder.js']='20261343';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // finder.js — 직원 화면 › 원단 › 찾기: 원단 색 카드·거름망·정렬·비슷한 색·후보 모아 보기·고객에게 보여주기·색 지도·넣을 칸 고르기 (130-2에서 app.js에서 떼어 냄)
 
 
@@ -302,7 +302,7 @@ function renderFinder() {
     const anySlot = rooms.some(r => r.curtains.length);
     out.innerHTML = note + '<div class="finder-grid">' + list.map(e => {
         const tags = [
-            e.tone ? chip(TONE_LABELS[e.tone]) : chip('톤 미정', true),
+            e.tone ? chip(TONE_LABELS[e.tone] + (e.toneAuto ? ' · 자동' : ''), e.toneAuto) : chip('톤 미정', true),      // 302번
             e.mood ? chip(MOOD_LABELS[e.mood]) : chip('느낌 미정', true),
             e.cat === 'blind' ? (e.blindKind ? chip(BLIND_KIND_LABELS[e.blindKind]) : '') + chip(BLIND_LIGHT_LABELS[e.blindLight])
                 : (e.cat === 'sheer' ? (e.density ? chip(DENSITY_LABELS[e.density]) : chip('비침 미정', true)) : (e.blackout ? chip(BLACKOUT_LABELS[e.blackout]) : chip('빛 가림 미정', true))),
