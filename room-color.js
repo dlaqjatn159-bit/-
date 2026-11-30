@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-color.js']='20261360';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-color.js']='20261361';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 방 벽·바닥 색 재기 (작업목록 15번, 직원 화면 전용)
 //  - 걸레받이에 회색·흰 카드를 기대어 놓고 찍은 사진 한 장(필요하면 벽 사진 한 장 더)
@@ -271,6 +271,7 @@
                 cv.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, cv.width, cv.height);
                 cv.className = 'rc-photo';
                 st.photos[which] = cv;
+                if (st.frames) st.frames[which] = null;      // 325번: 다른 길(사진 불러오기 · 폰에서 보냄)로 넣은 사진이면 사진기 밝기 장들은 버림
                 st.fileIds = st.fileIds || [null, null]; st.fileIds[which] = Number(fileId) > 0 ? Number(fileId) : null;      // 245번
                 st.view = which;
                 // 벽 사진: 그 사진의 핀은 비우고 ④ 벽을 찍게 / 첫 사진: 처음부터 다시
@@ -488,6 +489,7 @@
         h += '<div class="rc-tool-btns">';
         h += `<label class="staff-btn">${cv ? '사진 바꾸기' : '사진 불러오기'}<input type="file" accept="image/*" hidden onchange="RoomColor.file(this, ${st.view})"></label>`;
         h += phoneBtnHtml('staff-btn', st.view);      // 245번
+        h += camBtnHtml('staff-btn', st.view);      // 325번
         if (st.photos[0]) {
             h += st.photos[1]
                 ? '<button type="button" class="staff-btn" onclick="RoomColor.removeWall()">벽 사진 빼기</button>'
@@ -515,6 +517,7 @@
             h += `<p class="rc-empty-sub">${SHOOT_CARD} 카드는 손에서 떼 주세요(손 그림자가 지지 않게).</p>`;
             h += '<label class="staff-btn rc-empty-btn">사진 불러오기<input type="file" accept="image/*" hidden onchange="RoomColor.file(this, 0)"></label>';
             h += phoneBtnHtml('staff-btn rc-empty-btn', 0);      // 245번
+            h += camBtnHtml('staff-btn rc-empty-btn', 0);      // 325번
             h += '</div>';
         }
         h += '<div class="rc-steps">';
@@ -600,6 +603,7 @@
         } else {
             const key = keys[st.active];
             if (!key || isFull(key)) return;      // 다 찍었으면 사진을 눌러도 아무 일 없음 (점이나 목록을 눌러 고침)
+            if (key === 'white') camPickFrame(x, y);      // 325번: 밝기 3장이면 흰 카드가 안 날아간 장으로
             st.pins[key] = pinsOf(key).concat([{ v: st.view, x, y, t: ++st.seq }]);
             // 그 자리를 다 찍으면 다음 덜 찍은 자리로 (다 찍었으면 고를 자리 없음)
             if (isFull(key)) { const n = nextOpen(); if (n >= 0) goStep(n); else st.active = -1; }
@@ -685,6 +689,7 @@
             h += `<div class="cm-empty"><p class="font-serif-kr">${furOnly ? SHOOT_FUR : SHOOT_GUIDE}</p><p class="cm-note">${furOnly ? SHOOT_FUR_SUB : SHOOT_CARD}</p>`;
             h += '<label class="cm-go font-serif-kr">사진 찍기 · 불러오기<input type="file" accept="image/*" hidden onchange="RoomColor.file(this, 0)"></label>';
             h += phoneBtnHtml('cm-skip', 0);      // 245번: 폰에서 보낸 사진
+            h += camBtnHtml('cm-skip', 0, '사진기로 찍기');      // 325번
             h += phoneStripHtml();      // 245번: 사진이 없을 땐 단추 바로 밑에 작은 그림 줄
             h += '</div>';
         }
@@ -735,6 +740,7 @@
         if (cv && Object.values(st.pins).some(ps => ps.length)) h += '<button type="button" class="cm-skip" onclick="RoomColor.undo()">방금 것 지우기</button>';
         if (cv) h += '<label class="cm-skip">사진 바꾸기<input type="file" accept="image/*" hidden onchange="RoomColor.file(this, 0)"></label>';
         if (cv) h += phoneBtnHtml('cm-skip', 0);      // 245번
+        if (cv) h += camBtnHtml('cm-skip', 0, '사진기로 찍기');      // 325번
         if (done && !res.cardsSwapped && !(furOnly && !st.furKind) && (furOnly || matReady(res))) h += `<button type="button" class="cm-go font-serif-kr" onclick="RoomColor.finishCustomer()">${esc(o.doneLabel || '담기')}</button>`;
         h += '</div></div></div>';
         const oldSide = ov.querySelector('.cm-side'), keepTop = oldSide ? oldSide.scrollTop : 0;      // 295번: 칩을 눌러 다시 그려도 오른쪽 장이 맨 위로 튀지 않게
@@ -826,6 +832,95 @@
         if (!lb || !st) return '';
         const on = !!(st.phone && st.phone.open && st.phone.which === which);
         return `<button type="button" class="${cls}${on ? ' on' : ''}" aria-expanded="${on}" onclick="RoomColor.phoneOpen(${which})">${esc(lb)}</button>`;
+    }
+    // ---- 325번: 견적앱 탭 껍데기의 사진기 (window.RedamCam, redam-server android CamFeature.java · AI 할 일 #158-2) ----
+    //  다리가 있을 때만 단추. 노출 · 흰색 맞춤을 잠그고 밝기만 다르게 3장(0번이 가장 밝음)
+    //  흰 카드를 누를 때 그 자리가 하얗게 날아가지 않은 가장 밝은 장으로 바꿔 셈. 사진은 읽자마자 기기에서 지움
+    const CAM_BLOWN = 250;      // 흰 카드 21×21 평균의 빨강 · 초록 · 파랑 중 큰 값이 이 이상이면 '날아감'(리담 관리 실측과 같은 값)
+    function camHas() { return !!window.RedamCam && typeof window.RedamCam.open === 'function'; }
+    function camBtnHtml(cls, which, label) {
+        if (!camHas() || !st || which !== 0) return '';      // 카드가 나오는 첫 사진만(벽 사진은 지금처럼)
+        return `<button type="button" class="${cls}" onclick="RoomColor.camOpen(${which})">${label || '사진기로 찍기 (밝기 3장)'}</button>`;
+    }
+    function camShoot(opts) {      // → { ok: true, 사진: [{ 이름, ev, … }] } | { ok: false, 까닭: '닫음' · 'busy' · … }
+        return new Promise(done => {
+            if (window['리담사진기받음']) { done({ ok: false, 까닭: 'busy' }); return; }      // 앞 사진기가 아직 떠 있음 — 받는 함수를 덮지 않음
+            window['리담사진기받음'] = r => { window['리담사진기받음'] = null; done(r && typeof r === 'object' ? r : { ok: false, 까닭: '오류' }); };
+            let ans = 'no';
+            try { ans = window.RedamCam.open(JSON.stringify(opts)); } catch (e) { }
+            if (ans !== 'ok') { window['리담사진기받음'] = null; done({ ok: false, 까닭: ans }); }
+        });
+    }
+    function camBlob(name) {      // 조각(base64)을 읽어 한 그림으로
+        const parts = [];
+        for (let i = 0; i < 100; i++) {
+            const s = window.RedamCam.read(name, i);
+            if (!s) break;
+            const b = atob(s), u = new Uint8Array(b.length);
+            for (let k = 0; k < b.length; k++) u[k] = b.charCodeAt(k);
+            parts.push(u);
+        }
+        if (!parts.length) throw new Error('빈 사진');
+        return new Blob(parts, { type: 'image/jpeg' });
+    }
+    function camCanvas(blob, w, h) {      // 첫 장과 같은 크기 캔버스로(점 자리가 장마다 같게)
+        return new Promise((ok, no) => {
+            const url = URL.createObjectURL(blob), img = new Image();
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                const cv = document.createElement('canvas');
+                cv.width = w; cv.height = h;
+                cv.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, w, h);
+                cv.className = 'rc-photo';
+                ok(cv);
+            };
+            img.onerror = () => { URL.revokeObjectURL(url); no(new Error('그림')); };
+            img.src = url;
+        });
+    }
+    async function camOpen(which) {
+        if (!st || !camHas()) return;
+        const s0 = st;
+        const r = await camShoot({ 갈래: 'color', 제목: '색 재기 — 회색 · 흰 카드를 면에 붙여 찍어요' });
+        const shots = (r && r.ok && Array.isArray(r.사진)) ? r.사진 : [];
+        if (st !== s0) { shots.forEach(p => { try { window.RedamCam.drop(p.이름); } catch (e) { } }); return; }      // 그사이 창을 닫음
+        if (!shots.length) { if (r.까닭 !== '닫음') showNotice(r.까닭 === 'busy' ? '사진기가 이미 열려 있어요.' : '앱 사진기를 열지 못했어요. 사진 불러오기로 해 주세요.'); return; }
+        let blobs;
+        try { blobs = shots.map(p => camBlob(p.이름)); }
+        catch (e) { showNotice('사진을 열지 못했어요. 다시 찍어 주세요.'); return; }
+        finally { shots.forEach(p => { try { window.RedamCam.drop(p.이름); } catch (e) { } }); }      // 읽었으면 기기에서 바로 지움
+        const url = URL.createObjectURL(blobs[0]);
+        try { await loadImage(url, which); }
+        catch (e) { showNotice('사진을 열지 못했어요. 다시 찍어 주세요.'); return; }
+        finally { URL.revokeObjectURL(url); }
+        if (st !== s0 || blobs.length < 2) return;
+        const first = st.photos[which];
+        try {
+            const rest = await Promise.all(blobs.slice(1).map(b => camCanvas(b, first.width, first.height)));
+            if (st !== s0 || st.photos[which] !== first) return;      // 그사이 사진을 바꿈
+            st.frames = st.frames || [null, null];
+            st.frames[which] = [first].concat(rest);
+            // 나머지 장이 오기 전에 흰 카드를 이미 눌렀으면 지금 다시 고름
+            const w = (st.pins.white || []).find(p => p.v === which);
+            if (w && st.view === which) { camPickFrame(w.x, w.y); if (st.cust) renderCust(); else render(); }
+        } catch (e) { }      // 나머지 장을 못 읽으면 첫 장만으로(사진 불러오기와 같음)
+    }
+    function camPickFrame(x, y) {
+        const fr = st.frames && st.frames[st.view];
+        if (!fr || fr.length < 2 || fr.indexOf(st.photos[st.view]) < 0) return;
+        const half = (SAMPLE - 1) / 2;
+        const blown = cv => {
+            const cx = Math.max(half, Math.min(cv.width - half - 1, Math.round(x * cv.width)));
+            const cy = Math.max(half, Math.min(cv.height - half - 1, Math.round(y * cv.height)));
+            const d = cv.getContext('2d').getImageData(cx - half, cy - half, SAMPLE, SAMPLE).data, sum = [0, 0, 0];
+            for (let i = 0; i < d.length; i += 4) { sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; }
+            return Math.max(sum[0], sum[1], sum[2]) / (SAMPLE * SAMPLE) >= CAM_BLOWN;
+        };
+        let i = fr.findIndex(cv => !blown(cv));
+        if (i < 0) i = fr.length - 1;      // 셋 다 날아갔으면 가장 어두운 장
+        if (fr[i] === st.photos[st.view]) return;
+        st.photos[st.view] = fr[i];      // 셈(compute)은 늘 지금 사진에서 읽으니 이미 찍은 점도 이 장에서 다시 읽힘
+        if (typeof showToast === 'function') showToast(`흰 카드가 날아가지 않은 ${i + 1}번째 장(더 어두운 사진)으로 셈해요`);
     }
     function phoneStripHtml() {
         const v = window.redamVisit && window.redamVisit.now();
@@ -968,6 +1063,7 @@
         },
         file: onFile,
         phoneOpen, phonePick,      // 245번: 폰에서 보낸 사진 단추 · 작은 그림 고르기
+        camOpen,      // 325번: 앱 사진기(밝기 3장)
         matPick, glossPick,      // 재료·광택 버튼 (113번)
         matLabel(part, k) { const e = (MAT_KINDS[part] || []).find(x => x[0] === k); return e ? e[1] : ''; },      // 재료 이름 (상담란이 씀, 115번)
         removeWall: removeWallPhoto,
