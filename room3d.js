@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261359';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261360';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -116,7 +116,7 @@
 .r3d .piece { position: absolute; box-shadow: inset 0 0 0 1px var(--bg); transition: left 0.5s ease, top 0.5s ease, width 0.5s ease, height 0.5s ease, background-color 0.6s ease; }
 .r3d .piece.dot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--point); box-shadow: 0 0 0 3px var(--bg); }
 .r3d .panel { grid-column: 2; grid-row: 2 / 4; width: 420px; overflow: hidden; border-left: 1px solid var(--ink14); transition: width 0.45s ease, height 0.45s ease, border-color 0.45s ease; }
-.r3d .pin { width: 420px; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; padding: 8px 40px 20px 32px; }
+.r3d .pin { width: 420px; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; padding: 8px 40px 20px 32px; }      /* 331번: 칸이 내용에 밀려 넓어지지 않게(오른쪽 잘림) */
 .r3d .app[data-step="cur"] .pin { display: none; }
 .r3d .rec { overflow-y: auto; scrollbar-width: none; min-height: 0; }
 .r3d .rec::-webkit-scrollbar { display: none; }
@@ -128,14 +128,16 @@
 .r3d .q { padding-top: 20px; border-top: 1px solid var(--text); }
 .r3d .q h2 { margin-bottom: 8px; word-break: keep-all; }
 .r3d .opts { display: flex; flex-wrap: wrap; gap: 0 28px; }
-.r3d .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.r3d .chips { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; }      /* 331번: 긴 이름이 칸을 밀지 않게 */
 .r3d .opt { display: inline-flex; align-items: center; height: 48px; min-width: 48px; font-size: 17px; white-space: nowrap; }
 .r3d .opt > span { line-height: 1.35; }
 .r3d .opt.on::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--point); margin-right: 8px; }
 .r3d .opt .sub { margin-left: 8px; font-size: 15px; font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
 .r3d .opts + .opts, .r3d .fields .frow + .opts { border-top: 1px solid var(--ink14); }
 .r3d .opts > .sub { align-self: center; margin-left: auto; font-size: 15px; font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
-.r3d .q .chip { height: 64px; }
+.r3d .q .chip { height: 64px; min-width: 0; }
+.r3d .q .chip .tx { min-width: 0; }
+.r3d .q .chip .nm { white-space: normal; word-break: keep-all; line-height: 1.25; }      /* 331번: '실측 때 측정한 색'처럼 긴 이름은 두 줄로(칸 높이 64 안) */
 .r3d .fields { margin-bottom: 8px; }
 .r3d .frow { display: flex; align-items: center; gap: 32px; }
 .r3d .fld { display: flex; flex-direction: column; justify-content: center; height: 72px; min-width: 64px; }

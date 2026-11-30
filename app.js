@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261359';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261360';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261359';
+const REDAM_BUILD = '20261360';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js'];
     const reg = window.REDAM_FILES || {};
@@ -1644,6 +1644,8 @@ function saveNotionLedgerRelay() {
     try { if (!key && (!url || url === REDAM_SERVER_DEFAULT)) localStorage.removeItem(REDAM_SERVER_KEY); else localStorage.setItem(REDAM_SERVER_KEY, JSON.stringify({ url: url || REDAM_SERVER_DEFAULT, key })); } catch (e) {}
     renderNotionLedgerStatus();
     if (notionLedgerRelay()) flushNotionLedger();
+    clearTimeout(saveNotionLedgerRelay.t);      // 331번: 칸이 글자마다 저장하므로, 다 넣고 1초 멈추면 한 번만 원단 목록을 받음(전에는 앱을 다시 열 때 · 10분마다만)
+    saveNotionLedgerRelay.t = setTimeout(() => { if (notionLedgerRelay() && window.redamPackSync && redamPackSync.ask) redamPackSync.ask(); }, 1000);
 }
 function initNotionLedgerInputs() {
     migrateOldLedgerQueue();      // 237번
