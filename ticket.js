@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261357';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261358';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -2359,6 +2359,26 @@ function joinTicketCanvases(canvases) {
 
 // 견적서 저장: 예전 "카톡용"과 "고화질" 저장을 하나로 합침.
 // 선명한 JPG로 갤러리에 저장 → 카카오톡에서 사진으로 보내면 됨 (탭에서 공유 창이 끝없이 로딩돼 "공유" 대신 "저장")
+// 321번: 견적서 그림을 견적앱 탭 껍데기(window.RedamShare)로 조각내 넘기고 카카오톡을 엶. 껍데기가 없거나 실패하면 false(그러면 저장만 한 것)
+async function sendTicketToKakao(blob) {
+    const S = window.RedamShare;
+    if (!S || !blob) return false;
+    let id = '';
+    try {
+        id = S.begin(blob.type || 'image/jpeg');
+        if (!id) return false;
+        const N = 768 * 1024;
+        for (let pos = 0; pos < blob.size; pos += N) {
+            const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => { const s = String(fr.result); res(s.slice(s.indexOf(',') + 1)); }; fr.onerror = rej; fr.readAsDataURL(blob.slice(pos, pos + N)); });
+            if (!S.chunk(id, b64)) return false;
+        }
+        return !!S.send(id, 'kakao');
+    } catch (e) {
+        console.error(e);
+        try { if (id) S.drop(id); } catch (e2) {}
+        return false;
+    }
+}
 let __saveBusy = false;
 async function saveTicketImage(mode) {
     const contract = mode === 'contract';      // 244번: 견적서 창 '계약 장'에서 부를 때만. 손님 화면 '견적서 저장'은 늘 전체 제안
@@ -2374,7 +2394,9 @@ async function saveTicketImage(mode) {
         const blob = await new Promise(res => one.toBlob(res, 'image/jpeg', 0.95));
         if (!blob) throw new Error('견적서 그림을 만들지 못함');
         saveBlobAsFile(blob, ticketFileNames(1, 'jpg', false, contract)[0]);      // 244번
-        showToast("한 장으로 저장했습니다. 카카오톡 → 사진(갤러리)에서 골라 보내 주세요.", "success");
+        // 321번: 견적앱(탭) 안이면 저장 뒤 바로 카카오톡 '보낼 대상 고르기'(받는 사람은 사장님이 카톡에서 고름). 크롬 · 옛 앱은 지금처럼 저장만
+        if (window.RedamShare && await sendTicketToKakao(blob)) showToast("저장했습니다. 카카오톡에서 보낼 대화방을 골라 주세요.", "success");
+        else showToast("한 장으로 저장했습니다. 카카오톡 → 사진(갤러리)에서 골라 보내 주세요.", "success");
         if (typeof queueNotionLedger === 'function') queueNotionLedger();      // 201번
     } catch (err) {
         console.error(err);
