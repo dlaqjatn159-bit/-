@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['book-order.js']='20261362';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['book-order.js']='20261363';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 책자 순서 넣기 (315번 · 결정 #505 · #506) — 직원 화면 › 원단 › 책자 순서
 //  사장님이 책자를 넘기며 쪽마다 칩을 놓인 차례대로 누르면 그 칩의 자리(책자 · 쪽)가 적힘
@@ -243,17 +243,24 @@ function bsRenumTable() {
 }
 
 // ---- 책자 라벨 인쇄 (317번 · 결정 #506): 칩 코드를 쪽 차례로 A4 라벨지 칸에. 라벨에는 코드만 (손님도 칩을 봄) ----
-//  라벨지 두 가지: 65칸(5 × 13, 38.1 × 21.2mm) · 21칸(3 × 7, 63.5 × 38.1mm). 세로줄 사이 틈(gx)과 여백은 라벨지마다 달라 칸으로 맞춤(저장 안 함)
-//  기본값은 흔한 규격 짐작 — 사장님 라벨지 품번을 들으면 그 값으로 고침(❓ 결정 #509)
+//  332번 · 결정 #517: 라벨지는 폼텍 LQ-3676 하나(40 × 14mm · 가로 4 × 세로 19 = 76칸, 폼텍 워드 서식 3676.doc 값) — 칩 · 책등 같은 크기
+//  워드 서식 값이라 실제 종이와 1mm 안팎 다를 수 있음 — 일반 종이에 뽑아 대 보고 여백 칸으로 맞춤(저장 안 함)
+//  색은 책등 라벨에만(커튼 · 블라인드 두 색 띠), 칩 라벨은 검정 — 책등은 [책등 라벨만 모두]로 한 장에 모아 컬러로, 칩 라벨은 책자마다 흑백으로
 const BS_LABEL_SIZES = {
-    s65: { name: '65칸 · 38×21mm', cols: 5, rows: 13, w: 38.1, h: 21.2, top: 10.7, left: 4.75, gx: 2.5, fs: 5.5 },
-    s21: { name: '21칸 · 64×38mm', cols: 3, rows: 7, w: 63.5, h: 38.1, top: 15.1, left: 7.2, gx: 2.5, fs: 9 }
+    lq3676: { name: '폼텍 LQ-3676 · 76칸 · 40×14mm', cols: 4, rows: 19, w: 40, h: 14, top: 14, left: 17.5, gx: 5, fs: 6 }
 };
-bookShelfUi.labelOpt = { size: 's65', from: 1, to: 0, spine: true, heads: true, lines: true, top: null, left: null, gx: null };
+const BS_SPINE_COLORS = { 커튼: '#8a4a22', 블라인드: '#3d5a6c' };      // 332번: 책등 색 띠 두 가지(사장님이 화면 확인 [느낌]으로 봄)
+bookShelfUi.labelOpt = { size: 'lq3676', from: 1, to: 0, spine: false, heads: true, lines: true, top: null, left: null, gx: null };
+// 332번: 책자가 커튼인지 블라인드인지 — 든 칩의 원단으로 셈(블라인드 칩이 더 많으면 블라인드, 아니면 커튼). 종류 표시는 두 가지만(결정 #517)
+function bsBookKind(book) {
+    let blind = 0, curtain = 0;
+    (book.pages || []).forEach(p => (p || []).forEach(x => { const f = FABRIC_DB.find(y => y.id === x[0]); if (!f) return; if (typeof redamIsBlind === 'function' && redamIsBlind(f)) blind++; else curtain++; }));
+    return blind > curtain ? '블라인드' : '커튼';
+}
 function bsLabelToggle() { bookShelfUi.label = !bookShelfUi.label; renderBookShelf(); }
 function bsLabelSet(k, v) {
     const o = bookShelfUi.labelOpt;
-    if (k === 'size') { o.size = BS_LABEL_SIZES[v] ? v : 's65'; o.top = null; o.left = null; o.gx = null; }
+    if (k === 'size') { o.size = BS_LABEL_SIZES[v] ? v : 'lq3676'; o.top = null; o.left = null; o.gx = null; }
     else if (k === 'spine' || k === 'heads' || k === 'lines') o[k] = !!v;
     else { const n = parseFloat(v); o[k] = isFinite(n) ? n : null; }
     renderBookShelf();
@@ -270,9 +277,10 @@ function bsLabelPanel(book) {
         <div class="flex flex-wrap items-center gap-2"><b>라벨지</b>
             <select onchange="bsLabelSet('size', this.value)" class="px-2 py-1 border border-slate-300 rounded bg-white">${Object.keys(BS_LABEL_SIZES).map(k => `<option value="${k}" ${k === o.size ? 'selected' : ''}>${BS_LABEL_SIZES[k].name}</option>`).join('')}</select>
             ${num('from', Math.max(1, Math.min(n, o.from || 1)), 'w-14')}쪽부터 ${num('to', o.to ? Math.min(n, o.to) : n, 'w-14')}쪽까지</div>
-        <div class="flex flex-wrap items-center gap-3">${ck('spine', '책자 등 큰 글자')}${ck('heads', '쪽 머리 칸')}${ck('lines', '칸 선 (일반 종이 시험용)')}</div>
+        <div class="flex flex-wrap items-center gap-3">${ck('spine', '이 책자 책등 라벨도 (첫 칸)')}${ck('heads', '쪽 머리 칸')}${ck('lines', '칸 선 (일반 종이 시험용)')}<span class="text-slate-500">책등 종류: ${bsBookKind(book)} (든 칩으로 정함)</span></div>
         <div class="flex flex-wrap items-center gap-2">여백 위 ${num('top', top, 'w-16')}mm · 왼쪽 ${num('left', left, 'w-16')}mm · 칸 사이 ${num('gx', gx, 'w-16')}mm</div>
         <div class="flex flex-wrap items-center gap-2"><button type="button" onclick="bsLabelPrint()" class="border rounded-lg px-3 py-2 font-bold bg-amber-800 text-white border-amber-900">인쇄 창 열기</button>
+            <button type="button" onclick="bsSpinePrintAll()" class="border rounded-lg px-3 py-2 font-bold bg-white border-slate-300">책등 라벨만 모두 (컬러 한 장)</button>
             <button type="button" onclick="bsLabelToggle()" class="border rounded-lg px-3 py-2 font-bold bg-white border-slate-300">닫기</button>
             <span class="text-slate-500">먼저 일반 종이에 뽑아 라벨지에 대 보세요. 어긋나면 여백을 고쳐요.</span></div></div>`;
 }
@@ -282,7 +290,7 @@ function bsLabelCells(book, o) {
     const from = Math.max(1, Math.min(n, Math.floor(o.from) || 1)), to = Math.max(from, Math.min(n, Math.floor(o.to) || n));
     const cells = [];
     let skipped = 0;
-    if (o.spine) cells.push({ t: 'spine', a: book.name });
+    if (o.spine) cells.push({ t: 'spine', a: book.name, k: bsBookKind(book) });
     for (let p = from; p <= to; p++) {
         const codes = [];
         (book.pages[p - 1] || []).forEach(x => { const code = bsCode(x[0], x[1]); if (/-\d+$/.test(code)) codes.push(code); else skipped++; });
@@ -294,21 +302,33 @@ function bsLabelCells(book, o) {
     return cells;
 }
 function bsLabelPrint() {
-    const ui = bookShelfUi, o = ui.labelOpt, S = BS_LABEL_SIZES[o.size];
+    const ui = bookShelfUi, o = ui.labelOpt;
     const book = shelfBooks().find(b => b.id === ui.book);
     if (!book) return;
     const cells = bsLabelCells(book, o);
     if (!cells.some(c => c.t === 'chip')) { showToast('그 쪽들에 놓인 칩이 없어요.', 'info'); return; }
+    bsLabelOpen(`${book.name} 책자 라벨`, cells, `칩 ${cells.filter(c => c.t === 'chip').length}개${cells.skipped ? ` · 코드가 없는 칩 ${cells.skipped}개는 뺐어요` : ''}`);
+}
+// 332번: 모든 책자의 책등 라벨만 한 장에 — 컬러는 이 한 장만 뽑으면 됨
+function bsSpinePrintAll() {
+    const books = shelfBooks();
+    if (!books.length) { showToast('책자가 없어요.', 'info'); return; }
+    bsLabelOpen('책등 라벨 (모든 책자)', books.map(b => ({ t: 'spine', a: b.name, k: bsBookKind(b) })), `책자 ${books.length}개 · 이 장은 컬러로 뽑으세요`);
+}
+// 인쇄 창: 칸 목록(cells)을 라벨지 칸에 차례로. 책등 칸 = 왼쪽 색 띠 · 큰 글자 · 세로 줄 · Re.dam · 커튼/블라인드 (가로로 읽게, 결정 #517)
+function bsLabelOpen(title, cells, note) {
+    const o = bookShelfUi.labelOpt, S = BS_LABEL_SIZES[o.size] || BS_LABEL_SIZES.lq3676;
     const per = S.cols * S.rows, sheets = [];
     for (let i = 0; i < cells.length; i += per) sheets.push(cells.slice(i, i + per));
     const top = o.top != null ? o.top : S.top, left = o.left != null ? o.left : S.left, gx = o.gx != null ? o.gx : S.gx;
-    const spineFs = Math.min(S.h * 0.72, S.w * 0.85 / Math.max(1, String(book.name).length)).toFixed(1);      // '가2' 같은 긴 이름도 안 잘리게
+    const logo = typeof redamLogoSVG === 'function' ? redamLogoSVG() : '<b>Re.dam</b>';
+    const spineFs = name => Math.min(10, 16 / Math.max(1, String(name).length)).toFixed(1);      // '가'는 10mm, '가2'처럼 긴 이름은 작게
     const cell = c => c.t === 'chip' ? `<div class="c chip"><b>${bsEsc(c.a)}</b></div>`
-        : c.t === 'spine' ? `<div class="c spine"><b>${bsEsc(c.a)}</b></div>`
+        : c.t === 'spine' ? `<div class="c spine"><i style="background:${BS_SPINE_COLORS[c.k] || BS_SPINE_COLORS['커튼']}"></i><b style="font-size:${spineFs(c.a)}mm">${bsEsc(c.a)}</b><s></s><span class="tx">${logo}<em>${bsEsc(c.k || '커튼')}</em></span></div>`
         : `<div class="c head"><b>${bsEsc(c.a)}</b><span>${bsEsc(c.b)}</span></div>`;
     const w = window.open('', '_blank');
     if (!w) { showToast('새 창이 막혔어요. 팝업을 허용해 주세요.', 'error'); return; }
-    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${bsEsc(book.name)} 책자 라벨</title><style>
+    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${bsEsc(title)}</title><style>
         @page { size: A4; margin: 0; }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: sans-serif; color: #111; }
@@ -317,14 +337,21 @@ function bsLabelPrint() {
         .c { display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
         .lines .c { outline: 0.1mm solid #bbb; outline-offset: -0.05mm; }
         .chip b { font: 700 ${S.fs}mm/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.02em; }
-        .spine b { font: 800 ${spineFs}mm/1 sans-serif; }
+        .spine { flex-direction: row; justify-content: flex-start; gap: 2mm; padding-right: 2mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .spine i { align-self: stretch; width: 3mm; flex: none; }
+        .spine b { font-family: sans-serif; font-weight: 800; line-height: 1; min-width: 9mm; text-align: center; flex: none; }
+        .spine s { width: 0.3mm; height: 9mm; background: #111; flex: none; }
+        .spine .tx { display: flex; flex-direction: column; align-items: flex-start; gap: 1.4mm; }
+        .spine .tx svg { display: block; height: 3mm; width: auto; }
+        .spine .logo-dot { fill: #8a4a22; }
+        .spine em { font: 700 3mm/1 sans-serif; font-style: normal; }
         .head { color: #666; border: 0.3mm dashed #999; font-size: 2.8mm; gap: 0.6mm; }
         .head b { font-size: 3.6mm; color: #333; }
         .bar { font: 13px sans-serif; padding: 10px 14px; background: #fff; border-bottom: 1px solid #ddd; position: sticky; top: 0; }
         @media screen { body { background: #e5e5e5; } .sheet { background: #fff; margin: 10px auto; box-shadow: 0 1px 4px rgba(0,0,0,.2); } }
         @media print { .bar { display: none; } }
     </style></head><body class="${o.lines ? 'lines' : ''}">
-        <div class="bar"><b>${bsEsc(book.name)} 책자 라벨</b> · ${bsEsc(S.name)} · ${sheets.length}장 · 칩 ${cells.filter(c => c.t === 'chip').length}개${cells.skipped ? ` · 코드가 없는 칩 ${cells.skipped}개는 뺐어요` : ''} — 인쇄 창에서 <b>배율 100% · 여백 없음</b>으로 뽑으세요. <button onclick="print()">인쇄</button></div>
+        <div class="bar"><b>${bsEsc(title)}</b> · ${bsEsc(S.name)} · ${sheets.length}장 · ${bsEsc(note)} — 인쇄 창에서 <b>배율 100% · 여백 없음</b>으로 뽑으세요. <button onclick="print()">인쇄</button></div>
         ${sheets.map(s => `<div class="sheet">${s.map(cell).join('')}</div>`).join('')}
     </body></html>`);
     w.document.close();
