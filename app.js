@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261361';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261362';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261361';
+const REDAM_BUILD = '20261362';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js'];
     const reg = window.REDAM_FILES || {};
@@ -48,6 +48,7 @@ window.onload = function() {
     restoreDraftOnLoad();
     initTicketNoteInput();
     initNotionLedgerInputs(); flushNotionLedger(); window.addEventListener('online', flushNotionLedger);      // 201번: 모아 둔 장부 금액 보내기
+    redamAppResults(); window.addEventListener('redam-store', redamAppResults);      // 330번: 안드로이드 앱이 뒤에서 보낸 결과(앱이 보낼 때마다 'redam-store' 알림)
     if (window.redamPackSync) redamPackSync.init();      // 301번: 원단 목록 동기화 시작
     if (window.redamBooking) window.redamBooking.initSettings();      // 202번: 시공 날짜 잡기 설정 칸 채우기
     setInterval(saveDraftTick, 3000);
@@ -1013,6 +1014,8 @@ function editHistoryOutcome(id) {
 
 async function deleteHistoryItem(id) {      // 253번
     if (!(await askConfirm('이 상담 기록을 삭제할까요?', { danger: true }))) return;
+    { const st = redamAppStore(), all = loadHistory(), it = all.find(h => h.id === id), cid = it && it.snapshot && it.snapshot.consultId;      // 330번: 되살리기로 다시 나타나지 않게(같은 상담 기록이 더 없을 때만)
+      if (st && cid && !all.some(h => h.id !== id && h.snapshot && h.snapshot.consultId === cid)) { try { st.copyDrop('consult-' + cid); } catch (e) {} } }
     saveHistory(loadHistory().filter(h => h.id !== id));
     renderHistory();
 }
@@ -1039,6 +1042,94 @@ function redamServerFetch(path, opts) {      // 237번: 서버 문 부르기 —
     return fetch(s.url + path, o);
 }
 window.redamServerFetch = redamServerFetch;
+// ---- 330번(AI 할 일 #158-4 · #158-5): 안드로이드 앱(판 4부터 window.RedamStore)에 맡기기 ----
+// 상담 · 계약 판처럼 서버에 꼭 가야 할 것은 앱 자기 방에 담아 두고 앱이 보냄(신호가 없으면 연결될 때, 앱을 닫아도). 상담은 사본도 앱에 남김(이 기기 저장소가 지워져도 되살림).
+// 다리가 없으면(크롬 · 옛 앱) 모두 null · 0 → 지금처럼. 앱은 리담 서버(srv.redam.kr)로만 보내므로 서버 주소를 바꾼 기기는 사본만.
+function redamAppStore() { try { return window.RedamStore && RedamStore.version() >= '1' ? RedamStore : null; } catch (e) { return null; } }
+function redamAppHand(door, body, opts) {      // door = '/app/consult' · '/app/contract' 또는 null(사본만). 돌려줌 { ok, 보낼, 사본 } 또는 null
+    const st = redamAppStore();
+    if (!st) return null;
+    const s = notionLedgerRelay();
+    if (door && (!s || s.url !== REDAM_SERVER_DEFAULT)) door = null;
+    const meta = Object.assign({}, opts || {});
+    if (door) { meta.문 = door; meta.열쇠 = s.key; }
+    if (!door && !meta.사본) return null;
+    let id = '';
+    try { id = st.begin(JSON.stringify(meta)); } catch (e) { id = ''; }
+    if (!id) return null;
+    const text = JSON.stringify(body), N = 256 * 1024;
+    for (let i = 0; i < text.length; ) {
+        let e = Math.min(i + N, text.length);
+        const c = text.charCodeAt(e - 1);
+        if (e < text.length && c >= 0xD800 && c <= 0xDBFF) e--;      // 두 칸 글자(이모지)를 반으로 자르지 않게
+        if (!st.text(id, text.slice(i, e))) { st.cancel(id); return null; }
+        i = e;
+    }
+    try { const r = JSON.parse(st.end(id)); return r && r.ok ? r : null; } catch (e) { return null; }
+}
+window.redamAppHand = redamAppHand;
+function redamAppWaiting() {      // 앱이 들고 있는 보낼 것 수
+    const st = redamAppStore(); if (!st) return 0;
+    try { return JSON.parse(st.jobs()).filter(j => j.상태 === '기다림' || j.상태 === '열쇠').length; } catch (e) { return 0; }
+}
+// 앱이 다 보낸 것(보냄) · 서버가 안 받은 것(거절)을 읽어 flushNotionLedger와 같은 알림을 띄우고 치움(ack).
+// 열쇠가 틀려 멈춘 것(열쇠)은 이 화면의 지금 열쇠를 한 번 앱에 다시 넣어 봄(앱 열쇠는 보낼 것이 없으면 지워지므로) — 그래도 안 되면 설정 확인 알림
+let __redamAppKeyTried = false;
+function redamAppResults() {
+    const st = redamAppStore(); if (!st) return;
+    let jobs = []; try { jobs = JSON.parse(st.jobs()); } catch (e) { return; }
+    let sent = 0, setupBad = false;
+    for (const j of jobs) {
+        if (j.상태 === '열쇠') { setupBad = true; continue; }
+        if (j.상태 !== '보냄' && j.상태 !== '거절') continue;
+        const res = j.답 && typeof j.답 === 'object' ? j.답 : {};
+        if (j.문 === '/app/consult' && j.상태 === '보냄') {
+            const m = /^상담 · (\d{0,4}) · (견적|없음)$/.exec(j.이름 || ''), last4 = m ? m[1] : '', quoted = !!m && m[2] === '견적';
+            if (res.ok) sent++;
+            else if (res.reason === 'not_found' && quoted) notionLedgerToast(`장부에서 연락처 끝 ${last4} 손님 줄을 못 찾았어요. 장부에 손님을 먼저 적고 견적서를 다시 저장해 주세요.`, 'error');
+            else if (res.reason === 'many' && quoted) notionLedgerToast(`장부에 연락처 끝 ${last4} 줄이 여럿이라 넣지 않았어요. 장부에서 직접 적어 주세요.`, 'error');
+            else if (res.reason === 'no_phone' && quoted) notionLedgerToast('연락처가 없어 장부에 금액을 넣지 못했어요.', 'error');
+        } else if (j.문 === '/app/consult') notionLedgerToast(`서버가 상담을 받지 않았어요${res.오류 ? ' — ' + res.오류 : ''}.`, 'error');
+        else if (j.문 === '/app/contract' && j.이름 === '계약 판 · 동의') {      // 직접 누른 '동의'를 앱이 나중에 보낸 것 — 결과를 알림(조용히 보낸 '계약 판'은 지금처럼 말없이)
+            if (j.상태 === '보냄' && res.ok) notionLedgerToast('앱에 담아 둔 계약서를 서버에 보냈어요 — 손님 화면은 [손님 동의 받기]를 다시 눌러 여세요.', 'success');
+            else notionLedgerToast(`앱에 담아 둔 계약서를 서버가 받지 않았어요${res.오류 ? ' — ' + res.오류 : ''}. 계약 장에서 다시 보내 주세요.`, 'error');
+        }
+        try { st.ack(j.id); } catch (e) {}
+    }
+    if (sent) notionLedgerToast(`장부에 견적 금액을 넣었어요${sent > 1 ? ` (${sent}건)` : ''}.`, 'success');
+    if (setupBad) {
+        const r = notionLedgerRelay();
+        if (!__redamAppKeyTried && r && r.url === REDAM_SERVER_DEFAULT) { __redamAppKeyTried = true; try { st.key(r.key); } catch (e) {} }
+        else notionLedgerToast('리담 서버 열쇠를 확인해 주세요 (설정 › 리담 서버 잇기).', 'error');
+    }
+    renderNotionLedgerStatus();
+}
+// 앱에 남긴 상담 사본 중 이 기기 기록 · 하던 상담에 없는 것(이름 consult-상담id). 단추 숫자와 되살리기가 같이 씀
+function redamAppCopiesToRestore(st) {
+    const known = {};
+    loadHistory().forEach(h => { const cid = h.snapshot && h.snapshot.consultId; if (cid) known[cid] = true; if (/^c[\w-]{4,60}$/.test(h.id || '')) known[h.id.slice(1)] = true; });
+    try { const d = JSON.parse(localStorage.getItem(STORE_KEYS.draft)); if (d && d.consultId) known[d.consultId] = true; } catch (e) {}
+    let list = []; try { list = JSON.parse(st.copies()); } catch (e) { list = []; }
+    return list.filter(c => /^consult-[\w-]{4,60}$/.test(c.이름) && !known[c.이름.slice(8)]);
+}
+// 사본 → 상담 기록에 더함(설정의 [앱 사본 되살리기]). 기록이 받는 꼴(mergeHistoryFromPack의 usable)과 같은 것만 셈
+function redamAppRestore() {
+    const st = redamAppStore(); if (!st) return;
+    const add = [];
+    for (const c of redamAppCopiesToRestore(st)) {
+        let bin = '', pos = 0, part;
+        while ((part = st.copyChunk(c.이름, pos))) { const b = atob(part); bin += b; pos += b.length; }
+        let item = null;
+        try { item = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, ch => ch.charCodeAt(0)))); } catch (e) { item = null; }
+        const snap = item && item.snapshot, cid = item && item.id;
+        if (!snap || !Array.isArray(snap.rooms) || !snap.rooms.length || !snap.rooms.every(r => r && Array.isArray(r.curtains)) || !/^[\w-]{4,60}$/.test(cid || '') || cid !== c.이름.slice(8)) continue;
+        let total = 0; try { total = estimateSnapshotTotal(snap); } catch (e) { total = 0; }
+        add.push({ id: 'c' + cid, updatedAt: Number(item.at) || Date.now(), name: snap.name || '', total, snapshot: snap });
+    }
+    if (add.length) mergeHistoryFromPack(add);
+    showToast(add.length ? `앱 사본에서 상담 ${add.length}건을 상담 기록에 되살렸어요.` : '되살릴 사본이 없어요 — 이 기기 기록에 이미 다 있어요.', add.length ? 'success' : 'info');
+    renderNotionLedgerStatus();
+}
 // ---- 245번: 폰에서 보낸 사진 · 폰에서 잰 크기 (리담 서버 /app/visit) ----
 // 손님 연락처가 번호 전체가 되면 한 번 물어봄 → 이 손님(진행 중인 일 한 건)의 사진 목록 · 실측. 결과는 메모리에만(사진은 기기에 안 남김)
 // 열쇠가 없거나 인터넷이 없으면 조용히 없음(지금 화면 그대로). 연락처가 바뀌면 앞 손님 것은 바로 버리고, 읽는 쪽(now)도 번호가 같을 때만 줌
@@ -1605,11 +1696,25 @@ function queueNotionLedger(snap, total, id) {      // 237번: id = 상담 번호
     if (!/^[\w-]{4,60}$/.test(cid)) return;
     if (!s.rooms) s.rooms = [];
     const item = { id: cid, at: Date.now(), snapshot: s };
+    // 330번: 안드로이드 앱이면 사본을 남기고, 열쇠가 있으면 보내기도 앱에 맡김(맡겼으면 이 화면 줄에서는 뺌)
+    const appLast4 = String(s.phone || '').replace(/\D/g, '').slice(-4);
+    const appHand = redamAppHand(notionLedgerRelay() ? '/app/consult' : null, item, { 같은것: 'consult:' + cid, 이름: `상담 · ${appLast4} · ${Number(s.quoteTotal) > 0 ? '견적' : '없음'}`, 사본: 'consult-' + cid });
+    if (appHand && appHand.보낼) { notionLedgerSaveQueue(notionLedgerQueue().filter(x => x.id !== cid)); renderNotionLedgerStatus(); return; }
     notionLedgerSaveQueue(notionLedgerQueue().filter(x => x.id !== cid).concat([item]));      // 같은 상담은 마지막 것 하나만
     flushNotionLedger();
 }
 async function flushNotionLedger() {
     const relay = notionLedgerRelay();
+    // 330번: 안드로이드 앱이면 이 화면 줄에 모인 상담을 앱으로 옮기고(앱이 연결될 때 보냄), 앱에도 지금 다시 보내 보라고 함
+    //   이 화면이 보내는 중(__notionLedgerBusy)이면 옮기지 않음 — 같은 상담이 두 길로 동시에 가지 않게
+    if (relay && !__notionLedgerBusy && redamAppStore()) {
+        for (const item of notionLedgerQueue()) {
+            const last4 = String((item.snapshot && item.snapshot.phone) || '').replace(/\D/g, '').slice(-4);
+            const h = redamAppHand('/app/consult', item, { 같은것: 'consult:' + item.id, 이름: `상담 · ${last4} · ${Number(item.snapshot && item.snapshot.quoteTotal) > 0 ? '견적' : '없음'}`, 사본: 'consult-' + item.id });
+            if (h && h.보낼) notionLedgerSaveQueue(notionLedgerQueue().filter(x => !(x.id === item.id && x.at === item.at)));
+        }
+        try { RedamStore.retry(); } catch (e) {}
+    }
     if (!relay || __notionLedgerBusy || !notionLedgerQueue().length || navigator.onLine === false) { renderNotionLedgerStatus(); return; }
     __notionLedgerBusy = true;
     let sent = 0, kept = 0, setupBad = false;
@@ -1643,6 +1748,7 @@ function saveNotionLedgerRelay() {
     const key = ((document.getElementById('notionLedgerSecretInput') || {}).value || '').trim();
     try { if (!key && (!url || url === REDAM_SERVER_DEFAULT)) localStorage.removeItem(REDAM_SERVER_KEY); else localStorage.setItem(REDAM_SERVER_KEY, JSON.stringify({ url: url || REDAM_SERVER_DEFAULT, key })); } catch (e) {}
     renderNotionLedgerStatus();
+    { const r = notionLedgerRelay(), st = redamAppStore(); if (r && st && r.url === REDAM_SERVER_DEFAULT) { __redamAppKeyTried = false; try { st.key(r.key); } catch (e) {} } }      // 330번: 열쇠가 틀려 멈춘 것도 다시
     if (notionLedgerRelay()) flushNotionLedger();
     clearTimeout(saveNotionLedgerRelay.t);      // 331번: 칸이 글자마다 저장하므로, 다 넣고 1초 멈추면 한 번만 원단 목록을 받음(전에는 앱을 다시 열 때 · 10분마다만)
     saveNotionLedgerRelay.t = setTimeout(() => { if (notionLedgerRelay() && window.redamPackSync && redamPackSync.ask) redamPackSync.ask(); }, 1000);
@@ -1658,9 +1764,11 @@ function initNotionLedgerInputs() {
 function renderNotionLedgerStatus() {
     const el = document.getElementById('notionLedgerStatus');
     if (!el) return;
-    const on = !!notionLedgerRelay(), n = notionLedgerQueue().length, raw = redamServerRaw();
+    const on = !!notionLedgerRelay(), n = notionLedgerQueue().length + redamAppWaiting(), raw = redamServerRaw();      // 330번: 앱이 든 것도 셈
     el.textContent = on ? ('켜짐' + (n ? ` · 보낼 것 ${n}건 남음` : '')) : ((raw.key ? '꺼짐 — 열쇠는 rd_로 시작하는 긴 글자예요. 상황판 › 견적 앱에서 복사해 붙여 넣어 주세요' : '꺼짐 — 상황판 › 견적 앱 › 태블릿 열쇠 만들기에서 복사해 붙여 넣어 주세요') + (n ? ` · 모아 둔 상담 ${n}건(열쇠를 넣으면 보냄)` : ''));
     el.className = 'text-[11px] font-bold ' + (on ? 'text-emerald-700' : 'text-slate-400');
+    const rb = document.getElementById('redamAppRestoreBtn');      // 330번: 이 기기 기록에 없는 앱 사본이 있을 때만(안드로이드 앱에서만 보임)
+    if (rb) { const st = redamAppStore(), k = st ? redamAppCopiesToRestore(st).length : 0; rb.classList.toggle('hidden', !k); rb.textContent = `앱 사본 되살리기 (${k})`; }
     if (window.redamPackSync && redamPackSync.renderStatus) redamPackSync.renderStatus();
 }
 

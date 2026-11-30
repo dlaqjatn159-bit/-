@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-send.js']='20261361';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-send.js']='20261362';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // 319번(결정 #519 · #520 · AI 할 일 #152): 계약서 판 → 리담 서버(/app/contract) — 손님 동의 화면(서버 /c/열쇠)이 이 판으로 그려짐
 //  판 = { v:1, 날, 방:[{ 이름, 사진:null, 그림:그림들 차례|null, 품목:[{ 이름, 번호, 크기, 색, 덧 }] }], 금액:{ 갈래:'deposit'|'small', 합계, 계약금, 잔금 }, 시공:null }
 //  금액은 ticketData().contract 그대로(계약 장과 같은 숫자). 공간 그림은 final.js roomStillUrl(입체 방의 멈춘 한 장, jpeg)
@@ -34,11 +34,17 @@
         let b;
         try { b = await build(); } catch (e) { console.error(e); say('계약서를 만들지 못했어요.'); return null; }
         if (b.why) { say(b.why); return null; }
+        const body = { consultId: typeof ensureConsultId === 'function' ? ensureConsultId() : null, phone, sheet: b.sheet, pictures: b.pictures, onsite: !!opts.onsite };
+        // 330번: 안드로이드 앱이면 서버에 닿지 않을 때 앱에 맡김(신호가 없어도 연결되면 감). 조용히 보내기는 말없이, '동의'는 담아 둔 것을 알리고 앱이 보낸 뒤 결과를 알림(redamAppResults)
+        const hand = () => window.redamAppHand ? window.redamAppHand('/app/contract', body, { 같은것: 'contract:' + (body.consultId || phone.replace(/\D/g, '')), 이름: opts.quiet ? '계약 판' : '계약 판 · 동의' }) : null;
         let r, j = null;
         try {
-            r = await redamServerFetch('/app/contract', { method: 'POST', body: JSON.stringify({ consultId: typeof ensureConsultId === 'function' ? ensureConsultId() : null, phone, sheet: b.sheet, pictures: b.pictures, onsite: !!opts.onsite }) });
+            r = await redamServerFetch('/app/contract', { method: 'POST', body: JSON.stringify(body) });
             j = await r.json().catch(() => null);
-        } catch (e) { say(e && e.message === 'setup' ? '리담 서버 열쇠를 확인해 주세요 (설정 › 리담 서버 잇기).' : '서버에 닿지 않아요. 인터넷을 확인해 주세요.'); return null; }
+        } catch (e) {
+            if (!(e && e.message === 'setup')) { const h = hand(); if (h && h.보낼) { if (opts.quiet) return { ok: true, 맡김: true }; say('서버에 닿지 않아 계약서를 앱에 담아 두었어요. 연결되면 저절로 보내요 — 손님 화면은 연결된 뒤 다시 눌러 주세요.', 'info'); return null; } }
+            say(e && e.message === 'setup' ? '리담 서버 열쇠를 확인해 주세요 (설정 › 리담 서버 잇기).' : '서버에 닿지 않아요. 인터넷을 확인해 주세요.'); return null;
+        }
         if (r.status === 404) { say('서버가 아직 계약서를 못 받아요.'); return null; }
         if (r.status === 401 || r.status === 403) { say('리담 서버 열쇠를 확인해 주세요 (설정 › 리담 서버 잇기).'); return null; }
         if (!j || !j.ok) { say((j && j.오류) || '계약서를 보내지 못했어요.'); return null; }
