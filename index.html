@@ -342,6 +342,7 @@
                         <button type="button" role="tab" data-tab="tag" aria-selected="false" onclick="showFabricTab('tag')">분류 (톤 · 질감)</button>
                         <button type="button" role="tab" data-tab="color" aria-selected="false" onclick="showFabricTab('color')">색상</button>
                         <button type="button" role="tab" data-tab="photo" aria-selected="false" onclick="showFabricTab('photo')">사진</button>
+                        <button type="button" role="tab" data-tab="shelf" aria-selected="false" onclick="showFabricTab('shelf')">책자 순서</button>
                     </div>
 
                     <!-- 찾기: 원단의 색 하나가 카드 한 장. 상담 화면의 원단 칸 옆 "찾기"로 들어오면 고른 색이 그 칸에 들어감 -->
@@ -365,7 +366,7 @@
                                 <div class="finder-fgroup"><b>빛 가림 <em>블라인드</em></b><div class="finder-chips" data-k="blight"></div></div>
                                 <div class="finder-fgroup"><b>원단 폭 <em>대폭 = 270cm 이상</em></b><div class="finder-chips" data-k="width"></div></div>
                                 <div class="finder-fgroup"><b>가격대 <em>같은 종류·단위끼리</em></b><div class="finder-chips" data-k="price"></div></div>
-                                <div class="finder-fgroup"><b>책자</b><div class="finder-chips" data-k="book"></div></div>
+                                <div class="finder-fgroup"><b>단가표</b><div class="finder-chips" data-k="book"></div></div>
                                 <button type="button" class="finder-reset" onclick="resetFinderFilters()">조건 모두 지우기</button>
                             </aside>
                             <section class="min-w-0">
@@ -387,13 +388,13 @@
 
                     <!-- 색 사전 (직원 전용, 10-17): 모든 책자의 색에 같은 기준의 "디자이너 색 이름"(색 값으로 정함). 고객에게 보여 주는 곳이 아님 -->
                     <div class="staff-pane" id="fabricTab-dict">
-                        <p class="finder-hint">책자 이름(그레이지 등)은 책자 안에서만 구분돼요. 여기 이름은 색 값(밝기·붉은기·노란기)으로 모든 책자에 같은 기준이라, <b>이름이 같으면 책자가 달라도 가까운 색</b>이에요. 직원만 보는 곳이에요.</p>
+                        <p class="finder-hint">단가표의 색 이름(그레이지 등)은 그 단가표 안에서만 구분돼요. 여기 이름은 색 값(밝기·붉은기·노란기)으로 모든 단가표에 같은 기준이라, <b>이름이 같으면 단가표가 달라도 가까운 색</b>이에요. 직원만 보는 곳이에요.</p>
                         <div class="finder">
                             <aside class="finder-filters custom-scrollbar" aria-label="거름망" onclick="dictChipClick(event)">
                                 <input type="text" id="dictQuery" autocomplete="off" placeholder="이름이나 원단: 오트밀, greige, 블랑 03" oninput="renderColorDict()">
                                 <div class="finder-fgroup"><b>계열</b><div class="dict-chips" data-k="fam"></div></div>
                                 <div class="finder-fgroup"><b>종류</b><div class="dict-chips" data-k="cat"></div></div>
-                                <div class="finder-fgroup"><b>책자</b><div class="dict-chips" data-k="book"></div></div>
+                                <div class="finder-fgroup"><b>단가표</b><div class="dict-chips" data-k="book"></div></div>
                                 <button type="button" class="finder-reset" onclick="resetDictFilters()">조건 모두 지우기</button>
                             </aside>
                             <section class="min-w-0">
@@ -424,11 +425,11 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <div>
                                     <select id="dbBookFilter" class="w-full px-2.5 py-1.5 border rounded-xl text-xs font-semibold bg-slate-50 outline-none" onchange="renderDbTable()">
-                                        <option value="ALL">전체 책자 보기</option>
+                                        <option value="ALL">전체 단가표 보기</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <input type="text" id="dbSearchInput" placeholder="품명/책자/ID 검색..." class="w-full px-2.5 py-1.5 border rounded-xl text-xs bg-slate-50 outline-none focus:ring-1 focus:ring-amber-500" oninput="renderDbTable()">
+                                    <input type="text" id="dbSearchInput" placeholder="품명/단가표/리담 코드 검색..." class="w-full px-2.5 py-1.5 border rounded-xl text-xs bg-slate-50 outline-none focus:ring-1 focus:ring-amber-500" oninput="renderDbTable()">
                                 </div>
                             </div>
     
@@ -436,7 +437,7 @@
                                 <table class="w-full text-left text-xs border-collapse">
                                     <thead class="sticky top-0 bg-slate-100 text-slate-600 font-bold border-b">
                                         <tr>
-                                            <th class="p-2.5">책자 / 품명</th>
+                                            <th class="p-2.5">단가표 / 품명</th>
                                             <th class="p-2.5">단위 / 규격</th>
                                             <th class="p-2.5">원단원가</th>
                                             <th class="p-2.5">기본가공비</th>
@@ -517,6 +518,11 @@
                                 <div id="noLabList" class="mt-2 text-slate-600 leading-relaxed"></div>
                             </details>
                         </div>
+                    </div>
+
+                    <!-- 책자 순서 넣기 (315번): 책자(가 · 나 · 다)를 넘기며 칩을 놓인 차례대로 누름. 직원만 -->
+                    <div class="staff-pane" id="fabricTab-shelf">
+                        <div id="bookShelfCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200"></div>
                     </div>
 
                     <div class="staff-pane" id="fabricTab-photo">
@@ -889,28 +895,29 @@
     </div>
 
     <!-- 순서 중요: 계산 엔진 → 데이터 → 화면 -->
-    <script src="logo.js?v=20261351"></script> <!-- 150번: 새 글씨 로고 -->
-    <script src="pricing.js?v=20261351"></script>
-    <script src="costing.js?v=20261351"></script>
-    <script src="data.js?v=20261351"></script>
-    <script src="calculator.js?v=20261351"></script>
-    <script src="concierge.js?v=20261351"></script>
-    <script src="intro.js?v=20261351"></script>
-    <script src="fabric-pick.js?v=20261351"></script>
-    <script src="color-pick.js?v=20261351"></script> <!-- 189번: 커튼 원단 고르기 새 화면 -->
-    <script src="space.js?v=20261351"></script>
-    <script src="final.js?v=20261351"></script>
-    <script src="app.js?v=20261351"></script>
-    <script src="more.js?v=20261351"></script>
-    <script src="survey.js?v=20261351"></script>
-    <script src="ticket.js?v=20261351"></script>
-    <script src="color-dict.js?v=20261351"></script>
-    <script src="fabrics.js?v=20261351"></script>
-    <script src="finder.js?v=20261351"></script>
-    <script src="settings.js?v=20261351"></script>
-    <script src="room-color.js?v=20261351"></script>
-    <script src="room3d.js?v=20261351"></script> <!-- 258번: 입체 방 -->
-    <script src="booking.js?v=20261351"></script> <!-- 202번: 시공 날짜 잡기 -->
+    <script src="logo.js?v=20261352"></script> <!-- 150번: 새 글씨 로고 -->
+    <script src="pricing.js?v=20261352"></script>
+    <script src="costing.js?v=20261352"></script>
+    <script src="data.js?v=20261352"></script>
+    <script src="calculator.js?v=20261352"></script>
+    <script src="concierge.js?v=20261352"></script>
+    <script src="intro.js?v=20261352"></script>
+    <script src="fabric-pick.js?v=20261352"></script>
+    <script src="color-pick.js?v=20261352"></script> <!-- 189번: 커튼 원단 고르기 새 화면 -->
+    <script src="space.js?v=20261352"></script>
+    <script src="final.js?v=20261352"></script>
+    <script src="app.js?v=20261352"></script>
+    <script src="more.js?v=20261352"></script>
+    <script src="survey.js?v=20261352"></script>
+    <script src="ticket.js?v=20261352"></script>
+    <script src="color-dict.js?v=20261352"></script>
+    <script src="fabrics.js?v=20261352"></script>
+    <script src="finder.js?v=20261352"></script>
+    <script src="settings.js?v=20261352"></script>
+    <script src="book-order.js?v=20261352"></script>
+    <script src="room-color.js?v=20261352"></script>
+    <script src="room3d.js?v=20261352"></script> <!-- 258번: 입체 방 -->
+    <script src="booking.js?v=20261352"></script> <!-- 202번: 시공 날짜 잡기 -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });

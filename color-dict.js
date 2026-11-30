@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-dict.js']='20261351';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-dict.js']='20261352';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // color-dict.js — 직원 화면 › 색 사전: 색 이름 표(PRO_COLOR_NAMES)·색 이름 붙이기(proColorName, 최종 제안에서도 씀)·거름망·정렬·검색 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -63,7 +63,7 @@ function dictLabOf(e) {
     return { L: e.L != null ? e.L : lab.L, a: lab.a, b: lab.b };
 }
 const DICT_KEYS = ['fam', 'cat', 'book'];
-const DICT_SORTS = { name: '이름별로 묶기', light: '밝은 순', dark: '진한 순', book: '책자 순' };
+const DICT_SORTS = { name: '이름별로 묶기', light: '밝은 순', dark: '진한 순', book: '단가표 순' };
 let dictSel = {}; DICT_KEYS.forEach(k => { dictSel[k] = new Set(); });
 let dictSort = 'name';
 function dictEntries() {
@@ -154,7 +154,7 @@ function renderColorDict() {
         const sw = n && window.RoomColor ? RoomColor.labToHex(n[2], n[3], n[4]) : '';
         const books = [...new Set(g.map(e => e.book))];
         return `<section class="dict-group">
-            <h4 class="dict-group-h">${sw ? `<i style="background:${sw}"></i>` : ''}<b class="font-serif-kr">${n ? esc(n[0]) : '색 값 없음'}</b>${n ? `<em>${esc(n[1])} · ${PRO_FAM_LABELS[n[5]]}</em>` : ''}<small>${g.length}색 · 책자 ${books.length}개 (${esc(books.join(', '))})</small></h4>
+            <h4 class="dict-group-h">${sw ? `<i style="background:${sw}"></i>` : ''}<b class="font-serif-kr">${n ? esc(n[0]) : '색 값 없음'}</b>${n ? `<em>${esc(n[1])} · ${PRO_FAM_LABELS[n[5]]}</em>` : ''}<small>${g.length}색 · 단가표 ${books.length}개 (${esc(books.join(', '))})</small></h4>
             <div class="finder-grid dict-grid">${g.map(card).join('')}</div>
         </section>`;
     }).join('');

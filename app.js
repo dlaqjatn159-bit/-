@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261351';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261352';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,9 +22,9 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261351';
+const REDAM_BUILD = '20261352';
 function checkFileVersions() {
-    const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'room-color.js', 'room3d.js', 'booking.js'];
+    const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js'];
     const reg = window.REDAM_FILES || {};
     const old = expected.filter(f => reg[f] !== REDAM_BUILD);
     if (old.length === 0) return;
@@ -264,6 +264,7 @@ function showFabricTab(tab) {
     if (tab !== 'list') hideDbPrices();
     if (tab === 'find') renderFinder();
     if (tab === 'dict') renderColorDict();
+    if (tab === 'shelf' && typeof renderBookShelf === 'function') renderBookShelf();      // 315번: 책자 순서 넣기
 }
 // 사이드바 머리의 "지금 고객 이름"
 function renderSideCust() {
@@ -2223,7 +2224,7 @@ function renderRooms() {
 
                     <div class="min-w-0">
                         <div class="flex justify-between items-center mb-0.5">
-                            <label class="block text-[10px] font-bold text-slate-500">원단 직접 바꾸기 (책자·이름 검색)</label>
+                            <label class="block text-[10px] font-bold text-slate-500">원단 직접 바꾸기 (단가표·이름 검색)</label>
                             <span class="staff-chip">
                                 ${curFab ? (isBlind ? "블라인드" : (curFab.calcType === "width" ? `폭당 ${curFab.specCm}cm` : `Y당 ${curFab.specCm}cm`)) : '<span class="no-fabric">원단 없음 — 다시 골라 주세요</span>'}
                             </span>

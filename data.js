@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261351';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261352';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -3198,6 +3198,7 @@ const REDAM_COLOR_ARCHIVE_KEY = 'redam_colors_archive_v1';
 const REDAM_OLD_COLOR_KEYS = ['보브_보브', '울피치A', '울피치B', '보브_암막1', '보브_암막2', '보브_암막3', '보브_암막4', '보브_암막5', '보브_암막6', '보브_암막7', '보브_암막8', '보브_암막9', '보브_암막10', '보브_암막11'];
 let __redamNo = null;
 let __redamNoHold = false;      // 팩을 불러오는 동안은 번호를 매기지 않음 (색과 원단이 따로 바뀌는 사이)
+let __shelfIdx = null;          // 315번: 책자 자리 찾기 색인 (리담 번호 저장소를 저장할 때마다 비움)
 // 225번: 린넨룩 블라인드 — 블라인드는 이름·영문 이름에 린넨/LINEN이 있으면 (지금 콤비 린넨 · 롤 린넨 · 롤 린넨 암막, 모두 폴리 린넨룩)
 function blindLinenLook(f) { return redamIsBlind(f) && /린넨|linen/i.test(String((f && f.name) || '') + ' ' + String((f && f.engName) || '')); }
 function redamIsBlind(f) { return !!f && (f.categoryType === '블라인드' || f.calcType === 'hebe' || !!blindKind(f)); }
@@ -3205,7 +3206,7 @@ function redamKindOf(f) { const r = f ? REDAM_NO_KINDS.find(x => x.test(f)) : nu
 function redamNoClean(s) {
     s = (s && typeof s === 'object') ? s : {};
     const obj = v => (v && typeof v === 'object') ? v : {};
-    return { v: 1, next: obj(s.next), fab: obj(s.fab), nums: obj(s.nums), books: obj(s.books), nextBook: Number(s.nextBook) || 0, pages: obj(s.pages) };
+    return { v: 1, next: obj(s.next), fab: obj(s.fab), nums: obj(s.nums), books: obj(s.books), nextBook: Number(s.nextBook) || 0, pages: obj(s.pages), bookShelf: obj(s.bookShelf) };      // 315번: bookShelf = 책자 자리
 }
 function redamNoStore() {
     if (__redamNo) return __redamNo;
@@ -3215,6 +3216,7 @@ function redamNoStore() {
     return __redamNo;
 }
 function saveRedamNoStore() {
+    __shelfIdx = null;      // 315번: 책자 자리 색인을 다시 만들게
     try { localStorage.setItem(REDAM_NO_KEY, JSON.stringify(redamNoStore())); } catch (e) { console.warn('리담 번호 저장 실패', e); }
     if (window.redamPackSync) redamPackSync.touched();      // 301번
 }
@@ -3317,6 +3319,127 @@ function setRedamPage(fabricId, val) {
     if (v) s.pages[fabricId] = v; else delete s.pages[fabricId];
     saveRedamNoStore();
 }
+// ==============================================================
+// 책자 (315번 · 결정 #505 · #506): 손에 드는 견본 묶음 = 책자(가 · 나 · 다). 견본 자리 = 책자 + 쪽, 색(칩)마다
+//  redamNo.bookShelf = { 책자id: { name: '가', order: 1, pages: [ [ [원단id, 색이름], … ], … ], at: '고친 때', gone: true면 뺀 책자 } }
+//  pages[0]이 1쪽. 한 쪽 안은 놓인 차례(왼쪽→오른쪽, 위→아래). 합칠 때는 책자마다 at이 나중인 것이 이김
+//  직원 화면만 씀 — 손님 화면 · 견적서 · 카톡에는 자리를 내보내지 않음
+// ==============================================================
+const SHELF_NAMES = '가나다라마바사아자차카타파하';
+function shelfRaw() { return redamNoStore().bookShelf; }
+function shelfPagesOf(b) { if (!Array.isArray(b.pages) || !b.pages.length) b.pages = [[]]; b.pages.forEach((p, i) => { if (!Array.isArray(p)) b.pages[i] = []; }); return b.pages; }
+// 살아 있는 책자를 차례대로 (복사본 — 고칠 때는 아래 shelf… 함수로)
+function shelfBooks() {
+    const sh = shelfRaw();
+    return Object.keys(sh).filter(id => sh[id] && typeof sh[id] === 'object' && !sh[id].gone)
+        .map(id => ({ id, name: String(sh[id].name || '?'), order: Number(sh[id].order) || 0, pages: Array.isArray(sh[id].pages) && sh[id].pages.length ? sh[id].pages.map(p => Array.isArray(p) ? p : []) : [[]] }))
+        .sort((a, b) => (a.order - b.order) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+function shelfSave(...bs) { const t = new Date().toISOString(); bs.forEach(b => { if (b) b.at = t; }); saveRedamNoStore(); }
+// 칩 열쇠: 원단의 리담 번호(같은 원단 묶음은 번호가 같아 한 칩으로 셈) + 색 열쇠
+function shelfKey(fid, color) { const no = redamNoStore().fab[fid]; return (no || ('#' + fid)) + '|' + redamColorKey(color); }
+function shelfIndex() {
+    if (__shelfIdx) return __shelfIdx;
+    const idx = {};
+    shelfBooks().forEach((b, bi) => b.pages.forEach((pg, pi) => pg.forEach((x, si) => {
+        if (!Array.isArray(x) || !x[0] || !redamColorKey(x[1])) return;
+        const k = shelfKey(x[0], x[1]);
+        (idx[k] = idx[k] || []).push({ book: b.id, name: b.name, bi, page: pi + 1, slot: si + 1 });
+    })));
+    __shelfIdx = idx;
+    return idx;
+}
+function redamSpotsOf(fid, color) { return (fid && color) ? (shelfIndex()[shelfKey(fid, color)] || []) : []; }
+// 자리 글자 (직원 화면만): 색이 있으면 "다 12쪽"(자리 둘이면 "가 3쪽 · 다 12쪽"), 색이 없으면 원단 전체 "다 12~13쪽"
+function redamSpotText(fid, color) {
+    if (!fid) return '';
+    if (color) return redamSpotsOf(fid, color).map(x => `${x.name} ${x.page}쪽`).filter((t, i, a) => a.indexOf(t) === i).join(' · ');
+    const by = {}, keys = [];
+    getFabricColors(fid).forEach(c => redamSpotsOf(fid, c.name).forEach(x => {
+        const r = by[x.book];
+        if (!r) { by[x.book] = { name: x.name, bi: x.bi, min: x.page, max: x.page }; keys.push(x.book); }
+        else { r.min = Math.min(r.min, x.page); r.max = Math.max(r.max, x.page); }
+    }));
+    return keys.sort((a, b) => by[a].bi - by[b].bi).map(k => { const r = by[k]; return `${r.name} ${r.min}${r.max > r.min ? '~' + r.max : ''}쪽`; }).join(' · ');
+}
+// 아직 어느 책자에도 안 든 것: 원단(색이 하나도 안 놓임) · 색. 리담 번호가 있는 원단만, 같은 원단 묶음은 하나로
+function shelfUnplaced() {
+    const s = redamNoStore(), idx = shelfIndex(), fabPlaced = {}, seen = new Set();
+    let colors = 0;
+    (Array.isArray(FABRIC_DB) ? FABRIC_DB : []).forEach(f => {
+        const no = (f && !f.sampleOnly) ? s.fab[f.id] : null;
+        if (!no) return;
+        if (!(no in fabPlaced)) fabPlaced[no] = false;
+        getFabricColors(f.id).forEach(c => {
+            const k = shelfKey(f.id, c.name);
+            if (idx[k]) { fabPlaced[no] = true; return; }
+            if (!seen.has(k)) { seen.add(k); colors++; }
+        });
+    });
+    return { fabrics: Object.values(fabPlaced).filter(v => !v).length, colors };
+}
+function shelfAddBook() {
+    const sh = shelfRaw(), live = shelfBooks(), used = new Set(live.map(b => b.name));
+    let name = '';
+    for (let r = 1; !name; r++) for (const ch of SHELF_NAMES) { const nm = r === 1 ? ch : ch + r; if (!used.has(nm)) { name = nm; break; } }
+    const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);      // 기기 둘이 같은 때 만들어도 안 겹치게
+    sh[id] = { name, order: live.reduce((m, b) => Math.max(m, b.order), 0) + 1, pages: [[]] };
+    shelfSave(sh[id]);
+    return id;
+}
+function shelfRename(id, name) {
+    const b = shelfRaw()[id], v = String(name || '').trim().slice(0, 10);
+    if (!b || !v || shelfBooks().some(x => x.id !== id && x.name === v)) return false;
+    b.name = v; shelfSave(b);
+    return true;
+}
+function shelfMoveBook(id, dir) {
+    const list = shelfBooks(), i = list.findIndex(b => b.id === id), j = i + (dir < 0 ? -1 : 1);
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    const sh = shelfRaw(), changed = [];
+    list.forEach((b, k) => { if (sh[b.id].order !== k + 1) { sh[b.id].order = k + 1; changed.push(sh[b.id]); } });
+    shelfSave(...changed);
+}
+function shelfRemoveBook(id) { const b = shelfRaw()[id]; if (b) { b.gone = true; shelfSave(b); } }
+function shelfInsertPage(id, at) {
+    const b = shelfRaw()[id]; if (!b) return;
+    const p = shelfPagesOf(b); p.splice(Math.max(0, Math.min(p.length, at)), 0, []); shelfSave(b);
+}
+function shelfRemovePage(id, pi) {
+    const b = shelfRaw()[id]; if (!b) return false;
+    const p = shelfPagesOf(b);
+    if (p.length < 2 || !p[pi] || p[pi].length) return false;      // 빈 쪽만 뺌 (마지막 한 쪽은 남김)
+    p.splice(pi, 1); shelfSave(b);
+    return true;
+}
+// 칩 놓기: 그 책자 그 쪽 끝에 (쪽이 모자라면 빈 쪽을 채워 늘림). colors = 색 이름 하나 또는 여럿
+function shelfPlace(id, pi, fid, colors) {
+    const b = shelfRaw()[id]; if (!b || !fid) return 0;
+    const p = shelfPagesOf(b);
+    while (p.length <= pi) p.push([]);
+    let n = 0;
+    (Array.isArray(colors) ? colors : [colors]).forEach(c => { const k = normalizeColorName(c); if (k) { p[pi].push([fid, k]); n++; } });
+    if (n) shelfSave(b);
+    return n;
+}
+function shelfUnplace(id, pi, si) {
+    const b = shelfRaw()[id]; if (!b) return;
+    const p = shelfPagesOf(b);
+    if (p[pi] && p[pi][si]) { p[pi].splice(si, 1); shelfSave(b); }
+}
+// 합치기 (팩 · 서버): 책자마다 고친 때(at)가 나중인 것. 같으면 theirsWins대로
+function shelfMerge(mine, theirs, theirsWins) {
+    const out = Object.assign({}, mine);
+    Object.keys(theirs || {}).forEach(id => {
+        const b = theirs[id], a = out[id];
+        if (!b || typeof b !== 'object') return;
+        if (!a || typeof a !== 'object') { out[id] = b; return; }
+        const ta = Date.parse(a.at) || 0, tb = Date.parse(b.at) || 0;
+        if (tb > ta || (tb === ta && theirsWins)) out[id] = b;
+    });
+    return out;
+}
 // 팩의 번호와 합치기: 이 기기에 있는 번호는 안 바꾸고, 없는 것만 더함. 다음 번호는 큰 쪽(쓴 번호를 다시 안 쓰게)
 function mergeRedamNoFromPack(p) {
     if (!p || typeof p !== 'object') return;
@@ -3333,6 +3456,7 @@ function mergeRedamNoFromPack(p) {
     Object.keys(q.books).forEach(b => { if (!s.books[b]) s.books[b] = q.books[b]; });
     s.nextBook = Math.max(s.nextBook, q.nextBook, Object.keys(s.books).length);
     Object.keys(q.pages).forEach(id => { if (!s.pages[id]) s.pages[id] = q.pages[id]; });
+    s.bookShelf = shelfMerge(s.bookShelf, q.bookShelf, false);      // 315번: 책자마다 나중 것 (같으면 이 기기 것)
     saveRedamNoStore();
 }
 // 301번: 서버 것을 먼저로 합치기 (serverFirst: true)
@@ -3384,6 +3508,7 @@ function mergeRedamNoServerFirst(p) {
         if (!combinedPages[id]) combinedPages[id] = s.pages[id];
     });
     s.pages = combinedPages;
+    s.bookShelf = shelfMerge(s.bookShelf, q.bookShelf, true);      // 315번: 책자마다 나중 것 (같으면 서버 것)
     saveRedamNoStore();
 }
 // 옛 색 보관 (11-12): 원단 줄이 없는 옛 이름 색을 색 저장소에서 보관 칸으로 옮김. 진짜 원단 목록이 들어와 있을 때만(보브가 있을 때)

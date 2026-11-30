@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['settings.js']='20261351';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['settings.js']='20261352';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // settings.js — 직원 화면 › 원단 목록 표(책자 고르기·단가 보기)·견적서 창·설정 칸(안내 문구·결제/제작/공급자 글·유효 기간·배수·판매가 곡선·가공·부자재 단가) (130-2에서 app.js에서 떼어 냄)
 
 // 원단 목록의 단가(원단원가·기본가공비·소비자판매단가)는 평소 가림. "단가 보기"를 누른 동안만 보이고,
@@ -54,7 +54,7 @@ function renderDbTable() {
             <tr class="hover:bg-slate-50 transition text-xs">
                 <td class="p-2.5 font-bold text-amber-900">
                     <div class="text-[10px] text-slate-400 font-normal">${f.book}${pv && pv.supplier ? ` · ${pv.supplier}` : ''} [${f.id}]</div>
-                    ${typeof redamNo === 'function' ? `<div class="text-[10px] font-normal text-stone-500">${redamNo(f.id) ? `리담 <b class="font-mono text-amber-900">${redamNo(f.id)}</b>` : (getFabricColors(f.id).length ? '리담 번호 없음(분류 모름)' : '리담 번호: 색을 넣으면 붙음')} ${typeof redamSampleChipHtml === 'function' ? redamSampleChipHtml(f.id) : ''}</div>` : ''}
+                    ${typeof redamNo === 'function' ? `<div class="text-[10px] font-normal text-stone-500">${redamNo(f.id) ? `리담 <b class="font-mono text-amber-900">${redamNo(f.id)}</b>` : (getFabricColors(f.id).length ? '리담 번호 없음(분류 모름)' : '리담 번호: 색을 넣으면 붙음')} <span class="sample-spot">${typeof redamSpotText === 'function' && redamSpotText(f.id) ? '견본 <b>' + redamSpotText(f.id).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</b>' : '책자에 아직 없음'}</span></div>` : ''}
                     <div class="text-slate-800 font-semibold">${f.name}${f.engName ? ` <span class="text-stone-400 font-mono text-[11px] font-normal">[${f.engName}]</span>` : ''}</div>
                 </td>
                 <td class="p-2.5 font-mono">${calcBadge}</td>
@@ -72,7 +72,7 @@ function updateBookFilterOptions() {
     const currentVal = filterSelect ? filterSelect.value : "ALL";
 
     if (filterSelect) {
-        filterSelect.innerHTML = `<option value="ALL">전체 책자 보기 (${FABRIC_DB.length}개)</option>`;
+        filterSelect.innerHTML = `<option value="ALL">전체 단가표 보기 (${FABRIC_DB.length}개)</option>`;
         // 직원 화면이면 책자 옆에 공급처(회사)를 붙임: "데미안 · 대명 (28개)" (10-17). 공급처는 비공개 팩에만 있음
         const supOf = b => {
             if (typeof Costing === 'undefined' || !Costing.costOf) return '';      // 이 목록은 직원 화면(원단 탭)에만 있음

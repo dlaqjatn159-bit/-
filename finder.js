@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['finder.js']='20261351';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['finder.js']='20261352';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // finder.js — 직원 화면 › 원단 › 찾기: 원단 색 카드·거름망·정렬·비슷한 색·후보 모아 보기·고객에게 보여주기·색 지도·넣을 칸 고르기 (130-2에서 app.js에서 떼어 냄)
 
 
@@ -42,7 +42,7 @@ const FINDER_TONE_DOTS = { warm: '#d8c3a0', neutral: '#c4bfb7', cool: '#a9b4bd',
 const FINDER_HUE_DOTS = { gray: '#b5b3b0', beige: '#c9b79a', yellow: '#d6c98e', red: '#c9a2a0', green: '#a9c2b4', blue: '#9fadc2' };
 const FINDER_KEYS = ['mood', 'cat', 'tone', 'light', 'hue', 'sat', 'tex', 'bo', 'dens', 'blight', 'width', 'price', 'book'];
 // 정렬. 이 밖에 상담에 고객 화면의 질문(바닥·벽·분위기 등)을 거친 공간이 있으면 공간마다 "○○에 어울리는 순"(fit:공간번호)이 생김
-const FINDER_SORTS = { light: '밝은 순', dark: '진한 순', book: '책자 순', vivid: '채도 높은 순', muted: '채도 낮은 순', price: '가격 낮은 순', sim: '고른 색과 비슷한 순' };
+const FINDER_SORTS = { light: '밝은 순', dark: '진한 순', book: '단가표 순', vivid: '채도 높은 순', muted: '채도 낮은 순', price: '가격 낮은 순', sim: '고른 색과 비슷한 순' };
 const FINDER_SIM_MAX = 16;     // 비슷한 색은 가까운 순으로 16개까지
 // "방 색 재기"(room-color.js)로 벽·바닥을 잰 공간마다 생기는 정렬 (값은 room:<방식>:<공간 id>)
 //  - 이어주기: 벽~바닥을 잇는 선 가까이(BRIDGE_TUBE 안)의 색 중 "이어주는 색"(벽 쪽에 가까운 점)에 가까운 순
@@ -315,8 +315,8 @@ function renderFinder() {
         const light = (e.L != null ? `밝기 ${Math.round(e.L)}` : '밝기 미정') + (sim ? ` · ${colorDistanceWord(e.dist)}` : '') + (pair && e.dist == null ? ' · 톤만 맞춤' : '') + (fitRoom ? ` · 어울림 ${e.fit}` : '')
             + (mMode === 'floor' ? ` · 바닥보다 ${Math.round(e.L - mc.floor.L)} 밝음` : (mMode ? ` · ${mMode === 'wall' ? '벽과' : '이어주는 색과'} ${colorDistanceWord(e.rd)}` : ''));
         const rno = typeof redamNo === 'function' ? redamNo(e.fabricId, e.color) : '';      // 223번
-        const spot = typeof redamSamplePlace === 'function' ? redamSamplePlace(e.fabricId, e.color) : '';      // 312번: 견본 자리(실제 묶음 + 그 색의 쪽)
-        const meta = (rno ? rno + ' · ' : '') + (e.color ? `${e.book} ${e.fabName} ${e.no} · ${light}` : `${e.book} · ${light}`) + (spot ? ' · 견본 ' + spot : '');
+        const spot = (typeof redamSpotText === 'function' && e.color) ? redamSpotText(e.fabricId, e.color) : '';      // 315번: 견본 자리 = 책자 + 쪽 (첫 312번의 묶음 이름 대신)
+        const meta = [rno, spot].filter(Boolean).map(t => t + ' · ').join('') + (e.color ? `${e.book} ${e.fabName} ${e.no} · ${light}` : `${e.book} · ${light}`);
         // 정보판 안: 찾기 버튼 줄(비슷한 색 · 겉지는 어울리는 속지). 넣기 버튼은 상담에 커튼·블라인드 칸이 하나라도 있으면 카드 맨 아래에 늘 보임
         //  (넣을 칸이 정해져 있으면 바로 넣고, 없으면 누를 때 "어느 칸에 넣을까요?" 판이 뜸)
         const finds = (finderHasLab(e) ? `<button type="button" data-sim="${esc(e.key)}">비슷한 색</button>` : '') + (e.cat === 'drape' ? `<button type="button" data-pair="${esc(e.key)}">어울리는 속지</button>` : '');
