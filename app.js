@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261356';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261357';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261356';
+const REDAM_BUILD = '20261357';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js'];
     const reg = window.REDAM_FILES || {};
@@ -547,9 +547,36 @@ const RedamAuth = (function() {
         el('pinCancelBtn').textContent = lock ? '고객 화면으로' : (gate ? '찾기 화면으로' : '취소');
         el('pinModal').classList.toggle('is-lock', lock);          // 잠금 화면일 때는 뒤 화면(원가)이 읽히지 않게 더 흐리게
         el('pinModal').classList.remove('hidden');
-        setTimeout(() => el('pinInput').focus(), 50);
+        // 320번: 앱(탭)에 지문이 있으면 지문 창을 먼저 — PIN 칸은 그대로(지문 창의 [PIN 넣기]로 돌아옴). 만들기 · 바꾸기에는 안 씀
+        const fb = el('pinFingerBtn'), canFinger = (m === 'verify' || m === 'unlock' || m === 'gate') && fingerReady();
+        if (fb) fb.hidden = !canFinger;
+        if (canFinger) fingerAsk(); else setTimeout(() => el('pinInput').focus(), 50);
     }
     function closeModal() { mode = 'verify'; gateNext = null; el('pinModal').classList.add('hidden'); el('pinModal').classList.remove('is-lock'); el('pinInput').value = ''; el('pinInput2').value = ''; }
+    // 320번: 지문 (견적앱 탭 껍데기의 window.RedamFinger — 크롬 · 옛 앱에는 없어 지금처럼 PIN만)
+    //  껍데기가 안드로이드 지문 창을 띄우고, 맞으면 window.redamFingerDone(번호, 'ok')만 알려 줌. PIN 값은 껍데기로 가지 않음
+    let fingerNonce = null;
+    function fingerReady() { try { return !!(window.RedamFinger && window.RedamFinger.state() === 'ok' && loadStored()); } catch (e) { return false; } }
+    function fingerAsk() {
+        fingerNonce = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        let ok = false;
+        try { ok = window.RedamFinger.ask(fingerNonce); } catch (e) {}
+        if (!ok) { fingerNonce = null; setTimeout(() => el('pinInput').focus(), 50); }
+    }
+    window.redamFingerDone = function(nonce, how) {
+        if (!fingerNonce || nonce !== fingerNonce) return;      // 이 창이 부른 지문 창의 답만 받음
+        fingerNonce = null;
+        if (el('pinModal').classList.contains('hidden') || !(mode === 'verify' || mode === 'unlock' || mode === 'gate')) return;
+        if (how === 'ok') {
+            const was = mode, next = gateNext;
+            fails = 0; closeModal();
+            if (was === 'verify') enterStaffMode();
+            else { unlockStaff(); if (was === 'gate' && next) next(); }      // PIN이 맞을 때(submit)와 같은 길
+            return;
+        }
+        if (how === 'lock') el('pinError').textContent = '지문이 잠시 잠겼어요. PIN을 넣어 주세요.';
+        setTimeout(() => el('pinInput').focus(), 50);
+    };
 
     return {
         // 153번: 로고(data-staff-hold) 문 — S펜은 톡(눌렀다 떼면 바로), 마우스는 1초 누르고 있기. 손가락은 여기서 안 받음(아래 두 손가락 1초)
@@ -577,6 +604,7 @@ const RedamAuth = (function() {
         requestUnlock: function() { openModal('unlock'); },
         // 찾기만 열린 상태에서 다른 메뉴로 갈 때: PIN이 맞으면 next를 이어서 함. "찾기 화면으로"는 창만 닫음
         requestGate: function(next) { openModal('gate'); gateNext = next || null; },
+        finger: function() { if (fingerReady()) fingerAsk(); },      // 320번: PIN 창의 [지문으로 열기]
         dismiss: closeModal,
         // 잠금 화면의 "고객 화면으로"는 창만 닫지 않고 고객 화면으로 나감
         cancel: function() { const wasLock = (mode === 'unlock'); closeModal(); if (wasLock) exitStaffMode(); },
