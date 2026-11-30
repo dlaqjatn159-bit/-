@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261355';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261356';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,9 +22,9 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261355';
+const REDAM_BUILD = '20261356';
 function checkFileVersions() {
-    const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js'];
+    const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js'];
     const reg = window.REDAM_FILES || {};
     const old = expected.filter(f => reg[f] !== REDAM_BUILD);
     if (old.length === 0) return;
@@ -389,6 +389,7 @@ function endConsultation() {
         consultOutcome = out; saveDraftTick();
         queueNotionLedger();      // 201번
         showToast('상담 결과를 남겼습니다: ' + outcomeText(out), 'info');
+        if (out.result === 'won' && out.agreed > 0 && window.redamContractSend) setTimeout(() => window.redamContractSend({ quiet: true }), 1500);      // 319번: 계약서 판도 서버로(조용히)
         if (out.result === 'won' && out.agreed > 0 && typeof openTicketModal === 'function') openTicketModal('contract');      // 244번: 계약이면 바로 계약 장
     } });
 }
@@ -414,7 +415,7 @@ function openContractPanel() {
         </div>
         <div class="ctr-sheet"${ready ? '' : ' hidden'}>
             <div class="ctr-img" style="max-height:60vh; overflow-y:auto; margin:0.5rem 0;"></div>
-            <div class="outcome-acts" style="flex-wrap:wrap"><button type="button" data-act="edit">금액 고치기</button><button type="button" data-act="kakao">카톡 글 복사</button><button type="button" data-act="print">인쇄</button><button type="button" data-act="save" class="primary">저장</button><button type="button" data-act="cancel">닫기</button></div>
+            <div class="outcome-acts" style="flex-wrap:wrap"><button type="button" data-act="agree">손님 동의 받기</button><button type="button" data-act="edit">금액 고치기</button><button type="button" data-act="kakao">카톡 글 복사</button><button type="button" data-act="print">인쇄</button><button type="button" data-act="save" class="primary">저장</button><button type="button" data-act="cancel">닫기</button></div>
         </div></div>`;
     document.body.appendChild(wrap);
     const amt = wrap.querySelector('.ctr-amt');
@@ -446,9 +447,18 @@ function openContractPanel() {
             if (!n || n > list) { showToast(`계약 금액을 견적 합계(${list.toLocaleString()}원) 안에서 넣어 주세요.`, 'error'); return; }
             consultOutcome = { result: 'won', reasons: [], note: '', at: Date.now(), agreed: n, listAt: list };
             saveDraftTick(); queueNotionLedger();
-            const edDep = document.getElementById('finEdDeposit');      // 최종 제안 화면의 계약금 줄도 바로(깎았으면 빠짐)
+            if (window.redamContractSend) setTimeout(() => window.redamContractSend({ quiet: true }), 1500);      // 319번: 상담이 서버에 먼저 닿게 조금 뒤에
+            const edDep =document.getElementById('finEdDeposit');      // 최종 제안 화면의 계약금 줄도 바로(깎았으면 빠짐)
             if (edDep) { try { const dt = ticketData().depositText || ''; edDep.textContent = dt; edDep.hidden = !dt; } catch (err) {} }
             showSheet();
+        }
+        else if (act === 'agree') {      // 319번: 판을 서버로 → 손님 동의 화면을 새 탭으로(태블릿에서 손님이 바로 누름)
+            if (b.disabled) return; b.disabled = true;
+            const tab = window.open('', '_blank');      // 누른 순간 탭을 먼저 엶(기다린 뒤 열면 막히는 기기가 있음)
+            (window.redamContractSend ? window.redamContractSend({ onsite: true }) : Promise.resolve(null)).then(j => {
+                if (j && j.주소) { if (tab) tab.location.href = j.주소; else window.location.href = j.주소; }
+                else { if (tab) tab.close(); if (j && !j.주소) showToast('서버 공개주소가 없어 화면을 못 열어요.', 'error'); }
+            }).finally(() => { b.disabled = false; });
         }
         else if (act === 'save') saveTicketImage('contract');
         else if (act === 'kakao') copyTicketText('contract');

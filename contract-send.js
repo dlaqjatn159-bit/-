@@ -1,0 +1,48 @@
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-send.js']='20261356';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+// 319번(결정 #519 · #520 · AI 할 일 #152): 계약서 판 → 리담 서버(/app/contract) — 손님 동의 화면(서버 /c/열쇠)이 이 판으로 그려짐
+//  판 = { v:1, 날, 방:[{ 이름, 사진:null, 그림:그림들 차례|null, 품목:[{ 이름, 번호, 크기, 색, 덧 }] }], 금액:{ 갈래:'deposit'|'small', 합계, 계약금, 잔금 }, 시공:null }
+//  금액은 ticketData().contract 그대로(계약 장과 같은 숫자). 공간 그림은 final.js roomStillUrl(입체 방의 멈춘 한 장, jpeg)
+(function () {
+    const clip = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
+    function itemOf(i) {
+        const nm = i.bookShort ? (i.kind ? i.kind + ' · ' + i.bookShort : i.bookShort) : (i.bookName || i.name || '');
+        return { 이름: clip(nm, 40), 번호: clip(i.bookSub, 20), 크기: clip(i.size, 60), 색: /^#[0-9a-f]{6}$/i.test(i.fill || '') ? i.fill : null,
+            덧: clip([i.meta, i.sampleBlind ? '견본 확인 후' : ''].filter(Boolean).join(' · '), 60) };
+    }
+    async function build() {
+        const d = ticketData(), c = d.contract;
+        if (!c || !c.ok) return { why: typeof ticketContractWhy === 'function' ? ticketContractWhy(c) : '계약 장을 만들 수 없어요.' };
+        const pictures = [], 방 = [];
+        for (const r of d.rooms.filter(r => r.items.length).slice(0, 11)) {
+            let pic = null;
+            try { pic = typeof window.roomStillUrl === 'function' ? await window.roomStillUrl(r.name) : null; } catch (e) { pic = null; }
+            let 그림 = null;
+            if (typeof pic === 'string' && /^data:image\/jpeg;base64,/.test(pic) && pic.length < 2.6e6) { 그림 = pictures.length; pictures.push(pic); }
+            방.push({ 이름: clip(r.name, 20) || '공간', 사진: null, 그림, 품목: r.items.slice(0, 12).map(itemOf) });
+        }
+        const extra = [].concat(d.light && d.light.items || [], d.move && d.move.items || []);      // 빛 · 이전설치는 '함께 하는 일' 한 칸
+        if (extra.length) 방.push({ 이름: '함께 하는 일', 사진: null, 그림: null, 품목: extra.slice(0, 12).map(itemOf) });
+        const 금액 = c.kind === 'deposit' ? { 갈래: 'deposit', 합계: c.total, 계약금: c.deposit, 잔금: c.balance } : { 갈래: 'small', 합계: c.total };
+        return { sheet: { v: 1, 날: localYmd(new Date()), 방, 금액, 시공: null }, pictures };
+    }
+    // onsite = 태블릿에서 바로 열 때(서버가 현장 주소를 줌). quiet = 알림 없이(실패도 조용히, 설정 · 시험만 · 서버 없음)
+    async function send(opts) {
+        opts = opts || {};
+        const say = (m, t) => { if (!opts.quiet && typeof showToast === 'function') showToast(m, t || 'error'); };
+        const phone = ((document.getElementById('custPhone') || {}).value || '').trim();
+        if (!phone) { say('손님 연락처가 없어 계약서를 보낼 수 없어요.'); return null; }
+        let b;
+        try { b = await build(); } catch (e) { console.error(e); say('계약서를 만들지 못했어요.'); return null; }
+        if (b.why) { say(b.why); return null; }
+        let r, j = null;
+        try {
+            r = await redamServerFetch('/app/contract', { method: 'POST', body: JSON.stringify({ consultId: typeof ensureConsultId === 'function' ? ensureConsultId() : null, phone, sheet: b.sheet, pictures: b.pictures, onsite: !!opts.onsite }) });
+            j = await r.json().catch(() => null);
+        } catch (e) { say(e && e.message === 'setup' ? '리담 서버 열쇠를 확인해 주세요 (설정 › 리담 서버 잇기).' : '서버에 닿지 않아요. 인터넷을 확인해 주세요.'); return null; }
+        if (r.status === 404) { say('서버가 아직 계약서를 못 받아요.'); return null; }
+        if (r.status === 401 || r.status === 403) { say('리담 서버 열쇠를 확인해 주세요 (설정 › 리담 서버 잇기).'); return null; }
+        if (!j || !j.ok) { say((j && j.오류) || '계약서를 보내지 못했어요.'); return null; }
+        return j;
+    }
+    window.redamContractSend = send;
+})();
