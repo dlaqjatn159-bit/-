@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261354';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261355';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // space.js — 고객 화면 중심 화면(1-Space): 왼쪽 기둥·공간 칸 그리기·한 톤 밝게/진하게·원단 바꾸기·알림·수정하기 화면 (130-4④에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -202,7 +202,7 @@
         privacy: { open: '시선 괜찮음', some: '시선 조금 가림', high: '시선 많이 가림' },
         pres: { calm: '넓어 보이게', weight: '차분하게', point: '포인트 있게' },
         sheer: { smooth: '매끈한 속커튼', textured: '짜임이 보이는 속커튼', cozy: '도톰한 속커튼', linen: '린넨 속커튼' },      // 191번: 린넨 (cozy는 옛 상담)
-        tex: { smooth: '매끈한 겉커튼', texture: '짜임이 보이는 겉커튼', fluffy: '보송한 겉커튼' }
+        tex: { smooth: '매끈한 겉커튼', texture: '짜임이 보이는 겉커튼', fluffy: '도톰한 겉커튼' }
     };
     function answerSay(r, keys) {      // 170번: keys를 주면 그 칸만 (두 줄 공간은 이름 아래 빛·시선, 줄마다 느낌·결)
         const has = k => r.isConfigured ? (r.curtains || []).some(c => c.presetType === k) : planHas(r, k);

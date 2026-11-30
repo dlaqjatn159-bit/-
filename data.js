@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261354';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261355';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -468,15 +468,15 @@ const BLIND_KIND_LABELS = { combi: '콤비', roll: '롤', print: '프린트', wo
 const BLIND_LIGHT_LABELS = { full: '암막', none: '일반', see: '투시' };
 // 우드·알루미늄 등 아직 단가표에 없는 블라인드를 골랐을 때의 실물 상담용 임시 품목 (38-2)
 const SAMPLE_BLIND_ITEMS = {
-    _sample_wood: { id: '_sample_wood', book: '실물 샘플', name: '우드 블라인드 (실물 상담)', categoryType: '블라인드', calcType: 'hebe', price: 0, tone: 'warm', blindKind: 'wood', sampleOnly: true },
-    _sample_alu: { id: '_sample_alu', book: '실물 샘플', name: '알루미늄 블라인드 (실물 상담)', categoryType: '블라인드', calcType: 'hebe', price: 0, tone: 'cool', blindKind: 'alu', sampleOnly: true },
+    _sample_wood: { id: '_sample_wood', book: '실물 샘플', name: '우드 블라인드 (샘플 보고 결정)', categoryType: '블라인드', calcType: 'hebe', price: 0, tone: 'warm', blindKind: 'wood', sampleOnly: true },
+    _sample_alu: { id: '_sample_alu', book: '실물 샘플', name: '알루미늄 블라인드 (샘플 보고 결정)', categoryType: '블라인드', calcType: 'hebe', price: 0, tone: 'cool', blindKind: 'alu', sampleOnly: true },
     // 161번: 벽·바닥 색을 못 재 추천을 못 한 블라인드(92번은 그대로) → 상담 때 실물 견본으로. any = 종류를 안 고름(사진만 콤비)
-    _sample_combi: { id: '_sample_combi', book: '실물 샘플', name: '콤비 블라인드 (실물 상담)', categoryType: '블라인드', calcType: 'hebe', price: 0, tone: 'neutral', blindKind: 'combi', sampleOnly: true },
-    _sample_roll: { id: '_sample_roll', book: '실물 샘플', name: '롤 블라인드 (실물 상담)', categoryType: '블라인드', calcType: 'hebe', price: 0, tone: 'neutral', blindKind: 'roll', sampleOnly: true },
-    _sample_any: { id: '_sample_any', book: '실물 샘플', name: '블라인드 (실물 상담)', categoryType: '블라인드', calcType: 'hebe', price: 0, tone: 'neutral', blindKind: 'combi', sampleOnly: true },
-    // 177번: 벽·바닥 색을 못 재 추천을 못 한 커튼(속지·겉지) → 상담 때 실물 견본으로. 원단을 고르기 전이라 금액 0(pricing.js) · 이름은 '실물 상담'(종류 칸과 겹치지 않게, 211번)
-    _sample_sheer: { id: '_sample_sheer', book: '실물 샘플', name: '실물 상담', categoryType: '속지', calcType: 'yard', specCm: 280, unit: '마', price: 0, tone: 'neutral', blindKind: null, sampleOnly: true },
-    _sample_drape: { id: '_sample_drape', book: '실물 샘플', name: '실물 상담', categoryType: '겉지', calcType: 'width', specCm: 150, unit: '폭', price: 0, tone: 'neutral', blindKind: null, sampleOnly: true }
+    _sample_combi: { id: '_sample_combi', book: '실물 샘플', name: '콤비 블라인드 (샘플 보고 결정)', categoryType: '블라인드', calcType: 'hebe', price: 0, tone: 'neutral', blindKind: 'combi', sampleOnly: true },
+    _sample_roll: { id: '_sample_roll', book: '실물 샘플', name: '롤 블라인드 (샘플 보고 결정)', categoryType: '블라인드', calcType: 'hebe', price: 0, tone: 'neutral', blindKind: 'roll', sampleOnly: true },
+    _sample_any: { id: '_sample_any', book: '실물 샘플', name: '블라인드 (샘플 보고 결정)', categoryType: '블라인드', calcType: 'hebe', price: 0, tone: 'neutral', blindKind: 'combi', sampleOnly: true },
+    // 177번: 벽·바닥 색을 못 재 추천을 못 한 커튼(속지·겉지) → 상담 때 실물 견본으로. 원단을 고르기 전이라 금액 0(pricing.js) · 이름은 '샘플 보고 결정'(종류 칸과 겹치지 않게, 211번 · 318번)
+    _sample_sheer: { id: '_sample_sheer', book: '실물 샘플', name: '샘플 보고 결정', categoryType: '속지', calcType: 'yard', specCm: 280, unit: '마', price: 0, tone: 'neutral', blindKind: null, sampleOnly: true },
+    _sample_drape: { id: '_sample_drape', book: '실물 샘플', name: '샘플 보고 결정', categoryType: '겉지', calcType: 'width', specCm: 150, unit: '폭', price: 0, tone: 'neutral', blindKind: null, sampleOnly: true }
 };
 function sampleBlindFabric(id) { return SAMPLE_BLIND_ITEMS[id] || null; }
 // 비고 칸: "TRIPLE & COMBI" → 콤비, "ROLL TYPE" → 롤, "PRINTED FABRIC BLINDS" → 프린트, "WOOD" → 우드, "ALU" → 알루미늄 (38-2)
@@ -814,7 +814,7 @@ function recommendReason(fabric, room, category, maxParts, onlySaid) {
     if (category === '속지' && room.sheerFeel && fabric.texture) {
         const msg = room.sheerFeel === 'smooth' && fabric.texture === 'smooth' ? '깔끔하고 매끈한 질감'
             : room.sheerFeel === 'textured' && fabric.texture === 'natural' ? (MATERIAL_REASON[materialOf(fabric)] || '짜임이 보이는 자연스러운 질감')
-            : room.sheerFeel === 'cozy' && fabric.texture === 'cozy' ? '도톰하고 보송한 느낌'
+            : room.sheerFeel === 'cozy' && fabric.texture === 'cozy' ? '도톰하고 포근한 느낌'
             : room.sheerFeel === 'linen' && materialOf(fabric) === 'linen' ? MATERIAL_REASON.linen : '';      // 191번
         if (msg) parts.unshift(msg);   // 고객이 고른 취향 → 앞쪽 (사생활 문장 다음)
     }
@@ -831,7 +831,7 @@ function recommendReason(fabric, room, category, maxParts, onlySaid) {
         const ok = fit != null && fit >= 0.8;
         const msg = !ok ? '' : wantTx === 'smooth' ? '깔끔하고 매끈한 질감'
             : wantTx === 'natural' ? (MATERIAL_REASON[materialOf(fabric)] || '짜임이 보이는 자연스러운 질감')
-            : wantTx === 'cozy' ? '도톰하고 보송한 느낌' : '';
+            : wantTx === 'cozy' ? '도톰하고 포근한 느낌' : '';
         if (msg) { parts.unshift(msg); said.unshift(msg); }
     }
     if (category === '겉지' && room.lightBlock) {
@@ -1585,14 +1585,14 @@ function colorTechGaps(mc) {
 const COLOR_ACCENT_TECHS = { value: ['value'], color: ['comp', 'split', 'analog', 'sat'], warm: ['warm'], cool: ['cool'], opp: ['opp'],      // opp = 뉴트럴 집 반대 온도 (101번, '색 하나 더'에만)
     tint: ['tint'], analog: ['analog'], sat: ['sat'], split: ['split'], comp: ['comp'], deep: ['value'] };      // 120번: 손님이 고른 기법 하나 · 222번: deep = 블라인드 밝기 대비(겉지 쪽은 명도 대비 줄)
 // 포인트 기법 (120번): 손님 화면 답은 용어 그대로, 순한 것부터. 이유 문장은 용어 + 풀이
-const POINT_TECH_TERM = { tint: '은은한 색', analog: '가까운 색', sat: '더 선명한 색', split: '반대색에 가까운 색', comp: '반대색', opp: '반대 온도', warm: '따뜻한 색', cool: '차가운 색', value: '짙은 색', deep: '짙은 색' };      // 220번: 밝기 대비(커튼 겉지 방식 화면) · 222번: deep = 블라인드 밝기 대비(무게감 'value'와 겹치지 않게 열쇠만 다름)
+const POINT_TECH_TERM = { tint: '은은한 색', analog: '가까운 색', sat: '더 선명한 색', split: '반대색에 가까운 색', comp: '반대색', opp: '반대 느낌의 색', warm: '따뜻한 색', cool: '차가운 색', value: '짙은 색', deep: '짙은 색' };      // 220번: 밝기 대비(커튼 겉지 방식 화면) · 222번: deep = 블라인드 밝기 대비(무게감 'value'와 겹치지 않게 열쇠만 다름)
 const POINT_TECH_SAY = {
     tint: '은은한 색 · 벽·바닥의 차분함은 그대로 두고 색만 살짝 바꾼 색',
     analog: '가까운 색 · 벽·바닥 색과 가까운 계열이라 어울리면서도 새로워 보이는 색',
     sat: '더 선명한 색 · 같은 계열을 더 선명하게 써서 창가가 또렷해 보이는 색',
     split: '반대색에 가까운 색 · 눈에 띄지만 반대색보다 덜 튀는 색',
     comp: '반대색 · 벽·바닥 색과 반대되어 창가에 가장 먼저 시선이 가는 색',
-    opp: '반대 온도 · 벽·바닥과 반대 온도라 공간의 느낌을 살짝 바꾸는 색',
+    opp: '반대 느낌의 색 · 벽·바닥과 따뜻하고 차가운 느낌이 달라, 공간의 분위기를 살짝 바꾸는 색',      // 318번 (결정 #513)
     warm: '따뜻한 색 · 흰색·회색 공간을 따뜻해 보이게 하는 색',
     cool: '차가운 색 · 흰색·회색 공간을 맑고 산뜻해 보이게 하는 색'
 };
@@ -1622,16 +1622,16 @@ function pointTechOptions(mc, category, room) {      // 222번: room(창 방향)
 }
 // 포인트 방식 설명 (146번): 손님 화면용 보편적인 기법 풀이 (견적서 이유 문장 POINT_TECH_SAY와 따로)
 const POINT_TECH_DESC = {
-    tint: '밝기와 선명함은 그대로 두고 색만 바꾸는 방식입니다. 차분하면서도 은은하게 달라 보입니다.',
-    analog: '벽·바닥 색과 가까운 계열의 색을 쓰는 방식입니다. 잘 어울리면서도 새로워 보입니다.',
-    sat: '같은 계열의 색을 더 선명하게 쓰는 방식입니다. 튀지 않으면서 창가가 또렷해 보입니다.',
-    split: '반대색에 가까운 색을 쓰는 방식입니다. 눈에 띄지만 반대색보다 덜 튑니다.',
-    comp: '벽·바닥 색과 반대되는 색을 쓰는 방식입니다. 창가에 가장 먼저 시선이 갑니다.',
-    opp: '따뜻한 공간에는 차가운 색을, 차가운 공간에는 따뜻한 색을 더하는 방식입니다. 공간의 느낌이 살짝 달라집니다.',
-    warm: '흰색·회색 공간에 따뜻한 색을 더하는 방식입니다. 공간이 따뜻해 보입니다.',
-    cool: '흰색·회색 공간에 차가운 색을 더하는 방식입니다. 공간이 맑고 산뜻해 보입니다.',
-    value: '색보다 밝기 차이를 크게 두는 방식입니다. 짙은 색 하나로 창가가 또렷해 보입니다.',      // 220번 (11-11 사장님)
-    deep: '색보다 밝기 차이를 크게 두는 방식입니다. 짙은 색 하나로 창가가 또렷해 보입니다.'      // 222번: 블라인드 밝기 대비 — 글은 value와 같음
+    tint: '밝기와 선명함은 그대로 두고 색만 살짝 바꿉니다. 차분하면서도 은은하게 달라 보입니다.',
+    analog: '벽·바닥 색과 가까운 계열의 색입니다. 잘 어울리면서도 새로워 보입니다.',
+    sat: '같은 계열의 색을 더 선명하게 씁니다. 튀지 않으면서 창가가 또렷해 보입니다.',
+    split: '벽·바닥 색과 꽤 다른 색입니다. 눈에 띄지만 반대색보다 덜 튑니다.',
+    comp: '벽·바닥 색과 반대되는 색입니다. 창가에 가장 먼저 시선이 갑니다.',
+    opp: '따뜻한 공간에는 차가운 색을, 차가운 공간에는 따뜻한 색을 더합니다. 공간의 느낌이 살짝 달라집니다.',
+    warm: '흰색·회색 공간에 따뜻한 색을 더합니다. 공간이 따뜻해 보입니다.',
+    cool: '흰색·회색 공간에 차가운 색을 더합니다. 공간이 맑고 산뜻해 보입니다.',
+    value: '색보다 밝기 차이를 크게 둡니다. 짙은 색 하나로 창가가 또렷해 보입니다.',      // 220번 (11-11 사장님)
+    deep: '색보다 밝기 차이를 크게 둡니다. 짙은 색 하나로 창가가 또렷해 보입니다.'      // 222번: 블라인드 밝기 대비 — 글은 value와 같음
 };
 // 포인트 방식 설명 화면 (146번): 그 방식으로 고를 수 있는 원단 색 몇 개(색이 서로 겹치지 않게)와 쉬운 풀이
 function pointTechPreview(mc, category, key, n, room) {      // 222번: room(창 방향) — 블라인드 무채색·중성 집

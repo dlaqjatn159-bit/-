@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- 226번: 견적 앱은 검색엔진에 안 나오게 (redam.kr/-/) -->
     <meta name="robots" content="noindex, nofollow">
-    <title>Re.dam 커튼 & 블라인드 맞춤 견적 시스템</title>
+    <title>리담 커튼·블라인드 상담</title>
     <!-- Android & Galaxy PWA App Meta Tags -->
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -642,7 +642,7 @@
                             <textarea id="ticketPayInput" rows="2" maxlength="300" placeholder="받는 방법만 적어 주세요 (계약금은 리담의 약속에 저절로 나옵니다)&#10;예: 카드 · 계좌 이체 ○○은행 000-000-000000 (예금주)" class="w-full px-2.5 py-1.5 border rounded-xl text-xs font-semibold bg-slate-50 outline-none" oninput="saveTicketText('pay', this.value)"></textarea>
                         </label>
                         <label class="staff-field"><span>맞춤 제작 안내</span>
-                            <textarea id="ticketCustomInput" rows="2" maxlength="300" placeholder="예: 창 크기에 맞춰 만드는 제품이라, 제작에 들어간 뒤에는 교환이 어렵습니다." class="w-full px-2.5 py-1.5 border rounded-xl text-xs font-semibold bg-slate-50 outline-none" oninput="saveTicketText('custom', this.value)"></textarea>
+                            <textarea id="ticketCustomInput" rows="2" maxlength="300" placeholder="예: 공간에 맞춰 만드는 제품이라, 제작에 들어간 뒤에는 취소나 교환·환불이 어렵습니다." class="w-full px-2.5 py-1.5 border rounded-xl text-xs font-semibold bg-slate-50 outline-none" oninput="saveTicketText('custom', this.value)"></textarea>
                         </label>
                         <label class="staff-field"><span>공급자 정보</span>
                             <textarea id="ticketSupplierInput" rows="2" maxlength="300" placeholder="예: Re.dam · 대표 ○○○ · 사업자등록번호 000-00-00000&#10;주소 · 연락처 010-0000-0000" class="w-full px-2.5 py-1.5 border rounded-xl text-xs font-semibold bg-slate-50 outline-none" oninput="saveTicketText('supplier', this.value)"></textarea>
@@ -815,7 +815,7 @@
                 <button class="key-btn" onclick="concierge.pressKey('7')">7</button>
                 <button class="key-btn" onclick="concierge.pressKey('8')">8</button>
                 <button class="key-btn" onclick="concierge.pressKey('9')">9</button>
-                <button class="key-btn key-quiet" onclick="concierge.pressKey('C')">초기화</button>
+                <button class="key-btn key-quiet" onclick="concierge.pressKey('C')">모두 지우기</button>
                 <button class="key-btn" onclick="concierge.pressKey('0')">0</button>
                 <button class="key-btn key-done" onclick="concierge.closeKeypad()">입력 완료</button>
             </div>
@@ -895,29 +895,29 @@
     </div>
 
     <!-- 순서 중요: 계산 엔진 → 데이터 → 화면 -->
-    <script src="logo.js?v=20261354"></script> <!-- 150번: 새 글씨 로고 -->
-    <script src="pricing.js?v=20261354"></script>
-    <script src="costing.js?v=20261354"></script>
-    <script src="data.js?v=20261354"></script>
-    <script src="calculator.js?v=20261354"></script>
-    <script src="concierge.js?v=20261354"></script>
-    <script src="intro.js?v=20261354"></script>
-    <script src="fabric-pick.js?v=20261354"></script>
-    <script src="color-pick.js?v=20261354"></script> <!-- 189번: 커튼 원단 고르기 새 화면 -->
-    <script src="space.js?v=20261354"></script>
-    <script src="final.js?v=20261354"></script>
-    <script src="app.js?v=20261354"></script>
-    <script src="more.js?v=20261354"></script>
-    <script src="survey.js?v=20261354"></script>
-    <script src="ticket.js?v=20261354"></script>
-    <script src="color-dict.js?v=20261354"></script>
-    <script src="fabrics.js?v=20261354"></script>
-    <script src="finder.js?v=20261354"></script>
-    <script src="settings.js?v=20261354"></script>
-    <script src="book-order.js?v=20261354"></script>
-    <script src="room-color.js?v=20261354"></script>
-    <script src="room3d.js?v=20261354"></script> <!-- 258번: 입체 방 -->
-    <script src="booking.js?v=20261354"></script> <!-- 202번: 시공 날짜 잡기 -->
+    <script src="logo.js?v=20261355"></script> <!-- 150번: 새 글씨 로고 -->
+    <script src="pricing.js?v=20261355"></script>
+    <script src="costing.js?v=20261355"></script>
+    <script src="data.js?v=20261355"></script>
+    <script src="calculator.js?v=20261355"></script>
+    <script src="concierge.js?v=20261355"></script>
+    <script src="intro.js?v=20261355"></script>
+    <script src="fabric-pick.js?v=20261355"></script>
+    <script src="color-pick.js?v=20261355"></script> <!-- 189번: 커튼 원단 고르기 새 화면 -->
+    <script src="space.js?v=20261355"></script>
+    <script src="final.js?v=20261355"></script>
+    <script src="app.js?v=20261355"></script>
+    <script src="more.js?v=20261355"></script>
+    <script src="survey.js?v=20261355"></script>
+    <script src="ticket.js?v=20261355"></script>
+    <script src="color-dict.js?v=20261355"></script>
+    <script src="fabrics.js?v=20261355"></script>
+    <script src="finder.js?v=20261355"></script>
+    <script src="settings.js?v=20261355"></script>
+    <script src="book-order.js?v=20261355"></script>
+    <script src="room-color.js?v=20261355"></script>
+    <script src="room3d.js?v=20261355"></script> <!-- 258번: 입체 방 -->
+    <script src="booking.js?v=20261355"></script> <!-- 202번: 시공 날짜 잡기 -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });

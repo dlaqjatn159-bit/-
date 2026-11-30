@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261354';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261355';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -1456,7 +1456,7 @@
                 html += '<div class="bookmark-canvas" style="--items-count: 3;">';
                 html += renderBookmarkCard("매끈한", "", "", texBg('tex_smooth', SOLID_TEXTURES.coolWhite), function() { window.concierge.pickTaste('tex', 'smooth'); }, 'vdesc' + wasX('smooth'));
                 html += renderBookmarkCard("짜임이 보이는", "", "", texBg('tex_texture', SOLID_TEXTURES.oak), function() { window.concierge.pickTaste('tex', 'texture'); }, 'vdesc' + wasX('texture'));
-                html += renderBookmarkCard("보송한", "", "", texBg('tex_fluffy', SOLID_TEXTURES.l1), function() { window.concierge.pickTaste('tex', 'fluffy'); }, 'vdesc' + wasX('fluffy'));
+                html += renderBookmarkCard("도톰한", "", "", texBg('tex_fluffy', SOLID_TEXTURES.l1), function() { window.concierge.pickTaste('tex', 'fluffy'); }, 'vdesc' + wasX('fluffy'));
                 html += '</div></div>';
                 break;
             }

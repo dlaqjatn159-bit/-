@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261354';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261355';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -79,8 +79,26 @@ function ticketBookNameStaff(c) {
 
 // 손님이 가져가는 글(견적서·이유 카드·우리 집 색)의 원단 표기 (61번): 책자·원단 이름·색 번호 대신 "색 이름 · 재질"
 //  예: 그레이지 · 결 있는 질감 · 생활암막 / 아이보리 · 콤비 블라인드 · 암막. 원단 이름은 직원 화면과 고객 화면 최종 제안에만
-const PLAIN_TEXTURE_WORDS = { smooth: '매끈한 질감', natural: '짜임이 보이는 질감', cozy: '포근한 질감' };
+const PLAIN_TEXTURE_WORDS = { smooth: '매끈한 질감', natural: '짜임이 보이는 질감', cozy: '도톰한 질감' };      // 318번: 질감 답 이름(매끈한 · 짜임이 보이는 · 도톰한)과 같게, 아래 이유 줄 '만지면 포근합니다'와 겹치지 않게
 const PLAIN_BLIND_WORDS = { combi: '콤비 블라인드', roll: '롤스크린', print: '프린트 블라인드', wood: '우드 블라인드' };      // 241번: 우드
+const PLAIN_BLIND_SHORT = { combi: '콤비', roll: '롤스크린', print: '프린트', wood: '우드' };      // 318번(결정 #514): 종류 칸 옆 짧은 이름 — '블라인드'를 한 번만. 롤스크린은 안 겹쳐 그대로
+// 318번(결정 #514): 바로 옆에 종류 칸(속커튼 · 겉커튼 · 블라인드)이 있는 견적서 자리(그림 · 최종 제안 표)의 이름 — 색 + 세부 종류만
+//  "오프 화이트" · "초콜릿 우드" · "베이지 콤비". 색도 세부 종류도 없으면 지금 이름(ticketEstName). 카톡 글도 이 이름(318번 보완)
+function ticketEstShort(c, calc) {
+    const sf = typeof sampleBlindFabric === 'function' ? sampleBlindFabric(c.fabricId) : null;
+    if (sf) {      // "우드 블라인드 (샘플 보고 결정)" → "우드 (샘플 보고 결정)" · "블라인드 (샘플 보고 결정)" → "샘플 보고 결정"
+        const s = String(sf.name || '').replace(/ ?블라인드/, '').trim().replace(/^\((.*)\)$/, '$1');
+        return s || sf.name;
+    }
+    const color = custColorName(c.fabricId, c.colorName);
+    let sub = '';
+    if (c.presetType === 'blind') {
+        const f = FABRIC_DB.find(x => x.id === c.fabricId);
+        sub = PLAIN_BLIND_SHORT[blindKind(f)] || '';
+    }
+    const out = [color, sub].filter(Boolean).join(' ');
+    return out || ticketEstName(c, calc);
+}
 // 견적서 품목 이름 (208번, 11-09 사장님): 색·종류 먼저 — "베이지 콤비 블라인드" · "아이보리 커튼". 책자 이름·번호는 ticketEstSub로 뒤에 작게
 //  색 이름은 손님 화면과 같은 custColorName(182번). 색 이름이 없으면(실물 견본 등) 지금처럼 책자 이름 + 번호(147번)
 // 223번: 색 이름이 없으면 책자 이름 대신 종류 낱말만("커튼" · "콤비 블라인드"). 실물 상담 품목은 그 이름
@@ -244,7 +262,8 @@ const HOTEL_FIT_NOTE = '리담 핏은 원단을 한 폭 더 넣어 주름을 깊
 const PROMISE_LINE = {
     sample: '실물 샘플을 함께 보고 나서 주문합니다.',
     deposit: '계약금 50%를 받은 뒤 제작에 들어갑니다.',
-    cancel: '제작 전 취소는 계약금 전액을, 제작 뒤 취소는 이미 든 제작비를 뺀 금액을 돌려드립니다.',
+    cancel: '제작에 들어가기 전에는 계약금을 모두 돌려드립니다. 제작에 들어간 뒤에는 취소하셔도 계약금은 돌려드리지 않습니다.',      // 318번(결정 #516 ①): '제작비 뺀 금액 환불'을 뺌 — 아래 맞춤 제작 안내와 같은 말
+    cancelSmall: '제작에 들어가기 전에는 취소할 수 있습니다. 제작에 들어간 뒤에는 취소하기 어렵습니다.',      // 318번(결정 #516 ③): 계약금 없는 작은 주문
     once: '금액은 시공하는 날 한 번에 받습니다.',
     days: '제작은 영업일 기준 2~5일 정도 걸립니다.',
     fix: '실측이 잘못됐거나 시공·제작에 하자가 있으면 리담이 다시 만들어 달아 드립니다.',      // 284번(결정 #438): 견적서는 계약 문서라 같은 뜻을 자세히
@@ -261,7 +280,7 @@ function ticketPayPlan(roomList, totalText, hasSample, moveShare) {
     const limit = typeof loadSmallOrderLimit === 'function' ? loadSmallOrderLimit() : 0;
     const P = PROMISE_LINE;
     if (!made) return { kind: 'none', promise: [P.once, P.fixInstall], depositText: '' };
-    if (!hasSample && limit > 0 && total < limit) return { kind: 'small', promise: [P.sample, P.once, P.days, P.fix], depositText: '' };
+    if (!hasSample && limit > 0 && total < limit) return { kind: 'small', promise: [P.sample, P.once, P.cancelSmall, P.days, P.fix], depositText: '' };      // 318번
     const deposit = Math.floor(total * 0.5 / 1000) * 1000;
     const depositText = (!hasSample && total > 0) ? `계약금(${ms > 0 ? '제작 몫 ' : ''}50%) ${deposit.toLocaleString()}원 · 시공 뒤 잔금 ${(all - deposit).toLocaleString()}원` : '';      // 241번: 이전설치 몫은 잔금에
     return { kind: 'deposit', promise: [P.sample, P.deposit, P.cancel, P.days, P.fix], depositText };
@@ -405,7 +424,7 @@ function ticketDataBase() {
     const validDays = quoteValidOverride === null ? loadQuoteValidDays() : quoteValidOverride, until = new Date(qy, qm - 1, qd + validDays);
     return {
         validText: validDays > 0 ? `${until.getMonth() + 1}월 ${until.getDate()}일까지 유효` : '',
-        recipient: custName ? `${custName} 고객님 귀하` : '고객님 귀하',      // 고객 이름·날짜는 견적서 머리글에만 (74번)
+        recipient: custName ? `${custName} 고객님` : '고객님',      // 318번: '귀하'는 공문서 말투 //      // 고객 이름·날짜는 견적서 머리글에만 (74번)
         date: localYmd(d).replace(/-/g, '.'),      // 2026.10.31 (날짜 글자는 localYmd 한 곳, 130-1번)
         rooms: rooms.map(r => {
             const items = r.curtains.map(c => {
@@ -419,7 +438,7 @@ function ticketDataBase() {
                 return {
                     label: c.label, kind: ticketKindLabel(c), meta: opts.join(' · '),      // 원단 이름 옆 작은 글자: 추가한 옵션만 (책자 이름은 넣지 않음)
                     name: ticketPlainName(c, calc), tone: ticketToneWord(r, c),      // 이유 장·우리 집 색: 색 이름 · 재질 + 벽·바닥과 톤 관계 (61번)
-                    bookName: ticketEstName(c, calc), bookSub: ticketEstSub(c),      // 견적서(그림·최종 제안 표·카톡 글): 큰 이름 = 색·종류 "베이지 콤비 블라인드", 작은 줄 = 리담 번호 "C014-2" (208번 · 223번)
+                    bookName: ticketEstName(c, calc), bookShort: ticketEstShort(c, calc), bookSub: ticketEstSub(c),      // 318번: bookShort = 종류 칸 옆 짧은 이름(견적서 그림 · 최종 제안 표), bookName = 짧은 이름이 없을 때 //      // 견적서(그림·최종 제안 표·카톡 글): 큰 이름 = 색·종류 "베이지 콤비 블라인드", 작은 줄 = 리담 번호 "C014-2" (208번 · 223번)
                     fill: fabricColorFill(c.fabricId, c.colorName), opts, price: calc.curtainSubtotal || 0, sampleOnly: sampleOnly || !!calc.noFabric, sampleBlind: sampleOnly,      // 원단 없는 품목은 금액을 숨김 (126번) · 176번: sampleBlind = 실물 견본 품목(금액 칸에 "견본 확인 후")
                     reason: ticketItemReason(r, c), fabricId: c.fabricId || '', colorName: c.colorName || '',
                     size: ticketSizeText(c, calc),      // 제작 크기 (넓이 × 높이) · 216번: 블라인드는 장·손잡이까지
@@ -521,7 +540,7 @@ function drawTicket(ctx, data, W, slim) {
         const blocks = room.items.map(it => {
             const photo = (data.photos && data.photos[it.photoKey]) || null;
             setFont(400, NAME_PX, SERIF);
-            const lines = wrap(it.bookName || it.name || '', tw);      // 책자 원단 이름 + 색 번호, 예) 블랑 1번 (75번)
+            const lines = wrap(it.bookShort || it.bookName || it.name || '', tw);      // 318번: 종류 이름표가 옆에 있어 짧은 이름 //      // 책자 원단 이름 + 색 번호, 예) 블랑 1번 (75번)
             const lastW = ctx.measureText(lines[lines.length - 1] || '').width;
             setFont(400, PAPER_F4, SANS);
             // 옵션은 이름 옆에 작게. 자리가 모자라면 다음 줄로
@@ -853,15 +872,15 @@ function whyItemCands(F, R, facts) {
         [R.W && c && c.C < 4, 'D4', `${c && c.L >= 88 ? '깨끗한 흰색' : '은은한 회색'}이라, 오후의 노란 빛에도 색이 거의 그대로 보입니다.`],
         [nOnly && warm, 'D7', '푸르스름한 북쪽 빛에도, 따뜻한 느낌이 남아 포근해 보입니다.'],
         [nOnly && c && c.C < 4 && c.L >= 75, 'D8', '하루 내내 밝기가 비슷해, 이 색이 시간마다 크게 달라 보이지 않습니다.'],
-        [nOnly && kind === 'sheer' && c && c.L >= 85, 'D9', '빛이 적은 창이라, 밝은 속커튼으로 빛을 덜 막습니다.']
+        [nOnly && kind === 'sheer' && c && c.L >= 85, 'D9', '해가 적게 드는 창이라, 들어오는 빛을 덜 가립니다.']
     ].find(x => x[0]);
     if (D) add('D', D[1], D[2]);
     // O3 · T. 재질 (결 이야기는 하나만)
     const feelMatch = kind === 'sheer' && ((R.feel === 'textured' && F.tex === 'natural') || (R.feel === 'cozy' && F.tex === 'cozy') || (R.feel === 'linen' && F.mat === 'linen'));      // 191번: 린넨
     if (F.tex === 'natural' && R.opp) add('T', 'O3', '반대쪽 창에서 든 빛이 커튼 앞면을 비춰, 낮에도 짜임이 잘 보입니다.');
-    if (feelMatch) add('T', 'T4', `고르신 ${R.feel === 'cozy' ? '도톰하고 보송한' : (R.feel === 'linen' ? '린넨' : '짜임이 보이는')} 느낌 그대로입니다.`);
+    if (feelMatch) add('T', 'T4', `고르신 ${R.feel === 'cozy' ? '도톰하고 포근한' : (R.feel === 'linen' ? '린넨' : '짜임이 보이는')} 느낌 그대로입니다.`);
     if (F.tex === 'natural' && !R.opp && (R.E || R.W || R.light === 'high')) add('T', 'T1', '짜임이 있는 원단이라, 비스듬히 드는 햇빛에 질감이 잘 보입니다.');
-    else if (F.tex === 'cozy') add('T', 'T2', '도톰하고 보송해서, 만지면 포근합니다.');
+    else if (F.tex === 'cozy') add('T', 'T2', '도톰하고 부드러워서, 만지면 포근합니다.');
     else if (F.tex === 'smooth' && kind === 'sheer' && R.feel === 'smooth') add('T', 'T3', '매끈해서 주름이 곧고 깔끔하게 떨어집니다.');
     // P. 속지 ↔ 겉지 짝 (겉지 줄에만). 기운이 엇갈리는 짝(P4)은 문장 없음
     const sh = kind === 'drape' && c && facts.find(x => x.kind === 'sheer' && x.lab);
@@ -1389,9 +1408,9 @@ function houseBrief(sp) {
     if (sh.length >= 2) {
         if (sh.every(f => f.fabricId === sh[0].fabricId && f.colorName === sh[0].colorName)) {
             const who = withSheer.length === sp.length ? '모든 공간을' : withSheer.map(s => s.name).join('·') + ' 모두';
-            out.push(`속커튼은 ${who} 같은 색으로 맞춰, 밖에서 보면 창이 한결같아 보입니다.`);
+            out.push(`속커튼은 ${who} 같은 색으로 맞춰, 집 밖에서 봐도 창이 깔끔하게 정돈돼 보입니다.`);
         } else if (maxDist(sh.map(f => f.lab)) <= HOUSE_SHEER_SAME) {
-            out.push('속커튼은 비슷한 밝기로 맞춰, 밖에서 봐도 창이 고르게 보입니다.');
+            out.push('속커튼은 비슷한 밝기로 맞춰, 집 밖에서 봐도 창이 고르게 보입니다.');
         }
     }
     // ③ 가구 (65번: 진단 말투 — 커튼을 어떻게 골랐는지는 2번 몫이라 안 씀)
@@ -1571,12 +1590,12 @@ function houseRoomLines(sp) {
                 return '벽과 바닥 사이의 색이라, 닫아도 공간이 하나로 이어져 보입니다.';
             }
             if (Math.abs(dL) >= Math.abs(db)) {
-                if (dL < 0 && typeof pointVivid === 'function' && pointVivid(f.lab)) return '짙고 또렷한 색이라, 창 쪽의 포인트가 됩니다.';      // 183번: 와인처럼 또렷한 짙은 색은 무게가 아니라 포인트 (차콜과 같은 말이 되지 않게)
+                if (dL < 0 && typeof pointVivid === 'function' && pointVivid(f.lab)) return '짙고 또렷한 색이라, 창가에 포인트가 됩니다.';      // 183번: 와인처럼 또렷한 짙은 색은 무게가 아니라 포인트 (차콜과 같은 말이 되지 않게)
                 if (dL < 0) return f.lab.L < fl.L ? '바닥보다 짙은 색이라, 공간이 묵직해 보입니다.' : '선보다 짙은 쪽이라, 공간이 차분해 보입니다.';
                 return f.lab.L > w.L ? '벽보다 밝은 색이라, 닫아 두면 창 쪽이 환하게 보입니다.' : '선보다 밝은 쪽이라, 창 쪽이 가볍게 보입니다.';
             }
             if (typeof pointVivid === 'function' && !pointVivid(f.lab)) return `벽과 바닥보다 ${db > 0 ? '따뜻한' : '차가운'} 쪽이지만 색이 옅어, 공간이 ${db > 0 ? '포근해' : '차분해'} 보입니다.`;      // 160번: 회색을 포인트라 하지 않음
-            return `벽과 바닥보다 ${db > 0 ? '따뜻한' : '차가운'} 쪽으로 벗어난 색이라, 창 쪽의 포인트가 됩니다.`;
+            return `벽과 바닥보다 ${db > 0 ? '따뜻한' : '차가운'} 색이라, 창가에 포인트가 됩니다.`;
         };
         const parts = pos.map(x => {
             const wLine = cp && cp.whyLineFor ? cp.whyLineFor(s.raw, x.f.k, x.f.fabricId, x.f.colorName) : '';
@@ -2009,7 +2028,7 @@ const NIGHT_SAY = {
         blind: '메인 조명을 끄고 스탠드나 라인조명만 켭니다. 낮게 퍼진 빛에 공간이 아늑해 보입니다.'
     },
     sleep: {
-        double: '겉커튼까지 닫습니다. 속커튼만 닫아 두면 밖에서 실루엣이 보입니다. 조명은 그대로 켜 두셔도 됩니다.',
+        double: '겉커튼까지 닫습니다. 속커튼만 닫아 두면 밖에서 안의 그림자가 비칩니다. 조명은 그대로 켜 두셔도 됩니다.',
         sheer: '속커튼만 있는 창은 밤에 안의 그림자가 비칠 수 있습니다. 잠들기 전에는 창 가까운 조명을 꺼 두시면 좋습니다.',
         drape: '겉커튼을 닫습니다. 조명은 그대로 켜 두셔도 됩니다.',
         blind: '블라인드를 내립니다. 조명은 그대로 켜 두셔도 됩니다.'
@@ -2017,7 +2036,7 @@ const NIGHT_SAY = {
 };
 // 136번: 제품 이름(브랜드) 대신 종류로만 적음. 색온도·연색성은 손님이 읽을 수 있게 풀이를 함께
 const NIGHT_LAMP = { name: '상향식 플로어스탠드', socket: '일반 전구 소켓(E26)', cri: '연색성 90 이상',
-    buy: '"상향식 플로어스탠드"로 찾으시고, 전구는 위 색온도와 연색성으로 고르시면 됩니다', entrust: '시공 당일, 색온도와 연색성에 맞는 전구를 끼운 스탠드를 가져와 커튼 옆 알맞은 자리에 놓아 드립니다',      // 148번
+    buy: '"상향식 플로어스탠드"로 찾으시고, 전구는 위 색온도와 연색성에 맞춰 고르시면 됩니다.', entrust: '시공하는 날, 위 색온도와 연색성에 맞는 전구를 끼운 스탠드를 가져와 커튼 옆에 놓아 드립니다. 비용은 견적서에 적혀 있습니다.',      // 148번 · 318번: 안 2 — 둘 중 한 줄만 보임
     line: '커튼박스 안이나 천장 가장자리에 숨겨 달아, 끊김 없는 빛으로 커튼 전체를 고르게 비춥니다. 길이를 실측해 따로 견적을 드립니다.',      // 146번
     kSay: '빛의 색을 숫자로 나타낸 것입니다. 낮을수록 노랗고 따뜻하게, 높을수록 희고 푸르게 보입니다.',
     criSay: '빛 아래에서 색이 자연광 아래와 얼마나 같게 보이는지를 나타낸 것입니다. 100에 가까울수록 자연광에 가깝습니다. 90 이상이면 커튼과 벽이 낮에 본 색과 거의 같게 보입니다.' };      // 148번: 100 = 자연광 기준
@@ -2087,7 +2106,8 @@ function houseNightOf(data, opts) {
             { t: '잠들기 전', p: S.sleep[comp] }
         ],
         lamp: { title: NIGHT_LAMP.name, spec: [NIGHT_LAMP.socket, `${k}K`, NIGHT_LAMP.cri], kTxt: `${k}K`,
-            rows: [['색온도', NIGHT_LAMP.kSay], ['연색성', NIGHT_LAMP.criSay], ['구매하실 때', NIGHT_LAMP.buy], ['맡기실 때', NIGHT_LAMP.entrust]],
+            rows: [['색온도', NIGHT_LAMP.kSay], ['연색성', NIGHT_LAMP.criSay],      // 318번(결정 #513 안 2): 견적서에 스탠드 금액 줄이 실제로 들어갔을 때(standOn)만 '리담이 준비', 아니면 '직접 사실 때' 한 줄
+                (typeof lightStandOf === 'function' && lightStandOf().standOn) ? ['리담이 준비', NIGHT_LAMP.entrust] : ['직접 사실 때', NIGHT_LAMP.buy]],
             alt: { title: '라인조명(COB)', spec: [`${k}K`, NIGHT_LAMP.cri], kTxt: `${k}K`, say: NIGHT_LAMP.line } }      // 146번: 스탠드 옆 한 자리      // 136번: 화면·저장 이미지·카톡 글이 같은 줄
     };
 }
@@ -2354,7 +2374,7 @@ async function saveTicketImage(mode) {
         const blob = await new Promise(res => one.toBlob(res, 'image/jpeg', 0.95));
         if (!blob) throw new Error('견적서 그림을 만들지 못함');
         saveBlobAsFile(blob, ticketFileNames(1, 'jpg', false, contract)[0]);      // 244번
-        showToast("한 장으로 저장했어요. 카카오톡 → 사진(갤러리)에서 골라 보내 주세요.", "success");
+        showToast("한 장으로 저장했습니다. 카카오톡 → 사진(갤러리)에서 골라 보내 주세요.", "success");
         if (typeof queueNotionLedger === 'function') queueNotionLedger();      // 201번
     } catch (err) {
         console.error(err);
@@ -2375,7 +2395,7 @@ function ticketKakaoText(data) {
         if (!room.items.length) return;
         out.push('', `■ ${room.name}${room.sampleOnly ? '' : ' ' + won(room.total)}`);
         room.items.forEach(it => {
-            out.push(`· ${ticketKindSay(it.kind)} · ${it.bookName || it.name}${it.bookSub ? ` (${it.bookSub})` : ''}`);      // 208번 · 223번: 리담 번호는 괄호로 뒤에
+            out.push(`· ${ticketKindSay(it.kind)} · ${it.bookShort || it.bookName || it.name}${it.bookSub ? ` (${it.bookSub})` : ''}`);      // 208번 · 223번: 리담 번호는 괄호로 뒤에
             const sub = [it.size, it.meta, it.sampleOnly ? (it.sampleBlind ? '샘플 확인 후' : '') : won(it.price)].filter(Boolean).join(' · ');      // 176번
             if (sub) out.push(`  ${sub}`);
         });

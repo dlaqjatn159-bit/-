@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261354';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261355';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -758,7 +758,7 @@
     light: [['ok', '들어와도 괜찮아요', '들어와도 괜찮음'], ['soft', '적당히 가려 주세요', '적당히 가림'], ['dark', '완전히 어둡게요', '완전히 어둡게']],
     gaze: [['ok', '괜찮아요', '괜찮음'], ['some', '조금 신경 쓰여요', '조금 신경 쓰임'], ['high', '많이 신경 쓰여요', '많이 신경 쓰임']],
     feel: [['blend', '넓어 보이게요', '넓어 보이게'], ['weight', '차분하게요', '차분하게'], ['point', '포인트 있게요', '포인트 있게']],
-    dtex: [['smooth', '매끈한'], ['weave', '짜임이 보이는'], ['soft', '보송한']],
+    dtex: [['smooth', '매끈한'], ['weave', '짜임이 보이는'], ['soft', '도톰한']],      // 318번: 보송한 → 도톰한 (값 soft는 그대로)
     stex: [['smooth', '매끈한'], ['weave', '짜임이 보이는'], ['linen', '린넨'], ['any', '잘 모르겠어요']],
     bkind: [['combi', '콤비'], ['roll', '롤'], ['wood', '우드'], ['alu', '알루미늄'], ['any', '잘 모르겠어요']]
   };

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['settings.js']='20261354';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['settings.js']='20261355';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // settings.js — 직원 화면 › 원단 목록 표(책자 고르기·단가 보기)·견적서 창·설정 칸(안내 문구·결제/제작/공급자 글·유효 기간·배수·판매가 곡선·가공·부자재 단가) (130-2에서 app.js에서 떼어 냄)
 
 // 원단 목록의 단가(원단원가·기본가공비·소비자판매단가)는 평소 가림. "단가 보기"를 누른 동안만 보이고,
@@ -223,11 +223,23 @@ const TICKET_TEXT_KEYS = { pay: 'redam_ticket_pay_v1', custom: 'redam_ticket_cus
 const TICKET_TEXT_INPUTS = { pay: 'ticketPayInput', custom: 'ticketCustomInput', supplier: 'ticketSupplierInput' };
 // 230번: 11-07 비공개 팩의 옛 '맞춤 제작 안내'(제작 뒤 취소·환불 어려움)는 11-13 계약금 결정과 어긋남 → 저장된 글이 이 문장과 똑같을 때만 새 글로 바꿔 저장
 const CUSTOM_OLD_230 = '본 제품은 고객님의 창 크기에 맞춰 개별 제작되는 주문제작 상품으로, 제작이 시작된 후에는 취소·교환·환불이 어렵습니다.';
-const CUSTOM_NEW_230 = '창 크기에 맞춰 만드는 제품이라, 제작에 들어간 뒤에는 교환이 어렵습니다.';
+const CUSTOM_NEW_230 = '공간에 맞춰 만드는 제품이라, 제작에 들어간 뒤에는 취소나 교환·환불이 어렵습니다.';      // 318번(결정 #516 ②): '창 크기'가 아니라 '공간'
+// 318번: 옛 맞춤 제작 안내 셋 — 230번 옛 문장 · 230번 새 문장 · 지금 태블릿에 저장된 문장. 띄어쓰기 · 끝 마침표만 다른 것도 같은 줄로 봄
+const CUSTOM_OLD_318 = [CUSTOM_OLD_230, '창 크기에 맞춰 만드는 제품이라, 제작에 들어간 뒤에는 교환이 어렵습니다.', '맞춤제작 상품이므로 제작에 들어간 뒤에는 교환, 환불이 어렵습니다.'];
+const customKey318 = s => String(s || '').replace(/\s/g, '').replace(/[.。]$/, '');
+function customFix318(t) {      // 줄마다 봐서 옛 문장과 같은 줄만 새 문장으로 · 새 문장이 두 번 생기면 하나만 · 사장님이 쓴 다른 줄은 그대로
+    const olds = CUSTOM_OLD_318.map(customKey318), out = [];
+    String(t).split('\n').forEach(ln => {
+        const v = olds.includes(customKey318(ln)) ? CUSTOM_NEW_230 : ln;
+        if (v === CUSTOM_NEW_230 && out.includes(CUSTOM_NEW_230)) return;
+        out.push(v);
+    });
+    return out.join('\n');
+}
 function loadTicketText(k) {
     try {
         const t = (localStorage.getItem(TICKET_TEXT_KEYS[k]) || '').trim();
-        if (k === 'custom' && t === CUSTOM_OLD_230) { localStorage.setItem(TICKET_TEXT_KEYS.custom, CUSTOM_NEW_230); return CUSTOM_NEW_230; }
+        if (k === 'custom' && t) { const n = customFix318(t); if (n !== t) { saveTicketText('custom', n); return n.trim(); } }      // 318번: 바꾸면 저장 + 서버에도 올림(saveTicketText)
         return t;
     } catch (e) { return ''; }
 }
