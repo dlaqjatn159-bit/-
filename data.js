@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261352';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261353';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -3206,7 +3206,7 @@ function redamKindOf(f) { const r = f ? REDAM_NO_KINDS.find(x => x.test(f)) : nu
 function redamNoClean(s) {
     s = (s && typeof s === 'object') ? s : {};
     const obj = v => (v && typeof v === 'object') ? v : {};
-    return { v: 1, next: obj(s.next), fab: obj(s.fab), nums: obj(s.nums), books: obj(s.books), nextBook: Number(s.nextBook) || 0, pages: obj(s.pages), bookShelf: obj(s.bookShelf) };      // 315번: bookShelf = 책자 자리
+    return { v: 1, next: obj(s.next), fab: obj(s.fab), nums: obj(s.nums), books: obj(s.books), nextBook: Number(s.nextBook) || 0, pages: obj(s.pages), bookShelf: obj(s.bookShelf), gen: Number(s.gen) || 0, renum: (s.renum && typeof s.renum === 'object') ? s.renum : null };      // 315번: bookShelf = 책자 자리 · 316번: gen = 다시 매긴 판, renum = 다시 매긴 기록(옛 번호 · 대응표)
 }
 function redamNoStore() {
     if (__redamNo) return __redamNo;
@@ -3440,10 +3440,87 @@ function shelfMerge(mine, theirs, theirsWins) {
     });
     return out;
 }
+// ==============================================================
+// 리담 코드 한 번 다시 매기기 (316번 · 결정 #506): 책자 차례 → 쪽 → 쪽 안 차례로 원단 세 자리 · 색 번호를 처음부터 다시
+//  종류 글자는 그대로. 책자에 안 든 원단 · 색은 놓인 것 다음에 옛 번호 차례로. 같은 원단 묶음은 번호 하나 그대로
+//  한 번 하면 잠김(renum이 있고 되돌리지 않았으면). 되돌리기는 renum.old로. gen(판)을 올려 다른 기기 · 서버도 통째로 따라오게
+// ==============================================================
+function redamRenumLocked() { const r = redamNoStore().renum; return !!(r && !r.undoneAt); }
+// 미리 셈 (저장소는 안 바꿈): 새 fab · nums · next와 옛→새 표(map = 원단 번호, colMap = 색까지 코드)
+function redamRenumberPlan() {
+    const s = redamNoStore(), pad = n => String(n).padStart(3, '0');
+    const seen = new Set(), order = [], colOrder = {};
+    shelfBooks().forEach(b => b.pages.forEach(pg => pg.forEach(x => {
+        if (!Array.isArray(x)) return;
+        const no = s.fab[x[0]], k = redamColorKey(x[1]);
+        if (!no || !k || !(s.nums[no] && s.nums[no].cols && s.nums[no].cols[k] != null)) return;      // 놓은 뒤 지우거나 이름이 바뀐 색은 건너뜀 (살아 있는 색은 바로 앞 assignRedamNumbers로 다 옛 번호가 있음)
+        if (!seen.has(no)) { seen.add(no); order.push(no); }
+        const co = colOrder[no] || (colOrder[no] = []);
+        if (!co.includes(k)) co.push(k);
+    })));
+    const all = new Set([...Object.keys(s.nums), ...Object.values(s.fab)].filter(no => /^[A-Z]\d{3,}$/.test(no)));
+    const rest = [...all].filter(no => !seen.has(no)).sort((a, b) => (a.charAt(0) < b.charAt(0) ? -1 : a.charAt(0) > b.charAt(0) ? 1 : 0) || (parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10)));
+    const map = {}, colMap = {}, cnt = {}, nums = {};
+    let changed = 0;
+    [...order, ...rest].forEach(no => {
+        const k = no.charAt(0);
+        cnt[k] = (cnt[k] || 0) + 1;
+        const nn = k + pad(cnt[k]);
+        map[no] = nn;
+        if (no !== nn) changed++;
+        const rec = s.nums[no] || {}, old = rec.cols || {};
+        const placed = colOrder[no] || [];
+        const others = Object.keys(old).filter(c => !placed.includes(c)).sort((a, b) => (Number(old[a]) || 0) - (Number(old[b]) || 0));
+        const cols = {};
+        [...placed, ...others].forEach((c, i) => {
+            cols[c] = i + 1;
+            if (old[c] != null) { const o = `${no}-${old[c]}`, n = `${nn}-${i + 1}`; colMap[o] = n; if (o !== n) changed++; }
+        });
+        nums[nn] = { cols, nextCol: Math.max(Number(rec.nextCol) || 1, Object.keys(cols).length + 1) };
+    });
+    const fab = {};
+    Object.keys(s.fab).forEach(id => { fab[id] = map[s.fab[id]] || s.fab[id]; });
+    const next = Object.assign({}, s.next);
+    Object.keys(cnt).forEach(k => { next[k] = Math.max(Number(next[k]) || 1, cnt[k] + 1); });      // 다음 번호는 줄이지 않음
+    return { fab, nums, next, map, colMap, changed, placedFabrics: order.length, left: shelfUnplaced() };
+}
+function redamRenumberRun(plan) {
+    if (!plan || redamRenumLocked()) return false;      // 두 번 돌지 않게
+    const s = redamNoStore();
+    const old = JSON.parse(JSON.stringify({ fab: s.fab, nums: s.nums, next: s.next }));
+    s.gen = (Number(s.gen) || 0) + 1;
+    s.renum = { gen: s.gen, at: new Date().toISOString(), old, map: plan.map, colMap: plan.colMap };
+    s.fab = plan.fab; s.nums = plan.nums; s.next = plan.next;
+    saveRedamNoStore();
+    return true;
+}
+function redamRenumberUndo() {
+    const s = redamNoStore(), r = s.renum;
+    if (!r || r.undoneAt || !r.old) return false;
+    s.fab = r.old.fab || {}; s.nums = r.old.nums || {}; s.next = r.old.next || {};
+    s.gen = (Number(s.gen) || 0) + 1; r.undoneAt = new Date().toISOString();
+    saveRedamNoStore();
+    assignRedamNumbers();      // 다시 매긴 뒤 새로 든 원단 · 색은 옛 짜임의 다음 번호로
+    return true;
+}
+// 합칠 때: 판(gen)이 다르면 원단 · 색 번호(fab · nums · next · renum)는 판이 높은 쪽 것을 통째로, 책자는 책자마다 나중 것.
+//  판이 같은데 다시 매긴 때가 다르면(두 기기가 따로 매김) 먼저 매긴 쪽. 그 밖엔 false(늘 하던 합치기)
+function redamGenMerge(s, q) {
+    const gs = Number(s.gen) || 0, gq = Number(q.gen) || 0;
+    const rs = s.renum && s.renum.at, rq = q.renum && q.renum.at;
+    let theirs;
+    if (gq !== gs) theirs = gq > gs;
+    else if (rs && rq && rs !== rq) theirs = rq < rs;
+    else return false;
+    if (theirs) { s.fab = q.fab; s.nums = q.nums; s.next = q.next; s.gen = gq; s.renum = q.renum; }
+    s.bookShelf = shelfMerge(s.bookShelf, q.bookShelf, theirs);
+    return true;
+}
 // 팩의 번호와 합치기: 이 기기에 있는 번호는 안 바꾸고, 없는 것만 더함. 다음 번호는 큰 쪽(쓴 번호를 다시 안 쓰게)
 function mergeRedamNoFromPack(p) {
     if (!p || typeof p !== 'object') return;
     const s = redamNoStore(), q = redamNoClean(p);
+    if (redamGenMerge(s, q)) { saveRedamNoStore(); return; }      // 316번: 다시 매긴 판이 다르면 번호는 판이 높은 쪽 통째로 (옛 백업 팩이 옛 코드를 되살리지 않게)
     Object.keys(q.fab).forEach(id => { if (!s.fab[id]) s.fab[id] = q.fab[id]; });
     Object.keys(q.nums).forEach(no => {
         const a = s.nums[no] || (s.nums[no] = { cols: {}, nextCol: 1 }), b = q.nums[no] || {};
@@ -3463,6 +3540,7 @@ function mergeRedamNoFromPack(p) {
 function mergeRedamNoServerFirst(p) {
     if (!p || typeof p !== 'object') return;
     const s = redamNoStore(), q = redamNoClean(p);
+    if (redamGenMerge(s, q)) { saveRedamNoStore(); return; }      // 316번: 다시 매긴 판이 다르면 번호는 판이 높은 쪽 통째로
     // 1) 원단 번호
     const serverUsedNos = new Set(Object.values(q.fab));
     const newFab = Object.assign({}, q.fab);
