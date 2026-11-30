@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261365';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261366';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // color-pick.js — 4막 커튼 원단 고르기 새 화면 (189번): 속지 "빛 한 장" · 겉지 "색 한 장" → 열림(왼쪽 밝은 띠 + 사진) → 고름(띠가 오른쪽으로 건너가며 어두워짐)
 //  자리·원단은 data.js 세 자리 엔진(seatSheer · seatDrape, 188번). 블라인드와 벽·바닥 색을 못 잰 겉지는 옛 화면(고르고 있습니다 → 원단 카드) 그대로
 //  concierge.js가 부르는 것: wants(칸) · html() · after() · back() · finishHtml(공간) — "3.5-Bridge"·"6-Finish" 화면과 뒤로 가기에서. fabric-pick.js 다음에 읽힘
@@ -75,12 +75,12 @@
     const inkOn = hex => hexL(hex) > 58 ? 'var(--ink)' : 'var(--on-band)';      // 색 면 위 글자: 밝으면 먹색, 어두우면 밝은 글자
     const deepOf = hex => (window.RoomColor && RoomColor.doneBandHex && RoomColor.doneBandHex(hex)) || '#2e2924';      // 정해진 띠 (187번)
     const fabOf = id => getLiveDb().find(f => f.id === id) || {};
-    function fabName(id, color) {      // "넥스 4" — 책자 이름·괄호를 뺀 원단 이름 + 색 번호. 이름이 번호로 끝나면(POA8) 이름만
+    // 335번(결정 #435 · AI 할 일 #145): 손님 화면 원단 이름 = 리담 번호 하나("C014-2") — 견적서 · 공간 목록(279번 ticketBookName)과 같은 이름.
+    //  번호가 아직 없으면 종류 말("커튼" · "콤비 블라인드"), 견본 블라인드는 그 이름. 책자 원단 이름("넥스 4" · "POA8")은 손님에게 안 보임
+    function fabName(id, color) {
         const f = fabOf(id);
-        let n = String(f.name || id).replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
-        const book = String(f.book || '').trim();
-        if (book && n.startsWith(book + ' ')) n = n.slice(book.length).trim();
-        return (!color || new RegExp(String(color).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$').test(n)) ? n : n + ' ' + color;
+        if (typeof ticketBookName === 'function') return ticketBookName({ fabricId: id, colorName: color, presetType: f.categoryType === '블라인드' ? 'blind' : '' });
+        return (typeof redamNo === 'function' && redamNo(id, color)) || (f.categoryType === '블라인드' ? '블라인드' : '커튼');
     }
     // 278번: 책자 이름은 손님 화면 어디에도 보이지 않음(결정 #435) — 원단 이름 위 "○○ 책자" 줄(옛 bookLine)을 지움
     // 290번(결정 #469): 고른 원단을 부르는 색 이름은 그 원단 색의 색 사전 이름(ticket.js custColorName — 최종 제안 '공간 제안'과 같은 이름). 스며들게 · 무게감 겉커튼만, 못 찾으면 자리 이름 그대로
