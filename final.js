@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261363';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261364';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // final.js — 고객 화면 최종 제안: 도록(76번)·조각보·쇼룸 시트·종이 쪽 넘기기·크게 보기 (130-4③에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -425,7 +425,8 @@
         if (infoRows.length) {
             h += '<dl class="fin-est-dl">' + infoRows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(String(v).trim()).replace(/\r?\n/g, '<br>')}</dd>`).join('') + '</dl>';
         }
-        if (window.redamBooking && window.redamBooking.ready()) h += '<div class="fin-est-book"><button type="button" class="dos-act is-main" onclick="window.redamBooking.open()">시공 날짜 잡기 →</button></div>';      // 202번
+        // 333번(문서 #741): 견적서 끝 — 계약 흐름 한 줄(금액 → 안내 · 동의 → 시공 가능일 → 끝) · 견적만 보내기(금액 → 끝). 서버를 이은 탭에서만
+        if (window.redamFlow && window.redamFlow.ready() && estRooms.length) h += '<div class="fin-est-book"><button type="button" class="cf-link" onclick="window.redamFlow.open(\'quote\')">견적만 보내기</button><button type="button" class="cf-link is-main" onclick="window.redamFlow.open(\'contract\')">계약하기 →</button></div>';
         h += '</div></section>';
 
         // [이 집의 밤] 131번: 표지 조각보를 지금의 방등 / 권하는 빛 아래 두 장 + 시간 순서 글 + 제품 카드 (ticket.js houseNightOf, 저장 이미지와 같은 글)

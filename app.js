@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261363';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261364';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,9 +22,9 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261363';
+const REDAM_BUILD = '20261364';
 function checkFileVersions() {
-    const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js'];
+    const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js'];
     const reg = window.REDAM_FILES || {};
     const old = expected.filter(f => reg[f] !== REDAM_BUILD);
     if (old.length === 0) return;
@@ -122,6 +122,7 @@ function handleBack() {
     if (visible('finderShow')) { closeFinderShow(); return false; }              // 후보 보여 주기 (닫는 × 와 같음. 이 화면 동안은 잠긴 상태로 셈)
     if (appMode === 'staff' && staffLocked) return false;                          // 잠긴 상태: 아무것도 안 함
     if (window.concierge && window.concierge.isSeeking && window.concierge.isSeeking()) return false;     // "찾는 중" 화면은 끝날 때까지 기다림
+    if (window.redamFlow && window.redamFlow.isOpen()) { window.redamFlow.back(); return false; }      // 333번: 계약 흐름 = 한 단계 뒤로(첫 단계면 닫고 견적서로)
     if (document.getElementById('bookPanel') && window.redamBooking) { window.redamBooking.close(); return false; }      // 203번: 시공 날짜 잡기 = ← 견적서와 같음
     if (window.RedamRoom3D && window.RedamRoom3D.isOpen()) { window.RedamRoom3D.back(); return false; }      // 258번: 입체 방 = 머리의 '뒤로'와 같음(측정에서 누르면 닫힘)
     if (visible('roomColorOverlay')) { RoomColor.close(); return false; }
@@ -300,15 +301,15 @@ function ensureConsultId() { if (!consultId) consultId = 'c' + Date.now().toStri
 window.getBookingPick = () => bookingPick;
 window.setBookingPick = v => { bookingPick = v || null; saveDraftTick(); };
 window.redamAgreedNow = () => {      // 244번: 지금 상담 결과가 '계약'이면 { agreed, listAt, at } — ticket.js 계약 장 · 계약금 줄이 부름
-    const o = consultOutcome;
-    return (o && o.result === 'won' && Number(o.agreed) > 0) ? { agreed: Math.round(Number(o.agreed)), listAt: Math.round(Number(o.listAt) || 0), at: o.at || Date.now() } : null;
+    const o = consultOutcome;      // 333번: 계약 흐름의 '견적만 보내기'(보류 + quote)도 그 금액으로 판을 만듦
+    return (o && (o.result === 'won' || (o.result === 'hold' && o.quote)) && Number(o.agreed) > 0) ? { agreed: Math.round(Number(o.agreed)), listAt: Math.round(Number(o.listAt) || 0), at: o.at || Date.now() } : null;
 };
 const OUTCOME_LABEL = { won: '계약', hold: '생각해 보신다', lost: '안 됨' };
 const OUTCOME_REASONS = ['가격', '다른 업체', '시기 미룸', '색·디자인', '연락 끊김', '기타'];
 function outcomeText(o) {
     if (!o || !OUTCOME_LABEL[o.result]) return '';
     const why = o.result === 'lost' ? [].concat(o.reasons || [], o.note ? ['"' + o.note + '"'] : []).join(' · ') : '';
-    const amt = (o.result === 'won' && Number(o.agreed) > 0) ? ' · ' + Number(o.agreed).toLocaleString() + '원' : '';      // 244번: 받기로 한 금액
+    const amt = ((o.result === 'won' || o.quote) && Number(o.agreed) > 0) ? ' · ' + Number(o.agreed).toLocaleString() + '원' : '';      // 244번: 받기로 한 금액
     return OUTCOME_LABEL[o.result] + amt + (why ? ' — ' + why : '');
 }
 // 결과 고르기 창. opts: { initial, skipLabel, onSave(outcome), onSkip() } · 244번: listTotal(견적 합계) · margin(견적 그대로 남는 돈, 없으면 null) · vat

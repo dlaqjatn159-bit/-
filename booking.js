@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['booking.js']='20261363';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['booking.js']='20261364';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 시공 날짜 잡기 (작업목록 202번)
 //  - 견적서 다음 단계에서 고객이 편한 날짜와 도착 시간을 선택
@@ -750,6 +750,30 @@
         const busy = await fetchBusy(true);
         renderModal(busy);
     }
+
+    // 333번(문서 #741 ③): 계약 흐름(contract-flow.js)의 '시공 가능일'이 같은 셈을 씀 — 설정 · 처음 시공 시간 · 바쁜 시간 받기 · 빈 시간 셈 · 확정
+    //  바쁜 시간은 화면과 따로(이 창의 3주 받아 둔 것을 안 건드림). 확정 답은 서버 답 그대로({ ok } 또는 { ok:false, reason, at })
+    window.redamBookingEngine = {
+        settings: loadSettings,
+        installMinutes: computeInitialInstallMinutes,
+        slots: computeAvailableSlotsForDate,
+        async busy(fromStr, days) {
+            const settings = loadSettings();
+            const res = await window.redamServerFetch('/app/slots?from=' + fromStr + '&days=' + Math.max(1, Math.min(42, days | 0)) + '&personal=' + (settings.blockPersonal ? '1' : '0'));
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data || !data.ok || !Array.isArray(data.busy)) throw new Error('slots');
+            const gotStr = Number.isFinite(data.from) ? new Date(data.from + 9 * 3600e3).toISOString().slice(0, 10) : '';
+            return { busy: data.busy, from: gotStr, personal: data.personal !== false };
+        },
+        async book(pick, replace) {
+            const settings = loadSettings();
+            const snap = (typeof window.collectConsultation === 'function') ? window.collectConsultation() : {};
+            const payload = { phone: String(snap.phone || '').replace(/\D/g, ''), start: pick.start, minutes: pick.minutes, travel: pick.travel, consult: settings.blockConsult, personal: settings.blockPersonal };
+            if (replace) payload.replace = true;
+            const res = await window.redamServerFetch('/app/booking', { method: 'POST', body: JSON.stringify(payload) });
+            return (await res.json().catch(() => null)) || { ok: false, reason: 'error' };
+        }
+    };
 
     window.redamBooking = {
         open,

@@ -3325,6 +3325,126 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .bk-cal-cell:not(.is-empty), .bk-time-chip { outline: 1px solid var(--line); outline-offset: -1px; }      /* 232번: 칸 종이가 바탕과 같아져(정리 A) 옅은 선으로 칸을 나눔 */
 .bk-cal-cell.is-selected, .bk-time-chip.is-selected { outline-color: var(--ink); }
 .bk-cal-cell.is-disabled { cursor: default; outline-color: transparent; }      /* 299번: 칸 전체를 흐리게(0.4, 대비 1.8:1) 하던 것을 빼고 테두리만 없앰 — 글자는 옅은 갈색(대비 약 6:1) */
+
+/* ==============================================================
+   333번 계약 흐름 한 줄 (contract-flow.js · 설계요청 문서 #741 시안)
+   금액 → 견적과 계약 안내 · 동의 → 시공 가능일 → 끝. 누르는 것은 짙은 갈색 글자 + 밑줄 1px, 안 되는 것은 밑줄 없이 옅게
+   ============================================================== */
+.cf { --cf-panel: var(--rd-app-color-panel); --cf-strong: var(--rd-app-color-line-joint); --cf-off: var(--rd-color-gray-400); --cf-sun: var(--earth); --cf-sat: #4F6877;      /* 토요일 색은 디자인 저장소에 아직 없음 — 후보(문서 #741 시안 값) */
+  position: fixed; inset: 0; z-index: 61; background: var(--paper); color: var(--ink); font-family: var(--sans); word-break: keep-all; display: flex; flex-direction: column; box-sizing: border-box; }
+.cf *, .cf *::before, .cf *::after { box-sizing: border-box; }
+.cf-head { height: 64px; flex: none; padding: 0 60px; display: flex; align-items: center; justify-content: space-between; border-bottom: 0.5px solid var(--line); }
+.cf-logo { height: 46px; width: auto; margin-left: -12px; }
+.cf-head-r { font-size: 15px; color: var(--muted); }
+.cf-bar { flex: none; height: var(--rd-app-line-progress); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 2px; }
+.cf-bar span { height: var(--rd-app-line-progress); background: transparent; }
+.cf-bar span.on { background: var(--ink); } .cf-bar span.off { background: var(--line); }
+.cf-main { flex: 1; min-height: 0; }
+.cf-foot { flex: none; height: 96px; padding: 0 96px; display: flex; align-items: center; justify-content: flex-end; gap: 40px; }
+.cf-foot.is-split { padding: 0 60px; background: linear-gradient(90deg, var(--paper) 50%, var(--cf-panel) 50%); }
+.cf-foot.is-split.is-cal { background: linear-gradient(90deg, var(--paper) 58.333%, var(--cf-panel) 58.333%); }
+.cf-link { min-height: 48px; padding: 0 2px; border: 0; background: transparent; font-family: var(--sans); font-size: 15px; color: var(--muted); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; cursor: pointer; }
+.cf-link.is-main { font-family: var(--serif); font-size: 17px; font-weight: 600; color: var(--ink); }
+.cf-link:disabled { color: var(--cf-off); text-decoration: none; cursor: default; }
+.cf-wait { font-size: 15px; color: var(--muted); margin-right: auto; }
+.cf-msg { margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: var(--earth); }
+
+/* ① 금액 */
+.cf-amt { display: flex; justify-content: center; padding-top: 96px; }
+.cf-amt-box { width: 460px; display: flex; flex-direction: column; gap: 14px; }
+.cf-amt-ttl { font-family: var(--serif); font-size: 28px; }
+.cf-amt-in { display: flex; align-items: baseline; gap: 6px; border-bottom: 1px solid var(--ink); }
+.cf-amt-in input { flex: 1; min-width: 0; height: 64px; border: 0; background: transparent; padding: 0; font-family: var(--serif); font-size: 40px; color: var(--ink); text-align: right; outline: none; }
+.cf-amt-in span { font-size: 17px; }
+.cf-amt-list { margin: 0; font-size: 15px; color: var(--muted); text-align: right; }
+.cf-amt-dl { margin: 20px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.cf-amt-dl div, .cf-done-dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
+.cf-amt-dl dt, .cf-done-dl dt { font-size: 15px; color: var(--muted); }
+.cf-amt-dl dd, .cf-done-dl dd { margin: 0; font-family: var(--serif); font-size: 17px; text-align: right; }
+
+/* ② 안내 · 동의 / ③ 시공 가능일 — 왼쪽 종이 · 오른쪽 옅은 면 */
+.cf-split { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: stretch; }
+.cf-rooms { grid-column: 1 / span 6; padding: 32px 40px 24px 60px; overflow-y: auto; }
+.cf-side { grid-column: 7 / span 6; padding: 32px 60px 24px 40px; background: var(--cf-panel); display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+.cf-ttl { margin: 0 0 16px; font-family: var(--serif); font-size: 28px; font-weight: 400; }
+.cf-room { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 0.5px solid var(--line); }
+.cf-room-nm { font-family: var(--serif); font-size: 17px; font-weight: 500; }
+.cf-item { display: grid; grid-template-columns: 28px 52px minmax(0, 1fr); column-gap: 12px; align-items: center; }
+.cf-sw { width: 28px; height: 34px; box-shadow: inset 0 0 0 0.5px var(--rd-app-color-line-ink); }
+.cf-sw.is-none { background: transparent; }
+.cf-item-k { font-size: 15px; color: var(--muted); }
+.cf-item-nm { font-size: 15px; }
+.cf-item-nm b { font-family: var(--serif); font-size: 17px; font-weight: 400; }
+.cf-item-nm small { display: block; font-size: 15px; color: var(--muted); }
+.cf-sum { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; }
+.cf-sum b { font-family: var(--serif); font-size: 28px; font-weight: 400; }
+.cf-sum small { margin-left: 3px; font-size: 15px; }
+.cf-terms { margin: -6px 0 0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.cf-row { display: flex; justify-content: space-between; }
+.cf-row dt, .cf-term dt { color: var(--muted); }
+.cf-row dd { margin: 0; font-family: var(--serif); font-size: 17px; }
+.cf-term { display: grid; grid-template-columns: 88px minmax(0, 1fr); padding-top: 10px; border-top: 0.5px solid var(--line); line-height: 1.8; }
+.cf-term.is-first { border-top-color: var(--cf-strong); }
+.cf-term dd { margin: 0; }
+.cf-all { border-top: 0.5px solid var(--line); border-bottom: 0.5px solid var(--line); }
+.cf-all summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; list-style: none; cursor: pointer; }
+.cf-all summary::-webkit-details-marker { display: none; }
+.cf-all[open] summary svg { transform: rotate(180deg); }
+.cf-all dl { margin: 0 0 12px; font-size: 15px; line-height: 1.8; }
+.cf-all dl div { display: grid; grid-template-columns: 120px minmax(0, 1fr); }
+.cf-all dt { color: var(--muted); } .cf-all dd { margin: 0; }
+.cf-form { display: flex; flex-direction: column; gap: 12px; }
+.cf-who { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 20px; align-items: end; }
+.cf-pick { display: flex; gap: 16px; height: 48px; align-items: center; }
+.cf-pick button { min-height: 44px; padding: 0 2px; border: 0; background: transparent; font-family: var(--sans); font-size: 15px; color: var(--muted); text-decoration: none; text-underline-offset: 6px; text-decoration-thickness: 1px; cursor: pointer; }
+.cf-pick button.on { color: var(--ink); text-decoration: underline; }
+.cf-line-in { height: 48px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: transparent; font-family: var(--serif); font-size: 17px; color: var(--ink); outline: none; }
+.cf-ck { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; font-size: 15px; line-height: 1.6; cursor: pointer; }
+.cf-ck input { width: 20px; height: 20px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--ink); }
+.cf-agreed { margin: 0; padding-top: 12px; border-top: 0.5px solid var(--cf-strong); font-family: var(--serif); font-size: 17px; }
+
+.cf-split.is-cal .cf-cal { grid-column: 1 / span 7; padding: 40px 40px 24px 60px; overflow-y: auto; }
+.cf-split.is-cal .cf-side { grid-column: 8 / span 5; padding: 40px 60px 24px 40px; gap: 0; }
+.cf-cal-ttl { margin: 0 0 24px; font-family: var(--serif); font-size: 40px; font-weight: 600; line-height: 1.2; }
+.cf-cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.cf-cal-nav > div { display: flex; gap: 4px; }
+.cf-cal-month { font-family: var(--serif); font-size: 28px; font-weight: 500; }
+.cf-nav { width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.cf-nav:disabled { color: var(--line); cursor: default; }
+.cf-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cf-wk { font-size: 15px; color: var(--muted); text-align: center; padding-bottom: 6px; }
+.cf-wk.is-sun { color: var(--cf-sun); } .cf-wk.is-sat { color: var(--cf-sat); }
+.cf-day { min-height: 64px; padding: 6px 2px; border: 0; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); font-family: var(--sans); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ink); }
+.cf-day-n { font-family: var(--serif); font-size: 22px; font-weight: 500; line-height: 1.3; }
+.cf-day-s { font-size: 15px; min-height: 1.2em; }
+.cf-day.is-sun .cf-day-n, .cf-day.is-sun .cf-day-s { color: var(--cf-sun); }
+.cf-day.is-sat .cf-day-n, .cf-day.is-sat .cf-day-s { color: var(--cf-sat); }
+.cf-day.is-off { box-shadow: none; cursor: default; }
+.cf-day.is-off .cf-day-s { color: var(--muted); }
+.cf-day.is-off.is-sun .cf-day-s { color: var(--cf-sun); } .cf-day.is-off.is-sat .cf-day-s { color: var(--cf-sat); }
+.cf-day.is-blank { box-shadow: none; background: transparent; }
+.cf-day.is-ghost { box-shadow: none; background: transparent; opacity: 0.3; }
+.cf-day.on { background: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.cf-day.on .cf-day-n, .cf-day.on .cf-day-s { color: var(--cf-panel); }
+.cf-cal-note { margin: 16px 0 0; font-size: 15px; color: var(--muted); }
+.cf-staff { display: flex; justify-content: flex-end; align-items: center; gap: 6px; min-height: 48px; margin-bottom: 24px; font-size: 15px; color: var(--muted); }
+.cf-staff button { border: 0; background: transparent; padding: 12px 2px; font-family: var(--sans); font-size: 15px; color: var(--muted); cursor: pointer; }
+.cf-day-ttl { margin: 0 0 12px; font-family: var(--serif); font-size: 28px; font-weight: 500; line-height: 44px; }
+.cf-ampm { font-size: 15px; color: var(--muted); padding: 14px 0 6px; }
+.cf-time-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cf-time { min-height: 56px; border: 0; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-family: var(--serif); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; }
+.cf-time.on { background: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--cf-panel); }
+
+/* ④ 끝 */
+.cf-done { display: flex; justify-content: center; padding-top: 80px; }
+.cf-done-box { width: 560px; display: flex; flex-direction: column; gap: 18px; }
+.cf-done-ttl { margin: 0; font-family: var(--serif); font-size: 28px; font-weight: 400; }
+.cf-done-dl { margin: 0; display: flex; flex-direction: column; gap: 12px; padding-top: 18px; border-top: 0.5px solid var(--cf-strong); }
+.cf-done-note { margin: 4px 0 0; padding-top: 14px; border-top: 0.5px solid var(--line); font-size: 15px; line-height: 1.8; color: var(--muted); }
+
+/* 최종 제안 견적서 끝의 두 단추(옛 시공 날짜 잡기 자리) */
+.fin-est-book { gap: 40px; align-items: center; }
+.cf input[type="text"] { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; }      /* 앱 전체 입력 칸의 흰 바탕을 이 흐름에서만 끔(시안: 밑줄만) */
 .bk-cal-cell.is-disabled .bk-day-num { color: var(--muted); font-weight: 400; }
 .bk-cal-cell .bk-day-mon { font-family: var(--sans); font-size: 15px; font-weight: 400; margin-right: 3px; }      /* 299번: 1일 칸의 '○월' — 색은 숫자를 따라감(고른 칸이면 밝은 글자) */
 .bk-cal-cell .bk-day-num { font-family: var(--serif); font-size: 22px; font-weight: 500; color: var(--ink); display: flex; align-items: center; justify-content: center; }
