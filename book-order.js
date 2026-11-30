@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['book-order.js']='20261353';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['book-order.js']='20261354';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 책자 순서 넣기 (315번 · 결정 #505 · #506) — 직원 화면 › 원단 › 책자 순서
 //  사장님이 책자를 넘기며 쪽마다 칩을 놓인 차례대로 누르면 그 칩의 자리(책자 · 쪽)가 적힘
@@ -56,8 +56,10 @@ function renderBookShelf() {
             <input type="text" value="${bsEsc(book.name)}" maxlength="10" onchange="bsRename(this.value)" class="w-20 px-2 py-2 border border-slate-300 rounded-lg text-sm font-bold">
             <button type="button" onclick="bsMoveBook(-1)" class="${btn} ${off}">앞으로</button>
             <button type="button" onclick="bsMoveBook(1)" class="${btn} ${off}">뒤로</button>
+            <button type="button" onclick="bsLabelToggle()" class="${btn} ${bookShelfUi.label ? on : off}">라벨 인쇄</button>
             <button type="button" onclick="bsRemoveBook()" class="${btn} bg-white text-rose-600 border-rose-200 ml-auto">책자 빼기</button>
         </div>
+        ${bookShelfUi.label ? bsLabelPanel(book) : ''}
         <div class="flex items-center gap-2 mt-4">
             <button type="button" onclick="bsStepPage(-1)" class="${btn} ${off}" ${ui.page === 0 ? 'disabled' : ''}>◀ 이전 쪽</button>
             <b class="text-base text-slate-900 min-w-[96px] text-center">${ui.page + 1}쪽 <span class="text-xs text-slate-400">/ ${pages.length}쪽</span></b>
@@ -237,5 +239,93 @@ function bsRenumTable() {
         <style>body{font:13px sans-serif;margin:16px;color:#222}h1{font-size:16px}table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:3px 8px;text-align:left}tr.same td{color:#999}@media print{button{display:none}}</style></head>
         <body><h1>리담 코드 옛 · 새 대응표 — ${bsEsc(String(r.at || '').slice(0, 10))} 다시 매김 (직원용)</h1><p>회색 줄은 코드가 그대로인 것. <button onclick="print()">인쇄</button></p>
         <table><tr><th>옛 코드</th><th>새 코드</th><th>단가표</th><th>원단</th><th>색</th></tr>${tr}</table></body></html>`);
+    w.document.close();
+}
+
+// ---- 책자 라벨 인쇄 (317번 · 결정 #506): 칩 코드를 쪽 차례로 A4 라벨지 칸에. 라벨에는 코드만 (손님도 칩을 봄) ----
+//  라벨지 두 가지: 65칸(5 × 13, 38.1 × 21.2mm) · 21칸(3 × 7, 63.5 × 38.1mm). 세로줄 사이 틈(gx)과 여백은 라벨지마다 달라 칸으로 맞춤(저장 안 함)
+//  기본값은 흔한 규격 짐작 — 사장님 라벨지 품번을 들으면 그 값으로 고침(❓ 결정 #509)
+const BS_LABEL_SIZES = {
+    s65: { name: '65칸 · 38×21mm', cols: 5, rows: 13, w: 38.1, h: 21.2, top: 10.7, left: 4.75, gx: 2.5, fs: 5.5 },
+    s21: { name: '21칸 · 64×38mm', cols: 3, rows: 7, w: 63.5, h: 38.1, top: 15.1, left: 7.2, gx: 2.5, fs: 9 }
+};
+bookShelfUi.labelOpt = { size: 's65', from: 1, to: 0, spine: true, heads: true, lines: true, top: null, left: null, gx: null };
+function bsLabelToggle() { bookShelfUi.label = !bookShelfUi.label; renderBookShelf(); }
+function bsLabelSet(k, v) {
+    const o = bookShelfUi.labelOpt;
+    if (k === 'size') { o.size = BS_LABEL_SIZES[v] ? v : 's65'; o.top = null; o.left = null; o.gx = null; }
+    else if (k === 'spine' || k === 'heads' || k === 'lines') o[k] = !!v;
+    else { const n = parseFloat(v); o[k] = isFinite(n) ? n : null; }
+    renderBookShelf();
+}
+function bsLabelPanel(book) {
+    const o = bookShelfUi.labelOpt, S = BS_LABEL_SIZES[o.size];
+    const n = book.pages.length, top = o.top != null ? o.top : S.top, left = o.left != null ? o.left : S.left, gx = o.gx != null ? o.gx : S.gx;
+    const notYet = typeof redamRenumLocked === 'function' && !redamRenumLocked();
+    const ck = (k, t) => `<label class="inline-flex items-center gap-1"><input type="checkbox" ${o[k] ? 'checked' : ''} onchange="bsLabelSet('${k}', this.checked)">${t}</label>`;
+    const mm = k => k === 'top' || k === 'left' || k === 'gx';
+    const num = (k, v, w) => `<input type="number" value="${v}" step="${mm(k) ? '0.1' : '1'}" min="${mm(k) ? '0' : '1'}" onchange="bsLabelSet('${k}', this.value)" class="${w} px-1.5 py-1 border border-slate-300 rounded text-xs">`;
+    return `<div class="mt-3 p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-700 space-y-2">
+        ${notYet ? '<p class="font-bold text-amber-800">아직 리담 코드를 다시 매기지 않았어요 — 다시 매기면 코드가 바뀌니, 매긴 뒤에 뽑으세요.</p>' : ''}
+        <div class="flex flex-wrap items-center gap-2"><b>라벨지</b>
+            <select onchange="bsLabelSet('size', this.value)" class="px-2 py-1 border border-slate-300 rounded bg-white">${Object.keys(BS_LABEL_SIZES).map(k => `<option value="${k}" ${k === o.size ? 'selected' : ''}>${BS_LABEL_SIZES[k].name}</option>`).join('')}</select>
+            ${num('from', Math.max(1, Math.min(n, o.from || 1)), 'w-14')}쪽부터 ${num('to', o.to ? Math.min(n, o.to) : n, 'w-14')}쪽까지</div>
+        <div class="flex flex-wrap items-center gap-3">${ck('spine', '책자 등 큰 글자')}${ck('heads', '쪽 머리 칸')}${ck('lines', '칸 선 (일반 종이 시험용)')}</div>
+        <div class="flex flex-wrap items-center gap-2">여백 위 ${num('top', top, 'w-16')}mm · 왼쪽 ${num('left', left, 'w-16')}mm · 칸 사이 ${num('gx', gx, 'w-16')}mm</div>
+        <div class="flex flex-wrap items-center gap-2"><button type="button" onclick="bsLabelPrint()" class="border rounded-lg px-3 py-2 font-bold bg-amber-800 text-white border-amber-900">인쇄 창 열기</button>
+            <button type="button" onclick="bsLabelToggle()" class="border rounded-lg px-3 py-2 font-bold bg-white border-slate-300">닫기</button>
+            <span class="text-slate-500">먼저 일반 종이에 뽑아 라벨지에 대 보세요. 어긋나면 여백을 고쳐요.</span></div></div>`;
+}
+// 칸 목록: 책자 등 큰 글자 → (쪽마다) 쪽 머리 칸 → 칩 코드들 (놓인 차례). 색까지 코드가 없는 칩(번호 없음 · C014만)은 빼고 셈
+function bsLabelCells(book, o) {
+    const n = book.pages.length;
+    const from = Math.max(1, Math.min(n, Math.floor(o.from) || 1)), to = Math.max(from, Math.min(n, Math.floor(o.to) || n));
+    const cells = [];
+    let skipped = 0;
+    if (o.spine) cells.push({ t: 'spine', a: book.name });
+    for (let p = from; p <= to; p++) {
+        const codes = [];
+        (book.pages[p - 1] || []).forEach(x => { const code = bsCode(x[0], x[1]); if (/-\d+$/.test(code)) codes.push(code); else skipped++; });
+        if (!codes.length) continue;
+        if (o.heads) cells.push({ t: 'head', a: `${book.name} ${p}쪽`, b: `${codes.length}개 · 붙이지 않는 칸` });
+        codes.forEach(code => cells.push({ t: 'chip', a: code }));
+    }
+    cells.skipped = skipped;
+    return cells;
+}
+function bsLabelPrint() {
+    const ui = bookShelfUi, o = ui.labelOpt, S = BS_LABEL_SIZES[o.size];
+    const book = shelfBooks().find(b => b.id === ui.book);
+    if (!book) return;
+    const cells = bsLabelCells(book, o);
+    if (!cells.some(c => c.t === 'chip')) { showToast('그 쪽들에 놓인 칩이 없어요.', 'info'); return; }
+    const per = S.cols * S.rows, sheets = [];
+    for (let i = 0; i < cells.length; i += per) sheets.push(cells.slice(i, i + per));
+    const top = o.top != null ? o.top : S.top, left = o.left != null ? o.left : S.left, gx = o.gx != null ? o.gx : S.gx;
+    const spineFs = Math.min(S.h * 0.72, S.w * 0.85 / Math.max(1, String(book.name).length)).toFixed(1);      // '가2' 같은 긴 이름도 안 잘리게
+    const cell = c => c.t === 'chip' ? `<div class="c chip"><b>${bsEsc(c.a)}</b></div>`
+        : c.t === 'spine' ? `<div class="c spine"><b>${bsEsc(c.a)}</b></div>`
+        : `<div class="c head"><b>${bsEsc(c.a)}</b><span>${bsEsc(c.b)}</span></div>`;
+    const w = window.open('', '_blank');
+    if (!w) { showToast('새 창이 막혔어요. 팝업을 허용해 주세요.', 'error'); return; }
+    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${bsEsc(book.name)} 책자 라벨</title><style>
+        @page { size: A4; margin: 0; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: sans-serif; color: #111; }
+        .sheet { width: 210mm; height: 296.5mm; padding: ${top}mm 0 0 ${left}mm; display: grid; grid-template-columns: repeat(${S.cols}, ${S.w}mm); column-gap: ${gx}mm; grid-auto-rows: ${S.h}mm; align-content: start; page-break-after: always; break-after: page; overflow: hidden; }
+        .sheet:last-child { page-break-after: auto; break-after: auto; }
+        .c { display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+        .lines .c { outline: 0.1mm solid #bbb; outline-offset: -0.05mm; }
+        .chip b { font: 700 ${S.fs}mm/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.02em; }
+        .spine b { font: 800 ${spineFs}mm/1 sans-serif; }
+        .head { color: #666; border: 0.3mm dashed #999; font-size: 2.8mm; gap: 0.6mm; }
+        .head b { font-size: 3.6mm; color: #333; }
+        .bar { font: 13px sans-serif; padding: 10px 14px; background: #fff; border-bottom: 1px solid #ddd; position: sticky; top: 0; }
+        @media screen { body { background: #e5e5e5; } .sheet { background: #fff; margin: 10px auto; box-shadow: 0 1px 4px rgba(0,0,0,.2); } }
+        @media print { .bar { display: none; } }
+    </style></head><body class="${o.lines ? 'lines' : ''}">
+        <div class="bar"><b>${bsEsc(book.name)} 책자 라벨</b> · ${bsEsc(S.name)} · ${sheets.length}장 · 칩 ${cells.filter(c => c.t === 'chip').length}개${cells.skipped ? ` · 코드가 없는 칩 ${cells.skipped}개는 뺐어요` : ''} — 인쇄 창에서 <b>배율 100% · 여백 없음</b>으로 뽑으세요. <button onclick="print()">인쇄</button></div>
+        ${sheets.map(s => `<div class="sheet">${s.map(cell).join('')}</div>`).join('')}
+    </body></html>`);
     w.document.close();
 }
