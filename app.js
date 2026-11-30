@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261358';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261359';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261358';
+const REDAM_BUILD = '20261359';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js'];
     const reg = window.REDAM_FILES || {};
@@ -694,7 +694,32 @@ function renderLockSetting() {
     document.querySelectorAll('#lockSeg button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.min) === min)));
     const hint = document.getElementById('lockHint');
     if (hint) hint.textContent = staffFinderOnly ? '다른 메뉴는 PIN을 넣어야 열려요' : (min ? `${min}분 동안 손대지 않으면 잠깁니다` : '이 기기는 자동으로 잠기지 않습니다');
+    renderTabAppSetting();      // 322번
 }
+// 322번: 설정 › 상담 모드(이 탭) — 견적앱 탭 껍데기(window.RedamConsult)가 있을 때만. 크롬 · 옛 앱은 칸이 안 보임
+function renderTabAppSetting() {
+    const set = document.getElementById('tabAppSet'), box = document.getElementById('tabAppBox');
+    if (!set || !box) return;
+    let st = null;
+    try { st = window.RedamConsult ? JSON.parse(window.RedamConsult.state()) : null; } catch (e) { st = null; }
+    if (!st || typeof st['켬'] !== 'boolean') { set.hidden = true; return; }
+    set.hidden = false;
+    const b = Number(st['밝기']) || -1;
+    const seg = items => `<div class="lock-seg">${items.map(([t, on, js]) => `<button type="button" aria-pressed="${on ? 'true' : 'false'}" onclick="${js}">${t}</button>`).join('')}</div>`;
+    const row = (label, inner) => `<div class="tab-app-row"><span>${label}</span>${inner}</div>`;
+    const again = ';renderTabAppSetting()', later = ';setTimeout(renderTabAppSetting, 800)';
+    const dnd = st['방해금지'] === '허락 필요'
+        ? seg([['허락하러 가기', false, 'RedamConsult.askDnd()']]) + `<small>한 번만 — '리담 견적'을 켜고 돌아오세요</small>`
+        : `<span>${st['방해금지'] === '켜짐' ? '지금 켜져 있어요' : '상담 중에 켜져요'}</span>`;
+    box.innerHTML = row('상담 모드', seg([['켜기', st['켬'], 'RedamConsult.set(true)' + again], ['끄기', !st['켬'], 'RedamConsult.set(false)' + again]]))
+        + row('밝기', seg([['기기대로', b <= 0, 'RedamConsult.bright(-1)' + again], ['보통', b > 0 && b < 0.8, 'RedamConsult.bright(0.7)' + again], ['밝게', b >= 0.8, 'RedamConsult.bright(0.9)' + again]]))
+        + row('방해 금지', dnd)
+        + row('화면 고정', st['고정']
+            ? seg([['고정 풀기', false, 'RedamConsult.unpin()' + later]])
+            : seg([['이 화면 고정', false, 'RedamConsult.pin()' + later]]) + '<small>홈 · 뒤로로 앱을 못 나가요. 풀 때는 여기서</small>');
+}
+// 방해 금지 허락 화면에서 돌아오면 칸을 새로 그림
+document.addEventListener('visibilitychange', () => { if (!document.hidden && appMode === 'staff') renderTabAppSetting(); });
 function markActivity() { lastActivity = Date.now(); }
 function idleTick() {
     if (appMode !== 'staff' || staffLocked) return;

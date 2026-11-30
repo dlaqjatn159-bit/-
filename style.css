@@ -995,6 +995,10 @@ input[type="text"].staff-curtain-name { font-size: 0.9rem; font-weight: 600; }
 /* 설정 메뉴의 묶음 */
 .staff-set { display: grid; gap: 0.75rem; margin-bottom: 0.9rem; padding: 1.1rem 1.25rem; background: #fff; border: 1px solid var(--brand-border); border-radius: 1rem; max-width: 760px; }
 .staff-set h2 { font-size: 1rem; font-weight: 500; color: var(--brand-dark); }
+.staff-set[hidden] { display: none; }      /* 322번 */
+.tab-app-row { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; font-size: 0.85rem; color: var(--brand-dark); }      /* 322번 */
+.tab-app-row > span:first-child { min-width: 6rem; }
+.tab-app-row small { font-size: 0.75rem; color: var(--brand-muted); }
 .staff-set p { font-size: 0.78rem; line-height: 1.55; color: var(--brand-muted); }
 .staff-field { display: grid; gap: 0.25rem; }
 /* 직원 화면 열기(153번): 로고를 S펜으로 톡 · PC는 마우스로 1초 (손가락은 화면 아무 데나 두 손가락 1초) — 길게 눌러도 글자 고르기·탭 메뉴가 뜨지 않게 */
