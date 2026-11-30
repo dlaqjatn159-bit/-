@@ -3459,4 +3459,9 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .today-row.is-done, .today-row.is-test { color: var(--muted); }
 #trackCurationSection .wel-stage > .txt-cta:first-child { font-size: var(--t-title); }      /* 311번: 목록이 붙어도 시작하기 글자 크기 그대로(2234줄 :only-child 규칙을 이어받음 — 첫 화면은 로고가 첫 자식이라 영향 없음) */
 
+/* 312번: 직원 화면 견본 자리 칸 — 리담 번호(굵은 갈색 글자)와 떨어뜨려 보이게 회색 둥근 칸 */
+.sample-spot { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: #eeebe5; color: #57534e; font-size: 10px; font-weight: 400; line-height: 1.6; white-space: nowrap; vertical-align: baseline; }
+.sample-spot b { font-weight: 700; }
+.sample-spot.is-name b { font-weight: 400; }
+
 

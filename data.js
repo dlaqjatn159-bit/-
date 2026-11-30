@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261350';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261351';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -3274,12 +3274,43 @@ function redamNo(fabricId, colorName) {
     const n = (k && rec && rec.cols) ? rec.cols[k] : null;
     return n ? `${no}-${n}` : no;
 }
-// 견본 위치 (직원 화면만): 책자 이름 A·B·C + 쪽. 예) "A · 12쪽"
-function redamSamplePlace(fabricId) {
-    const s = redamNoStore(), f = FABRIC_DB.find(x => x.id === fabricId);
-    if (!f) return '';
-    const b = s.books[String(f.book || '').trim()], p = s.pages[fabricId];
-    return b ? `${b}${p ? ' · ' + p + '쪽' : ''}` : '';
+// 견본 자리 (직원 화면만, 312번 · 결정 #446): 실제 견본 묶음의 자리 글자 + 쪽. 예) "A · 12쪽"
+//  묶음 · 자리 글자는 리담 서버 '견본 묶음' 표에서 저절로(팩 sampleBooks → redam_sample_books_v1). 글자가 아직 없으면 묶음 이름("삼보 블라인드 · 12쪽")
+//  묶음 찾기: 원단 sampleBook(따로 적은 묶음) → 그 책자 이름을 가진 묶음(appBooks) → 이름이 같은 묶음 → 없으면 책자 이름 그대로 (서버 #넣기 묶음찾기와 같은 차례)
+//  쪽: 이 원단 제 색의 page(책자 입력 '쪽'에서 옴, 빌려 온 색은 안 씀) → 없으면 옛 손 값(redamNo.pages — 지우지 않고 읽기만) → 없으면 쪽 없이
+//  옛 '앱이 붙인 책자 글자'(redamNo.books)는 더 안 보여 줌(값은 그대로 둠 — 저장 꼴 안 바뀜)
+function redamSampleBooks() {
+    try { const v = JSON.parse(localStorage.getItem('redam_sample_books_v1') || 'null'); return Array.isArray(v) ? v.filter(b => b && typeof b.name === 'string') : []; } catch (e) { return []; }
+}
+function redamSampleSpot(fabricId, colorName) {
+    const f = (typeof FABRIC_DB !== 'undefined' && Array.isArray(FABRIC_DB)) ? FABRIC_DB.find(x => x.id === fabricId) : null;
+    if (!f) return null;
+    const list = redamSampleBooks(), book = String(f.book || '').trim(), own = String(f.sampleBook || '').trim();
+    const b = (own && list.find(x => x.name === own)) || (book && (list.find(x => Array.isArray(x.appBooks) && x.appBooks.includes(book)) || list.find(x => x.name === book))) || null;
+    const name = b ? b.name.trim() : book;
+    const place = (b && typeof b.place === 'string') ? b.place.trim() : '';
+    if (!name && !place) return null;
+    const mine = colorsStore()[fabricId] || [];
+    const pg = c => (c && c.page != null) ? String(c.page).trim() : '';
+    let page = '';
+    if (colorName != null && String(colorName) !== '') {
+        const k = normalizeColorName(colorName);
+        page = pg(mine.find(c => c && normalizeColorName(c.name) === k));
+    } else {
+        const ps = [...new Set(mine.map(pg).filter(Boolean))];
+        const ns = ps.map(Number);
+        page = ps.length === 1 ? ps[0] : (ps.length > 1 && ns.every(Number.isFinite) ? `${Math.min(...ns)}~${Math.max(...ns)}` : '');
+    }
+    if (!page) page = String(redamNoStore().pages[fabricId] || '');
+    return { place, name, page, text: (place || name) + (page ? ' · ' + page + '쪽' : '') };
+}
+function redamSamplePlace(fabricId, colorName) { const s = redamSampleSpot(fabricId, colorName); return s ? s.text : ''; }
+// 직원 화면 견본 자리 칸(회색 둥근 칸 — 리담 번호 굵은 갈색 글자와 떨어뜨려 보임). 없으면 ''
+function redamSampleChipHtml(fabricId, colorName) {
+    const s = redamSampleSpot(fabricId, colorName);
+    if (!s) return '';
+    const e = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return `<span class="sample-spot${s.place ? '' : ' is-name'}" title="견본 자리">견본 <b>${e(s.text)}</b></span>`;
 }
 function setRedamPage(fabricId, val) {
     const s = redamNoStore(), v = String(val || '').replace(/[^0-9~\-]/g, '').slice(0, 9);
