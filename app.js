@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261364';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261365';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261364';
+const REDAM_BUILD = '20261365';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js'];
     const reg = window.REDAM_FILES || {};
@@ -391,83 +391,10 @@ function endConsultation() {
         consultOutcome = out; saveDraftTick();
         queueNotionLedger();      // 201번
         showToast('상담 결과를 남겼습니다: ' + outcomeText(out), 'info');
-        if (out.result === 'won' && out.agreed > 0 && window.redamContractSend) setTimeout(() => window.redamContractSend({ quiet: true }), 1500);      // 319번: 계약서 판도 서버로(조용히)
-        if (out.result === 'won' && out.agreed > 0 && typeof openTicketModal === 'function') openTicketModal('contract');      // 244번: 계약이면 바로 계약 장
+        // 334번: 계약은 견적서 끝 [계약하기 →] 흐름이 판을 보내고 동의까지 받음 — 상담 끝내기에서 조용히 판 보내기 · 계약 장 열기는 뺌(같은 판을 또 만들면 손님 링크가 옛 판이 됨)
     } });
 }
 
-// 244번: 최종 제안 막대의 [계약] — 직원 화면을 열지 않고 계약 금액(견적 합계가 미리 들어감, 깎았으면 고침) → 계약 장을 이 창에 띄우고 저장 · 카톡 글 · 인쇄
-//  손님 앞에서 여는 창이라 남는 돈은 안 보임. 상담 결과가 '계약'(받기로 한 금액 함께)으로 남고 서버 장부로 감. 이미 계약을 남겼고 견적이 그대로면 바로 계약 장
-function openContractPanel() {
-    const old = document.getElementById('contractPanel'); if (old) old.remove();
-    calculateAll();
-    const list = notionLedgerTotalNow() || 0;
-    if (!list) { showToast('견적 합계가 없어 계약 장을 만들 수 없어요.', 'error'); return; }
-    const a = window.redamAgreedNow();
-    const ready = !!(a && a.listAt === list);
-    const title = typeof CONTRACT_TITLE === 'string' ? CONTRACT_TITLE : '계약 장';
-    const wrap = document.createElement('div');
-    wrap.id = 'contractPanel'; wrap.className = 'outcome-dialog';
-    wrap.innerHTML = `<div class="outcome-card" role="dialog" aria-label="계약" style="max-width:34rem">
-        <h3>계약 금액</h3>
-        <div class="ctr-form"${ready ? ' hidden' : ''}>
-            <p class="outcome-sub">견적 합계 ${list.toLocaleString()}원 · 다르게 정하셨으면 고쳐 주세요</p>
-            <input type="text" class="outcome-note ctr-amt" inputmode="numeric" autocomplete="off" aria-label="계약 금액">
-            <div class="outcome-acts"><button type="button" data-act="cancel">닫기</button><button type="button" data-act="make" class="primary">${title} 만들기</button></div>
-        </div>
-        <div class="ctr-sheet"${ready ? '' : ' hidden'}>
-            <div class="ctr-img" style="max-height:60vh; overflow-y:auto; margin:0.5rem 0;"></div>
-            <div class="outcome-acts" style="flex-wrap:wrap"><button type="button" data-act="agree">손님 동의 받기</button><button type="button" data-act="edit">금액 고치기</button><button type="button" data-act="kakao">카톡 글 복사</button><button type="button" data-act="print">인쇄</button><button type="button" data-act="save" class="primary">저장</button><button type="button" data-act="cancel">닫기</button></div>
-        </div></div>`;
-    document.body.appendChild(wrap);
-    const amt = wrap.querySelector('.ctr-amt');
-    const num = () => Number(String(amt.value || '').replace(/[^0-9]/g, '')) || 0;
-    amt.value = (ready ? a.agreed : list).toLocaleString();
-    amt.addEventListener('input', () => { const n = num(); amt.value = n ? n.toLocaleString() : ''; });
-    const showSheet = async () => {
-        wrap.querySelector('.ctr-form').hidden = true; wrap.querySelector('.ctr-sheet').hidden = false;
-        const box = wrap.querySelector('.ctr-img');
-        const why = ticketContractWhy();
-        if (why) { box.innerHTML = `<p class="outcome-sub">${why}</p>`; return; }
-        box.innerHTML = `<p class="outcome-sub">${title} 만드는 중...</p>`;
-        try {
-            const { canvases } = await makeTicketBlobs({ canvasOnly: true, contract: true });
-            box.innerHTML = '';
-            const img = new Image(); img.alt = title; img.src = canvases[0].toDataURL('image/jpeg', 0.9);
-            img.style.cssText = 'display:block; box-sizing:border-box; width:100%; height:auto; border:1px solid #e5dcd0;';
-            box.appendChild(img);
-        } catch (err) { console.error(err); box.innerHTML = `<p class="outcome-sub">${title}을 만들지 못했습니다.</p>`; }
-    };
-    wrap.addEventListener('click', e => {
-        if (e.target === wrap) return wrap.remove();
-        const b = e.target.closest('button'); if (!b) return;
-        const act = b.dataset.act;
-        if (act === 'cancel') wrap.remove();
-        else if (act === 'edit') { wrap.querySelector('.ctr-sheet').hidden = true; wrap.querySelector('.ctr-form').hidden = false; }
-        else if (act === 'make') {
-            const n = num();
-            if (!n || n > list) { showToast(`계약 금액을 견적 합계(${list.toLocaleString()}원) 안에서 넣어 주세요.`, 'error'); return; }
-            consultOutcome = { result: 'won', reasons: [], note: '', at: Date.now(), agreed: n, listAt: list };
-            saveDraftTick(); queueNotionLedger();
-            if (window.redamContractSend) setTimeout(() => window.redamContractSend({ quiet: true }), 1500);      // 319번: 상담이 서버에 먼저 닿게 조금 뒤에
-            const edDep =document.getElementById('finEdDeposit');      // 최종 제안 화면의 계약금 줄도 바로(깎았으면 빠짐)
-            if (edDep) { try { const dt = ticketData().depositText || ''; edDep.textContent = dt; edDep.hidden = !dt; } catch (err) {} }
-            showSheet();
-        }
-        else if (act === 'agree') {      // 319번: 판을 서버로 → 손님 동의 화면을 새 탭으로(태블릿에서 손님이 바로 누름)
-            if (b.disabled) return; b.disabled = true;
-            const tab = window.open('', '_blank');      // 누른 순간 탭을 먼저 엶(기다린 뒤 열면 막히는 기기가 있음)
-            (window.redamContractSend ? window.redamContractSend({ onsite: true }) : Promise.resolve(null)).then(j => {
-                if (j && j.주소) { if (tab) tab.location.href = j.주소; else window.location.href = j.주소; }
-                else { if (tab) tab.close(); if (j && !j.주소) showToast('서버 공개주소가 없어 화면을 못 열어요.', 'error'); }
-            }).finally(() => { b.disabled = false; });
-        }
-        else if (act === 'save') saveTicketImage('contract');
-        else if (act === 'kakao') copyTicketText('contract');
-        else if (act === 'print') printTicket('contract');
-    });
-    if (ready) showSheet();
-}
 // 새 상담 시작: 이전 고객의 입력을 전부 비움
 function startNewConsultation() {
     if (finderGate(startNewConsultation)) return;
