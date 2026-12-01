@@ -3570,6 +3570,39 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
     .jg-mb-room:has(.has-still) { display: grid; grid-template-columns: minmax(0, 782px) minmax(220px, 1fr); column-gap: 36px; align-items: start; }
     .jg-mb-room:has(.has-still) .jg-mb-say { margin: 0; padding-top: 6px; max-width: 380px; }
 }
+/* 345번(결정 #540): 최종 제안 '공간 제안' — '공간의 색과 빛'과 합쳐 공간마다 한 장. 왼쪽 방 그림(16:9) + 그림 아래 본 것 한 줄 | 오른쪽 이름 · 메타 · 들은 말 · 고른 것, 아래 원단 줄(견본 색 44 × 56 · 종류 · 이름 · 이유 · 안내)
+   글자 사다리 40 · 28 · 22 · 17 · 15 그대로. 들은 말이 없는 공간(is-short)은 원단 줄을 오른쪽 칸에 쌓음. 시안: Claude outputs/시안/최종제안_공간한장_1201/ */
+.jg-one-lead { margin: 0 0 64px; max-width: 34em; font-size: 22px; font-weight: 400; line-height: var(--lh-long); color: var(--ink); word-break: keep-all; }
+.jg-one-room { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 56px; row-gap: 32px; padding: 56px 0; border-top: 0.5px solid var(--line); align-items: start; }
+.jg-one-fig { margin: 0; min-width: 0; }
+.jg-one-pic { aspect-ratio: 16 / 9; overflow: hidden; }
+.jg-one-pic svg, .jg-one-pic img { display: block; width: 100%; height: 100%; }
+.jg-one-pic img { object-fit: cover; }
+.jg-one-fig figcaption { margin-top: 12px; font-size: 15px; line-height: var(--lh-long); color: var(--muted); word-break: keep-all; }
+.jg-one-say { min-width: 0; }
+.jg-one-say .jg-sr-name { margin-top: -6px; }
+.jg-one-say .jg-sr-meta { margin-top: 6px; }
+.jg-one-heard { margin: 36px 0 0; font-size: 22px; font-weight: 400; line-height: var(--lh-long); color: var(--ink); word-break: keep-all; }
+.jg-one-chose { margin: 18px 0 0; font-size: 17px; line-height: var(--lh-long); color: var(--ink); word-break: keep-all; }
+.jg-sr-name + .jg-one-chose, .jg-sr-meta + .jg-one-chose { margin-top: 28px; }
+.jg-one-fabs { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 56px; row-gap: 28px; }
+.jg-one-fabs.is-stack { grid-column: auto; grid-template-columns: minmax(0, 1fr); margin-top: 36px; }
+.jg-one-chose + .jg-one-fabs.is-stack { margin-top: 28px; }
+.jg-one-fab { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 20px; align-items: start; min-width: 0; }
+.jg-one-chip { display: block; width: 44px; height: 56px; margin-top: 4px; background-size: cover; background-position: center; outline: 0.5px solid var(--line-ink); outline-offset: -0.5px; }
+.jg-one-fab .jg-fab-k { margin-bottom: 0; }
+.jg-one-fab .jg-fab-title { margin: 2px 0 8px; }
+.jg-one-fab .jg-fab-title:last-child { margin-bottom: 0; }
+.jg-one-fabs > .jg-night-note { grid-column: 1 / -1; margin-top: 0; }
+.jg-one-note { margin: 0; padding: 28px 0 0; border-top: 0.5px solid var(--line); font-size: 15px; line-height: var(--lh-body); color: var(--muted); }
+/* 345번: 좁은 화면(태블릿 세로 등 900px 아래) — 한 칸으로: 방 그림 → 이름 · 글 → 원단 줄 */
+@media (max-width: 900px) {
+    .jg-one-lead { margin-bottom: 40px; }
+    .jg-one-room { grid-template-columns: minmax(0, 1fr); row-gap: 28px; padding: 40px 0; }
+    .jg-one-say .jg-sr-name { margin-top: 0; }
+    .jg-one-fabs { grid-template-columns: minmax(0, 1fr); }
+    .jg-one-fabs.is-stack { margin-top: 28px; }
+}
 
 /* 311번: 시작 화면 '오늘 예정인 곳' — 시작하기 아래 조용한 목록(직원이 고르고 태블릿을 건넴) */
 .today-pick { position: relative; z-index: 10; margin-top: 44px; width: min(420px, 80vw); display: flex; flex-direction: column; gap: 2px; }

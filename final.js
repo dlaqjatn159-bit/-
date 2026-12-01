@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261375';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261376';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // final.js — 고객 화면 최종 제안: 도록(76번)·조각보·쇼룸 시트·종이 쪽 넘기기·크게 보기 (130-4③에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -224,6 +224,10 @@
         const whyInfo = (typeof whySetsOf === 'function') ? whySetsOf(data) : { rooms: [] };
         const allSp = (typeof houseSpacesOf === 'function') ? houseSpacesOf(data) : [];
         const traitSeen = new Set();      // 206번: 같은 원단·색의 성격 한 줄은 처음 나오는 공간에만
+        // 345번(결정 #540): 공간 한 장의 원단 줄(fabs)에 쓰는 것 — '색과 빛' 원단 줄(이유가 빈 원단에만 씀) · 이미 나온 원단 · 이미 나온 안내 · 원단 순서(속커튼 → 겉커튼 → 그 밖, '색과 빛' 줄과 같은 순서)
+        const roomLines = (typeof houseShows === 'function' && houseShows(data) && typeof houseRoomLines === 'function') ? houseRoomLines(allSp) : [];
+        const fabSeen = new Set(), noteSeen = new Set();
+        const kindOrd = it => (it.kindKey === 'sheer' || it.kind === '속지') ? 0 : ((it.kindKey === 'drape' || it.kind === '겉지') ? 1 : 2);
         return (data.rooms || []).filter(r => r.items && r.items.length).map(rm => {
             const R = (whyInfo.rooms || []).find(x => x.name === rm.name) || null;
             const s = allSp.find(x => x.name === rm.name) || null;
@@ -253,8 +257,24 @@
                 back = sets.find(x => x.it.kindKey === 'drape' || x.it.kind === '겉지') || sets[0];
                 front = sets.find(x => x !== back && (x.it.kindKey === 'sheer' || x.it.kind === '속지')) || sets.find(x => x !== back) || sets[1];
             }
+            // 345번(결정 #540): 공간 한 장의 원단 줄 fabs = [{ it, lines, note }] — 문장은 새로 쓰지 않고 고르기만. 화면(renderFinalEditorial)이 쓰고 종이도 이것을 쓰면 같은 글이 됨
+            //  이유(lines)는 위 sets의 것 그대로. 비어 있으면 '색과 빛' 줄(houseRoomLines)의 그 원단 줄을 넣되, 그 원단 · 색을 앞 공간에서 아직 설명한 적이 없을 때만(이미 설명한 원단이 되풀이되는 공간은 이름만)
+            //  안내(note)는 같은 원단 · 색의 같은 문장이면 처음 한 번만(206번 traitSeen과 같은 방식)
+            const ln = roomLines.find(x => x.name === rm.name);
+            const fabs = sets.map((x, i) => ({ x, i })).sort((a, b) => kindOrd(a.x.it) - kindOrd(b.x.it) || a.i - b.i).map(({ x }) => {
+                const it = x.it, key = it.fabricId ? it.fabricId + '__' + (it.colorName || '') : '';
+                let lines = x.lines || [];
+                if (!lines.length && ln && !(key && fabSeen.has(key))) {
+                    const q = ln.parts.find(p => p.k === it.kind && p.fabricId === it.fabricId && p.colorName === it.colorName);
+                    if (q) lines = [q.text];
+                }
+                if (key && lines.length) fabSeen.add(key);      // 이유를 한 번이라도 적은 원단 · 색
+                let note = x.note || '';
+                if (note && key) { if (noteSeen.has(key + '|' + note)) note = ''; else noteSeen.add(key + '|' + note); }
+                return { it, lines, note };
+            });
             return { rm, name: rm.name, sz, compLabel: COMP_NAMES[comp] || '', dirTxt, metaLine, st, paras, paraParts, commentTxt: paras.join(' '),
-                sets, back, front, night: !!(R && R.night && typeof SHEER_NIGHT_NOTE === 'string') };
+                sets, back, front, night: !!(R && R.night && typeof SHEER_NIGHT_NOTE === 'string'), fabs, space: s };      // 345번: fabs · space(그 공간의 벽 · 바닥 · 원단 색 — 창가 그림용, 없으면 null)
         });
     }
 
@@ -292,7 +312,7 @@
         let h = '<div class="fin-ed-bar">';
         h += '<button type="button" class="fin-ed-back" onclick="window.concierge.goToSpaceCanvas()">← 공간 추가·수정</button>';
         h += '<nav class="fin-ed-nav" aria-label="제안서 목차">';
-        if (showHouse) h += '<button type="button" data-sec="finSecHouse" onclick="window.concierge.scrollFinalSec(\'finSecHouse\')">공간의 색과 빛</button>';
+        // 345번(결정 #540): 목차의 '공간의 색과 빛' 칸은 없앰 — '공간 제안'과 합쳐 공간마다 한 장
         if (configuredRooms.length) h += '<button type="button" data-sec="finSecWhy" onclick="window.concierge.scrollFinalSec(\'finSecWhy\')">공간 제안</button>';
         h += '<button type="button" data-sec="finSecEst" onclick="window.concierge.scrollFinalSec(\'finSecEst\')">견적서</button>';
         const night = (typeof houseNightOf === 'function') ? houseNightOf(data) : null;      // 131번
@@ -312,72 +332,49 @@
         h += '<div class="fin-ed-logo font-serif-kr" data-staff-hold>' + redamLogoSVG() + '</div></footer>';
         h += '</section>';
 
-        // [공간의 색과 빛] 235번: 종이 장과 같은 창가 그림 — 공간마다 이름 | 창가 그림(벽·바닥·창에 속지·겉지 또는 블라인드) → 그림 아래 품목마다 한 줄 → 총평 → 잰 값 한 줄
-        if (showHouse) {
-            const brief = (typeof houseBrief === 'function') ? houseBrief(sp) : [];
-            const roomLines = (typeof houseRoomLines === 'function') ? houseRoomLines(sp) : [];
-            const hasLine = sp.some(s => s.wall && s.floor);
-            h += '<section class="jg-overview" id="finSecHouse">';
-            h += '<div class="jg-sec-head"><h2 class="jg-sec-ttl font-serif-kr">공간의 색과 빛</h2></div>';
-            if (typeof houseSceneSvg === 'function') {
-                // 235번: 칸 이름 줄 없이 공간마다 이름 | 창가 그림(띠 자리) → 그림 아래 품목마다 한 줄. 종이(ticket.js planHouse)도 같은 그림
-                sp.forEach(s => {
-                    const ln = roomLines.find(r => r.name === s.name);
-                    h += '<div class="jg-mb-room">';
-                    h += `<div class="jg-mb-row"><span class="jg-mb-name font-serif-kr">${esc(s.name)}</span><div class="jg-mb-pic" data-still-room="${esc(s.name)}">${houseSceneSvg(s)}</div></div>`;
-                    if (ln && ln.parts && ln.parts.length) h += '<dl class="jg-mb-say">' + ln.parts.map(q => `<dt>${esc(finKindSay(q.k))}</dt><dd>${esc(q.text)}</dd>`).join('') + '</dl>';
-                    h += '</div>';
-                });
-            }
-            if (brief.length) h += `<div class="jg-lead-line"><p class="jg-lead-quote font-serif-kr">${esc(brief.join(' '))}</p></div>`;      // 148번 그대로
-            if (hasLine && typeof HOUSE_MEASURED_NOTE === 'string') h += `<p class="jg-mb-note">${esc(HOUSE_MEASURED_NOTE)}</p>`;      // 194번(E)
-            h += '</section>';
-        }
+        // 345번(결정 #540): '공간의 색과 빛' 구획(finSecHouse)은 없앰 — 방 그림 · 총평 · 잰 값 한 줄은 아래 '공간 제안'의 공간 한 장으로 옮김
 
-        // [본문] 공간별 완결형 쇼룸 시트 (좌측 26% 공간 스펙 + 우측 74% 창가 입면 색띠·진단·겹침 스와치·원단 설명, 76번)
+        // [공간 제안] 345번(결정 #540 · 문서 #769): '공간의 색과 빛'과 합쳐 공간마다 한 장 — 같은 것은 한 번만 말함
+        //  제목 → 집 전체 총평 한 문단 → 공간마다 [왼쪽 방 그림 + 그림 아래 '본 것' 한 줄 | 오른쪽 이름 · 메타 · 들은 말 · 고른 것] + 원단 줄(견본 색 · 종류 · 이름 · 이유 · 안내) → 잰 값 한 줄
+        //  들은 말이 있는 공간은 원단 줄을 두 칸 아래에 나란히, 없는 공간(앞 공간과 같은 이유 · 블라인드 한 장 …)은 오른쪽 칸에 쌓음(is-short) — 되풀이되는 공간이 저절로 작아짐
+        //  원단 줄에 무엇을 넣는지는 showroomRowsOf의 fabs(문장은 새로 쓰지 않고 고르기만)
         if (configuredRooms.length) {
+            const brief = (showHouse && typeof houseBrief === 'function') ? houseBrief(sp) : [];
             h += '<section class="jg-showrooms" id="finSecWhy">';
             h += '<div class="jg-sec-head"><h2 class="jg-sec-ttl font-serif-kr">공간 제안</h2></div>';      // 148번: 구획 제목(40) 아래 공간 이름(28)
+            if (brief.length) h += `<p class="jg-one-lead font-serif-kr">${esc(brief.join(' '))}</p>`;      // 총평(148번 문장 그대로) — 제목 바로 아래 한 문단
             showroomRowsOf(data).forEach(row => {
-                const { rm, metaLine, st, paraParts, sets, back, front, night } = row;
-                // 132번: 비어 있던 왼쪽 칸(공간 이름 아래)에 원단 견본 — 겉지 뒤, 속지 앞으로 겹침
-                let swHtml = '';
-                if (sets.length) {
-                    swHtml = back
-                        ? `<div class="jg-layered-sw"><div class="jg-sw-back" style="${fabricFillStyle(back.it.fabricId, back.it.colorName)}"></div><div class="jg-sw-front" style="${fabricFillStyle(front.it.fabricId, front.it.colorName)}"></div></div>`
-                        : `<div class="jg-sw-single" style="${fabricFillStyle(sets[0].it.fabricId, sets[0].it.colorName)}"></div>`;
-                }
-
-                h += '<div class="jg-showroom">';
-                h += '<div class="jg-sr-left">';
+                const { rm, metaLine, paraParts, night, fabs } = row;
+                const para = k => (paraParts.find(p => p.k === k) || {}).t || '';
+                const heard = para('heard'), seen = para('seen'), chose = para('chose');
+                const s = row.space || { name: rm.name, wall: null, floor: null, fabs: [] };      // 색을 모르는 공간은 무채색 창가 그림(색을 지어내지 않음)
+                const fabsHtml = fabs.map(f => {
+                    const it = f.it, hideKind = it.kind === '블라인드' && String(it.name).includes('블라인드');
+                    return '<div class="jg-one-fab">'
+                        + `<i class="jg-one-chip" style="${fabricFillStyle(it.fabricId, it.colorName)}"></i><div>`
+                        + (hideKind ? '' : `<div class="jg-fab-k"><span>${esc(finKindSay(it.kind))}</span></div>`)      // 132번: 색 코드는 뺌
+                        + `<h4 class="jg-fab-title font-serif-kr">${esc(it.name)}</h4>`
+                        + (f.lines.length ? `<p class="jg-fab-desc">${esc(f.lines.join(' '))}</p>` : '')
+                        + (f.note ? `<p class="jg-fab-note">${esc(f.note)}</p>` : '')
+                        + '</div></div>';
+                }).join('');
+                const short = !heard;
+                const nightHtml = night ? `<p class="jg-fab-note jg-night-note">${esc(SHEER_NIGHT_NOTE)}</p>` : '';
+                const fabBox = (fabsHtml || nightHtml) ? `<div class="jg-one-fabs${short ? ' is-stack' : ''}">${fabsHtml}${nightHtml}</div>` : '';
+                h += `<div class="jg-one-room${short ? ' is-short' : ''}">`;
+                // 방 그림(16:9 칸): 먼저 창가 그림(ticket.js houseSceneSvg) → 그려지면 그 방 그림으로 바뀜(아래 roomStills, 269번). 그림 아래 한 줄 = 본 것
+                h += `<figure class="jg-one-fig"><div class="jg-one-pic" data-still-room="${esc(rm.name)}">${typeof houseSceneSvg === 'function' ? houseSceneSvg(s, 960, 540) : ''}</div>${seen ? `<figcaption>${esc(seen)}</figcaption>` : ''}</figure>`;
+                h += '<div class="jg-one-say">';
                 h += `<h3 class="jg-sr-name font-serif-kr">${esc(rm.name)}</h3>`;
                 if (metaLine) h += `<div class="jg-sr-meta is-line">${esc(metaLine)}</div>`;      // 83번: 이름표 없이 값만 한 줄
-                if (swHtml) h += `<div class="jg-sr-sw">${swHtml}</div>`;
+                if (heard) h += `<p class="jg-one-heard font-serif-kr">${esc(heard)}</p>`;
+                if (chose) h += `<p class="jg-one-chose">${esc(chose)}</p>`;
+                if (short) h += fabBox;
                 h += '</div>';
-
-                h += '<div class="jg-sr-right">';
-                // 142번(B-5): 창가 색 띠 뺌 — 오른쪽 글은 들은 말부터
-                // ① 들은 말(명조 22) → ② 본 것(17 muted) → ③ 고른 것(17) (83번 · 132번)
-                paraParts.forEach(p => { h += `<p class="jg-sr-comment is-${p.k}${p.k === 'heard' ? ' font-serif-kr' : ''}">${esc(p.t)}</p>`; });
-
-                if (sets.length) {
-                    const descsHtml = sets.map(sItem => {
-                        const baseName = sItem.it.name;
-                        const hideKind = sItem.it.kind === '블라인드' && baseName.includes('블라인드');
-                        return `<div class="jg-fab-block">`
-                            + (hideKind ? '' : `<div class="jg-fab-k"><span>${esc(finKindSay(sItem.it.kind))}</span></div>`)      // 132번: 색 코드는 뺌
-                            + `<h4 class="jg-fab-title font-serif-kr">${esc(baseName)}</h4>`
-                            + (sItem.lines && sItem.lines.length ? `<p class="jg-fab-desc">${esc(sItem.lines.join(' '))}</p>` : '')
-                            + (sItem.note ? `<p class="jg-fab-note">${esc(sItem.note)}</p>` : '')
-                            + `</div>`;
-                    }).join('');
-                    h += `<div class="jg-sr-descs">${descsHtml}</div>`;
-                }
-                if (night) {
-                    h += `<p class="jg-fab-note jg-night-note">${esc(SHEER_NIGHT_NOTE)}</p>`;
-                }
-                h += '</div></div>';
+                if (!short) h += fabBox;
+                h += '</div>';
             });
+            if (showHouse && sp.some(s => s.wall && s.floor) && typeof HOUSE_MEASURED_NOTE === 'string') h += `<p class="jg-one-note">${esc(HOUSE_MEASURED_NOTE)}</p>`;      // 194번(E): 잰 값 한 줄 — 조건 그대로
             h += '</section>';
         }
 

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261375';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261376';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -1524,7 +1524,7 @@ function houseRoomLines(sp) {
         };
         const parts = pos.map(x => {
             const wLine = cp && cp.whyLineFor ? cp.whyLineFor(s.raw, x.f.k, x.f.fabricId, x.f.colorName) : '';
-            return { k: x.f.k, text: wLine || sayOf(x) };
+            return { k: x.f.k, text: wLine || sayOf(x), fabricId: x.f.fabricId, colorName: x.f.colorName };      // 345번: 어느 원단의 줄인지도 같이(화면 '공간 제안'이 이유가 빈 원단에 이 줄을 넣음)
         }).filter(p => p.text);
         if (!parts.length) return;
         out.push({ name: s.name, parts, text: parts.map(p => p.text).join(' ') });
@@ -1606,8 +1606,8 @@ function houseScene(c, W, H) {
     return out;
 }
 let houseSceneUid = 0;      // 화면에 그림이 여럿이어도 색 번짐(그라데이션) 이름이 겹치지 않게
-function houseSceneSvg(s) {      // 화면(final.js): 비율 960:150 그대로 — 칸(.jg-mb-pic)이 같은 비율이라 잘리지 않음
-    const W = HOUSE_SCENE_W, H = HOUSE_SCENE_H, id = 'hs' + (houseSceneUid++), n = v => +Number(v).toFixed(2);
+function houseSceneSvg(s, W0, H0) {      // 화면(final.js): 비율 960:150 그대로 — 칸(.jg-mb-pic)이 같은 비율이라 잘리지 않음 · 345번: 크기를 주면 그 비율로(공간 한 장의 16:9 칸 = 960 × 540)
+    const W = W0 || HOUSE_SCENE_W, H = H0 || HOUSE_SCENE_H, id = 'hs' + (houseSceneUid++), n = v => +Number(v).toFixed(2);
     let defs = '', body = '';
     houseScene(houseSceneColors(s), W, H).forEach((p, i) => {
         let fill = p.fill;
