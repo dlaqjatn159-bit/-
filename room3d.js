@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261370';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261371';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1704,6 +1704,47 @@
     if (it.wall === 0) it.z = -R.D / 2 + it.d / 2 + g; else if (it.wall === 2) it.z = R.D / 2 - it.d / 2 - g;
     else if (it.wall === 1) it.x = R.W / 2 - it.d / 2 - g; else it.x = -R.W / 2 + it.d / 2 + g;
     it.x = clamp(it.x, -R.W / 2 + hx + e, R.W / 2 - hx - e); it.z = clamp(it.z, -R.D / 2 + hz + e, R.D / 2 - hz - e);      // 307번: 방이 줄어 벽 거리를 다 못 지키면 방 안에서 멈춤
+    if (curClear(it)) { it.x = clamp(it.x, -R.W / 2 + hx + e, R.W / 2 - hx - e); it.z = clamp(it.z, -R.D / 2 + hz + e, R.D / 2 - hz - e); }      // 340번: 커튼 · 블라인드 앞은 비워 둠(밀려난 뒤에도 방 안)
+  }
+  // 340번: 가구가 커튼 · 블라인드에 닿지 않게 — 천이 걸린 벽 앞의 띠(천의 가로 × 벽에서 천 앞 + CURGAP)는 가구가 들어가지 않음.
+  //  천의 아랫단이 가구 윗면보다 높으면(창 아래 기장 · 창턱 위 블라인드) 그 밑으로는 들어감 — 창 밑 책상 · 수납장 · 싱크대처럼
+  var CURGAP = 0.06;      // 천 앞에서 가구까지 띄우는 거리(m, 시안 값)
+  function curBands() {      // [벽, 가로 시작, 가로 끝(벽 위 자리), 벽에서 띠 끝까지, 천 아랫단 높이]
+    var out = [], k = kindNow();
+    if (!A.win || !k || !WINS.length) return out;      // 창을 확인하기 전에는 천이 없음
+    if (k === 'blind') WINS.forEach(function (w, j) { var b = BB(j); out.push([w.wall, b.cx - b.w / 2, b.cx + b.w / 2, b.zo + b.cd / 2 + CURGAP, b.bot]); });
+    else groups().forEach(function (g) { var c = CB(g), rz = railZ(g.wall); out.push([g.wall, c.cx - c.cw / 2, c.cx + c.cw / 2, Math.max(rz.d, rz.s) + c.A + CURGAP, c.botY]); });
+    return out;
+  }
+  function bandBox(b) {      // 띠 → 바닥 위 네모 [x0, x1, z0, z1] — 벽 0: 앞(z −) · 1: 오른쪽(x +, 벽 위 자리 = z) · 2: 뒤(z +, 자리 = −x) · 3: 왼쪽(x −, 자리 = −z)
+    var W2 = R.W / 2, D2 = R.D / 2, a = b[1], c = b[2], d = b[3];
+    return b[0] === 0 ? [a, c, -D2, -D2 + d] : b[0] === 1 ? [W2 - d, W2, a, c] : b[0] === 2 ? [-c, -a, D2 - d, D2] : [-W2, -W2 + d, -c, -a];
+  }
+  function curHit(it, push) {      // 가구가 천 앞 띠에 들어가 있나 — push면 벽에서 멀어지는 쪽으로 띠 밖까지 밀어냄
+    var hit = false;
+    curBands().forEach(function (b) {
+      if (b[4] >= it.h - 0.005) return;      // 천 아랫단이 가구보다 높음 → 밑으로 들어감
+      var f = furBox(it), q = bandBox(b), k = 0.005;
+      if (!(f[0] < q[1] - k && q[0] < f[1] - k && f[2] < q[3] - k && q[2] < f[3] - k)) return;
+      hit = true; if (!push) return;
+      if (b[0] === 0) it.z += q[3] - f[2]; else if (b[0] === 2) it.z -= f[3] - q[2]; else if (b[0] === 1) it.x -= f[1] - q[0]; else it.x += q[1] - f[0];
+    });
+    return hit;
+  }
+  function curClear(it) { return curHit(it, true); }
+  function furSpot(it) {      // 340번: 처음 놓일 때 다른 가구 · 천과 겹치면 빈 벽 자리를 찾음 — 처음 벽부터 옆 벽 · 맞은편 벽 차례로, 벽 가운데에서 양 끝으로 10 cm씩
+    var w0 = it.wall == null ? 0 : it.wall, ws = [w0, (w0 + 1) % 4, (w0 + 3) % 4, (w0 + 2) % 4], o = { x: it.x, z: it.z, wall: it.wall, gap: it.gap };
+    for (var i = 0; i < 4; i++) {
+      var w = ws[i], n = Math.floor(wlen(w) / 2 / 0.1);
+      for (var s = 0; s <= n; s++) for (var sg = -1; sg <= 1; sg += 2) {
+        if (!s && sg > 0) continue;
+        var u = sg * s * 0.1, p = w === 0 ? [u, -9] : w === 1 ? [9, u] : w === 2 ? [-u, 9] : [-9, -u];      // 벽 위 자리 u(벽 가운데 0) → 바닥 자리(벽 쪽 끝은 settleFur가 방 안으로)
+        it.x = p[0]; it.z = p[1]; it.wall = w; it.gap = 0; settleFur(it);
+        if (!furHits(it) && !curHit(it)) return true;
+      }
+    }
+    for (var gx = -R.W / 2; gx <= R.W / 2 + 1e-6; gx += 0.1) for (var gz = -R.D / 2; gz <= R.D / 2 + 1e-6; gz += 0.1) { it.x = gx; it.z = gz; it.wall = null; it.gap = null; settleFur(it, 'add'); if (!furHits(it) && !curHit(it)) return true; }      // 벽에 빈 자리가 없으면 바닥 어디든 빈 곳
+    it.x = o.x; it.z = o.z; it.wall = o.wall; it.gap = o.gap; settleFur(it); return false;      // 빈 자리가 없으면(좁은 방) 처음 자리 그대로
   }
   // 307번(결정 #502): 가구끼리 겹치지 않게 — 바닥에서 차지하는 네모로 셈. 의자는 식탁 · 책상 밑에 들어가므로 셈에서 뺌
   function furBox(o) { var al = o.wall === 0 || o.wall === 2, hx = (al ? o.w : o.d) / 2, hz = (al ? o.d : o.w) / 2; return [o.x - hx, o.x + hx, o.z - hz, o.z + hz]; }
@@ -1716,7 +1757,7 @@
     var T = TYPES[type], it = { id: ++S.seq, type: type, w: T.w, h: T.h, d: T.d, si: (T.def || []).slice(), x: x == null ? T.at[0] : x, z: z == null ? T.at[1] : z, wall: null, rot: 0, hex: null, cn: null, m: null };
     if (m) { it.m = { w: m.w, d: m.d, h: m.h }; if (m.c != null) { it.hex = FURCOLS[m.c].hex; it.cn = FURCOLS[m.c].name; } if (m.hex) { it.hex = m.hex; it.cn = m.cn || '측정한 색'; } }      // 폰 실측 4판은 잰 색을 hex로 보낸다
     settleFur(it, 'add');      // 307번: 새로 놓을 때는 45 cm 안이면 벽에 붙음
-    for (var n = 0; x == null && n < 5 && S.items.some(function (o) { return Math.hypot(o.x - it.x, o.z - it.z) < 0.25; }); n++) { it.z += 0.6; it.x += it.x > 0 ? -0.3 : 0.3; it.wall = null; settleFur(it, 'add'); }
+    if (x == null && (furHits(it) || curHit(it))) furSpot(it);      // 340번: 처음 놓일 때 다른 가구와 겹치면 빈 벽 자리로(전에는 가운데끼리 25 cm만 봐서 겹쳐 나옴)
     S.items.push(it); it.grow = 0.001;
     tween(BMS || 450, function (k) { it.grow = Math.max(0.001, k); if (it.g) it.g.scale.y = it.grow; }, function () { it.grow = null; });      // 263번: 짓기는 0.9초
     return it;
