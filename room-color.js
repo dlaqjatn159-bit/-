@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-color.js']='20261373';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-color.js']='20261374';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 방 벽·바닥 색 재기 (작업목록 15번, 직원 화면 전용)
 //  - 걸레받이에 회색·흰 카드를 기대어 놓고 찍은 사진 한 장(필요하면 벽 사진 한 장 더)
@@ -473,7 +473,7 @@
         let h = '<div class="rc-sheet" role="dialog" aria-labelledby="rcTitle">';
         h += '<div class="rc-head">';
         h += `<h2 id="rcTitle" class="font-serif-kr">방 벽 · 바닥 색 측정 <small>${esc(room ? room.name : '')}</small></h2>`;
-        h += '<button type="button" class="staff-btn" onclick="RoomColor.close()">닫기</button>';
+        h += '<button type="button" class="staff-btn" onclick="RoomColor.leave()">닫기</button>';      // 343번: 사진 · 점이 있으면 먼저 물음
         h += '</div><div class="rc-body"><div>';
 
         // 왼쪽: 사진 + 누를 곳
@@ -793,6 +793,8 @@
         if (ov) { ov.hidden = true; ov.innerHTML = ''; }
         st = null;      // 사진은 버림
     }
+    // 343번: 사진을 넣었거나 점을 하나라도 찍었으면 '넣은 것'이 있음 — ← · 닫기 · 탭의 뒤로 전에 한 번 물음(app.js leaveAsk). 사진도 점도 없으면 지금처럼 바로 닫힘
+    function changed() { return !!(st && (st.photos.some(Boolean) || Object.keys(st.pins).some(k => (st.pins[k] || []).length))); }
 
     // 방 그림 미니맵 (104번): 잰 벽·바닥·남는 가구 색에 커튼 자리를 칠한 작은 그림. 원단 고르는 장면 위에 둠(대비 세기만 보는 용도)
     //  mc = { wall, floor, furniture? } (L a b) · o = { drape, sheer, blind: hex, count: 폭 수 }. 창 구성대로 그림 (겉지 없으면 속지가 창 전체)
@@ -981,6 +983,7 @@
             if (ov) { ov.hidden = true; ov.innerHTML = ''; }
             st = null;      // 사진은 버림
         },
+        leave() { const s0 = st; leaveAsk(changed(), () => { if (st === s0) window.RoomColor.close(); }); },      // 343번: [닫기] · 탭의 뒤로 — 넣은 것이 있으면 먼저 물음
         // 직원 화면 "시험" 칸(fake-guest.js)이 같은 톤 나누기·이어주는 색을 쓰도록 꺼냄 (89번, 화면 변화 없음)
         classifyLab, bridgeOf, labToHex, fromHex,      // 259번: fromHex = 폰에서 잰 색 → 저장 모양
         step: pickStep,      // 다 찍은 자리면 그 자리만 다시 찍기
@@ -1044,7 +1047,7 @@
         furStays,                // 그대로 두는 가구인지 (이불·러그는 자주 바뀌는 것)
         FUR_MAX,
         custBridge,              // 이어주는 색 막대 (30번)
-        cancelCustomer() { const o = st && st.cust; closeCustomer(); if (o && o.onCancel) o.onCancel(); },
+        cancelCustomer() { const o = st && st.cust; leaveAsk(changed(), () => { if ((st && st.cust) !== o) return; closeCustomer(); if (o && o.onCancel) o.onCancel(); }); },      // 343번: 사진 · 점이 있으면 먼저 물음
         skipCustomer() { const o = st && st.cust; closeCustomer(); if (o && o.onSkip) o.onSkip(); },
         finishCustomer() {
             if (!st || !st.cust) return;

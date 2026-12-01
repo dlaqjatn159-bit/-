@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261373';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261374';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261373';
+const REDAM_BUILD = '20261374';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js'];
     const reg = window.REDAM_FILES || {};
@@ -117,7 +117,12 @@ function handleBack() {
     const pin = document.getElementById('pinModal');
     if (visible('pinModal') && pin.classList.contains('is-lock')) return false;
     // 1. 떠 있는 것 닫기 (위에 있는 것부터)
+    const ask = document.getElementById('askDialog');      // 343번: 묻는 창(확인 · 취소, 나가기 · 계속하기)이 떠 있으면 = 취소 · 계속하기와 같음(창 밖을 누른 것과 같음)
+    if (ask && ask.__done) { ask.__done(false); return false; }
     if (visible('pinModal')) { RedamAuth.dismiss(); return false; }               // 직원 모드 PIN · 다른 메뉴 열기 PIN 창 = 취소와 같음
+    const outcome = document.getElementById('outcomeDialog');
+    if (outcome) { outcome.remove(); return false; }      // 343번: 상담 결과 창 = [닫기]와 같음(전에는 뒤로가 이 창을 모르고 뒤 화면을 움직였음)
+    if (visible('surveySizeModal')) { closeSurveySizeModal(); return false; }      // 343번: 상담란 치수 입력 창 = [취소]와 같음
     if (visible('finderShow') && closeFinderShowAsk()) return false;               // 보여 주기의 확인 창 = "다시 고를게요"와 같음
     if (visible('finderShow')) { closeFinderShow(); return false; }              // 후보 보여 주기 (닫는 × 와 같음. 이 화면 동안은 잠긴 상태로 셈)
     if (appMode === 'staff' && staffLocked) return false;                          // 잠긴 상태: 아무것도 안 함
@@ -125,9 +130,9 @@ function handleBack() {
     if (window.redamFlow && window.redamFlow.isOpen()) { window.redamFlow.back(); return false; }      // 333번: 계약 흐름 = 한 단계 뒤로(첫 단계면 닫고 견적서로)
     if (document.getElementById('bookPanel') && window.redamBooking) { window.redamBooking.close(); return false; }      // 203번: 시공 날짜 잡기 = ← 견적서와 같음
     if (window.RedamRoom3D && window.RedamRoom3D.isOpen()) { window.RedamRoom3D.back(); return false; }      // 258번: 입체 방 = 머리의 '뒤로'와 같음(측정에서 누르면 닫힘)
-    if (visible('roomColorOverlay')) { RoomColor.close(); return false; }
+    if (visible('roomColorOverlay')) { RoomColor.leave(); return false; }      // 343번: 사진 · 점이 있으면 먼저 물음 = [닫기]와 같음
     if (visible('roomColorCust')) { RoomColor.cancelCustomer(); return false; }        // 고객 화면 색 재기 = ← 와 같음
-    if (visible('spaceMore')) { if (spaceMore && spaceMore.sheet) { spaceMore.sheet = null; renderSpaceMore(); } else closeSpaceMore(); return false; }     // 중심 화면 › 더 보기
+    if (visible('spaceMore')) { if (spaceMore && spaceMore.sheet) { spaceMore.sheet = null; renderSpaceMore(); } else spaceMoreLeave(); return false; }     // 중심 화면 › 더 보기 · 343번: 후보를 담았으면 먼저 물음(← 와 같음)
     if (visible('ticketModal')) { closeTicketModal(); return false; }
     if (closeFinderSlots()) return false;
     if (document.querySelector('#finderOut .finder-card.is-open')) { finderOpenCard(null); return false; }
@@ -2484,7 +2489,7 @@ function askDialog(msg, opts = {}) {
         wrap.id = 'askDialog'; wrap.className = 'outcome-dialog ask-dialog';
         wrap.innerHTML = `<div class="outcome-card" role="alertdialog" aria-modal="true" aria-describedby="askDialogMsg">
             <p class="ask-dialog-msg" id="askDialogMsg"></p>
-            <div class="outcome-acts">${opts.notice ? '' : `<button type="button" data-act="no"${opts.danger ? ' class="primary"' : ''}>취소</button>`}<button type="button" data-act="yes"${opts.danger ? '' : ' class="primary"'}>확인</button></div></div>`;
+            <div class="outcome-acts">${opts.notice ? '' : `<button type="button" data-act="no"${opts.danger ? ' class="primary"' : ''}>${opts.no || '취소'}</button>`}<button type="button" data-act="yes"${opts.danger ? '' : ' class="primary"'}>${opts.yes || '확인'}</button></div></div>`;      // 343번: opts.no · opts.yes = 단추 이름(나가기 · 계속하기)
         wrap.querySelector('.ask-dialog-msg').textContent = String(msg);
         let done = false;
         const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(!!opts.notice); } };
@@ -2513,6 +2518,13 @@ function askDialog(msg, opts = {}) {
 }
 function askConfirm(msg, opts = {}) { return askDialog(msg, { danger: !!opts.danger }); }
 function showNotice(msg) { return askDialog(msg, { notice: true }); }
+// 343번(사장님 12-01): 뒤로 · ← 로 나가면 넣은 것이 사라지는 화면 — 넣거나 바꾼 것이 있으면 한 번 묻고, 없으면 지금처럼 바로 나감
+//  changed: 넣은 것이 있나 · go: [나가기] · stay: [계속하기](없으면 그 화면에 그대로). 지우는 창 모양(danger) — '계속하기'가 진한 단추 · 처음 초점
+//  묻는 동안 탭의 뒤로 · 창 밖 누르기 · Esc = 계속하기(handleBack 맨 위)
+function leaveAsk(changed, go, stay) {
+    if (!changed) { go(); return; }
+    askDialog('지금 넣은 것은 저장되지 않아요.', { danger: true, yes: '나가기', no: '계속하기' }).then(ok => { if (ok) go(); else if (stay) stay(); });
+}
 
 function showToast(msg, type = "success") {
     const toast = document.getElementById('toast');

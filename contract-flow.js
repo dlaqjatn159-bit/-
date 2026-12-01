@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261373';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261374';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 333번(설계요청 문서 #741 · 결정 #528 · AI 할 일 #160): 계약 흐름 한 줄
 //  최종 제안 견적서 끝 [계약하기 →] → ① 계약 금액 → ② 견적과 계약 안내 · 동의(새 탭 없이 이 화면에서) → ③ 시공 가능일 → ④ 끝
@@ -68,6 +68,7 @@
             who: 'self', name: '', contractor: '', proxyOk: false, cancelOk: false, busy: false, msg: '',
             month: 0, busyList: null, busyKey: '', calErr: '', pickDay: null, pickTime: null, booked: null, eng: null, fin: null, copied: false
         });
+        S.amt0 = S.amt;      // 343번: 처음 금액 — 첫 단계에서 나갈 때 바꿨는지 봄
         render();
     }
     function close(keepOutcome) {
@@ -84,7 +85,7 @@
         if (S.step === 4) return done();
         if (S.step === 3) { S.step = 2; S.msg = ''; return render(); }
         if (S.step === 2) { S.step = 1; S.msg = ''; return render(); }
-        close(false);
+        leaveAsk(S.amt !== S.amt0 || !!S.sheet, () => close(false));      // 343번: 금액을 바꿨거나 한 번 보냈으면(②에 다녀옴) 먼저 물음. 그대로면 지금처럼 바로 닫고 견적서로
     }
     function done() {      // [마치기] — 상담 결과는 ①에서 이미 계약 / 보류(견적만)로 바뀜. 서버 장부에도 다시
         const o = consultOutcome;

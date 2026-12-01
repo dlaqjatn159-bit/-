@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261373';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261374';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -392,8 +392,10 @@
         if (cz.colorPick && cz.colorPick.back()) return;      // 189번: 원단 열림에서 ← 는 한 장으로
         if (state.step === "7-Final-Dossier" && finalPageNow() > 0) { setFinalPage(finalPageNow() - 1); return; }      // 견적서 쪽에서 ← 는 먼저 앞 쪽으로
         hideKeypadDirectly();
+        if (editLeaveAsk()) return;      // 343번: 수정하기에서 고친 것이 있으면 먼저 물음
         if (startBehind()) { window.concierge.resetAll(); return; }      // 337번: 첫 화면(아직 공간 없음)에서 뒤로 = 시작 화면('오늘 예정' 목록)으로. 고른 손님 · 넣은 성함 · 연락처는 비움
         if (stepHistory.length > 0) {
+            const again = buildAgain();      // 343번: 지은 공간의 색 단계(1.7 · 1.8)에서 뒤로 — 앞 화면으로 간 뒤 입체 방을 지은 그대로 다시 엶
             let prev = stepHistory.pop();
             if (prev.seek && stepHistory.length) prev = stepHistory.pop();      // 161번: "고르고 있습니다"는 건너뛰고 그 앞 화면으로
             state.currentItemIndex = prev.idx || 0;
@@ -403,7 +405,27 @@
             }
             pageDir = 'back';      // 247번
             goToStep(prev.step, false);
+            if (again && state.editingRoom === again) buildRoom3D(again.buildPm, true);      // 343번
         }
+    }
+
+    // 343번: 지은 공간(입체 방으로 만든 공간 초안)의 색 단계 — '앞 공간과 같나요?'(1.7) · 창 방향(1.8). 전에는 뒤로가 지은 공간을 버리고 공간 종류 고르기로 감
+    function buildAgain() {
+        const d = state.editingRoom;
+        return (state.step === "1.7-Add-Same" || state.step === "1.8-Add-Dir") && !!(d && d.addDraft && d.room3d) ? d : null;
+    }
+    // 343번: 수정하기에서 저장하는 칸(이름 · 크기 · 나눔 · 벽 · 바닥 · 잰 색 · 창 방향)을 한 줄 글로 — 처음과 다르면 '고친 것이 있음'
+    function editSnap(ed) {
+        const nm = String(ed.nameDraft == null ? '' : ed.nameDraft).trim().slice(0, 12) || ed.name;      // 비우면 원래 이름(saveRoomEdit와 같음)
+        return JSON.stringify([nm, ed.sizeMode, ed.spaceWidth, ed.spaceHeight, ed.partWidth, ed.partHeight, ed.width, ed.height, ed.panes || null,
+            ed.floorTone, ed.wallTone, ed.measuredColor || null, ed.cardParts || null, ed.colorSrc || null, windowDirOf(ed.windowDir)]);
+    }
+    // 343번: 수정하기 화면에서 뒤로 — 고친 것이 있으면 '지금 넣은 것은 저장되지 않아요.' [나가기] [계속하기]. 고친 것이 없으면 지금처럼 바로 공간 화면으로
+    function editLeaveAsk() {
+        const ed = state.editingRoom;
+        if (state.step !== "1-Space-Edit" || !ed || !ed.editOnly || ed.leave || !ed.snap || editSnap(ed) === ed.snap) return false;
+        leaveAsk(true, () => { if (state.step !== "1-Space-Edit" || state.editingRoom !== ed) return; ed.leave = true; prevStep(); });
+        return true;
     }
 
     // 337번: 첫 화면에 바로 들어왔고(앞 화면 기록 없음 — 시작하기 · 오늘 예정에서 고름) 공간이 아직 없으면 뒤로가 시작 화면으로 감
@@ -932,10 +954,10 @@
     // 색 재기 화면(고객 화면 모양, room-color.js)을 띄움
     // bridgeK: 바닥·벽을 둘 다 잴 때 나오는 이어주는 색 막대의 처음 값 (30번, 없으면 기본)
     // dirPick: 결과 아래에 창 방향 버튼 (공간 추가 때만, 35번)
-    function openMeasure(name, parts, doneLabel, doneNote, onDone, onSkip, bridgeK, dirPick) {
+    function openMeasure(name, parts, doneLabel, doneNote, onDone, onSkip, bridgeK, dirPick, onCancel) {      // 343번: onCancel = ← 로 닫은 뒤(없으면 그 자리에 그대로)
         if (!window.RoomColor || !window.RoomColor.openCustomer) { if (onSkip) onSkip(); return; }
         hideKeypadDirectly();
-        window.RoomColor.openCustomer({ name, parts, doneLabel, doneNote, onDone, onSkip, onCancel: function() {}, bridgeK, dirPick: !!dirPick });
+        window.RoomColor.openCustomer({ name, parts, doneLabel, doneNote, onDone, onSkip, onCancel: onCancel || function() {}, bridgeK, dirPick: !!dirPick });
     }
     // ---- 창 방향 버튼 (35번): 동·서·남·북 최대 2개, 하나를 누르면 반대쪽은 흐려져 못 누름, 다시 누르면 꺼짐 ----
     //  공간 추가의 색 단계(색 재기 결과 아래 · "같나요?" · 못 재면 따로 한 화면)와 수정하기에 같은 모양. 값은 state.editingRoom.windowDir
@@ -1099,10 +1121,13 @@
     // 263번: 공간 추가를 입체 방에서 짓기(결정 #410 · 시안 2판, 화면 확인 #34) — 폰에서 잰 공간도 · 안 잰 공간도 측정만 하는 입체 방으로 열고,
     //  지은 값을 폰 실측과 같은 꼴로 바꿔 259번 길(applyPhoneSize · applyPhoneExtras)로 넣음 → 입체 방에서 고친 숫자가 그대로 견적 크기
     //  못 열면(그림 엔진 · WebGL 없음) 예전 1.6 크기 화면. 입체 방에서 뒤로 나가면 공간을 만들지 않음(1.5 그대로)
-    function buildRoom3D(pm) {
+    function buildRoom3D(pm, again) {      // 343번: again = 지은 공간을 다시 엶(색 단계에서 뒤로) — 지은 방(d.room3d)을 그대로 되살림
         const d = state.editingRoom, R3 = window.RedamRoom3D;
-        if (!d || !d.addDraft || !R3 || R3.isOpen()) return false;
+        if (!d || !d.addDraft || !R3 || R3.isOpen() || (again && !d.room3d)) return false;
         const room = { name: d.name, roomType: d.roomType, width: d.width, height: d.height, spaceWidth: d.spaceWidth, spaceHeight: d.spaceHeight, panes: d.panes || null, windowDir: d.windowDir, planComp: d.phoneComp || null };
+        d.buildPm = pm || null;      // 343번: 다시 열 때도 같은 폰 실측으로(입체 방이 같은 공간인지 볼 때 씀)
+        // 343번: 입체 방은 저장한 방의 크기 표시(sig)가 지금 크기와 같을 때만 되살림 — 지은 뒤 앱이 크기를 지은 값으로 바꿨으니(applyPhoneSize) 지금 크기로 다시 적음(공간 화면이 '완료' 뒤에 쓰는 resign과 같은 길)
+        if (again) { room.room3d = d.room3d; if (R3.resign) R3.resign(room.room3d, room, []); }
         return R3.open({ room, items: [], measure: pm || null, fabricOf: () => null, build: true, onClose: res => builtRoom3D(res, pm) }) !== false;
     }
     // 265번: 입체 방에서 지은 공간의 커튼 벽 — 첫 창이 난 벽(옆 벽이면 깊이가 그 벽 길이) · 그 벽의 박스 · 그 벽 창 합 (새 창 검토)
@@ -1130,6 +1155,11 @@
         if (!d || !d.addDraft) return;
         if (!res || !res.pack) { goToStep("1.6-Add-Size"); return; }
         const b = res.built;
+        if (!b && d.room3d) {      // 343번: 다시 연 지은 공간을 '질문으로 →' 없이 닫음 — 지은 것이 사라지니 한 번 물음. 계속하기면 닫을 때 모습 그대로 다시 엶
+            d.room3d = res.pack;
+            leaveAsk(true, () => { if (state.editingRoom === d) { state.editingRoom = null; render(); } }, () => { if (state.editingRoom === d) buildRoom3D(d.buildPm, true); });
+            return;
+        }
         if (!b) { state.editingRoom = null; render(); return; }
         state.buildSnap = res.snap || null; state.buildSeq = (state.buildSeq || 0) + 1;      // 267번: 다 지은 눈높이 장면(입체 방이 넘김) — 이 공간의 색 물음 · 질문 화면 뒤에 옅게(buildBg)
         state.buildAsk = true;      // 267번: 공간을 만들면(finishAddRoom) 공간 목록에 멈추지 않고 그 공간의 질문으로
@@ -2074,7 +2104,8 @@
             openMeasure(d.name, parts, `${d.name} 담기`, first ? `다음 공간부터는 "${withGwa(d.name)} 같아요"만 누르시면 됩니다.` : '',
                 function(mc) { window.concierge.finishAddRoom(first ? 'first' : (parts === 'both' ? 'measured' : parts), mc); },
                 function() { if (first) goToStep("1.8-Add-Dir"); else window.concierge.finishAddRoom('none'); },      // 첫 공간을 못 재면 창 방향만 따로 물음 (두 번째부터는 "같나요?" 화면에 있음)
-                house ? house.bridgeK : undefined, true);      // 둘 다 다시 잴 때 막대는 집 기본 비율부터 · 결과 아래 창 방향 (35번)
+                house ? house.bridgeK : undefined, true,      // 둘 다 다시 잴 때 막대는 집 기본 비율부터 · 결과 아래 창 방향 (35번)
+                first && d.room3d ? function() { if (state.editingRoom === d) buildRoom3D(d.buildPm, true); } : null);      // 343번: 지은 첫 공간의 색 재기에서 ← = 입체 방을 지은 그대로 다시 엶(전에는 공간 종류 고르기에 남아 지은 공간이 사라졌음)
         },
         // src: 'first'(첫 공간에서 잼 → 집 기본 색) · 'measured'(둘 다 다시 잼) · 'wall' · 'floor'(한쪽만 다시 잼) · 'house'(같아요) · 'none'(못 잼)
         finishAddRoom: function(src, mc, refId) {
@@ -2225,6 +2256,7 @@
                 measuredColor: r.measuredColor ? JSON.parse(JSON.stringify(r.measuredColor)) : null,
                 windowDir: windowDirOf(r.windowDir)
             };
+            state.editingRoom.snap = editSnap(state.editingRoom);      // 343번: 처음 모습 — 뒤로 때 고친 것이 있는지 봄
             goToStep("1-Space-Edit");
         },
         // 수정하기 맨 위 공간 이름 (151번): 치는 동안은 따로 들고 있다가 "저장"에서 들어감. 다시 그리지 않음(글자 치는 중 칸이 닫히지 않게)
@@ -2360,6 +2392,7 @@
             r.cardParts = ed.cardParts || null;
             r.colorSrc = ed.colorSrc || null;
             r.windowDir = windowDirOf(ed.windowDir);
+            if (ed.snap) ed.snap = editSnap(Object.assign({}, ed, { nameDraft: null }));      // 343번: 크기 · 색은 방금 공간에 들어감 → 그 모습이 새 처음(이름은 아직 저장 전이라 원래 이름과 견줌)
 
             // 1. 축소: 이중 커튼 → 속지만
             if (curComp === 'double' && targetType === 'sheer_only') {

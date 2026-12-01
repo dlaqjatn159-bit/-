@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['more.js']='20261373';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['more.js']='20261374';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // more.js — 고객 화면 중심 화면 › 더 보기(20번 4단계 · 72번): 카드 ↔ 색 지도, 조건·순서·잇는 방향, 후보 1~4, 후보 비교하기 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -45,6 +45,8 @@ function closeSpaceMore() {
     if (ov) { ov.hidden = true; ov.innerHTML = ''; }
     spaceMore = null;
 }
+// 343번: ← · 탭의 뒤로 — 후보를 1~4개 담았으면 먼저 물음(후보는 이 화면을 닫으면 사라짐). 담은 것이 없으면 지금처럼 바로 닫힘
+function spaceMoreLeave() { const s0 = spaceMore; leaveAsk(!!(s0 && s0.stars.length), () => { if (spaceMore === s0) closeSpaceMore(); }); }
 // 지금 칸의 공간·원단과 같은 종류 색 목록. cur = 지금 들어 있는 색(목록에 없을 수도)
 function spaceMoreData() {
     const slot = window.concierge.spaceSlot(spaceMore.roomId, spaceMore.idx);
@@ -275,7 +277,7 @@ function spaceMoreClick(ev) {
     if (!spaceMore) return;
     const t = ev.target, by = sel => t.closest(sel);
     let b;
-    if (by('[data-mclose]')) { closeSpaceMore(); return; }
+    if (by('[data-mclose]')) { spaceMoreLeave(); return; }      // 343번
     if ((b = by('[data-mface]'))) { spaceMore.face = b.dataset.mface; renderSpaceMore(); return; }      // 색·사진 한꺼번에 (74번)
     if ((b = by('[data-mview]'))) { spaceMore.view = b.dataset.mview; spaceMore.sheet = null; spaceMore.focus = null; renderSpaceMore(); return; }
     if ((b = by('[data-mdir]'))) { spaceMore.dir = b.dataset.mdir; spaceMore.focus = null; renderSpaceMore(); return; }      // 잇는 방향 (72번: 고르는 상자 → 세 줄)
