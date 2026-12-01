@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261366';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261367';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 333번(설계요청 문서 #741 · 결정 #528 · AI 할 일 #160): 계약 흐름 한 줄
 //  최종 제안 견적서 끝 [계약하기 →] → ① 계약 금액 → ② 견적과 계약 안내 · 동의(새 탭 없이 이 화면에서) → ③ 시공 가능일 → ④ 끝
@@ -252,12 +252,14 @@
     const link = (label, onclick, opts) => h('button', Object.assign({ type: 'button', class: 'cf-link' + (opts && opts.main ? ' is-main' : ''), onclick, disabled: (opts && opts.disabled) || S.busy || null }), label);
     function render() {
         if (!S.open) return;
+        // 336번: 머리 로고는 logo.js의 한글 단독 리.담을 글 속 그림(인라인 SVG)으로 — 따로 된 그림 파일(logo-kr.svg)은 앱에 안 올라가 빈 그림이었음
+        const krLogo = () => { const t = document.createElement('template'); t.innerHTML = typeof redamLogoKrSVG === 'function' ? redamLogoKrSVG('cf-logo') : '<span class="cf-logo-t">리.담</span>'; return t.content.firstChild; };
         let root = document.getElementById('contractFlow');
         if (!root) { root = h('div', { id: 'contractFlow', class: 'cf', role: 'dialog', 'aria-label': S.mode === 'quote' ? '견적 보내기' : '계약' }); document.body.append(root); }
         const keepScroll = [...root.querySelectorAll('[data-scroll]')].map(x => [x.dataset.scroll, x.scrollTop]);
         const focusId = document.activeElement && root.contains(document.activeElement) ? document.activeElement.id : '';
         const nm = nameNow();
-        const head = h('header', { class: 'cf-head' }, h('img', { src: 'logo-kr.svg', alt: '리담', class: 'cf-logo' }), h('span', { class: 'cf-head-r' }, nm ? `${nm} 고객님` : ''));
+        const head = h('header', { class: 'cf-head' }, krLogo(), h('span', { class: 'cf-head-r' }, nm ? `${nm} 고객님` : ''));
         const bar = h('div', { class: 'cf-bar', 'aria-hidden': 'true' }, [1, 2, 3, 4].map(k => h('span', { class: S.mode === 'quote' ? '' : (k <= S.step ? 'on' : 'off') })));
         const parts = [stepOne, stepTwo, stepThree, stepFour][S.step - 1]();
         root.replaceChildren(head, bar, ...parts);

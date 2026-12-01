@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261366';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261367';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -441,8 +441,10 @@ function drawTicket(ctx, data, W, slim) {
 
     // 머리글 + 표 머리 (페이지마다 같은 모양 — 볼드 없이 400 명조로 단정하게, 39번)
     function hdr() {
-        // 로고: 새 글씨 로고(150번), 점만 흙빛
-        drawRedamLogo(ctx, CX, 112, PAPER_F1, DARK, '#8a4a22', 'left');
+        // 로고: 336번(결정 #531 · #535) 견적서 장은 약속하는 자리라 한글 단독 리.담(점만 흙빛), 아래 끝을 옛 영문 로고 밑선(112)에 맞춤
+        //  ('원단을 고른 이유' 장 drawWhy는 느끼는 자리라 영문 Re.dam 그대로)
+        if (typeof drawRedamLogoKr === 'function') drawRedamLogoKr(ctx, CX, 112, PAPER_F1 * 0.7, DARK, '#8a4a22', 'left');
+        else drawRedamLogo(ctx, CX, 112, PAPER_F1, DARK, '#8a4a22', 'left');
         setFont(400, PAPER_F2, SERIF);
         if (canSpace) { spacing('5px'); text('견적서', RX + 5, 108, 'right', DARK); spacing('0px'); }
         else text('견적서', RX, 108, 'right', DARK);
