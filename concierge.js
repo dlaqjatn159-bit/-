@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261367';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261368';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -392,6 +392,7 @@
         if (cz.colorPick && cz.colorPick.back()) return;      // 189번: 원단 열림에서 ← 는 한 장으로
         if (state.step === "7-Final-Dossier" && finalPageNow() > 0) { setFinalPage(finalPageNow() - 1); return; }      // 견적서 쪽에서 ← 는 먼저 앞 쪽으로
         hideKeypadDirectly();
+        if (startBehind()) { window.concierge.resetAll(); return; }      // 337번: 첫 화면(아직 공간 없음)에서 뒤로 = 시작 화면('오늘 예정' 목록)으로. 고른 손님 · 넣은 성함 · 연락처는 비움
         if (stepHistory.length > 0) {
             let prev = stepHistory.pop();
             if (prev.seek && stepHistory.length) prev = stepHistory.pop();      // 161번: "고르고 있습니다"는 건너뛰고 그 앞 화면으로
@@ -405,10 +406,13 @@
         }
     }
 
+    // 337번: 첫 화면에 바로 들어왔고(앞 화면 기록 없음 — 시작하기 · 오늘 예정에서 고름) 공간이 아직 없으면 뒤로가 시작 화면으로 감
+    function startBehind() { return state.step === "0-Welcome" && !stepHistory.length && !state.roomsCart.length; }
+
     function updatePrevButtonVisibility() {
         const btn = document.getElementById("v2FloatingPrevBtn");
         if (!btn) return;
-        const canGoBack = stepHistory.length > 0;
+        const canGoBack = stepHistory.length > 0 || startBehind();      // 337번
         btn.style.display = canGoBack ? "" : "none";
     }
 
@@ -1968,7 +1972,7 @@
         // "찾는 중" 화면이 떠 있으면 뒤로를 무시 (끝나면 원단 화면이 열림)
         isSeeking: function() { return !!state.seeking; },
         // 화면 왼쪽 위 ← 가 할 일이 있는지 (없으면 뒤로를 눌러도 아무 일도 없음)
-        canGoBack: function() { return stepHistory.length > 0; },
+        canGoBack: function() { return stepHistory.length > 0 || startBehind(); },      // 337번: 첫 화면 → 시작 화면
         goToSpaceCanvas: function() {
             goToStep("1-Space");
         },
@@ -2918,6 +2922,7 @@
             const ph = document.getElementById('custPhone');
             if (ph) ph.value = '';
             if (window.redamToday) window.redamToday.clear();      // 311번: 새 상담 — 앞에 고른 손님을 잊음
+            if (window.redamVisit) window.redamVisit.ask();      // 337번: 연락처가 비었으니 앞 손님의 폰 사진 · 잰 크기도 바로 버림
             goToStep("0-Start", false);
         },
         // ---- 216번: 블라인드 여러 장 줄 (크기 화면·수정하기) — 반씩 나누지 않음, 새 줄은 빈칸으로 시작 ----
