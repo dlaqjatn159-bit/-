@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261368';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261369';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261368';
+const REDAM_BUILD = '20261369';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js'];
     const reg = window.REDAM_FILES || {};
@@ -1129,26 +1129,44 @@ window.redamVisit = redamVisit;
 // 목록 줄에는 시간 · 상담/실측 · 단지(없으면 동네)만 — 손님과 같이 보는 화면이라 성함 · 연락처는 고른 뒤 하나만 받음(메모리에만, 기기에 저장 안 함)
 // 열쇠가 없거나 인터넷이 없거나 옛 서버(문 없음)면 조용히 없음 — 시작 화면은 지금 그대로. 바뀌면 document에 'redam-today'
 const redamToday = (() => {
-    let day = 0, list = null, busy = false, askedAt = 0, picked = null;      // day: 오늘에서 며칠(-7 ~ 7) · picked: { 일, phone }
+    let day = 0, list = null, askedAt = 0, picked = null, wanted = 0;      // day: 오늘에서 며칠(-7 ~ 7) · picked: { 일, phone } · wanted: 마지막으로 누른 날(338번)
     const tell = () => setTimeout(() => { try { document.dispatchEvent(new CustomEvent('redam-today')); } catch (e) {} }, 0);
     const ymd = n => new Date(Date.now() + 9 * 3600e3 + n * 864e5).toISOString().slice(0, 10);      // 한국 날짜
-    async function load(n) {
-        if (busy) return;
-        const want = Math.max(-7, Math.min(7, Number(n) || 0));
-        if (!notionLedgerRelay() || navigator.onLine === false) { if (list) { list = null; tell(); } return; }
-        busy = true; askedAt = Date.now();
-        let v = null;
-        try {
-            const res = await redamServerFetch('/app/today?day=' + ymd(want));
-            if (res.ok) { const r = await res.json(); if (r && r.ok && Array.isArray(r.목록) && r.날 === ymd(want)) v = r; }
-        } catch (e) { v = null; }
-        busy = false;
-        if (!v) { if (want === 0 && list) { list = null; tell(); } return; }      // 옛 서버 · 못 물음: 오늘이면 숨김, 넘기던 중이면 있던 날 그대로
-        day = want;
-        list = v.목록.filter(x => x && Number(x.일) > 0).slice(0, 31);
-        tell();
+    // 338번: ‹ › 가 느리던 것 — 받은 날은 날짜별로 기억해 두고(1분 안이면 다시 안 물음), 보는 날의 앞뒤 날을 미리 받아 둠 → 누르면 바로 바뀜
+    const kept = new Map(), asking = new Map();      // 날짜 → { list, at } · 날짜 → 묻는 중(같은 날을 두 번 묻지 않음)
+    function fetchDay(n) {      // 그날 목록 | null(못 받음)
+        const d = ymd(n);
+        if (asking.has(d)) return asking.get(d);
+        const p = (async () => {
+            let v = null;
+            try {
+                const res = await redamServerFetch('/app/today?day=' + d);
+                if (res.ok) { const r = await res.json(); if (r && r.ok && Array.isArray(r.목록) && r.날 === d) v = r.목록.filter(x => x && Number(x.일) > 0).slice(0, 31); }
+            } catch (e) { v = null; }
+            asking.delete(d);
+            if (v) kept.set(d, { list: v, at: Date.now() });
+            return v;
+        })();
+        asking.set(d, p);
+        return p;
     }
-    function ensure() { if (!busy && Date.now() - askedAt > (list ? 60e3 : 10e3)) load(list ? day : 0); }      // 시작 화면에 올 때마다(받았으면 1분, 못 받았으면 10초 안엔 다시 안 물음 · 처음엔 askedAt 0이라 바로)
+    const fresh = n => { const k = kept.get(ymd(n)); return !!k && Date.now() - k.at < 60e3; };
+    function ahead(n) { [n - 1, n + 1].forEach(m => { if (m >= -7 && m <= 7 && !fresh(m)) fetchDay(m); }); }      // 338번: 앞뒤 날을 조용히 미리
+    async function load(n) {
+        const want = Math.max(-7, Math.min(7, Number(n) || 0));
+        if (!notionLedgerRelay() || navigator.onLine === false) { kept.clear(); if (list) { list = null; tell(); } return; }
+        wanted = want;
+        const k = kept.get(ymd(want));
+        if (k) { day = want; list = k.list; tell(); }      // 338번: 받아 둔 날은 기다리지 않고 바로(1분이 넘었으면 아래에서 새로 받아 바꿈)
+        if (fresh(want)) { ahead(want); return; }
+        askedAt = Date.now();
+        const v = await fetchDay(want);
+        if (wanted !== want) return;      // 그사이 다른 날을 누름 — 그 날이 이김
+        if (!v) { if (!k && want === 0 && list) { list = null; tell(); } return; }      // 옛 서버 · 못 물음: 오늘이면 숨김, 넘기던 중이면 있던 날 그대로
+        day = want; list = v; tell();
+        ahead(want);
+    }
+    function ensure() { if (!asking.size && Date.now() - askedAt > (list ? 60e3 : 10e3)) load(list ? day : 0); }      // 시작 화면에 올 때마다(받았으면 1분, 못 받았으면 10초 안엔 다시 안 물음 · 처음엔 askedAt 0이라 바로)
     async function pick(id) {
         if (!notionLedgerRelay()) return null;
         try {
