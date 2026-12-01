@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabrics.js']='20261369';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabrics.js']='20261370';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // fabrics.js — 직원 화면 › 원단: 원단 분류(톤·분위기) 편집·원단 색상 관리·되돌리기/중복 정리 버튼·원단 사진 확인·기기 사진 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -412,6 +412,85 @@ async function clearDevicePhotos() {
     showToast('기기 사진을 모두 지웠어요');
 }
 DevicePhotos.ready.then(() => { renderDevicePhotos(); forgetPhotoLookups(); });
+
+// ---- 339번(결정 #537): 원단 사진을 리담 서버에서 받아 기기에 저장 ----
+// 서버 문서 '앱 원단 사진 목록'에 적힌 사진을 "사진 불러오기"와 같은 기기 저장소에 같은 이름 규칙으로 넣음 → 기기 · 앱이 바뀌어도 다시 넣지 않음.
+// 앱을 열 때 · 10분마다(서버 팩 확인 때 같이) 목록만 묻고, 기기에 없거나 바뀐(해시가 다른) 사진만 받음. 받은 기록은 이 기기에만(백업에 안 담음)
+// 서버 목록에서 빠진 사진은 서버에서 받은 것만 기기에서도 지움(사진 불러오기로 넣은 것은 그대로)
+const SERVER_PHOTO_KEY = 'redam_server_photos_v1';      // { 받음: { 사진 이름: 해시 } }
+let __serverPhotoBusy = null;
+function serverPhotoRecord() {
+    try { const r = JSON.parse(localStorage.getItem(SERVER_PHOTO_KEY)); if (r && r.받음 && typeof r.받음 === 'object') return r; } catch (e) {}
+    return { 받음: {} };
+}
+function saveServerPhotoRecord(r) { try { localStorage.setItem(SERVER_PHOTO_KEY, JSON.stringify(r)); } catch (e) {} }
+function syncServerPhotos(opts) {
+    if (__serverPhotoBusy) return __serverPhotoBusy;
+    const loud = !!(opts && opts.loud);
+    __serverPhotoBusy = (async () => {
+        const say = t => { const el = document.getElementById('serverPhotoStatus'); if (el) el.textContent = t; };
+        if (typeof notionLedgerRelay !== 'function' || !notionLedgerRelay()) { say('리담 서버에 이어지지 않은 기기예요'); return { setup: true }; }
+        if (navigator.onLine === false) { say('인터넷이 없어 지난번 받은 사진 그대로예요'); return { offline: true }; }
+        await DevicePhotos.ready;
+        if (loud) say('서버 사진 목록 받는 중...');
+        let list = null;
+        try {
+            const res = await redamServerFetch('/app/fabric-photos');
+            if (res.ok) list = await res.json();
+            else if (res.status === 404) { say('서버가 아직 원단 사진을 주지 않아요'); return { fail: true }; }
+        } catch (e) { list = null; }
+        if (!list || !list.ok || !Array.isArray(list.사진)) { say('서버 사진 목록을 받지 못했어요'); return { fail: true }; }
+        const rec = serverPhotoRecord();
+        const have = new Set(DevicePhotos.keys());
+        const keyOfName = name => { const p = DevicePhotos.parseName(name); return p.why ? null : (p.scene || DevicePhotos.keyOf(p.id, p.color)); };
+        const want = [], skip = [], names = new Set(), keep = new Set();
+        list.사진.forEach(p => {
+            const name = String((p && p.이름) || '').normalize('NFC');
+            const why = DevicePhotos.parseName(name).why;
+            if (why) { skip.push(`${name}(${why})`); return; }
+            const key = keyOfName(name);
+            names.add(name); keep.add(key);
+            if (rec.받음[name] === p.해시 && have.has(key)) return;
+            want.push({ name, id: p.id, 해시: p.해시 });
+        });
+        // 서버 목록에서 빠진 것: 전에 서버에서 받은 사진만 지움(같은 자리를 다른 이름이 채우면 그대로)
+        let gone = 0;
+        for (const name of Object.keys(rec.받음)) {
+            if (names.has(name)) continue;
+            const key = keyOfName(name);
+            if (key && have.has(key) && !keep.has(key)) { try { await DevicePhotos.remove(key); gone++; } catch (e) {} }
+            delete rec.받음[name];
+        }
+        saveServerPhotoRecord(rec);
+        let got = 0, bad = 0;
+        if (want.length) say(`서버 사진 받는 중... 0/${want.length}`);
+        const queue = want.slice();
+        async function worker() {
+            while (queue.length) {
+                const w = queue.shift();
+                try {
+                    const res = await redamServerFetch('/app/fabric-photo?id=' + encodeURIComponent(w.id));
+                    if (!res.ok) throw new Error('받기 ' + res.status);
+                    const blob = await res.blob();
+                    const r = await DevicePhotos.importFiles([new File([blob], w.name, { type: blob.type || 'image/jpeg' })]);
+                    if (!r.ok.length) throw new Error('저장 실패');
+                    rec.받음[w.name] = w.해시; saveServerPhotoRecord(rec); got++;
+                } catch (e) { bad++; }
+                say(`서버 사진 받는 중... ${got + bad}/${want.length}`);
+            }
+        }
+        await Promise.all([worker(), worker(), worker()]);
+        if (got || gone) { forgetPhotoLookups(); renderDevicePhotos(); }
+        say(`서버 사진 ${names.size}장` + (bad ? ` · ${bad}장 못 받음(다음에 다시)` : ' 모두 받음') + (skip.length ? ` · 이름이 안 맞아 건너뜀 ${skip.length}장` : ''));
+        const out = document.getElementById('serverPhotoResult');
+        if (out) out.textContent = skip.length ? '건너뛴 사진: ' + skip.join(', ') : '';
+        if (got && (loud || (typeof appMode !== 'undefined' && appMode === 'staff'))) showToast(`서버에서 원단 사진 ${got}장을 받았어요`);
+        else if (loud && !got && !bad) showToast('서버 사진이 이미 다 있어요');
+        return { got, bad, gone, skip: skip.length, total: names.size };
+    })().catch(e => { console.warn('서버 사진 받기 실패', e); return { fail: true }; }).finally(() => { __serverPhotoBusy = null; });
+    return __serverPhotoBusy;
+}
+window.syncServerPhotos = syncServerPhotos;
 
 function downloadPhotoNameList() {
     const esc = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
