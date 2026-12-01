@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261371';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261372';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -2916,7 +2916,18 @@
     if (S.view === 'hem') { setView('eye'); return; }
     if (S.step === 'cur' && S.part === 'sheer' && kindNow() === 'double') { keep(); S.part = 'drape'; render(); return; }
     if (S.step === 'cur') { if (FIN) { finish(false); return; } goStep('measure', true); return; }      // 296번: 마무리면 닫고 원단 고르기로
+    if (BLD && backBuild()) return;      // 341번: 공간 짓기 중에는 한 단계 앞으로
     finish(false);
+  }
+  // 341번: 공간 짓기 중 뒤로(탭의 뒤로 · 머리의 '뒤로') = 한 단계 앞으로. 전에는 측정에서 뒤로가 곧장 닫혀, 앱이 지은 값을 못 받고 짓던 공간을 통째로 버렸음
+  //  다 지은 장면 → 마지막 물음으로 · 숫자를 한 칸씩 넣는 중 → 앞 칸 · 가로 → 세로로 펴진 바닥 → 한 칸 접음 · 그 밖 → 되돌리기 한 번(되돌리기 단추와 같음)
+  //  되돌릴 것이 없을 때(아직 아무것도 짓지 않음)만 전처럼 닫힘
+  function backBuild() {
+    if (ENDV) { var l = Q.measure.filter(function (k) { return !skip(k); }); ENDV = false; S.q = l[l.length - 1] || null; setView('top'); sharesDirty = true; render(); return true; }
+    if (NUM.key && NUM.seq && NUM.i > 0) { NUM.buf = ''; NUM.i--; paintPanel(); return true; }
+    if (NUM.key && NUM.sub != null && NUM.sub > 0 && NUM.i < 0) { NUM.sub--; var fk = NUM.sub === 0 ? 'w' : 'd', fa = FL[fk]; tween(BMS || 450, function (t) { FL[fk] = fa + (0.03 - fa) * t; }); paintPanel(); return true; }
+    var now = pack(); if (UNDO.some(function (u) { return u !== now; })) { undo(); return true; }
+    return false;
   }
   function sizesOut() {      // 돌려주는 크기(cm) — 공간 · 창 · 커튼박스. 앱 품목에는 쓰지 않는다(room3d에만)
     return { room: { w: cm(R.W), d: cm(R.D), h: cm(R.H) },
