@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261378';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261379';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -3414,12 +3414,13 @@ function shelfRemovePage(id, pi) {
     return true;
 }
 // 칩 놓기: 그 책자 그 쪽 끝에 (쪽이 모자라면 빈 쪽을 채워 늘림). colors = 색 이름 하나 또는 여럿
-function shelfPlace(id, pi, fid, colors) {
+function shelfPlace(id, pi, fid, colors, at) {      // 348번: at = 끼워 넣을 자리(그 쪽 안 · 0부터). 없거나 끝을 넘으면 끝에
     const b = shelfRaw()[id]; if (!b || !fid) return 0;
     const p = shelfPagesOf(b);
     while (p.length <= pi) p.push([]);
     let n = 0;
-    (Array.isArray(colors) ? colors : [colors]).forEach(c => { const k = normalizeColorName(c); if (k) { p[pi].push([fid, k]); n++; } });
+    const ins = (Number.isInteger(at) && at >= 0 && at < p[pi].length) ? at : null;
+    (Array.isArray(colors) ? colors : [colors]).forEach(c => { const k = normalizeColorName(c); if (!k) return; if (ins == null) p[pi].push([fid, k]); else p[pi].splice(ins + n, 0, [fid, k]); n++; });
     if (n) shelfSave(b);
     return n;
 }
@@ -3427,6 +3428,31 @@ function shelfUnplace(id, pi, si) {
     const b = shelfRaw()[id]; if (!b) return;
     const p = shelfPagesOf(b);
     if (p[pi] && p[pi][si]) { p[pi].splice(si, 1); shelfSave(b); }
+}
+// 348번: 칩을 한 칸 앞(-1) · 뒤(1)로, 쪽을 한 칸 앞 · 뒤로, 쪽 묶음을 통째로 다시 놓기(화면의 [방금 것 되돌리기] · [이 쪽 칩 모두 빼기]가 씀)
+function shelfMoveChip(id, pi, si, dir) {
+    const b = shelfRaw()[id]; if (!b) return false;
+    const pg = shelfPagesOf(b)[pi], j = si + (dir < 0 ? -1 : 1);
+    if (!pg || !pg[si] || j < 0 || j >= pg.length) return false;
+    const t = pg[si]; pg[si] = pg[j]; pg[j] = t;
+    shelfSave(b);
+    return true;
+}
+function shelfMovePage(id, pi, dir) {
+    const b = shelfRaw()[id]; if (!b) return false;
+    const p = shelfPagesOf(b), j = pi + (dir < 0 ? -1 : 1);
+    if (!p[pi] || j < 0 || j >= p.length) return false;
+    const t = p[pi]; p[pi] = p[j]; p[j] = t;
+    shelfSave(b);
+    return true;
+}
+function shelfSetPages(id, pages) {
+    const b = shelfRaw()[id];
+    if (!b || b.gone || !Array.isArray(pages)) return false;
+    b.pages = pages.map(p => (Array.isArray(p) ? p : []).filter(x => Array.isArray(x) && x[0]).map(x => [x[0], x[1]]));
+    if (!b.pages.length) b.pages = [[]];
+    shelfSave(b);
+    return true;
 }
 // 합치기 (팩 · 서버): 책자마다 고친 때(at)가 나중인 것. 같으면 theirsWins대로
 function shelfMerge(mine, theirs, theirsWins) {

@@ -1,10 +1,10 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['book-order.js']='20261378';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['book-order.js']='20261379';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 책자 순서 넣기 (315번 · 결정 #505 · #506) — 직원 화면 › 원단 › 책자 순서
 //  사장님이 책자를 넘기며 쪽마다 칩을 놓인 차례대로 누르면 그 칩의 자리(책자 · 쪽)가 적힘
 //  저장은 data.js shelf… 함수가 (리담 번호 저장소 안 bookShelf · 누를 때마다 저장 · 서버로)
 // ==============================================================
-const bookShelfUi = { book: null, page: 0, table: '', fab: null, onlyLeft: false, books: [], tables: [], fabs: [], colors: [] };
+const bookShelfUi = { book: null, page: 0, table: '', fab: null, onlyLeft: false, books: [], tables: [], fabs: [], colors: [], q: '', at: null, atKey: '', undo: [], seen: {}, overview: false };      // 348번: q = 찾는 글자 · at = 끼워 넣을 자리(null이면 끝) · undo = 되돌리기 쌓임 · seen = 책자마다 이 화면이 마지막으로 본 '고친 때' · overview = 한눈에 보기
 function bsEsc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function bsColorText(c) { return `${c.name}${/^\d+$/.test(c.name) ? '번' : ''}${c.label ? ' ' + c.label : ''}`; }
 function bsFill(fid, name) { try { return (typeof fabricColorFill === 'function' && fabricColorFill(fid, name)) || '#e7e5e4'; } catch (e) { return '#e7e5e4'; } }
@@ -19,6 +19,67 @@ function bsTables() {
 function bsFabrics(table) { return FABRIC_DB.filter(f => f && !f.sampleOnly && String(f.book || '').trim() === table && getFabricColors(f.id).length); }
 function bsColors(fid) { return getFabricColors(fid).slice().sort(colorSort); }      // 공장 색 번호 차례
 function bsLeftOf(fid) { return bsColors(fid).filter(c => !redamSpotsOf(fid, c.name).length); }
+// ---- 348번: 원단 찾기 · 오른쪽(원단 고르기) 칸 · 책자 한눈에 보기 ----
+const BS_BTN = 'border rounded-lg px-3 py-2 text-xs font-bold min-h-[40px] disabled:opacity-40';
+const BS_OFF = 'bg-white text-slate-600 border-slate-300', BS_ON = 'bg-amber-800 text-white border-amber-900';
+function bsNorm(v) { return String(v == null ? '' : v).toLowerCase().replace(/\s+/g, ''); }
+// 지금 책자에 아직 안 놓인 색 (다음 원단으로 넘어갈지는 이것으로 — 다른 책자에 이미 있는 원단을 둘째 책자에 넣을 때도 맞게)
+function bsLeftHere(fid) { const bk = bookShelfUi.book; return bsColors(fid).filter(c => !redamSpotsOf(fid, c.name).some(x => x.book === bk)); }
+// 오른쪽 상태: 찾는 글자가 있으면 모든 단가표에서(이름 · 영어 이름 · 단가표 · 리담 코드), 없으면 고른 단가표에서
+function bsPickState() {
+    const ui = bookShelfUi, q = bsNorm(ui.q);
+    ui.tables = bsTables();
+    if (!ui.tables.includes(ui.table)) ui.table = ui.tables[0] || '';
+    if (q) {
+        const nos = redamNoStore().fab, qc = q.replace(/-\d+$/, '');      // 라벨의 칩 코드(c014-2)를 쳐도 그 원단(c014)이 나오게
+        ui.fabs = FABRIC_DB.filter(f => f && !f.sampleOnly && String(f.book || '').trim() && getFabricColors(f.id).length && ([f.name, f.engName, f.book].some(t => bsNorm(t).includes(q)) || (!!qc && bsNorm(nos[f.id]).includes(qc))));
+    } else ui.fabs = bsFabrics(ui.table);
+    if (!ui.fabs.find(f => f.id === ui.fab)) ui.fab = ui.fabs[0] ? ui.fabs[0].id : null;
+    const all = ui.fab ? bsColors(ui.fab) : [];
+    ui.colors = ui.onlyLeft ? all.filter(c => !redamSpotsOf(ui.fab, c.name).length) : all;
+}
+// 오른쪽 칸(원단 단추 · 통째로 놓기 · 색 칩). 찾기 칸에 글자를 칠 때는 이 칸만 다시 그림 — 찾기 칸까지 다시 만들면 한글 조합이 끊김
+function bsPickHtml() {
+    const ui = bookShelfUi, q = bsNorm(ui.q);
+    const fabLeft = ui.fabs.reduce((n, f) => n + bsLeftOf(f.id).length, 0);
+    const fabBtns = ui.fabs.map((f, i) => { const l = bsLeftOf(f.id).length, n = bsColors(f.id).length;
+        return `<button type="button" onclick="bsPickFab(${i})" class="border rounded-lg px-2.5 py-1.5 text-xs font-bold ${f.id === ui.fab ? BS_ON : (l ? BS_OFF : 'bg-slate-50 text-slate-400 border-slate-200')}">${bsEsc(f.name)}${(typeof isCustomerHidden === 'function' && isCustomerHidden(f)) ? ' (숨김)' : ''}${q ? ` <span class="font-normal opacity-70">${bsEsc(f.book)}</span>` : ''} <span class="font-normal">${l ? `남은 ${l}/${n}` : '다 놓음'}</span></button>`; }).join('');
+    const chips = ui.colors.map((c, i) => { const sp = redamSpotText(ui.fab, c.name);
+        return `<button type="button" onclick="bsTapColor(${i})" class="flex flex-col items-center gap-1 p-1.5 border rounded-xl min-h-[44px] ${sp ? 'opacity-50 border-slate-200' : 'border-slate-300 bg-white'}">
+            <i class="w-12 h-12 rounded-lg border border-slate-300" style="background:${bsEsc(bsFill(ui.fab, c.name))}"></i>
+            <b class="text-xs text-slate-800">${bsEsc(bsColorText(c))}</b>
+            <span class="font-mono text-[10px] text-amber-900">${bsEsc(bsCode(ui.fab, c.name))}</span>
+            ${sp ? `<span class="text-[10px] text-slate-500">${bsEsc(sp)}</span>` : ''}</button>`; }).join('');
+    const here = ui.fab ? bsLeftHere(ui.fab).length : 0, fname = ui.fab ? String(bsFabName(ui.fab)) : '';
+    const short = bsEsc(fname.length > 12 ? fname.slice(0, 12) + '…' : fname);
+    const acts = !here ? '<span class="text-xs font-bold text-slate-500">이 원단 색은 이 책자에 다 놓았어요</span>'
+        : ui.at != null ? `<button type="button" onclick="bsPlaceAll(false)" class="${BS_BTN} ${BS_ON}">${short} ${here}색 여기에 끼워 넣기</button>`
+        : `<button type="button" onclick="bsPlaceAll(true)" class="${BS_BTN} ${BS_ON}">${short} ${here}색 놓고 다음 쪽 ▶</button>
+            <button type="button" onclick="bsPlaceAll(false)" class="${BS_BTN} ${BS_OFF}">이 쪽에만 놓기</button>`;
+    return `<p class="text-xs text-slate-500 mt-2">${q ? `모든 단가표에서 찾은 원단 ${ui.fabs.length}개 · 남은 색 ${fabLeft}개` : `이 단가표 남은 색 ${fabLeft}개`}</p>
+        <div class="flex flex-wrap gap-1.5 mt-2">${fabBtns || `<span class="text-xs text-slate-400">${q ? '맞는 원단이 없어요. 글자를 줄여서 찾아보세요.' : '색이 있는 원단이 없어요.'}</span>`}</div>
+        ${ui.fab ? `${ui.at != null ? `<p class="flex flex-wrap items-center gap-2 text-xs font-bold text-amber-900 bg-amber-50 border border-amber-300 rounded-lg px-2 py-1.5 mt-3">지금은 ${ui.at ? `${ui.at}번째 칩 뒤에` : '맨 앞에'} 끼워 넣는 중이에요<button type="button" onclick="bsSetAt(-1)" class="border border-amber-300 bg-white rounded px-2 py-1 text-[11px] font-bold">끝에 놓기</button></p>` : ''}
+        <div class="flex flex-wrap items-center gap-1.5 mt-3">
+            ${acts}
+            <button type="button" onclick="bsToggleLeft()" class="${BS_BTN} ${ui.onlyLeft ? BS_ON : BS_OFF}">안 놓인 것만 보기</button>
+            <span class="text-xs text-slate-500">남은 색 ${bsLeftOf(ui.fab).length}개</span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-1">아래 색 차례(공장 번호 차례)가 실물과 같으면 [… 놓고 다음 쪽 ▶], 다르면 칩을 실물 차례대로 하나씩 누르세요.</p>
+        <div class="grid gap-1.5 mt-2" style="grid-template-columns:repeat(auto-fill,minmax(84px,1fr))">${chips || '<span class="text-xs text-slate-400">다 놓았어요.</span>'}</div>` : ''}`;
+}
+// 책자 한눈에 보기: 쪽마다 든 원단과 색 수. 실물 책자를 넘기며 대조하고, 줄을 누르면 그 쪽으로
+function bsOverviewHtml(book) {
+    const rows = book.pages.map((pg, pi) => {
+        const by = [];
+        pg.forEach(x => { const last = by[by.length - 1]; if (last && last.fid === x[0]) last.n++; else by.push({ fid: x[0], n: 1 }); });
+        const txt = by.length ? by.map(r => `${bsEsc(bsFabName(r.fid))} ${r.n}`).join(' · ') : '<span class="text-slate-400">빈 쪽</span>';
+        return `<button type="button" onclick="bsGoPage(${pi})" style="break-inside:avoid" class="block w-full text-left px-2 py-1.5 border-b border-slate-100 text-xs ${pi === bookShelfUi.page ? 'bg-amber-50 font-bold' : ''}"><b class="inline-block w-10 text-slate-500">${pi + 1}쪽</b>${txt}</button>`;
+    }).join('');
+    const chipN = book.pages.reduce((m, p) => m + p.length, 0);
+    return `<div class="mt-4 pt-3 border-t border-slate-200">
+        <h4 class="text-xs font-bold text-slate-700">${bsEsc(book.name)} 책자 한눈에 보기 — ${book.pages.length}쪽 · 칩 ${chipN}개 <span class="font-normal text-slate-500">(실물 책자를 넘기며 대조하세요. 줄을 누르면 그 쪽으로 가요)</span></h4>
+        <div class="mt-1" style="columns:3 220px;column-gap:16px">${rows}</div></div>`;
+}
 
 function renderBookShelf() {
     const box = document.getElementById('bookShelfCard');
@@ -29,27 +90,27 @@ function renderBookShelf() {
     const book = ui.books.find(b => b.id === ui.book) || null;
     const pages = book ? book.pages : [];
     if (ui.page > pages.length - 1) ui.page = Math.max(0, pages.length - 1);
-    ui.tables = bsTables();
-    if (!ui.tables.includes(ui.table)) ui.table = ui.tables[0] || '';
-    ui.fabs = bsFabrics(ui.table);
-    if (!ui.fabs.find(f => f.id === ui.fab)) ui.fab = ui.fabs[0] ? ui.fabs[0].id : null;
-    const all = ui.fab ? bsColors(ui.fab) : [];
-    ui.colors = ui.onlyLeft ? all.filter(c => !redamSpotsOf(ui.fab, c.name).length) : all;
+    bsPickState();      // 348번: 오른쪽(단가표 · 찾기 · 원단 · 색) 상태
+    const atKey = ui.book + '|' + ui.page;
+    if (ui.atKey !== atKey) { ui.atKey = atKey; ui.at = null; }      // 348번: 책자 · 쪽이 바뀌면 끼워 넣을 자리는 끝으로
     const left = shelfUnplaced();
-    const tableLeft = ui.fabs.reduce((n, f) => n + bsLeftOf(f.id).length, 0);
-    const btn = 'border rounded-lg px-3 py-2 text-xs font-bold min-h-[40px]';
+    // 348번: '남은 색' 셈 · 원단 단추 · 색 칩은 bsPickHtml()이 그림
+    const btn = 'border rounded-lg px-3 py-2 text-xs font-bold min-h-[40px] disabled:opacity-40';
     const off = 'bg-white text-slate-600 border-slate-300', on = 'bg-amber-800 text-white border-amber-900';
 
     const bookBtns = ui.books.map((b, i) => `<button type="button" onclick="bsPickBook(${i})" class="${btn} ${b.id === ui.book ? on : off}">${bsEsc(b.name)}</button>`).join('')
         + `<button type="button" onclick="bsNewBook()" class="${btn} ${off} border-dashed">+ 새 책자</button>`;
     const pageBtns = pages.map((p, i) => `<button type="button" onclick="bsGoPage(${i})" class="border rounded px-2 py-1 text-[11px] font-bold ${i === ui.page ? on : off}">${i + 1}${p.length ? '' : '·'}</button>`).join('');
     const cur = pages[ui.page] || [];
-    const placed = cur.map((x, si) => `<li class="flex items-center gap-2 py-1 border-b border-slate-100 text-xs">
+    if (ui.at != null && (ui.at < 0 || ui.at >= cur.length)) ui.at = null;      // 348번: 끼워 넣을 자리가 끝이면 '끝에 놓기'와 같음
+    const atMark = `<li class="flex items-center gap-2 py-1.5 px-2 my-0.5 rounded bg-amber-50 border border-amber-300 text-xs font-bold text-amber-900">▶ 다음 칩은 여기에 끼워 넣어요<button type="button" onclick="bsSetAt(-1)" class="ml-auto border border-amber-300 bg-white rounded px-2 py-1 text-[11px] font-bold">끝에 놓기</button></li>`;
+    const mv = 'border border-slate-200 rounded bg-white text-slate-600 text-[11px] font-bold min-w-[36px] min-h-[36px] disabled:opacity-40';
+    const placed = cur.map((x, si) => `${ui.at === si ? atMark : ''}<li onclick="bsSetAt(${si + 1})" class="flex items-center gap-2 py-1 border-b border-slate-100 text-xs cursor-pointer">
             <span class="w-5 text-slate-400 text-right">${si + 1}</span>
             <i class="w-6 h-6 rounded border border-slate-300 flex-shrink-0" style="background:${bsEsc(bsFill(x[0], x[1]))}"></i>
-            <b class="font-mono text-amber-900">${bsEsc(bsCode(x[0], x[1]))}</b>
+            <b class="font-mono text-amber-900 whitespace-nowrap flex-shrink-0">${bsEsc(bsCode(x[0], x[1]))}</b>
             <span class="text-slate-600 truncate">${bsEsc(bsFabName(x[0]))} ${bsEsc(x[1])}${/^\d+$/.test(x[1]) ? '번' : ''}</span>
-            <button type="button" onclick="bsUnplace(${si})" class="ml-auto text-[11px] text-rose-500 font-bold px-2 py-1">빼기</button></li>`).join('');
+            <span class="ml-auto flex items-center gap-1 flex-shrink-0"><button type="button" onclick="event.stopPropagation(); bsMoveChip(${si}, -1)" class="${mv}" ${si === 0 ? 'disabled' : ''} aria-label="한 칸 앞으로">▲</button><button type="button" onclick="event.stopPropagation(); bsMoveChip(${si}, 1)" class="${mv}" ${si === cur.length - 1 ? 'disabled' : ''} aria-label="한 칸 뒤로">▼</button><button type="button" onclick="event.stopPropagation(); bsUnplace(${si})" class="text-[11px] text-rose-500 font-bold px-2 min-h-[36px]">빼기</button></span></li>`).join('');
 
     const leftCol = !book ? `<p class="text-sm text-slate-500 py-6">[+ 새 책자]를 눌러 첫 책자(가)를 만드세요.</p>` : `
         <div class="flex flex-wrap items-center gap-1.5 mt-3">
@@ -69,41 +130,36 @@ function renderBookShelf() {
         <div class="flex flex-wrap gap-1.5 mt-2">
             <button type="button" onclick="bsInsertPage()" class="${btn} ${off}">이 쪽 앞에 빈 쪽 넣기</button>
             ${cur.length || pages.length < 2 ? '' : `<button type="button" onclick="bsRemovePage()" class="${btn} ${off}">빈 쪽 빼기</button>`}
+            ${pages.length > 1 ? `<button type="button" onclick="bsMovePage(-1)" class="${btn} ${off}" ${ui.page === 0 ? 'disabled' : ''}>이 쪽을 앞으로</button><button type="button" onclick="bsMovePage(1)" class="${btn} ${off}" ${ui.page >= pages.length - 1 ? 'disabled' : ''}>이 쪽을 뒤로</button>` : ''}
+            ${cur.length ? `<button type="button" onclick="bsClearPage()" class="${btn} bg-white text-rose-600 border-rose-200">이 쪽 칩 모두 빼기</button>` : ''}
+        </div>
+        <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" onclick="bsUndo()" class="${btn} ${off}" ${ui.undo.length ? '' : 'disabled'}>방금 것 되돌리기${ui.undo.length ? ` (${ui.undo.length})` : ''}</button>
+            <button type="button" onclick="bsToggleOverview()" class="${btn} ${ui.overview ? on : off}">책자 한눈에 보기</button>
         </div>
         <h4 class="text-xs font-bold text-slate-700 mt-4">${bsEsc(book.name)} ${ui.page + 1}쪽에 놓은 칩 (${cur.length}개 · 놓은 차례)</h4>
-        <ul class="mt-1">${placed || '<li class="text-xs text-slate-400 py-2">아직 없음 — 오른쪽에서 칩을 놓인 차례대로 누르세요.</li>'}</ul>`;
+        ${cur.length ? '<p class="text-[11px] text-slate-500">줄을 누르면 다음 칩이 그 줄 뒤에 끼워져요. ▲ ▼는 한 칸씩 옮겨요. <button type="button" onclick="bsSetAt(0)" class="underline font-bold text-slate-600 px-1 py-1">맨 앞에 끼우기</button></p>' : ''}
+        <ul class="mt-1">${placed || '<li class="text-xs text-slate-400 py-2">아직 없음 — 오른쪽에서 원단을 고르고 [… 놓고 다음 쪽 ▶]을 누르거나, 칩을 놓인 차례대로 누르세요.</li>'}</ul>`;
 
     const tableOpts = ui.tables.map((t, i) => `<option value="${i}" ${t === ui.table ? 'selected' : ''}>${bsEsc(t)}</option>`).join('');
-    const fabBtns = ui.fabs.map((f, i) => { const l = bsLeftOf(f.id).length, n = bsColors(f.id).length;
-        return `<button type="button" onclick="bsPickFab(${i})" class="border rounded-lg px-2.5 py-1.5 text-xs font-bold ${f.id === ui.fab ? on : (l ? off : 'bg-slate-50 text-slate-400 border-slate-200')}">${bsEsc(f.name)}${(typeof isCustomerHidden === 'function' && isCustomerHidden(f)) ? ' (숨김)' : ''} <span class="font-normal">${l ? `남은 ${l}/${n}` : '다 놓음'}</span></button>`; }).join('');
-    const chips = ui.colors.map((c, i) => { const sp = redamSpotText(ui.fab, c.name);
-        return `<button type="button" onclick="bsTapColor(${i})" class="flex flex-col items-center gap-1 p-1.5 border rounded-xl min-h-[44px] ${sp ? 'opacity-50 border-slate-200' : 'border-slate-300 bg-white'}">
-            <i class="w-12 h-12 rounded-lg border border-slate-300" style="background:${bsEsc(bsFill(ui.fab, c.name))}"></i>
-            <b class="text-xs text-slate-800">${bsEsc(bsColorText(c))}</b>
-            <span class="font-mono text-[10px] text-amber-900">${bsEsc(bsCode(ui.fab, c.name))}</span>
-            ${sp ? `<span class="text-[10px] text-slate-500">${bsEsc(sp)}</span>` : ''}</button>`; }).join('');
 
     box.innerHTML = `
         <h3 class="font-bold text-sm text-slate-900">책자 순서 넣기</h3>
-        <p class="text-xs text-slate-500 mt-1">책자를 넘기며, 쪽마다 칩을 놓인 차례대로(왼쪽→오른쪽, 위→아래) 오른쪽에서 누르세요. 누를 때마다 저장돼요. 앱에 없는 칩은 건너뛰면 돼요. 손님 화면 · 견적서에는 자리가 안 나가요.</p>
+        <p class="text-xs text-slate-500 mt-1">책자를 넘기며 쪽마다 오른쪽에서 원단을 고르세요. 화면의 색 차례가 실물과 같으면 [… 놓고 다음 쪽 ▶], 다르면 칩을 실물 차례대로(왼쪽→오른쪽, 위→아래) 하나씩 누르세요. 슬랫 · 낱장 묶음처럼 쪽이 없는 책자는 원단 하나를 한 쪽으로 넣으세요. 누를 때마다 저장돼요. 앱에 없는 칩은 건너뛰면 돼요. 손님 화면 · 견적서에는 자리가 안 나가요.</p>
         <p class="text-xs font-bold text-slate-700 mt-2">아직 책자에 안 든 원단 ${left.fabrics}개 · 색 ${left.colors}개</p>
         ${bsRenumBar()}
         <div class="grid gap-4 mt-3" style="grid-template-columns:minmax(260px,2fr) 3fr">
             <div><div class="flex flex-wrap gap-1.5">${bookBtns}</div>${leftCol}</div>
             <div>
-                <div class="flex items-center gap-2">
-                    <select onchange="bsPickTable(this.value)" class="px-2 py-2 border border-slate-300 rounded-lg text-sm font-bold bg-white">${tableOpts}</select>
-                    <span class="text-xs text-slate-500">이 단가표 남은 색 ${tableLeft}개</span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="bsTableSel" onchange="bsPickTable(this.value)" ${bsNorm(ui.q) ? 'disabled' : ''} class="px-2 py-2 border border-slate-300 rounded-lg text-sm font-bold bg-white">${tableOpts}</select>
+                    <input type="search" id="bsSearchBox" value="${bsEsc(ui.q)}" oninput="bsSearch(this.value)" placeholder="원단 이름 · 리담 코드로 찾기 (모든 단가표)" autocomplete="off" class="flex-1 min-w-[180px] px-3 py-2 border border-slate-300 rounded-lg text-sm">
                 </div>
-                <div class="flex flex-wrap gap-1.5 mt-2">${fabBtns || '<span class="text-xs text-slate-400">색이 있는 원단이 없어요.</span>'}</div>
-                ${ui.fab ? `<div class="flex flex-wrap items-center gap-1.5 mt-3">
-                    <button type="button" onclick="bsPlaceAll()" class="${btn} ${off}">이 원단 색 모두 이 쪽에</button>
-                    <button type="button" onclick="bsToggleLeft()" class="${btn} ${ui.onlyLeft ? on : off}">안 놓인 것만 보기</button>
-                    <span class="text-xs text-slate-500">남은 색 ${bsLeftOf(ui.fab).length}개</span>
-                </div>
-                <div class="grid gap-1.5 mt-2" style="grid-template-columns:repeat(auto-fill,minmax(84px,1fr))">${chips || '<span class="text-xs text-slate-400">다 놓았어요.</span>'}</div>` : ''}
+                <div id="bsPickArea">${bsPickHtml()}</div>
             </div>
-        </div>`;
+        </div>
+        ${ui.overview && book ? bsOverviewHtml(book) : ''}`;
+    if (book) ui.seen[book.id] = (shelfRaw()[book.id] || {}).at;      // 348번: 이 화면이 마지막으로 본 '고친 때' — 되돌리기 전에 다른 기기가 고쳤는지 봄
 }
 function bsPickBook(i) { const b = bookShelfUi.books[i]; if (b) { bookShelfUi.book = b.id; bookShelfUi.page = 0; } renderBookShelf(); }
 function bsNewBook() { bookShelfUi.book = shelfAddBook(); bookShelfUi.page = 0; renderBookShelf(); }
@@ -123,19 +179,21 @@ function bsStepPage(d) {
     if (to >= b.pages.length) shelfInsertPage(b.id, b.pages.length);      // 마지막 쪽에서 [다음 쪽] = 빈 쪽 하나 더
     bookShelfUi.page = to; renderBookShelf();
 }
-function bsInsertPage() { if (bookShelfUi.book) shelfInsertPage(bookShelfUi.book, bookShelfUi.page); renderBookShelf(); }
+function bsInsertPage() { if (bookShelfUi.book) { bsSnap(); shelfInsertPage(bookShelfUi.book, bookShelfUi.page); } renderBookShelf(); }
 function bsRemovePage() { if (!shelfRemovePage(bookShelfUi.book, bookShelfUi.page)) showToast('칩이 있는 쪽은 뺄 수 없어요.', 'info'); renderBookShelf(); }
-function bsUnplace(si) { shelfUnplace(bookShelfUi.book, bookShelfUi.page, si); renderBookShelf(); }
+function bsUnplace(si) { const ui = bookShelfUi; bsSnap(); shelfUnplace(ui.book, ui.page, si); if (ui.at != null && si < ui.at) ui.at--; renderBookShelf(); }
 function bsPickTable(i) { bookShelfUi.table = bookShelfUi.tables[Number(i)] || ''; bookShelfUi.fab = null; renderBookShelf(); }
-function bsPickFab(i) { const f = bookShelfUi.fabs[i]; if (f) bookShelfUi.fab = f.id; renderBookShelf(); }
+function bsPickFab(i) { const f = bookShelfUi.fabs[i]; if (f) { bookShelfUi.fab = f.id; if (bsNorm(bookShelfUi.q)) bookShelfUi.table = String(f.book || '').trim(); } renderBookShelf(); }      // 348번: 찾아서 고른 원단이면 단가표도 그쪽으로
 function bsToggleLeft() { bookShelfUi.onlyLeft = !bookShelfUi.onlyLeft; renderBookShelf(); }
 // 한 원단의 색을 다 놓으면 같은 단가표의 다음 원단(남은 색이 있는 것)으로
-function bsNextFabIfDone() {
+function bsNextFabIfDone(quiet) {      // 348번: quiet면 알림 없이 다음 원단만 돌려줌(부른 쪽이 알림 하나로 묶음)
     const ui = bookShelfUi;
-    if (!ui.fab || bsLeftOf(ui.fab).length) return;
+    if (!ui.fab || bsLeftHere(ui.fab).length) return null;      // 348번: '지금 책자에' 이 원단 색을 다 놓았을 때만 넘어감
+    if (bsNorm(ui.q)) { const f = FABRIC_DB.find(x => x.id === ui.fab); ui.q = ''; if (f) ui.table = String(f.book || '').trim(); ui.fabs = bsFabrics(ui.table); }      // 348번: 찾아서 놓았으면 찾기를 지우고 그 단가표의 다음 원단으로
     const i = ui.fabs.findIndex(f => f.id === ui.fab);
-    const next = ui.fabs.slice(i + 1).concat(ui.fabs.slice(0, i)).find(f => bsLeftOf(f.id).length);
-    if (next) { ui.fab = next.id; showToast(`다음 원단: ${next.name}`, 'info'); }
+    const next = i < 0 ? null : (ui.fabs.slice(i + 1).find(f => bsLeftOf(f.id).length) || null);      // 348번: 뒤쪽 원단만 — 묻지 않고 놓으니, 앞에서 건너뛴 원단으로 저절로 돌아가지 않게
+    if (next) { ui.fab = next.id; if (!quiet) showToast(`다음 원단: ${next.name}`, 'info'); }
+    return next;
 }
 async function bsTapColor(i) {
     const ui = bookShelfUi, c = ui.colors[i];
@@ -144,22 +202,102 @@ async function bsTapColor(i) {
     if (!c || !ui.fab) return;
     const here = redamSpotsOf(ui.fab, c.name).filter(x => x.book === ui.book);
     if (here.length && !(await askConfirm(`이 칩은 이미 이 책자 ${here.map(x => x.page + '쪽').join(' · ')}에 있어요. 한 번 더 놓을까요?`))) return;
-    shelfPlace(ui.book, ui.page, ui.fab, c.name);
+    bsSnap();
+    shelfPlace(ui.book, ui.page, ui.fab, c.name, ui.at);      // 348번: 끼워 넣을 자리가 있으면 거기에
+    if (ui.at != null) ui.at++;
     ui.hold = Date.now() + 400;
     bsNextFabIfDone();
     renderBookShelf();
 }
-async function bsPlaceAll() {
+async function bsPlaceAll(next) {      // 348번: 묻지 않고 놓음([방금 것 되돌리기]가 있음). next면 놓은 뒤 다음 쪽으로(마지막 쪽이면 빈 쪽을 하나 만듦)
     const ui = bookShelfUi;
+    if (Date.now() < (ui.hold || 0)) return;      // 두 번 닿아 다음 원단까지 놓이지 않게
     if (!ui.book) { showToast('먼저 왼쪽에서 책자를 고르거나 만드세요.', 'info'); return; }
     const names = bsColors(ui.fab).filter(c => !redamSpotsOf(ui.fab, c.name).some(x => x.book === ui.book)).map(c => c.name);
     if (!names.length) { showToast('이 원단 색은 이미 이 책자에 다 있어요.', 'info'); return; }
-    if (!(await askConfirm(`${bsFabName(ui.fab)} 색 ${names.length}개를 이 쪽(${ui.page + 1}쪽)에 공장 번호 차례로 놓을까요?`))) return;
-    shelfPlace(ui.book, ui.page, ui.fab, names);
-    ui.hold = Date.now() + 400;
-    bsNextFabIfDone();
+    let put = names;
+    const fresh = names.filter(nm => !redamSpotsOf(ui.fab, nm).length);      // 어느 책자에도 아직 없는 색
+    if (fresh.length && fresh.length < names.length) {      // 한 원단의 색이 두 책자에 나뉘어 있을 때만 한 번 물음(다른 책자 것이 또 놓이지 않게)
+        ui.hold = Date.now() + 600000;
+        const all = await askDialog(`${bsFabName(ui.fab)} 색 ${names.length}개 가운데 ${names.length - fresh.length}개는 이미 다른 책자에 놓여 있어요.`, { yes: `${names.length}개 모두 놓기`, no: `안 놓인 ${fresh.length}개만` });
+        ui.hold = 0;
+        if (!all) put = fresh;
+    }
+    bsSnap();
+    const fabName = bsFabName(ui.fab), pageNo = ui.page + 1, at = ui.at;
+    const n = shelfPlace(ui.book, ui.page, ui.fab, put, at);
+    ui.at = null;      // 통째로 끼워 넣은 뒤에는 끝으로 — 다음 원단이 가운데에 섞이지 않게
+    if (next && at == null) { const b = shelfBooks().find(x => x.id === ui.book); if (b && ui.page + 1 >= b.pages.length) shelfInsertPage(b.id, b.pages.length); ui.page++; }
+    ui.hold = Date.now() + 600;
+    const nx = bsNextFabIfDone(true);
+    showToast(`${fabName} 색 ${n}개 → ${pageNo}쪽${at != null ? (at ? ` ${at}번째 칩 뒤에 끼워 넣음` : ' 맨 앞에 끼워 넣음') : ''}${nx ? ` · 다음 원단: ${nx.name}` : ''}`, 'success');
     renderBookShelf();
 }
+
+// ---- 348번: 원단 찾기 · 되돌리기 · 끼워 넣기 · 차례 바꾸기 · 쪽 옮기기 ----
+// 찾기 칸에 칠 때: 오른쪽 칸(bsPickArea)만 다시 그림. 이름이 딱 맞는 원단(없으면 첫째)을 고름. 찾기를 다 지우면 고른 원단의 단가표로 돌아감
+function bsSearch(v) {
+    const ui = bookShelfUi, was = bsNorm(ui.q), now = bsNorm(v);
+    ui.q = String(v || '');
+    if (was === now) return;      // 한글 조합이 끝나며 같은 글자로 한 번 더 불릴 때는 다시 그리지 않음(누르던 단추가 바뀌지 않게)
+    if (was && !now && ui.fab) { const f = FABRIC_DB.find(x => x.id === ui.fab); if (f && String(f.book || '').trim()) ui.table = String(f.book).trim(); }
+    bsPickState();
+    if (now) { const hit = ui.fabs.find(f => bsNorm(f.name) === now) || ui.fabs[0]; if (hit && hit.id !== ui.fab) { ui.fab = hit.id; bsPickState(); } }
+    const box = document.getElementById('bsPickArea'), sel = document.getElementById('bsTableSel');
+    if (box) box.innerHTML = bsPickHtml();
+    if (sel) { sel.value = String(ui.tables.indexOf(ui.table)); sel.disabled = !!now; }
+}
+// 되돌리기: 책자의 쪽 묶음과 그때 화면(쪽 · 끼워 넣을 자리 · 고른 원단 · 찾는 글자)을 고치기 바로 전 모습으로 쌓아 둠(이 화면을 열어 둔 동안 · 30번까지)
+function bsSnap() {
+    const ui = bookShelfUi, b = shelfRaw()[ui.book];
+    if (!b) return;
+    ui.undo.push({ book: ui.book, page: ui.page, at: ui.at, fab: ui.fab, table: ui.table, q: ui.q, pages: JSON.parse(JSON.stringify(shelfPagesOf(b))) });
+    if (ui.undo.length > 30) ui.undo.shift();
+}
+function bsUndo() {
+    const ui = bookShelfUi;
+    if (Date.now() < (ui.hold || 0)) return;      // 두 번 닿아 두 단계가 사라지지 않게
+    const u = ui.undo.pop();
+    if (!u) { showToast('되돌릴 것이 없어요.', 'info'); return; }
+    const b = shelfRaw()[u.book];
+    if (!b || b.gone || (ui.seen[u.book] && b.at !== ui.seen[u.book])) {      // 그 사이 다른 기기에서 고친 책자면 옛 모습으로 덮지 않음
+        ui.undo = [];
+        showToast('그 사이 이 책자가 다른 곳에서 바뀌어 되돌리기를 비웠어요. 지금 모습 그대로예요.', 'info');
+        renderBookShelf(); return;
+    }
+    shelfSetPages(u.book, u.pages);
+    ui.book = u.book; ui.page = u.page; ui.fab = u.fab; ui.table = u.table; ui.q = u.q;
+    ui.atKey = u.book + '|' + u.page; ui.at = u.at;
+    ui.hold = Date.now() + 400;
+    showToast('한 단계 되돌렸어요.', 'info');
+    renderBookShelf();
+}
+function bsSetAt(n) { bookShelfUi.at = n < 0 ? null : n; renderBookShelf(); }
+function bsMoveChip(si, dir) {
+    const ui = bookShelfUi;
+    if (Date.now() < (ui.hold || 0)) return;      // 두 번 닿아 제자리로 돌아오지 않게
+    bsSnap();
+    if (shelfMoveChip(ui.book, ui.page, si, dir)) ui.hold = Date.now() + 250; else ui.undo.pop();
+    renderBookShelf();
+}
+function bsMovePage(dir) {
+    const ui = bookShelfUi;
+    if (Date.now() < (ui.hold || 0)) return;
+    bsSnap();
+    if (shelfMovePage(ui.book, ui.page, dir)) { ui.page += dir < 0 ? -1 : 1; ui.hold = Date.now() + 250; } else ui.undo.pop();
+    renderBookShelf();
+}
+async function bsClearPage() {
+    const ui = bookShelfUi, b = shelfBooks().find(x => x.id === ui.book);
+    const n = b && b.pages[ui.page] ? b.pages[ui.page].length : 0;
+    if (!n) return;
+    if (!(await askConfirm(`${b.name} ${ui.page + 1}쪽에 놓은 칩 ${n}개를 모두 빼요. ([방금 것 되돌리기]로 돌릴 수 있어요)`, { danger: true }))) return;
+    bsSnap();
+    shelfSetPages(b.id, b.pages.map((p, i) => i === ui.page ? [] : p));
+    ui.at = null;
+    renderBookShelf();
+}
+function bsToggleOverview() { bookShelfUi.overview = !bookShelfUi.overview; renderBookShelf(); }
 
 // ---- 리담 코드 한 번 다시 매기기 (316번 · 결정 #506) ----
 function bsRenumBar() {
@@ -170,6 +308,7 @@ function bsRenumBar() {
         <button type="button" onclick="bsRenumUndo()" class="${btn} bg-white border-rose-200 text-rose-600">되돌리기</button></div>`;
     return `<div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
         <button type="button" onclick="bsRenumber()" class="${btn} bg-white border-amber-400 text-amber-900">리담 코드 다시 매기기 (한 번만)</button>
+        <button type="button" onclick="bsRenumPreview()" class="${btn} bg-white border-slate-300 text-slate-700">새 코드 미리 보기</button>
         <span class="text-slate-500">모든 책자를 다 넣은 뒤에 누르세요. 누르기 전에 폰 · PC · 태블릿을 한 번씩 열어 새 버전으로 만들어 두세요. 책자 · 쪽 차례로 코드를 다시 붙이고 잠가요.${r && r.undoneAt ? ' (전에 한 번 되돌렸어요)' : ''}</span></div>`;
 }
 // 서버에 이 기기와 같은 판이 올라갔는지 (서버 팩의 gen · 다시 매긴 때)
@@ -239,6 +378,40 @@ function bsRenumTable() {
         <style>body{font:13px sans-serif;margin:16px;color:#222}h1{font-size:16px}table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:3px 8px;text-align:left}tr.same td{color:#999}@media print{button{display:none}}</style></head>
         <body><h1>리담 코드 옛 · 새 대응표 — ${bsEsc(String(r.at || '').slice(0, 10))} 다시 매김 (직원용)</h1><p>회색 줄은 코드가 그대로인 것. <button onclick="print()">인쇄</button></p>
         <table><tr><th>옛 코드</th><th>새 코드</th><th>단가표</th><th>원단</th><th>색</th></tr>${tr}</table></body></html>`);
+    w.document.close();
+}
+
+// 348번: 다시 매기기 전에 새 코드를 미리 봄 — 저장소는 안 바꾸고 새 창 표만. 직원만
+//  책자에 놓인 줄은 책자 → 쪽 → 놓인 차례(실물을 넘기며 대조), 안 든 줄은 그 뒤에 새 코드 차례. 놓였는데 아직 색 번호가 없는 칩도 줄로 보임
+function bsRenumPreview() {
+    if (redamRenumLocked()) { renderBookShelf(); return; }
+    const p = redamRenumberPlan(), seen = new Set(), rows = [];
+    FABRIC_DB.forEach(f => {
+        if (!f || f.sampleOnly) return;
+        getFabricColors(f.id).forEach(c => {
+            const oc = redamNo(f.id, c.name), has = /-\d+$/.test(oc), sp = redamSpotsOf(f.id, c.name)[0] || null;
+            if (!has && !sp) return;
+            const k = has ? oc : f.id + '|' + c.name;
+            if (seen.has(k)) return;
+            seen.add(k);
+            rows.push({ nw: has ? (p.colMap[oc] || '') : '(누를 때 붙어요)', old: has ? oc : '번호 없음', spot: redamSpotText(f.id, c.name), sp, book: f.book || '', name: f.name || '', color: c.name });
+        });
+    });
+    const key = code => { const m = /^([A-Z])(\d+)-(\d+)$/.exec(code); return m ? [m[1], Number(m[2]), Number(m[3])] : ['~', 0, 0]; };
+    rows.sort((a, b) => {
+        if (a.sp && b.sp) return (a.sp.bi - b.sp.bi) || (a.sp.page - b.sp.page) || (a.sp.slot - b.sp.slot);
+        if (a.sp || b.sp) return a.sp ? -1 : 1;
+        const x = key(a.nw), y = key(b.nw);
+        return (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0) || (x[1] - y[1]) || (x[2] - y[2]);
+    });
+    const w = window.open('', '_blank');
+    if (!w) { showToast('새 창이 막혔어요. 팝업을 허용해 주세요.', 'error'); return; }
+    const tr = rows.map(r => `<tr class="${r.sp ? '' : 'out'}"><td><b>${bsEsc(r.nw)}</b></td><td>${bsEsc(r.old)}</td><td>${bsEsc(r.spot || '책자에 아직 없음')}</td><td>${bsEsc(r.book)}</td><td>${bsEsc(r.name)}</td><td>${bsEsc(r.color)}</td></tr>`).join('');
+    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>리담 새 코드 미리 보기</title>
+        <style>body{font:13px sans-serif;margin:16px;color:#222}h1{font-size:16px}table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:3px 8px;text-align:left}tr.out td{color:#999}@media print{button{display:none}}</style></head>
+        <body><h1>리담 새 코드 미리 보기 — 아직 바뀐 것은 없어요 (직원용)</h1>
+        <p>지금 [리담 코드 다시 매기기]를 누르면 이렇게 돼요: 바뀌는 코드 ${p.changed}개 · 책자에 놓인 원단 ${p.placedFabrics}개 · 아직 책자에 안 든 원단 ${p.left.fabrics}개 · 색 ${p.left.colors}개. 위쪽은 책자에 놓인 차례 그대로예요 — 책자를 넘기며 맞는지 보세요. 회색 줄은 책자에 안 든 것(놓인 것 다음 번호). <button onclick="print()">인쇄</button></p>
+        <table><tr><th>새 코드</th><th>지금 코드</th><th>책자 자리</th><th>단가표</th><th>원단</th><th>색</th></tr>${tr}</table></body></html>`);
     w.document.close();
 }
 
