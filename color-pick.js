@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261377';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261378';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // color-pick.js — 4막 커튼 원단 고르기 새 화면 (189번): 속지 "빛 한 장" · 겉지 "색 한 장" → 열림(왼쪽 밝은 띠 + 사진) → 고름(띠가 오른쪽으로 건너가며 어두워짐)
 //  자리·원단은 data.js 세 자리 엔진(seatSheer · seatDrape, 188번). 블라인드와 벽·바닥 색을 못 잰 겉지는 옛 화면(고르고 있습니다 → 원단 카드) 그대로
 //  concierge.js가 부르는 것: wants(칸) · html() · after() · back() · finishHtml(공간) — "3.5-Bridge"·"6-Finish" 화면과 뒤로 가기에서. fabric-pick.js 다음에 읽힘
@@ -397,10 +397,48 @@
 
     // ---- 누르기 ----
     function rerender() { cz.render(); }
+    // 347번: 열림에서 원단만 바꿀 때(작은 사진 · ‹ › · 사진 밀기 · 한 톤 짙게)는 화면을 다시 그리지 않고 그 자리에서 바꿈
+    //  — 누를 때마다 화면 전체가 새로 나타나고 사진이 비었다 채워지며 깜빡이던 것(256번 속지 폭과 같은 방식). 틀이 다르면 false → 예전처럼 다시 그림
+    function swapOpen() {
+        const stage = document.querySelector('.cp-stage.cp-open'), r = result(cur()), s = cp();
+        if (!stage || !r || s.view !== 'open') return false;
+        const box = document.createElement('div'); box.innerHTML = openHtml(r);
+        const fresh = box.firstElementChild;
+        const strip = stage.querySelector('.cp-strip'), photo = stage.querySelector('.cp-photo'), fabric = stage.querySelector('.cp-fabric');
+        const nStrip = fresh.querySelector('.cp-strip'), nPhoto = fresh.querySelector('.cp-photo'), nu = fresh.querySelector('.cp-img'), nFabric = fresh.querySelector('.cp-fabric');
+        const thumbs = stage.querySelectorAll('.cp-thumbs .cp-thumb'), nThumbs = fresh.querySelectorAll('.cp-thumbs .cp-thumb');
+        if (!strip || !photo || !fabric || thumbs.length !== nThumbs.length) return false;
+        const ink = nStrip.style.color;
+        stage.style.setProperty('--cp-ink', fresh.style.getPropertyValue('--cp-ink'));      // ‹ › · 이 원단으로 글자색(276번)
+        strip.style.background = nStrip.style.background; strip.style.color = ink;
+        photo.style.background = nPhoto.style.background;
+        fabric.innerHTML = nFabric.innerHTML;      // 이름 · 사실 줄 · 한 톤 짙게
+        thumbs.forEach((el, i) => el.classList.toggle('is-on', nThumbs[i].classList.contains('is-on')));
+        const btn = document.getElementById('v2FloatingPrevBtn'); if (btn) btn.style.color = ink;
+        fabric.querySelectorAll('.cp-thumb[data-id]').forEach(el => {
+            cz.findPhoto(el.dataset.id, el.dataset.color).then(url => { if (url && el.isConnected) el.style.backgroundImage = `url("${url}")`; });
+        });
+        // 사진: 새 사진을 앞 사진 위에 얹어 나타나게 하고, 다 나타난 뒤 앞 사진을 뺌 → 사이에 빈 바탕이 안 보임
+        //  아직 안 나타난 사진(받는 중)은 바로 뺌 — 늦게 온 답이 지금 원단의 안내 글을 건드리지 않게
+        const miss = photo.querySelector('.cp-missing');
+        photo.querySelectorAll('.cp-img:not(.is-in)').forEach(e => e.remove());
+        photo.insertBefore(nu, miss);
+        cz.findPhoto(nu.dataset.id, nu.dataset.color).then(url => {
+            if (!nu.isConnected) return;
+            const before = [];
+            for (let e = nu.previousElementSibling; e && e.classList.contains('cp-img'); e = e.previousElementSibling) before.push(e);
+            if (url) { nu.src = url; void nu.offsetWidth; nu.classList.add('is-in'); }
+            else before.forEach(e => e.classList.remove('is-in'));
+            const last = !(nu.nextElementSibling && nu.nextElementSibling.classList.contains('cp-img'));      // 그사이 또 바꿨으면 안내 글은 그쪽이 맡음
+            if (miss && last) { miss.hidden = !!url; miss.style.color = ink; }
+            setTimeout(() => before.forEach(e => e.remove()), 400);      // 사진이 나타나는 0.25초(--m-pick)가 지난 뒤
+        });
+        return true;
+    }
     function step(d) {
         const r = result(cur()), seat = seatNow(), s = cp(); if (!r || !seat || seat.fabrics.length < 2) return;
         const order = [].concat(...groupsOf(r, seat)), k = order.indexOf(s.fab);
-        s.fab = order[(k + d + order.length) % order.length]; s.alt = null; rerender();
+        s.fab = order[(k + d + order.length) % order.length]; s.alt = null; swapOpen() || rerender();      // 347번
     }
     // 뒤로 가기: 열림 → 한 장. 그 밖은 앱의 뒤로 가기 그대로 (concierge.js prevStep 맨 앞에서 부름)
     function back() {
@@ -451,9 +489,9 @@
         },
         cpOpen: () => { const s = cp(); s.view = 'open'; s.alt = null; rerender(); },
         cpMap: () => { const s = cp(); s.view = 'map'; rerender(); },      // 190번: 왜 이 셋인가요
-        cpFab: i => { const s = cp(); s.fab = i; s.alt = null; rerender(); },
+        cpFab: i => { const s = cp(); s.fab = i; s.alt = null; swapOpen() || rerender(); },      // 347번
         cpStep: d => step(d),
-        cpAlt: name => { const s = cp(), f = seatNow() && seatNow().fabrics[s.fab]; s.alt = name && f ? { name, hex: colorHex(f.id, name) } : null; rerender(); },
+        cpAlt: name => { const s = cp(), f = seatNow() && seatNow().fabrics[s.fab]; s.alt = name && f ? { name, hex: colorHex(f.id, name) } : null; swapOpen() || rerender(); },      // 347번
         cpPick: () => {      // 이 원단으로: 칸에 바로 적고(다음을 누르기 전에 뒤로 가도 남게) 띠가 건너감
             const s = cp(), f = fabNow(), it = cur(); if (!f) return;
             it.fabricId = f.id; it.colorName = f.color;
