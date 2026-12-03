@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['finder.js']='20261380';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['finder.js']='20261381';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // finder.js — 직원 화면 › 원단 › 찾기: 원단 색 카드·거름망·정렬·비슷한 색·후보 모아 보기·고객에게 보여주기·색 지도·넣을 칸 고르기 (130-2에서 app.js에서 떼어 냄)
 
 
@@ -397,12 +397,11 @@ function finderJosa(word, withB, withoutB) {
     if (withB === '으로' && jong === 8) return s + '로';
     return s + withB;
 }
-// 보여 줄 이름: { name: 원단 이름, color: 색 이름(없으면 "3번"), full: "오솔로 화이트" }
+// 보여 줄 이름: { name: 큰 글, color: 작은 글, full: 한 줄 }
+// 350번(결정 #554): 나란히 보기 · 더 보기는 손님이 보는 화면(사장님 '고객에게 보여주기'로 연 것도) — 큰 글 = 색 이름, 작은 글 = 리담 코드("로즈 베이지" / "C014-2"). 원단 · 책자 이름 · 책자 색 번호는 안 씀
 function finderShowName(e) {
-    const p = (window.concierge && window.concierge.cardNameParts && window.concierge.cardNameParts(e.fabricId, e.label)) || { name: finderPlainFabName(e), colorTag: e.label };
-    const no = String(e.no || e.color || '');
-    const color = p.colorTag || (e.color ? (/^\d+$/.test(no) ? `${no}번` : no) : '');
-    return { name: p.name, color, full: [p.name, color].filter(Boolean).join(' ') };
+    const p = custFabParts(e.fabricId, e.color, e.cat === 'blind' ? 'blind' : '');
+    return { name: p.big, color: p.small, full: p.full };
 }
 //  - custom(고객 화면 중심 화면 › 더 보기의 "나란히 보기"): { list, curKey, onPick(e) } — 지금 원단 + 후보. 고르면 onPick, 넣을 칸·담음 표시는 안 씀
 let finderShowMode = null;

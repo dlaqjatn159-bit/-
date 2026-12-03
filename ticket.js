@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261380';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261381';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -77,6 +77,16 @@ function ticketBookNameStaff(c) {
     return getFabricColors(f.id).length < 2 ? n : `${n} ${k}번`;
 }
 
+// 350번(결정 #554): 손님 화면에서 원단을 부르는 이름 — 큰 글 = 색 이름(색 사전, custColorName), 작은 글 = 리담 코드("C014-2", 없으면 종류 말 "커튼" · "콤비 블라인드")
+//  원단 · 책자 이름 · 책자 색 번호("3번")는 쓰지 않음. 색 이름이 없으면 큰 글이 코드. 한 줄로 쓸 때(full)는 "로즈 베이지 · C014-2"
+//  빌려 쓰는 곳: space.js shortFabName(입체 방 오른쪽 칸 · 원단 바꿀 때 알림) · fabric-pick.js 원단 카드 · finder.js finderShowName(더 보기 · 나란히 보기)
+function custFabParts(fabricId, colorName, presetType) {
+    const f = FABRIC_DB.find(x => x.id === fabricId);
+    const pt = presetType || ((f && f.categoryType === '블라인드') ? 'blind' : '');
+    const code = ticketBookName({ fabricId, colorName, presetType: pt });
+    const color = custColorName(fabricId, colorName);
+    return color ? { big: color, small: code, full: `${color} · ${code}` } : { big: code, small: '', full: code };
+}
 // 손님이 가져가는 글(견적서·이유 카드·우리 집 색)의 원단 표기 (61번): 책자·원단 이름·색 번호 대신 "색 이름 · 재질"
 //  예: 그레이지 · 결 있는 질감 · 생활암막 / 아이보리 · 콤비 블라인드 · 암막. 원단 이름은 직원 화면과 고객 화면 최종 제안에만
 const PLAIN_TEXTURE_WORDS = { smooth: '매끈한 질감', natural: '짜임이 보이는 질감', cozy: '도톰한 질감' };      // 318번: 질감 답 이름(매끈한 · 짜임이 보이는 · 도톰한)과 같게, 아래 이유 줄 '만지면 포근합니다'와 겹치지 않게

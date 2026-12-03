@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261380';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261381';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // space.js — 고객 화면 중심 화면(1-Space): 왼쪽 기둥·공간 칸 그리기·한 톤 밝게/진하게·원단 바꾸기·알림·수정하기 화면 (130-4④에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -54,13 +54,10 @@
         }
     }
     // 고객에게 보여 줄 "원단 이름 + 색 이름" (예: 오솔로 아이보리)
-    function shortFabName(fabricId, color) {
+    function shortFabName(fabricId, color) {      // 350번(결정 #554): 손님 화면 원단 이름 = "색 이름 · 리담 코드"(ticket.js custFabParts). 원단 · 책자 이름 · 책자 색 번호는 안 씀
         const f = getLiveDb().find(x => x.id === fabricId);
-        if (!f) return '';
-        const label = (color && typeof custColorName === 'function') ? custColorName(fabricId, color) : '';      // 182번
-        const single = typeof getFabricColors === 'function' && getFabricColors(fabricId).length < 2;      // 색이 하나뿐이면 "1번"은 안 붙임 (10-17)
-        const p = splitNameColor(f, label || (color ? (/^\d+$/.test(String(color)) ? (single ? '' : `${color}번`) : String(color)) : ''));
-        return [p.name, p.colorTag].filter(Boolean).join(' ');
+        if (!f || typeof custFabParts !== 'function') return '';
+        return custFabParts(fabricId, color).full;
     }
     // 공간의 원단 한 칸을 다른 색(다른 원단일 수도)으로 바꿈. 금액은 다시 셈, 옵션은 그대로. 알림에 "되돌리기"
     // why: 원단을 고른 이유 카드용 칸 표시 (28번) — { toneStep: 한 톤 밝게 +1·진하게 −1을 더한 값, pickDir: 더 보기에서 고른 잇는 방향 }
@@ -605,7 +602,7 @@
         if (sf) return { name: sf.name, hex: null, density: null, blindKind: c.fabricId === '_sample_any' ? null : (sf.blindKind || null), band: null };
         const f = getLiveDb().find(x => x.id === c.fabricId) || null;
         const st = (f && typeof blindStripeMm === 'function') ? blindStripeMm(f) : null;      // 콤비 띠 폭 "85/60mm" (59번)
-        return { name: shortFabName(c.fabricId, c.colorName) || (f && f.name) || '', hex: colorFillOf(c.fabricId, c.colorName), density: (f && f.density) || null,
+        return { name: shortFabName(c.fabricId, c.colorName) || '', hex: colorFillOf(c.fabricId, c.colorName), density: (f && f.density) || null,
             blackout: !f ? null : (typeof blindKind === 'function' && blindKind(f)) ? (/암막/.test(String(f.name || '')) ? 'full' : null) : (typeof blackoutLevel === 'function' ? blackoutLevel(f) : null),      // 293번: 입체 방의 빛 — 겉커튼은 빛 가림 네 단계, 블라인드는 암막 원단인지
             blindKind: (f && typeof blindKind === 'function') ? blindKind(f) : null, band: st ? [st.solid / 1000, st.sheer / 1000] : null,
             slat: (f && typeof blindSlatMm === 'function' && blindSlatMm(f)) ? blindSlatMm(f) / 1000 : null };      // 297번: 날개 폭(m)
