@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261392';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261393';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -140,6 +140,8 @@
 .r3d .q .chip { height: 64px; min-width: 0; }
 .r3d .q .chip .tx { min-width: 0; }
 .r3d .q .chip .nm { white-space: normal; word-break: keep-all; line-height: 1.25; }      /* 331번: '실측 때 측정한 색'처럼 긴 이름은 두 줄로(칸 높이 64 안) */
+.r3d .q .fgrp { gap: 0 24px; border-bottom: 1px solid var(--ink14); }      /* 363번: 가구 묶음 넷(거실 · 침실 · 주방 · 가전) — 고른 묶음에 점 */
+.r3d .q .fchips { min-height: 128px; align-content: start; }      /* 363번: 묶음 가구는 두 줄(한 묶음 넷까지) — 묶음을 바꿔도 칸 높이 그대로 */
 .r3d .fields { margin-bottom: 8px; }
 .r3d .frow { display: flex; align-items: center; gap: 32px; }
 .r3d .fld { display: flex; flex-direction: column; justify-content: center; height: 72px; min-width: 64px; }
@@ -195,8 +197,10 @@
 .r3d .pm::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--ink45); }
 .r3d .pm::after { content: attr(data-g); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; line-height: 1; }
 .r3d .pm.off { opacity: 0.3; pointer-events: none; }
-.r3d .shape { position: absolute; left: 48px; top: 24px; display: flex; align-items: center; gap: 0 24px; flex-wrap: wrap; max-width: calc(100% - 300px); padding: 0 8px; background: var(--bg); box-shadow: 0 0 0 8px var(--bg), 0 0 0 8.5px var(--ink14); }
-.r3d .shape .chip { height: 56px; }
+.r3d .shape { position: absolute; left: 48px; top: 24px; display: flex; align-items: center; align-content: flex-start; gap: 0 20px; flex-wrap: wrap; width: 360px; max-height: min(440px, calc(100% - 150px)); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; padding: 0 8px; background: var(--bg); box-shadow: 0 0 0 8px var(--bg), 0 0 0 8.5px var(--ink14); }      /* 363번: 폭은 360으로 정하고(옆으로 안 늘어남) 넘치는 줄은 칸 안에서 위아래로 쓸어 넘긴다 */
+.r3d .shape::-webkit-scrollbar { display: none; }
+.r3d .shape .chip { height: 56px; touch-action: pan-y; }      /* 363번: 칩 위에서 손가락을 위아래로 밀어도 목록이 넘어간다(방은 안 돎) */
+.r3d .shape .gap { width: 100%; height: 1px; }      /* 363번: 묶음(실측 치수 · 모양 · 크기 · 돌리기) 사이 선은 가로로 — 묶음마다 새 줄 */
 .r3d .gap { width: 1px; height: 40px; background: var(--ink14); flex: none; }
 .r3d .lamp { position: absolute; left: 48px; bottom: 24px; display: flex; align-items: center; gap: 0 16px; flex-wrap: wrap; max-width: calc(100% - 96px); padding: 0 8px; background: var(--bg); box-shadow: 0 0 0 8px var(--bg), 0 0 0 8.5px var(--ink14); animation: r3d-rise 0.3s cubic-bezier(0.2, 0, 0, 1) backwards; }
 .r3d .lamp .k { font-size: 15px; color: var(--muted); white-space: nowrap; }
@@ -779,7 +783,12 @@
     styler:  { name: '의류관리기', w: 0.445, d: 0.59, h: 1.9, at: [9, 0] },
     stand:   { name: '스탠드',  w: 0.24, d: 0.24, h: 1.78, at: [-9, 9], round: true }
   };
-  var TYPE_ORDER = ['sofa', 'ctable', 'bed', 'table', 'chair', 'desk', 'cab', 'display', 'sink', 'aircon', 'tv', 'purifier', 'fridge', 'styler', 'stand'];      // 344번: 싱크대 · 352번: 가구 9 다음 가전 6
+  var TYPE_ORDER = ['sofa', 'ctable', 'bed', 'table', 'chair', 'desk', 'cab', 'display', 'sink', 'aircon', 'tv', 'purifier', 'fridge', 'styler', 'stand'];
+  // 363번(AI 할 일 #191): 가구 칸 — 위에 묶음 넷, 아래에 그 묶음 가구만(두 줄). 가구가 늘면 묶음 안에 넣거나 묶음을 하나 더(칸 높이는 그대로). 한 가구는 한 묶음에만 — 상담 때 '어느 방에 있는 물건인가'로 찾게
+  //  냉장고는 가전이지만 주방(싱크대 · 식탁 곁에 놓으므로) · 의자는 식탁 의자라 주방 · 책상 · 수납장은 침실(방)
+  var FURG = [['거실', ['sofa', 'ctable', 'display', 'stand']], ['침실', ['bed', 'desk', 'cab']], ['주방', ['table', 'chair', 'sink', 'fridge']], ['가전', ['tv', 'aircon', 'purifier', 'styler']]];
+  var FGRP = null;      // 고른 묶음(열 때마다 비움 — 처음은 공간 종류로)
+  function fgrpNow() { if (FGRP != null) return FGRP; var t = A.type; return t === '주방' ? 2 : ['안방', '작은방', '아이방', '서재', '드레스룸'].indexOf(t) >= 0 ? 1 : 0; }      // 344번: 싱크대 · 352번: 가구 9 다음 가전 6
   var BG = '#f7f5f1', INK = 0x2a2723, MODEL = '#ddd6ca';
   var ZS = 0.05, ZD = 0.125, ZB = 0.03;      // 창 벽에서 속커튼 · 겉커튼 · 블라인드까지의 거리
   // ───── 순서와 질문 ─────
@@ -1968,7 +1977,7 @@
   function sinkParts(it) {
     var w = it.w, h = it.h, d = it.d, out = [[w, h - 0.04, d - 0.05, 0, (h - 0.04) / 2, -0.025], [w, 0.04, d, 0, h - 0.02, 0], [Math.min(0.8, w * 0.4), 0.012, d * 0.6, w * 0.15, h + 0.006, 0.02]];
     if (!(it.si && it.si[1] === 1)) return out;
-    var y0 = 1.5, y1 = Math.min(R.H - 0.02, 2.25), ud = 0.35, uc = [it.x, it.z, -it.x, -it.z][it.wall || 0], segs = [[-w / 2, w / 2]];      // uc: 싱크대 가운데의 벽 위 자리(창 x와 같은 자)
+    var y0 = 1.5, y1 = Math.min(R.H, 2.5) - 0.003 /* 363번(결정 #571): 천장까지 붙이되 천장이 2.5 m를 넘으면 2.5 m에서 멈춤 — 0.003은 천장 면과 겹쳐 깜빡이지 않게 */, ud = 0.35, uc = [it.x, it.z, -it.x, -it.z][it.wall || 0], segs = [[-w / 2, w / 2]];      // uc: 싱크대 가운데의 벽 위 자리(창 x와 같은 자)
     if (y1 - y0 < 0.2) return out;
     WINS.forEach(function (o) {
       if (o.wall !== it.wall || o.top <= y0) return;
@@ -3062,7 +3071,7 @@
         }).join('');
       }).join('') + '</div>';
     }
-    if (k === 'fur') return h + '<div class="chips">' + TYPE_ORDER.map(function (t) { return chipHtml('type', t, HATCH_BG, TYPES[t].name, ''); }).join('') + '</div>';      // 폰에서 못 잰 가구만 여기서 — 놓고 치수 · 색을 잰다
+    if (k === 'fur') { var fg = fgrpNow(); return '<div class="opts fgrp">' + FURG.map(function (g, i) { return '<button type="button" class="opt' + (i === fg ? ' on' : '') + '" data-fgrp="' + i + '"><span>' + g[0] + '</span></button>'; }).join('') + '</div><div class="chips fchips">' + FURG[fg][1].map(function (t) { return chipHtml('type', t, HATCH_BG, TYPES[t].name, ''); }).join('') + '</div>'; }      // 363번: 묶음 넷 + 그 묶음 가구만(15종이 한꺼번에 펼쳐져 위쪽이 안 보이던 것) · '큰 가구' 제목은 안 씀(누가 봐도 가구 — 사장님 12-04)      // 폰에서 못 잰 가구만 여기서 — 놓고 치수 · 색을 잰다
     if (k === 'dir') return h + optsHtml(k, OPT.dir, A.dir || (P && P.dir) || []);
     return h + optsHtml(k, OPT[k], A[k] != null ? A[k] : P ? P[k] : null);
   }
@@ -3769,6 +3778,7 @@
     if (GUEST) { var gt = e.target.closest('[data-g], [data-gk]'); if (gt) guestTap(gt); return; }      // 260번: 손님용
     var t = e.target, kn = t.closest('[data-nudge]'), v = t.closest('[data-view]'), st = t.closest('.steps [data-step]'), pk = t.closest('[data-pok]'), op = t.closest('[data-opt]'), ky = t.closest('[data-key]'), fl = t.closest('[data-fld]'), rc = t.closest('[data-rec]'), gf = t.closest('[data-gofab]');
     var fk = t.closest('[data-fk]'); if (fk && FIN) { finCand(fk.dataset.fk, +fk.dataset.fi); return; }      // 296번: 후보 바꿔 걸기
+    var fgb = t.closest('[data-fgrp]'); if (fgb) { FGRP = +fgb.dataset.fgrp; paintPanel(); return; }      // 363번: 가구 묶음 바꾸기(방은 그대로)
     if (gf) { finish(true, gf.dataset.gofab); return; }      // 258번: 원단 바꾸기 — 고친 것은 품목에 넣고 닫은 뒤, 앱이 그 겹의 원단 고르기로
     if (kn) { if (e.detail === 0) { keep(); nudge(kn.dataset.nudge, +kn.dataset.d); } return; }      // 자판으로 누른 것만 여기서(손가락 · 마우스는 누르는 순간에)
     if (v) { if (v.dataset.view !== S.view) setView(v.dataset.view); else if (S.view === 'hem') setView('eye'); return; }      // 밑단 줄을 한 번 더 누르면 눈높이로 돌아온다
@@ -3963,7 +3973,7 @@
     SESSION++; ALIVE = true; LIVE = 0; ONFIN = done || null;
     HOST.name = I.name || '공간'; LAYER = I.layers || {}; FIXED = !!I.fixed; BKFIX = !!I.bkFixed; SIG = I.sig || ''; MSIG = I.msig || null; SEED = I.seed || null;
     SURFS.wall = (I.wall ? [I.wall] : []).concat(SAMPLES.wall); SURFS.floor = (I.floor ? [I.floor] : []).concat(SAMPLES.floor);
-    tweens.length = 0; glideId++; GT = null; NUDGE = null; drag = null; BEAT = false; clearTimeout(advT);
+    tweens.length = 0; glideId++; GT = null; NUDGE = null; drag = null; BEAT = false; clearTimeout(advT); FGRP = null;      // 363번
     unpack(DEF); P = {}; DELTA = {};
     var p = I.pack && I.pack.v === 1 ? I.pack : null, restored = false;
     if (p && p.sig === SIG && (!MSIG || !p.msig || p.msig === MSIG) && p.R && Array.isArray(p.WINS) && p.WINS.length && Array.isArray(p.boxes)) {
