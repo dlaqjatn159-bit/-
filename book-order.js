@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['book-order.js']='20261385';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['book-order.js']='20261386';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 책자 순서 넣기 (315번 · 결정 #505 · #506) — 직원 화면 › 원단 › 책자 순서
 //  사장님이 책자를 넘기며 쪽마다 칩을 놓인 차례대로 누르면 그 칩의 자리(책자 · 쪽)가 적힘
@@ -467,7 +467,7 @@ const BS_LABEL_SIZES = {
     lq3676: { name: '폼텍 LQ-3676 · 76칸 · 40×14mm', cols: 4, rows: 19, w: 40, h: 14, top: 14, left: 17.5, gx: 5, fs: 6 }
 };
 const BS_SPINE_COLORS = { 커튼: '#2a2723', 블라인드: '#3d5a6c' };      // 332번: 책등 색 띠 두 가지(사장님이 화면 확인 [느낌]으로 봄)
-bookShelfUi.labelOpt = { size: 'lq3676', from: 1, to: 0, spine: false, heads: true, lines: true, top: null, left: null, gx: null };
+bookShelfUi.labelOpt = { size: 'lq3676', from: 1, to: 0, spine: false, lines: true, top: null, left: null, gx: null };
 // 332번: 책자가 커튼인지 블라인드인지 — 든 칩의 원단으로 셈(블라인드 칩이 더 많으면 블라인드, 아니면 커튼). 종류 표시는 두 가지만(결정 #517)
 function bsBookKind(book) {
     let blind = 0, curtain = 0;
@@ -478,7 +478,7 @@ function bsLabelToggle() { bookShelfUi.label = !bookShelfUi.label; renderBookShe
 function bsLabelSet(k, v) {
     const o = bookShelfUi.labelOpt;
     if (k === 'size') { o.size = BS_LABEL_SIZES[v] ? v : 'lq3676'; o.top = null; o.left = null; o.gx = null; }
-    else if (k === 'spine' || k === 'heads' || k === 'lines') o[k] = !!v;
+    else if (k === 'spine' || k === 'lines') o[k] = !!v;
     else { const n = parseFloat(v); o[k] = isFinite(n) ? n : null; }
     renderBookShelf();
 }
@@ -494,9 +494,10 @@ function bsLabelPanel(book) {
         <div class="flex flex-wrap items-center gap-2"><b>라벨지</b>
             <select onchange="bsLabelSet('size', this.value)" class="px-2 py-1 border border-slate-300 rounded bg-white">${Object.keys(BS_LABEL_SIZES).map(k => `<option value="${k}" ${k === o.size ? 'selected' : ''}>${BS_LABEL_SIZES[k].name}</option>`).join('')}</select>
             ${num('from', Math.max(1, Math.min(n, o.from || 1)), 'w-14')}쪽부터 ${num('to', o.to ? Math.min(n, o.to) : n, 'w-14')}쪽까지</div>
-        <div class="flex flex-wrap items-center gap-3">${ck('spine', '이 책자 책등 라벨도 (첫 칸)')}${ck('heads', '쪽 머리 칸')}${ck('lines', '칸 선 (일반 종이 시험용)')}<span class="text-slate-500">책등 종류: ${bsBookKind(book)} (든 칩으로 정함)</span></div>
+        <div class="flex flex-wrap items-center gap-3">${ck('spine', '이 책자 책등 라벨도 (첫 칸)')}${ck('lines', '칸 선 (일반 종이 시험용)')}<span class="text-slate-500">책등 종류: ${bsBookKind(book)} (든 칩으로 정함)</span></div>
         <div class="flex flex-wrap items-center gap-2">여백 위 ${num('top', top, 'w-16')}mm · 왼쪽 ${num('left', left, 'w-16')}mm · 칸 사이 ${num('gx', gx, 'w-16')}mm</div>
         <div class="flex flex-wrap items-center gap-2"><button type="button" onclick="bsLabelPrint()" class="border rounded-lg px-3 py-2 font-bold bg-amber-800 text-white border-amber-900">인쇄 창 열기</button>
+            <button type="button" onclick="bsChipPrintAll()" class="border rounded-lg px-3 py-2 font-bold bg-white border-slate-300">모든 책자 칩 라벨 한꺼번에</button>
             <button type="button" onclick="bsSpinePrintAll()" class="border rounded-lg px-3 py-2 font-bold bg-white border-slate-300">책등 라벨만 모두 (컬러 한 장)</button>
             <button type="button" onclick="bsLabelToggle()" class="border rounded-lg px-3 py-2 font-bold bg-white border-slate-300">닫기</button>
             <span class="text-slate-500">먼저 일반 종이에 뽑아 라벨지에 대 보세요. 어긋나면 여백을 고쳐요.</span></div></div>`;
@@ -512,7 +513,6 @@ function bsLabelCells(book, o) {
         const codes = [];
         (book.pages[p - 1] || []).forEach(x => { const code = bsCode(x[0], x[1]); if (/-\d+$/.test(code)) codes.push(code); else skipped++; });
         if (!codes.length) continue;
-        if (o.heads) cells.push({ t: 'head', a: `${book.name} ${p}쪽`, b: `${codes.length}개 · 붙이지 않는 칸` });
         codes.forEach(code => cells.push({ t: 'chip', a: code }));
     }
     cells.skipped = skipped;
@@ -531,6 +531,14 @@ function bsSpinePrintAll() {
     const books = shelfBooks();
     if (!books.length) { showToast('책자가 없어요.', 'info'); return; }
     bsLabelOpen('책등 라벨 (모든 책자)', books.map(b => ({ t: 'spine', a: b.name, k: bsBookKind(b) })), `책자 ${books.length}개 · 이 장은 컬러로 뽑으세요`);
+}
+// 357번: 모든 책자의 칩 라벨을 책자 차례 → 쪽 → 놓인 차례로 이어서 한 번에(책자마다 뽑으면 장마다 남던 칸이 덜 남게). 책등 칸 없이 코드만
+function bsChipPrintAll() {
+    const books = shelfBooks(), cells = [];
+    let skipped = 0;
+    books.forEach(b => (b.pages || []).forEach(pg => (pg || []).forEach(x => { const code = bsCode(x[0], x[1]); if (/-\d+$/.test(code)) cells.push({ t: 'chip', a: code }); else skipped++; })));
+    if (!cells.length) { showToast('책자에 놓인 칩이 없어요.', 'info'); return; }
+    bsLabelOpen('모든 책자 칩 라벨', cells, `책자 ${books.length}개 · 칩 ${cells.length}개${skipped ? ` · 코드가 없는 칩 ${skipped}개는 뺐어요` : ''}`);
 }
 // 인쇄 창: 칸 목록(cells)을 라벨지 칸에 차례로. 책등 칸 = 왼쪽 색 띠 · 큰 글자 · 세로 줄 · Re.dam · 커튼/블라인드 (가로로 읽게, 결정 #517)
 function bsLabelOpen(title, cells, note) {
