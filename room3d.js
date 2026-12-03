@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261389';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261390';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -913,6 +913,138 @@
   var scene = new THREE.Scene();
   // 351번(결정 #562): 가구 · 가전 면의 옅은 명암 — 빛 두 개(고르게 0.8 + 위 · 앞 · 오른쪽에서 0.3, 시안 값 — 윗면이 조금 밝고 옆면 · 뒷면이 조금 어둡다). 빛을 받는 재료(MeshLambertMaterial)는 가구 · 가전뿐 — 벽 · 바닥 · 창 · 커튼은 빛을 안 받는 재료라 그대로
   scene.add(new THREE.AmbientLight(0xffffff, 0.8)); (function () { var l = new THREE.DirectionalLight(0xffffff, 0.3); l.position.set(0.35, 1, 0.55); scene.add(l); })();
+  // ───── 360번(결정 #567): 햇빛 — 해 쪽에서 방을 한 번 더 그려(해 지도) 해가 닿는 자리를 센다. 바탕 색은 그대로 두고, 해가 닿는 바닥 · 벽 · 가구에만 햇빛을 더한다 ─────
+  //  해 지도 둘: SUN.D 빛을 막는 것(벽 · 천장 · 샷시 · 레일 · 가구 · 블라인드 날개)까지의 거리 / SUN.T 천을 지나는 빛(빨강 = 곧바로 지나는 몫 — 틈은 1, 천은 0 · 초록 = 지나는 빛 모두 — 초록 − 빨강이 천이 퍼뜨린 몫)
+  //  해 지도는 방 · 커튼 · 블라인드 · 가구가 바뀔 때만 다시 그린다(SUN.dirty — 눈을 돌릴 때는 안 그림). 멈춘 그림 · 밤 · 흐린 날 · WebGL2가 아닌 기기는 끔(옛 바닥 빛 그대로)
+  //  해의 자리(SUNP): 창 방향마다 해가 낮게 깊이 드는 때 — 남 오후 · 서 늦은 오후 · 동 아침(사장님: 처음은 늦은 오후). [옆으로 기운 각(°, + = 창을 볼 때 왼쪽에서 와 오른쪽으로), 높이(°), 곧바로 드는 해(0 ~ 1)] — 북은 곧바로 드는 해가 없다. 시안 값
+  var SUNP = { '남': [-28, 26, 1], '서': [10, 16, 1], '동': [-10, 18, 0.9], '북': [0, 24, 0] };
+  var SUNC = [1, 0.82, 0.6], SUNG = 1.3, SUNDF = 0.6;      // 햇빛 색(늦은 오후의 따뜻한 빛) · 세기 · 천이 퍼뜨린 빛의 몫 — '과하다 · 약하다'는 SUNG 하나로. 시안 값
+  var SUN = { ok: !!renderer.capabilities.isWebGL2, on: false, dirty: true, sig: '', n: Math.min(2048, renderer.capabilities.maxTextureSize), d: new THREE.Vector3(0, -0.44, 0.9), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60), lit: [false, false, false, false], tm: {} };
+  SUN.D = new THREE.WebGLRenderTarget(SUN.n, SUN.n, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+  SUN.T = new THREE.WebGLRenderTarget(SUN.n / 2, SUN.n / 2, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true });      // 작은 판(밉맵)을 같이 — 천이 퍼뜨린 빛은 흐린 판에서 읽는다
+  SUN.cam.layers.set(0); SUN.cam.layers.enable(4);      // 방(0번 층)과 창 · 커튼 · 블라인드(4번 층) — 넓이를 재는 층(1 ~ 3)은 안 본다
+  SUN.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); SUN.none = new THREE.MeshBasicMaterial({ visible: false });
+  SUN.bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+  var SUNU = { uSunD: { value: SUN.D.texture }, uSunT: { value: SUN.T.texture }, uSunMat: { value: new THREE.Matrix4() }, uSunL: { value: new THREE.Vector3(0, 0.44, -0.9) }, uSunC: { value: new THREE.Vector3() }, uSunM: { value: new THREE.Vector3(1, 1, 1) }, uSunTx: { value: 1 / SUN.n }, uSunB: { value: 0.01 }, uSunBL: { value: 4 }, uSunZ: { value: 0.0003 }, uSunBox: { value: new THREE.Vector3(9, 9, 9) } };
+  function sunRecv(m) { m.userData.sunR = true; return m; }      // 해를 받는 재료 — 바닥 · 벽 면 · 벽 몸 · 걸레받이 · 가구(방 안 상자 안쪽만 — uSunBox). 재료는 그대로 두고 햇빛 판(sunTwin)을 따로 그린다
+  function sunTwin(m) {      // 햇빛 판 — 같은 색 · 그림으로, 해가 닿는 만큼만 더한다(더하기 섞기). 방 밝기를 곱한 뒤에 그려서 어두운 방에서도 빛줄기가 밝다
+    var t = m.userData.sunT;
+    if (!t) { t = m.userData.sunT = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); t.onBeforeCompile = sunCompile; }
+    t.color.copy(m.color); if (t.map !== m.map) { t.map = m.map || null; t.needsUpdate = true; }
+    t.side = m.side; t.polygonOffset = m.polygonOffset; t.polygonOffsetFactor = m.polygonOffsetFactor; t.polygonOffsetUnits = m.polygonOffsetUnits;
+    return t;
+  }
+  function sunCompile(sh) {
+    for (var k in SUNU) sh.uniforms[k] = SUNU[k];
+    sh.vertexShader = 'varying vec3 vSunW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvSunW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform sampler2D uSunD;\nuniform sampler2D uSunT;\nuniform mat4 uSunMat;\nuniform vec3 uSunL;\nuniform vec3 uSunC;\nuniform vec3 uSunM;\nuniform float uSunTx;\nuniform float uSunB;\nuniform float uSunBL;\nuniform float uSunZ;\nuniform vec3 uSunBox;\nvarying vec3 vSunW;\n'
+      + 'float sunDep(vec2 u) { return dot(texture2D(uSunD, u), vec4(255.0 / 256.0) / vec4(16777216.0, 65536.0, 256.0, 1.0)); }\n'
+      + 'vec3 sunAt() {\n'
+      + '\tif (uSunC.r + uSunC.g + uSunC.b < 0.001 || abs(vSunW.x) > uSunBox.x || abs(vSunW.z) > uSunBox.y || vSunW.y > uSunBox.z) return vec3(0.0);\n'      // 방 안만 — 잘라 보이는 벽 윗면 · 끝면에는 해가 들지 않는다
+      + '\tvec3 n = normalize(cross(dFdx(vSunW), dFdy(vSunW)));\n'      // 면이 보는 쪽(눈 쪽) — 해를 등진 면은 받지 않는다
+      + '\tfloat ndl = dot(n, uSunL);\n'
+      + '\tif (ndl <= 0.0) return vec3(0.0);\n'
+      + '\tvec3 s = (uSunMat * vec4(vSunW + n * 0.012, 1.0)).xyz;\n'
+      + '\tif (s.x < 0.0 || s.y < 0.0 || s.x > 1.0 || s.y > 1.0 || s.z > 1.0) return vec3(0.0);\n'
+      + '\tfloat lit = 0.0;\n'
+      + '\tfor (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) lit += step(s.z - uSunZ, sunDep(s.xy + vec2(float(i), float(j)) * uSunTx));\n'
+      + '\tlit /= 9.0;\n'
+      + '\tif (lit < 0.001) return vec3(0.0);\n'
+      + '\tvec2 tx = vec2(uSunTx * 2.0);\n'
+      + '\tfloat dr = 0.25 * (textureLod(uSunT, s.xy + tx * vec2(0.5, 0.5), 0.0).r + textureLod(uSunT, s.xy + tx * vec2(-0.5, 0.5), 0.0).r + textureLod(uSunT, s.xy + tx * vec2(0.5, -0.5), 0.0).r + textureLod(uSunT, s.xy + tx * vec2(-0.5, -0.5), 0.0).r);\n'
+      + '\tfloat df = 0.0;\n'
+      + '\tfor (int i = 0; i < 6; i++) { float a = float(i) * 1.0472; vec4 t = textureLod(uSunT, s.xy + vec2(cos(a), sin(a)) * uSunB, uSunBL); df += t.g - t.r; }\n'
+      + '\tdf /= 6.0;\n'
+      + '\treturn uSunC * lit * ndl * (dr + ' + SUNDF.toFixed(2) + ' * df);\n'
+      + '}\n'
+      + 'vec3 sunF(vec3 x) { return mix(x, 0.85 + 0.15 * (1.0 - exp(-(x - 0.85) / 0.15)), step(vec3(0.85), x)); }\n'      // 밝은 곳이 하얗게 날아가지 않게 — 0.85 위만 부드럽게 눌러 준다
+      + sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'vec3 sunA = diffuseColor.rgb * sunAt(), sunB = outgoingLight * uSunM;\n\tgl_FragColor = vec4(sunF(sunB + sunA) - sunF(sunB), 1.0);');      // 바탕(방 밝기를 곱한 색) 위에 더할 몫만
+  }
+  function sunPlan() {      // 해의 자리 — 창 방향(둘이면 가운데) · 해가 드는 벽(창이 가장 넓은 벽)
+    var d = A.dir && A.dir.length ? A.dir : ['남'], yaw = 0, el = 0, p = 0, n = 0, wa = [0, 0, 0, 0], wall = 0, i;
+    d.forEach(function (x) { var q = SUNP[x]; if (!q) return; p += q[2]; if (q[2] > 0) { yaw += q[0]; el += q[1]; n++; } });
+    if (n) { yaw /= n; el /= n; } else el = 24;
+    WINS.forEach(function (w) { wa[w.wall] += w.w * (w.top - w.sill); });
+    for (i = 1; i < 4; i++) if (wa[i] > wa[wall] + 0.0001) wall = i;
+    return { yaw: yaw * Math.PI / 180, el: el * Math.PI / 180, p: p / d.length, wall: wall };
+  }
+  function sunSync() {      // 해의 세기 · 방향 — 그리기 전마다(가볍다). 방향이 바뀌면 해 지도를 다시
+    var q = sunPlan(), live = SUN.ok && ALIVE && !QUICK && LIVE >= 0 && STEPS.indexOf(S.step) >= 0 && WINS.length > 0;
+    var k = live ? ltSun() * q.p * SUNK.k * GLS.k * RISE.k : 0, nw = WALLS[q.wall].n, rt = new THREE.Vector3(nw.z, 0, -nw.x);      // rt: 방 안에서 창을 볼 때 오른쪽
+    SUN.on = k > 0.002;
+    SUNU.uSunC.value.set(SUNC[0] * SUNG * k, SUNC[1] * SUNG * k, SUNC[2] * SUNG * k);
+    var h = Math.cos(q.el), sig = [q.wall, q.yaw.toFixed(3), q.el.toFixed(3), RISE.k.toFixed(3), GLS.k.toFixed(3), FL.w, FL.d, kindNow(), lvNow(), bkNow(), S.hideFur, furRoot.visible].join('|');      // 방향 · 벽이 서는 중 · 구성 · 비침이 바뀌면 다시
+    if (sig !== SUN.sig) { SUN.sig = sig; SUN.dirty = true; SUN.d.copy(nw).multiplyScalar(h * Math.cos(q.yaw)).addScaledVector(rt, h * Math.sin(q.yaw)).setY(-Math.sin(q.el)).normalize(); SUNU.uSunL.value.copy(SUN.d).negate(); }
+    SUNU.uSunM.value.set(LAMPV[0], LAMPV[1], LAMPV[2]);
+  }
+  function sunTMat(r, g) {      // 천을 지나는 빛을 해 지도에 곱해 넣는 재료(값마다 하나)
+    var key = r.toFixed(2) + '|' + g.toFixed(2);
+    if (!SUN.tm[key]) SUN.tm[key] = new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, 1), blending: THREE.MultiplyBlending, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+    return SUN.tm[key];
+  }
+  function sunTList() {      // 해가 드는 벽의 천 — [그리는 판, 곧바로 지나는 몫, 퍼뜨려 지나는 몫]
+    var L = [], k = kindNow(), key, o;
+    for (key in POOL) {
+      o = POOL[key]; if (!o.live) continue;
+      if (o.kind === 'set') {
+        var gi = +key.slice(1), gr = groups()[gi]; if (!gr || !SUN.lit[gr.wall]) continue;
+        if (k === 'double' || k === 'drape') { var td = 0.5 * ltDT(gi); L.push([o.l.m, 0, td], [o.r.m, 0, td]); }      // 겉커튼은 곧바로는 막고 조금 퍼뜨린다
+        if (k === 'double' || k === 'sheer') { var ts = LTST[lvOf(gi)]; L.push([o.sh, 0.1 * ts, 0.8 * ts], [o.shH, 0.1 * ts, 0.8 * ts]); }      // 속커튼은 거의 다 퍼뜨린다(쉬폰 — 바닥에 창 모양이 흐리게)
+      } else if (o.kind === 'blind' && k === 'blind') {
+        var j = +key.slice(1), w = WINS[j]; if (!w || !SUN.lit[w.wall]) continue;
+        var f = LAYER.blind, dark = !!(f && f.blackout === 'full'), kn = bkNow();
+        if (SLAT[kn]) continue;      // 우드 · 알루미늄 날개는 빛을 막는 것(해 지도의 거리)
+        if (BK[kn].band) { var so = dark ? 0 : LTB.solid; L.push([o.m, 0, so], [o.sm, 0, so], [o.m2, dark ? 0 : 0.3, dark ? 0 : LTB.sheer], [o.m4, dark ? 0 : 0.3, dark ? 0 : LTB.sheer]); }
+        else L.push([o.m, 0, dark ? 0 : Math.min(1, LTB.roll * 1.6)]);
+      }
+    }
+    return L;
+  }
+  function sunMaps() {      // 해 지도 둘을 그린다 — 보는 자리 때문에 걷어 둔 벽 · 천장도 빛은 막는다. 재료를 잠깐 바꿔 그리고 되돌린다(숨기면 그 안의 날개까지 숨어서)
+    SUN.dirty = false;
+    var W = R.W, D = R.D, H = R.H, c = new THREE.Vector3(0, H / 2, 0), cam = SUN.cam, i, v = new THREE.Vector3(), mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+    WALLS.forEach(function (w, i) { SUN.lit[i] = w.n.dot(SUN.d) > 0.05; });
+    cam.position.copy(c).addScaledVector(SUN.d, -30); cam.up.set(0, 1, 0); if (Math.abs(SUN.d.y) > 0.98) cam.up.set(0, 0, 1); cam.lookAt(c); cam.updateMatrixWorld();
+    for (i = 0; i < 8; i++) {      // 방 상자의 귀 여덟 — 해에서 본 넓이
+      v.set((i & 1 ? 1 : -1) * (W / 2 + 0.4), i & 2 ? H + 0.5 : -0.05, (i & 4 ? 1 : -1) * (D / 2 + 0.4)).applyMatrix4(cam.matrixWorldInverse);
+      mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y), Math.min(mn[2], v.z)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y), Math.max(mx[2], v.z)];
+    }
+    cam.left = mn[0]; cam.right = mx[0]; cam.bottom = mn[1]; cam.top = mx[1]; cam.near = Math.max(0.01, -mx[2] - 0.5); cam.far = -mn[2] + 0.5; cam.updateProjectionMatrix();
+    SUNU.uSunBox.value.set(W / 2 + 0.015, D / 2 + 0.015, H + 0.01);
+    SUNU.uSunMat.value.copy(SUN.bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+    SUNU.uSunTx.value = 1 / SUN.n; SUNU.uSunZ.value = 0.006 / (cam.far - cam.near); var span = Math.max(0.1, mx[0] - mn[0], mx[1] - mn[1]); SUNU.uSunB.value = 0.18 / span; SUNU.uSunBL.value = Math.log2(Math.max(1, 0.25 / span * SUN.n / 2));      // 천이 퍼뜨린 빛은 30 cm쯤 번진다(흐린 판 + 둘레 여섯 곳) — 천이 빛을 넓게 흩는다
+    var vis = [], T = sunTList(), tset = new Map(), cc = new THREE.Color(), ca = renderer.getClearAlpha(), ms = [];
+    function hv(o, b) { vis.push([o, o.visible]); o.visible = b; }
+    T.forEach(function (q) { if (q[0]) tset.set(q[0], q); });
+    WALLS.forEach(function (w, i) { [w.vis, WG[i]].forEach(function (o) { if (!o.visible) hv(o, true); }); });
+    if (!ceil.visible) hv(ceil, true);
+    scene.traverse(function (o) {      // 1 빛을 막는 것 · 2 천(해가 드는 벽) · 0 안 그림(선 · 유리 · 옅은 판 · 숨긴 재료)
+      if (o.isLine || o.isPoints || o.isSprite) { if (o.visible) hv(o, false); return; }
+      if (!o.isMesh) return;
+      var m = o.material, q = tset.get(o);
+      ms.push([o, m, q ? 2 : (!m || m.visible === false || o.userData.noSun || (m.transparent && (m.opacity < 0.99 || m.depthWrite === false))) ? 0 : 1, q]);
+      if (q && !o.visible) hv(o, true);
+    });
+    renderer.getClearColor(cc);
+    ms.forEach(function (q) { q[0].material = q[2] === 1 ? SUN.depth : SUN.none; });
+    renderer.setRenderTarget(SUN.D); renderer.setClearColor(0xffffff, 1); renderer.render(scene, cam);
+    ms.forEach(function (q) { q[0].material = q[2] === 2 ? sunTMat(q[3][1], q[3][2]) : SUN.none; });      // 천을 지나는 빛 — 해가 드는 벽의 천만 곱해 넣는다
+    renderer.setRenderTarget(SUN.T); renderer.render(scene, cam);
+    ms.forEach(function (q) { q[0].material = q[1]; });
+    for (i = vis.length - 1; i >= 0; i--) vis[i][0].visible = vis[i][1];
+    renderer.setRenderTarget(null); renderer.setClearColor(cc, ca);
+  }
+  function sunPass() {      // 햇빛 판을 그린다 — 해를 받는 면만 같은 자리에 한 번 더(나머지는 잠깐 안 그림)
+    var sw = [], hid = [];
+    scene.traverse(function (o) {
+      if (o.isLine || o.isPoints || o.isSprite) { if (o.visible) { o.visible = false; hid.push(o); } return; }
+      if (!o.isMesh) return;
+      var m = o.material; sw.push([o, m]);
+      o.material = m && m.userData && m.userData.sunR && m.visible !== false && !(m.transparent && m.opacity < 0.99) ? sunTwin(m) : SUN.none;
+    });
+    renderer.render(scene, cam);
+    sw.forEach(function (q) { q[0].material = q[1]; }); hid.forEach(function (o) { o.visible = true; });
+  }
   var cam = new THREE.PerspectiveCamera(28, 1.6, 0.05, 200);
   var idCam = new THREE.PerspectiveCamera(48.8, 1.6, 0.05, 60);      // 눈높이 넓이를 재는 눈
   var RTW = 192, RTH = 120, rt = new THREE.WebGLRenderTarget(RTW, RTH), buf = new Uint8Array(RTW * RTH * 4);
@@ -933,7 +1065,8 @@
   function gshMat(k) { var key = Math.round(k * 100); if (!GSHMATS[key]) GSHMATS[key] = new THREE.MeshBasicMaterial({ color: INK, alphaMap: GSHTEX, transparent: true, opacity: 0.3 * k, depthWrite: false }); return GSHMATS[key]; }
   function gshAt(w, d, x, z, k) { var m = new THREE.Mesh(GSHGEO, gshMat(k)); m.rotation.x = -Math.PI / 2; m.scale.set(w * 1.1 + 0.1, d * 1.1 + 0.1, 1); m.position.set(x, 0.002, z); m.renderOrder = 1; return m; }
   var modelMat = flat(MODEL);
-  var wallMat = flat(MODEL, { side: THREE.DoubleSide });       // 창 자리를 뚫은 벽 몸 — 뚫린 자리로 벽 두께가 보인다
+  sunRecv(modelMat);      // 360번: 걸레받이도 해를 받는다
+  var wallMat = sunRecv(flat(MODEL, { side: THREE.DoubleSide }));      // 360번: 벽 몸도(방 안쪽 면만)       // 창 자리를 뚫은 벽 몸 — 뚫린 자리로 벽 두께가 보인다
   var idMats = {};
   function idMat(n, both) {      // 1 벽 · 2 바닥 · 3 커튼 · 4~ 가구
     var key = n + (both ? 'b' : '');
@@ -1059,13 +1192,14 @@
   function setLines(l, pts) { l.geometry.dispose(); l.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); }
 
   var slab = mesh(modelMat), slabE = lines(); slab.add(slabE); scene.add(slab);
-  var floorP = new Paint(), floorM = mesh(floorP.mat), floorE = lines(), floorId = mesh(idMat(2), 1);
+  var floorP = new Paint(), floorM = mesh(sunRecv(floorP.mat)), floorE = lines(), floorId = mesh(idMat(2), 1);
   floorM.rotation.x = floorId.rotation.x = -Math.PI / 2; floorM.position.y = floorId.position.y = 0.001; floorM.add(floorE); scene.add(floorM, floorId);
   var ceilP = new Paint(), ceil = mesh(ceilP.mat), ceilE = lines(), ceilId = mesh(idMat(1), 1);      // 천장은 벽 색을 따라간다 (아래에서 볼 때만 보임)
   ceil.rotation.x = ceilId.rotation.x = Math.PI / 2; ceil.add(ceilE); scene.add(ceil, ceilId);
 
   var WALLS = [0, 1, 2, 3].map(function () {      // 0 창 벽(뒤) · 1 오른쪽 · 2 앞 · 3 왼쪽
     var w = { vis: new THREE.Group(), p: new Paint(), n: new THREE.Vector3(), pos: new THREE.Vector3() };
+    sunRecv(w.p.mat);      // 360번: 벽 면도 해를 받는다
     w.body = mesh(wallMat); w.bodyE = lines(); w.body.add(w.bodyE);
     w.face = mesh(w.p.mat); w.faceE = lines(); w.face.add(w.faceE);
     w.base = [mesh(modelMat), mesh(modelMat)]; w.baseE = [lines(), lines()];      // 걸레받이 (창이 바닥까지 오면 창 앞에서 끊긴다)
@@ -1097,7 +1231,7 @@
   function mkGlass() {      // m: 유리(창을 집는 자리 · 창밖 사진의 한 조각을 가리킨다) · mb: 속지가 가린 자리의 흐린 창밖(19판) · g: 샷시 · t: 유리 빗금
     var o = { kind: 'glass', m: mesh(flat('#dde5ea')), g: new THREE.Group(), t: lines(tickMat), cov: null }, bg = new THREE.BufferGeometry();
     bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3)); bg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(16), 2)); bg.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); bg.setDrawRange(0, 0);
-    o.mb = new THREE.Mesh(bg, flat('#ffffff')); o.mb.position.z = 0.003; o.mb.frustumCulled = false; o.mb.visible = false; o.m.add(o.mb);
+    o.mb = new THREE.Mesh(bg, flat('#ffffff')); o.mb.position.z = 0.003; o.mb.frustumCulled = false; o.mb.visible = false; o.m.add(o.mb); o.m.userData.noSun = o.mb.userData.noSun = true;      // 360번: 유리는 해를 막지 않는다
     return o;
   }
   function mkPatch() { var o = { kind: 'patch', m: mesh(patchMat) }; o.m.rotation.x = -Math.PI / 2; return o; }
@@ -1441,7 +1575,7 @@
     if (CALM || (Math.abs(a - to) < 0.001 && Math.abs(a2 - to2) < 0.001)) { HEMV = to; DHEMV = to2; layout(); return; }
     tween(450, function (k) { if (id !== HEMID) return; HEMV = a + (to - a) * k; DHEMV = a2 + (to2 - a2) * k; layout(); });
   }
-  function blindsGeo() { WINS.forEach(function (w, j) { var b = POOL['b' + j]; if (b && b.live) blindGeo(b, BB(j), wlen(w.wall)); }); ltAll(); invalidate(); }
+  function blindsGeo() { SUN.dirty = true; WINS.forEach(function (w, j) { var b = POOL['b' + j]; if (b && b.live) blindGeo(b, BB(j), wlen(w.wall)); }); ltAll(); invalidate(); }
   function slitGo() {      // 닫힘 ↔ 열림 — 뚝 바뀌지 않고 살이 돌아가고 띠가 밀려 간다(방의 다른 움직임과 같은 결)
     var a = SLV, to = C.slit, id = ++SLID; ltPaint();      // 297번: 빛 조절 줄의 막대도 같은 자리로
     if (CALM || Math.abs(a - to) < 0.001) { SLV = to; blindsGeo(); return; }
@@ -1529,6 +1663,7 @@
   }
 
   function layout() {
+    SUN.dirty = true;      // 360번
     var W = R.W, D = R.D, H = R.H, T = R.T, key;
     WINS.forEach(function (w) {      // 창은 제 벽 안에 든다
       var L = wlen(w.wall);
@@ -2227,14 +2362,14 @@
     return top;
   }
   var FURHATCH = hatchTex(); FURHATCH.repeat.set(5, 5);
-  function buildFurs() {      // 351번: 모양 · 크기 · 색 · 고름 · 숨김이 그대로인 가구는 지은 것을 다시 쓰고 자리만 옮긴다(조각이 많아져 끌 때마다 다 짓지 않게). 싱크대는 창 자리를 따라 늘 새로
+  function buildFurs() { SUN.dirty = true;      // 351번: 모양 · 크기 · 색 · 고름 · 숨김이 그대로인 가구는 지은 것을 다시 쓰고 자리만 옮긴다(조각이 많아져 끌 때마다 다 짓지 않게). 싱크대는 창 자리를 따라 늘 새로
     var keep = [];
     S.items.forEach(function (it, i) {
       it.sup = it.type === 'tv' ? tvSup(it) : 0;      // 352번: TV 밑 수납장 윗면 높이
       it.gk1 = [it.type, i, Math.round(it.w * 1000), Math.round(it.d * 1000), Math.round(it.h * 1000), it.hex || '', it.ghost ? 1 : 0, S.hideFur || 0, S.sel && S.sel.fur === it.id ? 1 : 0, shIdx(it), (it.si || []).join(','), Math.round(it.sup * 1000), Math.round(R.H * 1000)].join('|');      // 352번: 모양 · 규격 칸 · TV 받침 높이 · 천장 높이(천장형 에어컨 · 붙박이장)도
       if (it.g && it.gk === it.gk1 && it.type !== 'sink') keep.push(it.g);
     });
-    while (furRoot.children.length) { var g0 = furRoot.children[0]; furRoot.remove(g0); if (keep.indexOf(g0) < 0) g0.traverse(function (o) { if (o.geometry && o.geometry !== GSHGEO) o.geometry.dispose(); if (o.material && o.material.userData && o.material.userData.own) o.material.dispose(); }); }      // 258번: 가구마다 만든 재료도 버린다(여닫기를 되풀이해도 쌓이지 않게) · 351번: 같이 쓰는 바닥 음영 판은 남김
+    while (furRoot.children.length) { var g0 = furRoot.children[0]; furRoot.remove(g0); if (keep.indexOf(g0) < 0) g0.traverse(function (o) { if (o.geometry && o.geometry !== GSHGEO) o.geometry.dispose(); if (o.material && o.material.userData && o.material.userData.own) { o.material.dispose(); if (o.material.userData.sunT) o.material.userData.sunT.dispose(); } }); }      // 258번: 가구마다 만든 재료도 버린다(여닫기를 되풀이해도 쌓이지 않게) · 351번: 같이 쓰는 바닥 음영 판은 남김
     S.items.forEach(function (it, i) {
       var g = it.g;
       if (!(g && keep.indexOf(g) >= 0)) {
@@ -2243,14 +2378,14 @@
         var mat = function (c) {      // 부분마다 재료 — 빛을 받아 면마다 옅은 명암(351번). 색을 재지 않은 가구는 빗금(이불 · 거울 · 화면은 제 색)
           var key = c || 'main'; if (mats[key]) return mats[key];
           var hex = furCol(it.hex, c), m = hex ? new THREE.MeshLambertMaterial({ color: new THREE.Color(hex) }) : new THREE.MeshLambertMaterial({ color: 0xffffff, map: FURHATCH });
-          m.transparent = true; m.opacity = it.ghost ? 0.3 : 1; m.visible = !S.hideFur; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; m.userData.own = true;
+          m.transparent = true; m.opacity = it.ghost ? 0.3 : 1; m.visible = !S.hideFur; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; m.userData.own = true; sunRecv(m);
           return (mats[key] = m);
         };
         if (fb) fb(A, it); else partsOf(it).forEach(function (p) { A.box(p[0], p[1], p[2], p[3], p[4], p[5]); });
         it.n = 4 + i; it.meshes = [];
         A.p.forEach(function (p) {
           var m = new THREE.Mesh(p.g, mat(p.o.c));
-          if (p.o.side2) { m.material = m.material.clone(); m.material.side = THREE.DoubleSide; m.material.userData.own = true; }
+          if (p.o.side2) { m.material = m.material.clone(); m.material.side = THREE.DoubleSide; m.material.userData.own = true; sunRecv(m.material); }
           m.position.set(p.x, p.y, p.z); if (p.o.q) m.quaternion.copy(p.o.q); else m.rotation.set(p.o.rx || 0, p.o.ry || 0, p.o.rz || 0);
           m.userData.fur = it.id;
           m.add(new THREE.LineSegments(new THREE.EdgesGeometry(p.g, 30), picked ? selMat : S.hideFur ? lineMat : furLineMat));      // 351번: 가구 선은 벽 선의 40%('선만 보기'에서는 면이 없으니 벽 선과 같게)
@@ -2439,7 +2574,7 @@
     SHMATS.forEach(function (m) { tint(m, sheerHex(), anim); });
     tickMat.color.set(S.night ? 0xffffff : INK); tickMat.opacity = S.night ? 0.26 : 0.2;
     var open = bl ? blOpen() : dr ? C.open : 1;      // 블라인드는 내려 있어도 살이 누우면 · 띠가 겹치면 빛이 든다(18판)
-    PATCH0 = S.night || (fh == null && !BLD) ? 0 : (bl && !QUICK ? 0.52 * open : 0.18 + 0.34 * open) * (sh ? 1 - 0.55 * LVA[lvNow()] * (1 - 0.8 * C.sopen) : 1) * (QUICK ? sun().p : ltSun()) * GLS.k; patchMat.opacity = PATCH0 * SUNK.k;      // 263번: 짓기에서는 바닥 색을 칠하기 전(빗금)에도 빛이 든다 — 방향을 확인한 만큼(SUNK)      // 바닥에 드는 빛 — 낮에만, 걷은 만큼, 창 방향만큼, 속커튼이 비치는 만큼
+    PATCH0 = S.night || (fh == null && !BLD) || SUN.on ? 0 : (bl && !QUICK ? 0.52 * open : 0.18 + 0.34 * open) * (sh ? 1 - 0.55 * LVA[lvNow()] * (1 - 0.8 * C.sopen) : 1) * (QUICK ? sun().p : ltSun()) * GLS.k; patchMat.opacity = PATCH0 * SUNK.k;      // 263번: 짓기에서는 바닥 색을 칠하기 전(빗금)에도 빛이 든다 — 방향을 확인한 만큼(SUNK)      // 바닥에 드는 빛 — 낮에만, 걷은 만큼, 창 방향만큼, 속커튼이 비치는 만큼
     for (key in POOL) {
       o = POOL[key];
       if (o.kind === 'glass') o.m.visible = o.g.visible = o.t.visible = o.live && gon;
@@ -2851,7 +2986,7 @@
   var lastKind = null;
   function kindKey() { var k = roomReady() ? kindNow() : null; return k === 'blind' ? k + ':' + bkNow() + (BK[bkNow()].band ? ':' + bandNow().join('/') : SLAT[bkNow()] ? ':' + glowNow() + ':' + slatP(bkNow()) : '') : k; }      // 구성(블라인드는 종류까지) — 바뀌면 방을 다시 짓는다
   function render(anim) {
-    ltSync();
+    ltSync(); sunSync();      // 360번: 해가 켜졌는지(옛 바닥 빛을 끌지)
     if (CURI && CURI.need && !CURI.hand && S.step === 'cur' && roomReady() && kindNow() && kindNow() !== 'blind' && groups().length === 1) seedCur(groups()[0], CURI.w, CURI.h);      // 266번: 커튼 크기를 손대기 전에는 품목 크기로(측정에서 창 · 박스 · 높이가 바뀐 것을 따라감) — 그릴 수 없는 만큼은 처음부터 견적 차이로
     if (S.q === 'fur' && P && P.furs && !A.fur && !BLD) { var fl = P.furs;      // 263번: 짓기에서는 '다음'을 눌러야 놓인다(panelNext)
       P.furs = null; fl.forEach(function (t) { var it = addFur(t.t, null, null, t.w && t.d && t.h ? t : null); if (t.hex && !it.hex) { it.hex = t.hex; it.cn = t.cn || '측정한 색'; } }); buildFurs(); sharesDirty = true; }      // 258번: 앱에서 색만 잰 가구(치수 없음)는 흔한 규격으로 놓이고 잰 색이 입혀진다
@@ -3085,15 +3220,16 @@
     OV.dg.classList.toggle('hem', hd);
   }
   function frame(now) {
-    raf = 0;
+    raf = 0; if (tweens.length) SUN.dirty = true;      // 360번: 움직이는 동안(벽이 서고 · 가구가 자라고 · 박스가 생기는 등)은 해 지도도 따라 그린다
     for (var i = tweens.length - 1; i >= 0; i--) {
       var t = tweens[i], k = Math.min(1, (now - t.t0) / t.dur);
       t.fn(ease(k)); if (k >= 1) { tweens.splice(i, 1); if (t.done) t.done(); }
     }
     scene.scale.set(FL.w, 1, FL.d);      // 263번: 점 → 선(가로) → 바닥(세로) — 짓기 밖에서는 늘 1
-    updateCam(); updateOver(); renderer.render(scene, cam);
+    updateCam(); updateOver(); sunSync(); if (SUN.on && SUN.dirty) sunMaps(); renderer.render(scene, cam);      // 360번: 해 지도는 방이 바뀐 뒤 처음 그릴 때만
     renderer.autoClear = false;      // 293번: 방 → 방 안 밝기 · 조명 색을 곱함 → 그 위에 창밖 · 커튼 · 블라인드(4번 층)
     if (LAMPV[0] < 0.999 || LAMPV[1] < 0.999 || LAMPV[2] < 0.999) renderer.render(lampScene, lampCam);
+    if (SUN.on) sunPass();      // 360번: 해가 닿는 자리에 햇빛을 더한다 — 방 밝기를 곱한 뒤라 어두운 방에서도 빛줄기는 밝다
     cam.layers.set(4); renderer.render(scene, cam); cam.layers.set(0); renderer.autoClear = true;      // 실내등 — 방이 그려진 자리에만 등 색을 곱한다(19판)
     if (tweens.length) invalidate();
   }
