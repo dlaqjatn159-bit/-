@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['finder.js']='20261384';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['finder.js']='20261385';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // finder.js — 직원 화면 › 원단 › 찾기: 원단 색 카드·거름망·정렬·비슷한 색·후보 모아 보기·고객에게 보여주기·색 지도·넣을 칸 고르기 (130-2에서 app.js에서 떼어 냄)
 
 
@@ -554,7 +554,7 @@ function finderMapHtml(all, on, ref, mc) {
             const cx = x(c.b), cy = y(c.L), right = cx < W - 110;
             return `<g class="finder-map-home" pointer-events="none"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8" fill="${c.hex}" stroke="${color}" stroke-width="3"/>`
                 + `<rect x="${(right ? cx + 13 : cx - 13 - 74).toFixed(1)}" y="${(cy - 10).toFixed(1)}" width="74" height="20" rx="5" fill="${color}"/>`
-                + `<text x="${(right ? cx + 50 : cx - 50).toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="middle" fill="#fffdf9" font-weight="700">${label} 밝기 ${Math.round(c.L)}</text></g>`;
+                + `<text x="${(right ? cx + 50 : cx - 50).toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="middle" fill="#fdfcfa" font-weight="700">${label} 밝기 ${Math.round(c.L)}</text></g>`;
         };
         if (mc.wall && mc.floor) {
             const l = `x1="${x(mc.wall.b).toFixed(1)}" y1="${y(mc.wall.L).toFixed(1)}" x2="${x(mc.floor.b).toFixed(1)}" y2="${y(mc.floor.L).toFixed(1)}"`;
@@ -562,13 +562,13 @@ function finderMapHtml(all, on, ref, mc) {
         }
         if (mc.bridge) {
             const bx = x(mc.bridge.b), by = y(mc.bridge.L);
-            over += `<g class="finder-map-bridge" pointer-events="none"><circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="12" fill="none" stroke="#8a4a22" stroke-width="2.5"/><text x="${(bx - 16).toFixed(1)}" y="${(by + 4).toFixed(1)}" text-anchor="end" fill="#8a4a22" font-weight="700">이어주는 색</text></g>`;
+            over += `<g class="finder-map-bridge" pointer-events="none"><circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="12" fill="none" stroke="#2a2723" stroke-width="2.5"/><text x="${(bx - 16).toFixed(1)}" y="${(by + 4).toFixed(1)}" text-anchor="end" fill="#2a2723" font-weight="700">이어주는 색</text></g>`;
         }
-        if (mc.wall) over += mark(mc.wall, '벽', '#2b221a');
-        if (mc.floor) over += mark(mc.floor, '바닥', '#8a4a22');
+        if (mc.wall) over += mark(mc.wall, '벽', '#2a2723');
+        if (mc.floor) over += mark(mc.floor, '바닥', '#66615b');
     }
     return `<div class="finder-map"><svg data-map viewBox="0 0 ${W} ${H}" role="img" aria-label="원단 색을 밝기와 웜·쿨로 펼친 지도">${g}${under}${dots}${over}</svg></div>
-        <p class="finder-map-hint">위로 갈수록 밝고, 오른쪽으로 갈수록 노란기(웜)가 많아요. 진한 점이 지금 조건에 맞는 색이고, 점을 누르면 그 색과 비슷한 색을 찾습니다. 점이 비어 있는 곳은 갖고 있는 책자에 없는 색이라, 새 책자를 고를 때도 참고가 됩니다.${missing ? ` (색 값이 없는 ${missing}색은 지도에 나오지 않아요.)` : ''}${mc ? '<br>짙은 표지가 잰 벽, 흙빛 표지가 잰 바닥이에요. 둘을 잇는 띠 안이 벽과 바닥을 이어주는 색이고, 동그라미(벽 6.5 : 바닥 3.5, 임시)에 가까울수록 벽 쪽에 어울려요.' : ''}</p>`;
+        <p class="finder-map-hint">위로 갈수록 밝고, 오른쪽으로 갈수록 노란기(웜)가 많아요. 진한 점이 지금 조건에 맞는 색이고, 점을 누르면 그 색과 비슷한 색을 찾습니다. 점이 비어 있는 곳은 갖고 있는 책자에 없는 색이라, 새 책자를 고를 때도 참고가 됩니다.${missing ? ` (색 값이 없는 ${missing}색은 지도에 나오지 않아요.)` : ''}${mc ? '<br>짙은 표지가 잰 벽, 회색 표지가 잰 바닥이에요. 둘을 잇는 띠 안이 벽과 바닥을 이어주는 색이고, 동그라미(벽 6.5 : 바닥 3.5, 임시)에 가까울수록 벽 쪽에 어울려요.' : ''}</p>`;
 }
 // 지도에서 누른 자리와 가장 가까운 점 (손가락으로 눌러도 잡히게). 조건에 맞는 진한 점이 가까이 있으면 그 점이 먼저
 function finderMapPick(event, svg) {

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['intro.js']='20261384';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['intro.js']='20261385';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // intro.js — 고객 화면 시작의 로고 모션 (82번). 130-4①에서 concierge.js에서 떼어 냄. concierge.js 다음에 읽힘
 
 (function() {
@@ -10,7 +10,7 @@
     // 원 로고(흙빛 원, R과 점은 구멍)가 좁아지며 R이 가장자리부터 잘려 나가고 → 고리가 닫혀 점이 됨 → 화면이 물러나며 Re.dam이 나타남 → 첫 화면 Re.dam 자리로 옮겨 앉음
     // 좌표는 logo.js의 글씨 로고 선(글자 크기 1000, 밑선 y=0, 아래쪽이 +)
     // ==============================================================
-    const INTRO_K = { C0: [933.5, -297.36], R0: 672.6, D: [1267, -54.5], dr: 74.55, W0: [1680.5, -297.36], ew: 4760.35 };   // 원 로고 원 · 점 · 끝 화면(시안 값)
+    const INTRO_K = { C0: [881.5, -297.36], R0: 672.6, D: [1213, -50], dr: 64, W0: [1640.5, -297.36], ew: 4760.35 };   // 원 로고 원 · 점 · 끝 화면(시안 값)
     const INTRO_T = { shrink: [0.6, 2.0], close: [1.85, 2.2], word: [2.7, 3.5], settle: [4.5, 5.2], end: [5.1, 5.6] };     // 초. 4.5초까지는 03_로고_모션.md 그대로, 그 뒤 첫 화면으로 옮겨 앉기
 
     // then = 모션이 화면을 다 덮었을 때 한 번 부름 (그 뒤에서 다음 화면을 그려 둠). 모션을 못 그리는 기기에서도 반드시 부름
@@ -29,8 +29,8 @@
             box.setAttribute('aria-hidden', 'true');
             box.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><defs>'
                 + '<mask id="introM" maskUnits="userSpaceOnUse" x="-99999" y="-99999" width="199999" height="199999">'
-                + `<circle fill="#fff"/><circle fill="#000"/><path fill="#000" transform="translate(490 0)" d="${rPath}"/></mask></defs>`
-                + `<path class="intro-word" d="${L.WORD}" opacity="0"/><circle fill="#8a4a22" mask="url(#introM)"/></svg>`;
+                + `<circle fill="#fff"/><circle fill="#000"/><path fill="#000" transform="translate(486 0)" d="${rPath}"/></mask></defs>`
+                + `<path class="intro-word" d="${L.WORD}" opacity="0"/><circle fill="#2a2723" mask="url(#introM)"/></svg>`;
             const svg = box.firstChild, word = svg.querySelector('.intro-word'), mc = svg.querySelector('mask').children, dot = svg.children[2];
             const clamp = v => Math.max(0, Math.min(1, v));
             const prog = (x, w) => clamp((x - w[0]) / (w[1] - w[0]));
@@ -70,6 +70,8 @@
                 const cx = lerp(K.C0[0], K.D[0], p), cy = lerp(K.C0[1], K.D[1], p), r = lerp(K.R0, K.dr, p);
                 const hr = Math.min(K.dr * .9, r * .5) * (1 - io(prog(tt, T.close)));
                 set(mc[0], { cx, cy, r }); set(dot, { cx, cy, r });
+      const kCol = clamp((p - 0.55) / 0.45);
+      dot.setAttribute('fill', 'rgb(' + Math.round(42 + 172 * kCol) + ',' + Math.round(39 + 125 * kCol) + ',' + Math.round(35 + 67 * kCol) + ')');
                 set(mc[1], { cx: K.D[0], cy: K.D[1], r: hr });
 
                 // ③ 화면이 물러나며 글자가 한꺼번에 나타남 (시안은 16:9 화면 — 다른 비율도 그 틀이 화면 안에 들어오게)
@@ -89,7 +91,7 @@
                 // 136번: 끝에는 배경만 걷히고 로고는 첫 화면 Re.dam 자리에 그대로 남음 (자리를 못 찾으면 함께 흐려짐)
                 const endK = io(prog(t, T.end));
                 let op = reduced ? 1 - io(prog(t, [1.2, 1.6])) : (to ? 1 : 1 - endK);
-                if (!reduced) box.style.backgroundColor = `rgba(251, 249, 245, ${to ? 1 - endK : 1})`;
+                if (!reduced) box.style.backgroundColor = `rgba(247, 245, 241, ${to ? 1 - endK : 1})`;
                 if (reduced) svg.style.opacity = clamp(t / .6);
                 if (skipAt !== null) op *= 1 - clamp((t - skipAt) / .15);
                 box.style.opacity = op;

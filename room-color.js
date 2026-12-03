@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-color.js']='20261384';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-color.js']='20261385';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 방 벽·바닥 색 재기 (작업목록 15번, 직원 화면 전용)
 //  - 걸레받이에 회색·흰 카드를 기대어 놓고 찍은 사진 한 장(필요하면 벽 사진 한 장 더)
@@ -36,8 +36,8 @@
     const STEPS = [
         { key: 'gray',  label: '① 회색 카드', sub: '카드 가운데', color: '#595959' },
         { key: 'white', label: '② 흰 카드',   sub: '카드 가운데', color: '#b0a89e' },
-        { key: 'floor', label: '③ 바닥',      sub: '마루·타일',   color: '#8a4a22' },
-        { key: 'wall',  label: '④ 벽',        sub: '벽지·도장',   color: '#2b221a' }
+        { key: 'floor', label: '③ 바닥',      sub: '마루·타일',   color: '#66615b' },
+        { key: 'wall',  label: '④ 벽',        sub: '벽지·도장',   color: '#2a2723' }
     ];
     const PIN_WORD = { gray: '회색', white: '흰', floor: '바닥', wall: '벽', fur: '가구' };      // 사진 위 점에 쓰는 말
     // 재료·광택 (113번): 사장님이 버튼으로 고름. 잰 색 알갱이(mc.wall·mc.floor)에 mat = { k: 재료, g: 광택 1/0, s: 무늬 세기 }로 함께 저장

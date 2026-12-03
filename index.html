@@ -10,7 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#281c15">
+    <meta name="theme-color" content="#2a2723">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="favicon-32.png">
     <link rel="apple-touch-icon" href="icon-r-192.png"><!-- R. + 색 점 (257번) -->
@@ -24,9 +24,9 @@
                 extend: {
                     colors: {
                         indigo: {
-                            50: '#faf6f0',
-                            100: '#f4ede2',
-                            200: '#e7dac7',
+                            50: '#f7f5f1',
+                            100: '#efece6',
+                            200: '#dfdbd4',
                             300: '#d7c2a7',
                             400: '#c5a786',
                             500: '#af8a66',
@@ -34,29 +34,29 @@
                             700: '#75543c',
                             800: '#5c412f',
                             900: '#3e2c21',
-                            950: '#281c15',
+                            950: '#2a2723',
                         },
                         slate: {
-                            50: '#fbf9f5',
+                            50: '#f7f5f1',
                             100: '#f3ede4',
-                            200: '#e5dcd0',
-                            300: '#d5c7b6',
+                            200: '#dfdbd4',
+                            300: '#ccc7be',
                             400: '#a89885',
-                            500: '#8c7b69',
-                            600: '#6d5e4f',
+                            500: '#9e9991',
+                            600: '#66615b',
                             700: '#544639',
-                            800: '#3c3127',
-                            900: '#2b221a',
+                            800: '#433f3a',
+                            900: '#2a2723',
                             950: '#1b140f',
                         },
                         amber: {
-                            100: '#faeee3',
+                            100: '#efece6',
                             200: '#f3d6c0',
                             300: '#e8b28f',
                             400: '#de9467',
                             500: '#cb7140',
                             600: '#b45728',
-                            700: '#8a4a22',
+                            700: '#2a2723',
                             800: '#733315',
                             900: '#58240d',
                         }
@@ -811,7 +811,7 @@
         <div id="v2VirtualKeypadSheet" class="keypad-sheet">
             <div style="width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: flex-end;">
                 <div>
-                    <span id="v2KeypadTargetLabel" style="font-size: 0.74rem; color: #6f5f4f; font-weight: 600; letter-spacing: 0.2em;">실측 치수</span>
+                    <span id="v2KeypadTargetLabel" style="font-size: 0.74rem; color: #66615b; font-weight: 600; letter-spacing: 0.2em;">실측 치수</span>
                     <div class="keypad-value">
                         <span id="v2KeypadValueDisplay">0</span> <small>cm</small>
                     </div>
@@ -839,7 +839,7 @@
 
     <!-- Ticket Modal -->
     <div id="ticketModal" class="fixed inset-0 bg-stone-950/75 backdrop-blur-md z-50 flex items-center justify-center hidden p-3 sm:p-6 overflow-y-auto">
-        <div class="bg-[#fffdf9] rounded-none max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 relative my-auto border border-[#2b221a]">
+        <div class="bg-[#fdfcfa] rounded-none max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 relative my-auto border border-[#2a2723]">
             <div class="flex justify-between items-center border-b border-stone-200 pb-3">
                 <div>
                     <h3 class="font-bold text-stone-900 text-sm sm:text-base font-serif-kr">견적서</h3>
@@ -854,7 +854,7 @@
 
             <div class="grid grid-cols-3 gap-2 pt-2 border-t border-stone-200">
                 <!-- 244번: 위에서 고른 쪽(전체 제안 / 계약 장)을 저장 · 복사 · 인쇄 -->
-                <button onclick="saveTicketImage(ticketExportMode)" class="w-full bg-[#2b221a] hover:bg-black text-white font-bold py-3 px-4 rounded-none text-sm shadow-sm transition border border-[#2b221a]">저장</button>
+                <button onclick="saveTicketImage(ticketExportMode)" class="w-full bg-[#2a2723] hover:bg-black text-white font-bold py-3 px-4 rounded-none text-sm shadow-sm transition border border-[#2a2723]">저장</button>
                 <!-- 이유 카드·견적서 내용을 카톡용 글로 복사 (62번) -->
                 <button onclick="copyTicketText(ticketExportMode)" class="w-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold py-3 px-2 rounded-none text-sm transition border border-stone-300">카톡 글 복사</button>
                 <button onclick="printTicket(ticketExportMode)" class="w-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold py-3 px-4 rounded-none text-sm transition border border-stone-300">인쇄</button>
@@ -863,7 +863,7 @@
     </div>
 
     <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-6 right-6 bg-[#2b221a] text-white px-4 py-2.5 rounded-none shadow-lg text-xs font-bold hidden transition-all z-50 flex items-center gap-2 border border-[#2b221a]">
+    <div id="toast" class="fixed bottom-6 right-6 bg-[#2a2723] text-white px-4 py-2.5 rounded-none shadow-lg text-xs font-bold hidden transition-all z-50 flex items-center gap-2 border border-[#2a2723]">
         <i class="fa-solid fa-circle-check text-amber-400" id="toastIcon"></i>
         <span id="toastMsg">처리되었습니다.</span>
     </div>
@@ -907,31 +907,31 @@
     </div>
 
     <!-- 순서 중요: 계산 엔진 → 데이터 → 화면 -->
-    <script src="logo.js?v=20261384"></script> <!-- 150번: 새 글씨 로고 -->
-    <script src="pricing.js?v=20261384"></script>
-    <script src="costing.js?v=20261384"></script>
-    <script src="data.js?v=20261384"></script>
-    <script src="calculator.js?v=20261384"></script>
-    <script src="concierge.js?v=20261384"></script>
-    <script src="intro.js?v=20261384"></script>
-    <script src="fabric-pick.js?v=20261384"></script>
-    <script src="color-pick.js?v=20261384"></script> <!-- 189번: 커튼 원단 고르기 새 화면 -->
-    <script src="space.js?v=20261384"></script>
-    <script src="final.js?v=20261384"></script>
-    <script src="app.js?v=20261384"></script>
-    <script src="more.js?v=20261384"></script>
-    <script src="survey.js?v=20261384"></script>
-    <script src="ticket.js?v=20261384"></script>
-    <script src="color-dict.js?v=20261384"></script>
-    <script src="fabrics.js?v=20261384"></script>
-    <script src="finder.js?v=20261384"></script>
-    <script src="settings.js?v=20261384"></script>
-    <script src="book-order.js?v=20261384"></script>
-    <script src="room-color.js?v=20261384"></script>
-    <script src="room3d.js?v=20261384"></script> <!-- 258번: 입체 방 -->
-    <script src="booking.js?v=20261384"></script> <!-- 202번: 시공 날짜 잡기 -->
-    <script src="contract-send.js?v=20261384"></script> <!-- 319번: 계약서 판 → 손님 동의 -->
-    <script src="contract-flow.js?v=20261384"></script> <!-- 333번: 계약 흐름 한 줄(금액 → 동의 → 시공 가능일 → 끝) -->
+    <script src="logo.js?v=20261385"></script> <!-- 150번: 새 글씨 로고 -->
+    <script src="pricing.js?v=20261385"></script>
+    <script src="costing.js?v=20261385"></script>
+    <script src="data.js?v=20261385"></script>
+    <script src="calculator.js?v=20261385"></script>
+    <script src="concierge.js?v=20261385"></script>
+    <script src="intro.js?v=20261385"></script>
+    <script src="fabric-pick.js?v=20261385"></script>
+    <script src="color-pick.js?v=20261385"></script> <!-- 189번: 커튼 원단 고르기 새 화면 -->
+    <script src="space.js?v=20261385"></script>
+    <script src="final.js?v=20261385"></script>
+    <script src="app.js?v=20261385"></script>
+    <script src="more.js?v=20261385"></script>
+    <script src="survey.js?v=20261385"></script>
+    <script src="ticket.js?v=20261385"></script>
+    <script src="color-dict.js?v=20261385"></script>
+    <script src="fabrics.js?v=20261385"></script>
+    <script src="finder.js?v=20261385"></script>
+    <script src="settings.js?v=20261385"></script>
+    <script src="book-order.js?v=20261385"></script>
+    <script src="room-color.js?v=20261385"></script>
+    <script src="room3d.js?v=20261385"></script> <!-- 258번: 입체 방 -->
+    <script src="booking.js?v=20261385"></script> <!-- 202번: 시공 날짜 잡기 -->
+    <script src="contract-send.js?v=20261385"></script> <!-- 319번: 계약서 판 → 손님 동의 -->
+    <script src="contract-flow.js?v=20261385"></script> <!-- 333번: 계약 흐름 한 줄(금액 → 동의 → 시공 가능일 → 끝) -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });

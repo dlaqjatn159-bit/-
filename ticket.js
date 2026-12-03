@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261384';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261385';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -413,7 +413,7 @@ function ticketDataBase() {
 function drawTicket(ctx, data, W, slim) {
     const SERIF = '"Noto Serif KR","Nanum Myeongjo",Batang,serif';
     const SANS = 'Pretendard,"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
-    const DARK = '#2b221a', MUTED = '#6f5f4f', SOFT = '#6f5f4f', LINE = '#e5dcd0';
+    const DARK = '#2a2723', MUTED = '#66615b', SOFT = '#66615b', LINE = '#dfdbd4';
     const PAD = TICKET_PAD, CX = PAD, CW = W - PAD * 2, RX = W - PAD;
     const HEAD_Y = TICKET_HEAD_Y;                   // 표 머리(굵은 선) 높이
     const START_Y = HEAD_Y + 56;                    // 첫 공간이 시작되는 높이 (표 머리 아래)
@@ -453,8 +453,8 @@ function drawTicket(ctx, data, W, slim) {
     function hdr() {
         // 로고: 336번(결정 #531 · #535) 견적서 장은 약속하는 자리라 한글 단독 리.담(점만 흙빛), 아래 끝을 옛 영문 로고 밑선(112)에 맞춤
         //  ('원단을 고른 이유' 장 drawWhy는 느끼는 자리라 영문 Re.dam 그대로)
-        if (typeof drawRedamLogoKr === 'function') drawRedamLogoKr(ctx, CX, 112, PAPER_F1 * 0.7, DARK, '#8a4a22', 'left');
-        else drawRedamLogo(ctx, CX, 112, PAPER_F1, DARK, '#8a4a22', 'left');
+        if (typeof drawRedamLogoKr === 'function') drawRedamLogoKr(ctx, CX, 112, PAPER_F1 * 0.7, DARK, '#d6a466', 'left');
+        else drawRedamLogo(ctx, CX, 112, PAPER_F1, DARK, '#d6a466', 'left');
         setFont(400, PAPER_F2, SERIF);
         if (canSpace) { spacing('5px'); text('견적서', RX + 5, 108, 'right', DARK); spacing('0px'); }
         else text('견적서', RX, 108, 'right', DARK);
@@ -932,7 +932,7 @@ function drawWhy(ctx, data, W, compact, title) {
     const SERIF = '"Noto Serif KR","Nanum Myeongjo",Batang,serif';
     const SANS = 'Pretendard,"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
     const MONO = 'ui-monospace,Menlo,Consolas,monospace';
-    const DARK = '#2b221a', MUTED = '#6f5f4f', SOFT = '#6f5f4f', LINE = '#e5dcd0';
+    const DARK = '#2a2723', MUTED = '#66615b', SOFT = '#66615b', LINE = '#dfdbd4';
     const PAD = TICKET_PAD, CX = PAD, RX = W - PAD, CW = RX - CX, HEAD_Y = TICKET_HEAD_Y, START_Y = HEAD_Y;      // 첫 공간의 윗선이 머리글 굵은 선과 겹침
     const COL_GAP = 36;
     const Q_SIZE = PAPER_F3, Q_LH = compact ? 36 : 40;              // 손님 말 (400 명조 — 우리 집 색 총평과 같은 크기·굵기, 39번)
@@ -965,7 +965,7 @@ function drawWhy(ctx, data, W, compact, title) {
     // 머리글: 견적서(drawTicket hdr)와 같은 자리·같은 모양. 오른쪽 제목만 "원단을 고른 이유" (우리 집 색 쪽은 title로 바꿔 씀, 37번)
     //  74번: 고객 이름·날짜 줄은 뺌 — 견적서 쪽에만 있음(견적서만 따로 보내도 그 쪽에 다 있게)
     function hdr() {
-        drawRedamLogo(ctx, CX, 112, PAPER_F1, DARK, '#8a4a22', 'left');   // 150번: 새 글씨 로고
+        drawRedamLogo(ctx, CX, 112, PAPER_F1, DARK, '#d6a466', 'left');   // 150번: 새 글씨 로고
         setFont(400, PAPER_F2, SERIF);
         if (canSpace) { spacing('5px'); text(title || '공간 제안', RX + 5, 108, 'right', DARK); spacing('0px'); }
         else text(title || '공간 제안', RX, 108, 'right', DARK);
@@ -1056,7 +1056,7 @@ function drawWhy(ctx, data, W, compact, title) {
     }
     function chip(hex, x, base) {
         ctx.fillStyle = hex; ctx.fillRect(x, base - C_SW + 3, C_SW, C_SW);
-        ctx.strokeStyle = 'rgba(43,34,26,0.18)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, base - C_SW + 3.5, C_SW - 1, C_SW - 1);
+        ctx.strokeStyle = 'rgba(42,39,35,0.18)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, base - C_SW + 3.5, C_SW - 1, C_SW - 1);
     }
     // "■ 벽 라이트 베이지 #D8CEBF" 한 칸: 색 조각 · 벽/바닥(작게, SOFT) · 이름(400, DARK) · 코드(작게, SOFT). 볼드 없이 색 농도로 구분 (39번)
     function drawColorPart(c, x, base) {
@@ -1127,7 +1127,7 @@ function buildWhyCanvases(data, opts, totalAfter, before) {      // before: 앞�
         canvas.width = TICKET_W * pr; canvas.height = Math.round(H * PAPER_K * pr);
         const ctx = canvas.getContext('2d');
         ctx.scale(PAPER_K * pr, PAPER_K * pr);
-        ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, p.W, H);
+        ctx.fillStyle = '#fdfcfa'; ctx.fillRect(0, 0, p.W, H);
         ctx.textBaseline = 'alphabetic';
         const t = drawWhy(ctx, data, p.W, p.compact);
         t.hdr();
@@ -1205,7 +1205,7 @@ function houseStripOf(s, raw) {
         else if (isPartMode) { curt = 6.0; side = 2.0; }
         if (hasPartialH) baseR = Math.max(0.12, Math.min(0.55, (sH - cH) / sH));      // 높이가 다를 때만 하단 벽
     }
-    const mid = [], add = (k, hex, f) => mid.push({ k, hex: hex || '#e5dcd0', f });
+    const mid = [], add = (k, hex, f) => mid.push({ k, hex: hex || '#dfdbd4', f });
     if (fabs.length === 2 && fabs.some(f => f.k === '속지') && fabs.some(f => f.k === '겉지')) {
         const drape = fabs.find(f => f.k === '겉지'), sheer = fabs.find(f => f.k === '속지');
         add('벽', wHex, side); add('겉지', drape.hex, curt * 0.25); add('속지', sheer.hex, curt * 0.5); add('겉지', drape.hex, curt * 0.25); add('벽', wHex, side);
@@ -1384,7 +1384,7 @@ function drawHouseMap(ctx, sp, bg, o) {
     const W = o.W || HOUSE_MAP_W, H = o.H || HOUSE_MAP_H, P = { l: 112, r: 112, t: 58, b: 58 };
     const SERIF = '"Noto Serif KR","Nanum Myeongjo",Batang,serif';
     const SANS = 'Pretendard,"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
-    const INK = '#2b221a', MUTED = '#6f5f4f', PAPER = bg || '#fffdf9';
+    const INK = '#2a2723', MUTED = '#66615b', PAPER = bg || '#fdfcfa';
     const NF = o.nf || 17, CF = o.cf || 15, AF = o.cf || 15;
     // 표시할 조각: 벽·바닥(같은 색이면 공간을 넘어 하나) · 원단(같은 원단·같은 색이면 하나, "거실·안방 속지")
     const marks = [], seen = {};
@@ -1416,7 +1416,7 @@ function drawHouseMap(ctx, sp, bg, o) {
     const X = b => P.l + (b - bmin) / (bmax - bmin) * (W - P.l - P.r), Y = L => P.t + (Lmax - L) / (Lmax - Lmin) * (H - P.t - P.b);
     const line = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
     // 가운데 십자 두 줄 (초세선) + 네 끝의 축 말
-    ctx.strokeStyle = 'rgba(43,34,26,0.18)'; ctx.lineWidth = 0.5; ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(42,39,35,0.18)'; ctx.lineWidth = 0.5; ctx.setLineDash([]);
     line(P.l - 20, H / 2, W - P.r + 20, H / 2); line(W / 2, P.t - 22, W / 2, H - P.b + 22);
     ctx.font = `400 ${AF}px ${SANS}`; ctx.fillStyle = MUTED;
     ctx.textAlign = 'center'; ctx.fillText('밝은 색', W / 2, AF); ctx.fillText('짙은 색', W / 2, H - 4);
@@ -1466,7 +1466,7 @@ function drawHouseMap(ctx, sp, bg, o) {
     const chip = p => {
         const w = p.hw * 2, h = p.hh * 2, x = p.x - p.hw, y = p.y - p.hh;
         ctx.fillStyle = p.m.c.hex; ctx.fillRect(x, y, w, h);
-        ctx.strokeStyle = 'rgba(43,34,26,0.22)'; ctx.lineWidth = 0.5; ctx.strokeRect(x + 0.25, y + 0.25, w - 0.5, h - 0.5);
+        ctx.strokeStyle = 'rgba(42,39,35,0.22)'; ctx.lineWidth = 0.5; ctx.strokeRect(x + 0.25, y + 0.25, w - 0.5, h - 0.5);
     };
     ctx.globalAlpha = 0.18; pts.filter(p => !act(p.m)).forEach(chip); ctx.globalAlpha = 1;      // 141번: 흐린 공간 먼저, 고른 공간은 위에
     pts.filter(p => act(p.m) && p.m.t !== 'c').forEach(chip);
@@ -1649,7 +1649,7 @@ function drawHouseScene(c, s, X, Y, W, H) {      // 종이(planHouse): 같은 �
 }
 function planHouse(data) {
     const sp = houseSpacesOf(data), brief = houseBrief(sp), roomLines = houseRoomLines(sp);
-    const DARK = '#2b221a', MUTED = '#6f5f4f', LINE = '#e5dcd0';
+    const DARK = '#2a2723', MUTED = '#66615b', LINE = '#dfdbd4';
     const W = PAPER_W, CX = TICKET_PAD, RX = W - TICKET_PAD, CW = RX - CX;
     const fName = `400 ${PAPER_F3}px ${PAPER_SERIF}`, fBody = `400 ${PAPER_F4}px ${PAPER_SANS}`, fBrief = `400 ${PAPER_F4}px ${PAPER_SERIF}`, fKey = `400 ${Math.round(PAPER_F4 * 0.85)}px ${PAPER_SANS}`;
     const LH4 = 34, NAME_W = 150, COL_G = 36, SX = CX + NAME_W + COL_G, SW = RX - SX, SH = 72, GAP = 3;
@@ -1742,11 +1742,11 @@ function buildHouseCanvases(data, opts) {
                 canvas.width = TICKET_W * pr; canvas.height = Math.round(H * PAPER_K * pr);
                 const ctx = canvas.getContext('2d');
                 ctx.scale(PAPER_K * pr, PAPER_K * pr);
-                ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, PAPER_W, H);
+                ctx.fillStyle = '#fdfcfa'; ctx.fillRect(0, 0, PAPER_W, H);
                 ctx.textBaseline = 'alphabetic';
                 plan.draw(ctx, pi, () => {
                     if (total < 2) return;
-                    ctx.font = `400 ${PAPER_F4}px Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif`; ctx.fillStyle = '#6f5f4f'; ctx.textAlign = 'center';
+                    ctx.font = `400 ${PAPER_F4}px Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif`; ctx.fillStyle = '#66615b'; ctx.textAlign = 'center';
                     ctx.fillText(`${pi + 1 + (before || 0)} / ${total}`, PAPER_W / 2, H - 30);
                 });
                 return canvas;
@@ -1768,7 +1768,7 @@ function paperCanvas(H, pr) {
     canvas.width = TICKET_W * pr; canvas.height = Math.round(H * PAPER_K * pr);
     const ctx = canvas.getContext('2d');
     ctx.scale(PAPER_K * pr, PAPER_K * pr);
-    ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, PAPER_W, H);
+    ctx.fillStyle = '#fdfcfa'; ctx.fillRect(0, 0, PAPER_W, H);
     ctx.textBaseline = 'alphabetic';
     return { canvas, ctx };
 }
@@ -1776,7 +1776,7 @@ function paperCanvas(H, pr) {
 function paperHatch(ctx, x, y, w, h) {
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-    ctx.fillStyle = '#fffdf9'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#fdfcfa'; ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = '#efe7da'; ctx.lineWidth = 6;
     for (let d = -h; d < w + h; d += 12 * Math.SQRT2) { ctx.beginPath(); ctx.moveTo(x + d, y); ctx.lineTo(x + d - h, y + h); ctx.stroke(); }
     ctx.restore();
@@ -1790,7 +1790,7 @@ function paperSwatch(ctx, it, photos, x, y, w, h) {
         const sw = ph.naturalWidth, sh = ph.naturalHeight, k = Math.max(w / sw, h / sh), cw = w / k, ch = h / k;
         ctx.drawImage(ph, (sw - cw) / 2, (sh - ch) / 2, cw, ch, x, y, w, h);
     }
-    ctx.strokeStyle = 'rgba(35,28,22,0.14)'; ctx.lineWidth = PAPER_HL; ctx.strokeRect(x + PAPER_HL / 2, y + PAPER_HL / 2, w - PAPER_HL, h - PAPER_HL);
+    ctx.strokeStyle = 'rgba(42,39,35,0.14)'; ctx.lineWidth = PAPER_HL; ctx.strokeRect(x + PAPER_HL / 2, y + PAPER_HL / 2, w - PAPER_HL, h - PAPER_HL);
 }
 // 142번(B-5): 표지 그림 아래 한 줄 — 품목 낱말은 그 집에 있는 것만
 function coverCaptionOf(data) {
@@ -1811,17 +1811,17 @@ function buildCoverCanvas(data, pr) {
     const L1 = CAP + 46 + PAPER_F2, L2 = L1 + Math.round(PAPER_F2 * 1.4);
     const H = L2 + TICKET_PAD;
     const { canvas, ctx } = paperCanvas(H, pr);
-    ctx.font = `400 ${PAPER_F4}px ${PAPER_SANS}`; ctx.fillStyle = '#6f5f4f'; ctx.textAlign = 'right';
+    ctx.font = `400 ${PAPER_F4}px ${PAPER_SANS}`; ctx.fillStyle = '#66615b'; ctx.textAlign = 'right';
     ctx.fillText(coverCaptionOf(data), RX, CAP);
-    ctx.textAlign = 'left'; ctx.fillStyle = '#2b221a';
+    ctx.textAlign = 'left'; ctx.fillStyle = '#2a2723';
     ctx.font = `400 ${PAPER_F2}px ${PAPER_SERIF}`;
     ctx.fillText('빛을,', CX, L1); ctx.fillText('다시 담습니다', CX, L2);
-    paperLogo(ctx, RX, L2, PAPER_F3, '#2b221a', '#8a4a22');
+    paperLogo(ctx, RX, L2, PAPER_F3, '#2a2723', '#d6a466');
     const cells = jg ? jg.cells : [{ x: 0, y: 0, w: 16, h: 10, hex: '#efe9df' }];
     cells.forEach(c => {
         const x = CX + c.x / 16 * CW + GAP / 2, y = TOP + c.y / 10 * CH + GAP / 2, w = c.w / 16 * CW - GAP, h = c.h / 10 * CH - GAP;
         ctx.fillStyle = c.hex; ctx.fillRect(x, y, w, h);
-        ctx.strokeStyle = 'rgba(35,28,22,0.14)'; ctx.lineWidth = PAPER_HL; ctx.strokeRect(x + PAPER_HL / 2, y + PAPER_HL / 2, w - PAPER_HL, h - PAPER_HL);
+        ctx.strokeStyle = 'rgba(42,39,35,0.14)'; ctx.lineWidth = PAPER_HL; ctx.strokeRect(x + PAPER_HL / 2, y + PAPER_HL / 2, w - PAPER_HL, h - PAPER_HL);
     });
     return canvas;
 }
@@ -1833,7 +1833,7 @@ function buildShowroomCanvas(data, pr, pageNo, total) {
     const rows = C.showroomRows(data);
     if (!rows.length) return null;
     const W = PAPER_W, CX = TICKET_PAD, RX = W - TICKET_PAD, CW = RX - CX;
-    const DARK = '#231c16', MUTED = '#6f5f4f', SOFT = MUTED;      // 132번: 연한 회색(#9C8F82, 대비 3.1:1) 대신 ink·muted 둘만
+    const DARK = '#2a2723', MUTED = '#66615b', SOFT = MUTED;      // 132번: 연한 회색(#9C8F82, 대비 3.1:1) 대신 ink·muted 둘만
     const F4 = PAPER_F4, F3 = PAPER_F3, F2 = PAPER_F2, LH4 = 30, LH3 = 32;
     const STRIP_H = 44, FLOOR_H = 10;
     const BW = 92, BH = 116, OFF = 46;      // 스와치 한 장 · 겹칠 때 앞장이 비켜 앉는 거리 (화면 104×132 / 156×148 비율)
@@ -1915,8 +1915,8 @@ function buildShowroomCanvas(data, pr, pageNo, total) {
             if (P.layered) {
                 paperSwatch(ctx, r.back.it, data.photos, CX, py, BW, BH);
                 ctx.save();
-                ctx.shadowColor = 'rgba(35,28,22,0.10)'; ctx.shadowBlur = 14; ctx.shadowOffsetX = -4; ctx.shadowOffsetY = -4;
-                ctx.fillStyle = '#fffdf9'; ctx.fillRect(CX + OFF, py + 16, BW, BH);
+                ctx.shadowColor = 'rgba(42,39,35,0.10)'; ctx.shadowBlur = 14; ctx.shadowOffsetX = -4; ctx.shadowOffsetY = -4;
+                ctx.fillStyle = '#fdfcfa'; ctx.fillRect(CX + OFF, py + 16, BW, BH);
                 ctx.restore();
                 paperSwatch(ctx, r.front.it, data.photos, CX + OFF, py + 16, BW, BH);
             } else {
@@ -1948,7 +1948,7 @@ function buildOneRoomCanvas(data, pr, pageNo, total) {
     const rows = C.showroomRows(data);
     if (!rows.length) return null;
     const W = PAPER_W, CX = TICKET_PAD, RX = W - TICKET_PAD, CW = RX - CX;
-    const DARK = '#2b221a', MUTED = '#6f5f4f', LINE = '#e5dcd0';
+    const DARK = '#2a2723', MUTED = '#66615b', LINE = '#dfdbd4';
     const F4 = PAPER_F4, F3 = PAPER_F3, F2 = PAPER_F2, LH4 = 34, LH3 = 40;
     const PICH = Math.round(CW * 9 / 16), CHW = 44, CHH = 56, DX = CX + CHW + 20, DW = RX - DX;      // 방 그림 높이 · 견본 색 칸(화면 44 × 56) · 원단 글 자리
     const fSans = `400 ${F4}px ${PAPER_SANS}`, fBody = `400 ${F3}px ${PAPER_SERIF}`, fName = `400 ${F2}px ${PAPER_SERIF}`;
@@ -2143,7 +2143,7 @@ function ticketLightOf(data) {
     const sp = houseSpacesOf(data), { k } = nightKelvinOf(sp, nightMainOf(sp));
     const items = [
         { kind: '스탠드', name: NIGHT_LAMP.name, bookName: NIGHT_LAMP.name, meta: `${k}K 전구 포함`, size: '', price: L.price, fill: '#f3cf9c' },      // 136번: 브랜드 이름 안 씀
-        { kind: '', name: '구매·설치 대행', bookName: '구매·설치 대행', meta: '', size: '', price: L.fee, fill: '#f4efe7' },
+        { kind: '', name: '구매·설치 대행', bookName: '구매·설치 대행', meta: '', size: '', price: L.fee, fill: '#efece6' },
         { kind: '라인조명', name: '라인조명(COB)', bookName: '라인조명(COB)', meta: `${k}K · 설치 포함`, size: '', price: L.linePrice + L.lineFee, fill: '#f3cf9c' }      // 146번: 한 줄로
     ].filter(it => it.price > 0).map(it => Object.assign({ sampleOnly: false, photoKey: '', fabricId: '', colorName: '', opts: [] }, it));
     return { name: '빛', total: L.total, sampleOnly: false, items, k, isLight: true };
@@ -2156,11 +2156,11 @@ function ticketMoveOf() {
         .map(it => Object.assign({ sampleOnly: false, photoKey: '', fabricId: '', colorName: '', opts: [] }, it));
     return { name: '이전설치', total: M.total, sampleOnly: false, items, isLight: true, isMove: true };
 }
-// [이 집의 밤] 저장 이미지 한 장 (어두운 바탕: #2B221A · 글씨 #EFE6DA · 흐린 글 #C4B6A3 · 색온도 #FFC489)
+// [이 집의 밤] 저장 이미지 한 장 (어두운 바탕: #2a2723 · 글씨 #EFE6DA · 흐린 글 #b9b3aa · 색온도 #FFC489)
 function buildNightCanvas(data, pr, N) {
     if (!N) return null;
     const CX = TICKET_PAD, RX = PAPER_W - TICKET_PAD, CW = RX - CX;
-    const ON = '#efe6da', MUTE = '#c4b6a3', KC = '#ffc489', LINE = 'rgba(239,230,218,0.2)';
+    const ON = '#efe6da', MUTE = '#b9b3aa', KC = '#ffc489', LINE = 'rgba(239,230,218,0.2)';
     const F1 = PAPER_F1, F2 = PAPER_F2, F3 = PAPER_F3, F4 = PAPER_F4;
     const fT = `400 ${F2}px ${PAPER_SERIF}`, fK = `400 ${F1}px ${PAPER_SERIF}`, fP = `400 ${F3}px ${PAPER_SERIF}`, fS = `400 ${F4}px ${PAPER_SANS}`;
     const meas = document.createElement('canvas').getContext('2d');
@@ -2200,7 +2200,7 @@ function buildNightCanvas(data, pr, N) {
     rows.forEach(r => { r.y = ry; ry += r[1].length * LHS + 8; });
     const H = Math.ceil(ry - 8 + TICKET_PAD);
     const { canvas, ctx } = paperCanvas(H, pr);
-    ctx.fillStyle = '#2b221a'; ctx.fillRect(0, 0, PAPER_W, H);
+    ctx.fillStyle = '#2a2723'; ctx.fillRect(0, 0, PAPER_W, H);
     const text = (s, x, yy, color, font, align) => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.fillText(s, x, yy); };
     const hline = yy => { ctx.strokeStyle = LINE; ctx.lineWidth = PAPER_HL; ctx.beginPath(); ctx.moveTo(CX, yy); ctx.lineTo(RX, yy); ctx.stroke(); };
     if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
@@ -2254,17 +2254,17 @@ function buildNightCanvas(data, pr, N) {
     });
     return canvas;
 }
-// [맺음] 132번: 견적서 아래 마무리 시를 떼어 맨 끝 어두운 장 한 장으로 (02 로고 규칙의 어두운 바탕: #2B221A · 글씨 #EFE6DA · 점 #D19A72)
+// [맺음] 132번: 견적서 아래 마무리 시를 떼어 맨 끝 어두운 장 한 장으로 (02 로고 규칙의 어두운 바탕: #2a2723 · 글씨 #EFE6DA · 점 #d6a466)
 //  금액이 마지막 인상이 되지 않게, 표지의 한 줄을 끝에서 다시 씀
 function buildClosingCanvas(pr) {
     const CX = TICKET_PAD, RX = PAPER_W - TICKET_PAD;
     const L1 = 130, L2 = L1 + Math.round(PAPER_F2 * 1.45), H = L2 + 90;
     const { canvas, ctx } = paperCanvas(H, pr);
-    ctx.fillStyle = '#2b221a'; ctx.fillRect(0, 0, PAPER_W, H);
+    ctx.fillStyle = '#2a2723'; ctx.fillRect(0, 0, PAPER_W, H);
     ctx.textAlign = 'left'; ctx.fillStyle = '#efe6da';
     ctx.font = `400 ${PAPER_F2}px ${PAPER_SERIF}`;
     ctx.fillText('빛을,', CX, L1); ctx.fillText('다시 담습니다', CX, L2);
-    paperLogo(ctx, RX, L2, PAPER_F2, '#efe6da', '#d19a72');
+    paperLogo(ctx, RX, L2, PAPER_F2, '#efe6da', '#d6a466');
     return canvas;
 }
 
@@ -2301,7 +2301,7 @@ function buildTicketCanvases(opts, preparedData) {
         canvas.width = TICKET_W * pr; canvas.height = Math.round(H * s * pr);
         const ctx = canvas.getContext('2d');
         ctx.scale(s * pr, s * pr);                                                        // 이후는 모두 "늘리거나 줄이기 전" 좌표
-        ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, W, H);                    // 종이 색 (고객 화면 바탕 #fbf9f5보다 조금 밝게 → 화면에서 종이 한 장으로 보임)
+        ctx.fillStyle = '#fdfcfa'; ctx.fillRect(0, 0, W, H);                    // 종이 색 (고객 화면 바탕 #f7f5f1보다 조금 밝게 → 화면에서 종이 한 장으로 보임)
         ctx.textBaseline = 'alphabetic';
         const t = drawTicket(ctx, data, W, slim);
         t.hdr();
@@ -2372,7 +2372,7 @@ function joinTicketCanvases(canvases) {
     const out = document.createElement('canvas');
     out.width = Math.round(W * k); out.height = Math.round(fullH * k);
     const ctx = out.getContext('2d');
-    ctx.fillStyle = '#fbf9f5'; ctx.fillRect(0, 0, out.width, out.height);      // 고객 화면 바탕색 (종이 #fffdf9보다 조금 어두워 장이 나뉘어 보임)
+    ctx.fillStyle = '#f7f5f1'; ctx.fillRect(0, 0, out.width, out.height);      // 고객 화면 바탕색 (종이 #fdfcfa보다 조금 어두워 장이 나뉘어 보임)
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     let y = 0;
     canvases.forEach(c => {

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['book-order.js']='20261384';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['book-order.js']='20261385';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 책자 순서 넣기 (315번 · 결정 #505 · #506) — 직원 화면 › 원단 › 책자 순서
 //  사장님이 책자를 넘기며 쪽마다 칩을 놓인 차례대로 누르면 그 칩의 자리(책자 · 쪽)가 적힘
@@ -466,7 +466,7 @@ function bsInPageClose() {
 const BS_LABEL_SIZES = {
     lq3676: { name: '폼텍 LQ-3676 · 76칸 · 40×14mm', cols: 4, rows: 19, w: 40, h: 14, top: 14, left: 17.5, gx: 5, fs: 6 }
 };
-const BS_SPINE_COLORS = { 커튼: '#8a4a22', 블라인드: '#3d5a6c' };      // 332번: 책등 색 띠 두 가지(사장님이 화면 확인 [느낌]으로 봄)
+const BS_SPINE_COLORS = { 커튼: '#2a2723', 블라인드: '#3d5a6c' };      // 332번: 책등 색 띠 두 가지(사장님이 화면 확인 [느낌]으로 봄)
 bookShelfUi.labelOpt = { size: 'lq3676', from: 1, to: 0, spine: false, heads: true, lines: true, top: null, left: null, gx: null };
 // 332번: 책자가 커튼인지 블라인드인지 — 든 칩의 원단으로 셈(블라인드 칩이 더 많으면 블라인드, 아니면 커튼). 종류 표시는 두 가지만(결정 #517)
 function bsBookKind(book) {
@@ -558,7 +558,7 @@ function bsLabelOpen(title, cells, note) {
         .spine s { width: 0.3mm; height: 9mm; background: #111; flex: none; }
         .spine .tx { display: flex; flex-direction: column; align-items: flex-start; gap: 1.4mm; }
         .spine .tx svg { display: block; height: 3mm; width: auto; }
-        .spine .logo-dot { fill: #8a4a22; }
+        .spine .logo-dot { fill: #d6a466; }
         .spine em { font: 700 3mm/1 sans-serif; font-style: normal; }
         .head { color: #666; border: 0.3mm dashed #999; font-size: 2.8mm; gap: 0.6mm; }
         .head b { font-size: 3.6mm; color: #333; }

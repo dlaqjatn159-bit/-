@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261384';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261385';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -40,7 +40,7 @@
     return (FLATSCN = c);
   }
   var CSS = `/* 입체 방(258번) — 모든 모양은 .r3d 안에서만. 색 · 글꼴은 앱 토큰(tokens.css)을 쓴다 */
-.r3d { position: fixed; inset: 0; z-index: 250; display: block; margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 17px; line-height: 1.5; text-align: left; letter-spacing: normal; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; overflow: hidden; overscroll-behavior: contain; color-scheme: light; --bg: var(--rd-app-color-bg, #fbf9f5); --text: var(--rd-app-color-text, #2b221a); --muted: var(--rd-app-color-text-muted, #6f5f4f); --ink14: var(--rd-app-color-line-ink, rgba(43, 34, 26, 0.14)); --ink45: var(--rd-app-color-line-joint, rgba(43, 34, 26, 0.45)); --point: var(--rd-common-point-base, #8a4a22); --serif: var(--rd-font-family-serif, 'Noto Serif KR', Georgia, serif); --sans: var(--rd-app-font-sans, Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif); --hatch: repeating-linear-gradient(135deg, rgba(43, 34, 26, 0.18) 0 1px, rgba(43, 34, 26, 0) 1px 7px); }
+.r3d { position: fixed; inset: 0; z-index: 250; display: block; margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 17px; line-height: 1.5; text-align: left; letter-spacing: normal; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; overflow: hidden; overscroll-behavior: contain; color-scheme: light; --bg: var(--rd-app-color-bg, #f7f5f1); --text: var(--rd-app-color-text, #2a2723); --muted: var(--rd-app-color-text-muted, #66615b); --ink14: var(--rd-app-color-line-ink, rgba(42, 39, 35, 0.14)); --ink45: var(--rd-app-color-line-joint, rgba(42, 39, 35, 0.45)); --point: var(--rd-common-point-base, #d6a466); --serif: var(--rd-font-family-serif, 'Noto Serif KR', Georgia, serif); --sans: var(--rd-app-font-sans, Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif); --hatch: repeating-linear-gradient(135deg, rgba(42, 39, 35, 0.18) 0 1px, rgba(42, 39, 35, 0) 1px 7px); }
 .r3d, .r3d * { box-sizing: border-box; margin: 0; padding: 0; }
 .r3d button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
 .r3d button:focus-visible { outline: 1px solid var(--text); outline-offset: 4px; }
@@ -95,10 +95,10 @@
 .r3d .grip.hg { cursor: ew-resize; }
 .r3d .grip.hg.ns { cursor: ns-resize; }
 .r3d .grip.hg::after, .r3d .grip.hg.gp::before { left: 50%; top: 50%; border: 0; background: var(--text); opacity: 0; transition: opacity 0.6s ease, transform 0.22s cubic-bezier(0.2, 0, 0, 1); }
-.r3d .grip.hg.pt::after { width: 3px; height: 30px; margin: -15px 0 0 -1.5px; box-shadow: 0 0 0 1px rgba(251, 249, 245, 0.9); }
+.r3d .grip.hg.pt::after { width: 3px; height: 30px; margin: -15px 0 0 -1.5px; box-shadow: 0 0 0 1px rgba(247, 245, 241, 0.9); }
 .r3d .grip.hg.pt.bh::after { width: 30px; height: 3px; margin: -1.5px 0 0 -15px; }
 .r3d .grip.hg.ln { height: 48px; }
-.r3d .grip.hg.ln::after, .r3d .grip.hg.ln.gp::before { left: 0; right: 0; width: auto; height: 1.5px; margin: -0.75px 0 0; box-shadow: 0 0 0 0.5px rgba(251, 249, 245, 0.75); }
+.r3d .grip.hg.ln::after, .r3d .grip.hg.ln.gp::before { left: 0; right: 0; width: auto; height: 1.5px; margin: -0.75px 0 0; box-shadow: 0 0 0 0.5px rgba(247, 245, 241, 0.75); }
 .r3d .grip.hg.ln.gp::before { content: ''; position: absolute; right: auto; width: var(--g0, 0px); }
 .r3d .grip.hg.ln.gp::after { left: var(--g1, 0px); }
 .r3d .grip.hg.ln[data-grip="co"]::after, .r3d .grip.hg.ln[data-grip="cl"]::after { background: repeating-linear-gradient(90deg, var(--text) 0, var(--text) 7px, transparent 7px, transparent 12px); box-shadow: none; }
@@ -217,7 +217,7 @@
 @keyframes r3d-rise {from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; }}
 @keyframes r3d-fadein {from { opacity: 0; } to { opacity: 1; }}
 .r3d .next { font-size: 17px; flex: none; }
-.r3d .ghost { position: fixed; left: 0; top: 0; width: 56px; height: 56px; z-index: 100; pointer-events: none; box-shadow: inset 0 0 0 0.5px var(--ink14), 0 10px 28px rgba(43, 34, 26, 0.2); }
+.r3d .ghost { position: fixed; left: 0; top: 0; width: 56px; height: 56px; z-index: 100; pointer-events: none; box-shadow: inset 0 0 0 0.5px var(--ink14), 0 10px 28px rgba(42, 39, 35, 0.2); }
 @media (max-width: 720px) {
   .r3d .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; }
   .r3d .head { padding: 8px 20px 0; gap: 0 12px; flex-wrap: wrap; }
@@ -263,11 +263,11 @@
 .r3d .gtop, .r3d .gband, .r3d .gnote { display: none; }
 .r3d.r3d-guest .gtop { display: flex; position: absolute; left: 0; right: 0; top: 0; z-index: 3; align-items: center; gap: 8px; padding: 16px 28px; pointer-events: none; }
 .r3d.r3d-guest .gtop > * { pointer-events: auto; }
-.r3d .gtop .gb { height: 44px; padding: 0 14px; background: rgba(251, 249, 245, 0.9); font-size: 15px; color: var(--muted); }
+.r3d .gtop .gb { height: 44px; padding: 0 14px; background: rgba(247, 245, 241, 0.9); font-size: 15px; color: var(--muted); }
 .r3d .gtop .gb.on { color: var(--text); box-shadow: inset 0 -1px 0 var(--text); }
 .r3d .gtop .gback { font-family: var(--serif); font-size: 17px; color: var(--text); }
 .r3d .gtop .gsp { flex: 1; }
-.r3d.r3d-guest .gnote { display: block; position: absolute; right: 28px; bottom: 12px; z-index: 3; padding: 2px 8px; background: rgba(251, 249, 245, 0.85); font-size: 13px; color: var(--muted); pointer-events: none; }
+.r3d.r3d-guest .gnote { display: block; position: absolute; right: 28px; bottom: 12px; z-index: 3; padding: 2px 8px; background: rgba(247, 245, 241, 0.85); font-size: 13px; color: var(--muted); pointer-events: none; }
 .r3d.r3d-guest .gband { display: grid; grid-column: 1 / -1; grid-row: 3; grid-template-columns: auto minmax(0, 1fr) auto; gap: 36px; align-items: start; min-height: 168px; padding: 26px 40px 24px; border-top: 1px solid var(--ink14); background: var(--bg); }
 .r3d .grows { display: grid; grid-template-columns: auto auto; column-gap: 18px; row-gap: 32px; align-items: center; }
 .r3d .grows .k { font-size: 14px; color: var(--muted); }
@@ -288,7 +288,7 @@
 .r3d.r3d-still .gtop, .r3d.r3d-still .gband, .r3d.r3d-still .gnote, .r3d.r3d-still .r3d-wait { display: none !important; }
 /* 293번: 빛 조절 한 줄 — 달 · 바깥 빛 막대(하늘빛 띠, 가운데 눈금 = 흐린 날) · 해 | 전구(켜기 · 끄기) · 방 조명 빛 색 여섯 칸. 글자 이름표 없이 */
 .r3d .tools [data-night], .r3d .tools [data-night="1"] + .tsep, .r3d .gtop [data-g="day"], .r3d .gtop [data-g="night"], .r3d .lamp { display: none !important; }
-.r3d .lt { position: absolute; left: 48px; bottom: 28px; z-index: 3; display: flex; align-items: center; height: 56px; padding: 0 8px; background: rgba(251, 249, 245, 0.9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 0 0.5px var(--ink14), 0 12px 28px -14px rgba(43, 34, 26, 0.32); touch-action: none; }
+.r3d .lt { position: absolute; left: 48px; bottom: 28px; z-index: 3; display: flex; align-items: center; height: 56px; padding: 0 8px; background: rgba(247, 245, 241, 0.9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 0 0.5px var(--ink14), 0 12px 28px -14px rgba(42, 39, 35, 0.32); touch-action: none; }
 .r3d.r3d-guest .lt { left: 28px; bottom: 16px; }
 .r3d .lt[hidden], .r3d.r3d-still .lt { display: none !important; }
 .r3d .lt .lti { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: 50%; color: var(--muted); transition: color 0.2s; }
@@ -311,14 +311,14 @@
 .r3d .lt .sli .sl-b, .r3d .lt .sli.band .sl-a { display: none; }
 .r3d .lt .sli.band .sl-b { display: inline; }
 .r3d .srow .k .sln { font-size: 12px; color: var(--muted); letter-spacing: 0; }
-.r3d .ltx .tr { position: absolute; left: 14px; right: 14px; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: linear-gradient(90deg, #2b3040 0%, #7c8597 25%, #cfd3d6 50%, #f2e6c4 78%, #f0c35a 100%); box-shadow: inset 0 0 0 0.5px rgba(43, 34, 26, 0.3); transition: opacity 0.25s; }
+.r3d .ltx .tr { position: absolute; left: 14px; right: 14px; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: linear-gradient(90deg, #2b3040 0%, #7c8597 25%, #cfd3d6 50%, #f2e6c4 78%, #f0c35a 100%); box-shadow: inset 0 0 0 0.5px rgba(42, 39, 35, 0.3); transition: opacity 0.25s; }
 .r3d .ltx[data-ltx="k"] .tr { display: flex; gap: 3px; background: none; box-shadow: none; }
-.r3d .ltx .sg { flex: 1; height: 6px; border-radius: 3px; box-shadow: inset 0 0 0 0.5px rgba(43, 34, 26, 0.3); }
+.r3d .ltx .sg { flex: 1; height: 6px; border-radius: 3px; box-shadow: inset 0 0 0 0.5px rgba(42, 39, 35, 0.3); }
 .r3d .ltx .tk { position: absolute; left: 50%; top: 50%; width: 1px; height: 5px; margin: 9px 0 0 -0.5px; background: var(--ink45); }
-.r3d .ltx .th { position: absolute; top: 50%; left: calc(14px + (100% - 28px) * var(--p)); width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: #fffdf9; box-shadow: 0 0 0 0.5px rgba(43, 34, 26, 0.38), 0 1px 2px rgba(43, 34, 26, 0.18), 0 5px 10px -3px rgba(43, 34, 26, 0.3); transition: left 0.34s cubic-bezier(0.2, 0.9, 0.25, 1), transform 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s, opacity 0.25s; }
-.r3d .ltx .th::after { content: ''; position: absolute; left: 8px; top: 8px; right: 8px; bottom: 8px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 0.5px rgba(43, 34, 26, 0.28); }
-.r3d .ltx.hold .th { transform: scale(1.16); box-shadow: 0 0 0 0.5px rgba(43, 34, 26, 0.38), 0 2px 4px rgba(43, 34, 26, 0.2), 0 10px 18px -4px rgba(43, 34, 26, 0.36); transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s; }
-.r3d .ltx:focus-visible .th { box-shadow: 0 0 0 1.5px var(--text), 0 5px 10px -3px rgba(43, 34, 26, 0.3); }
+.r3d .ltx .th { position: absolute; top: 50%; left: calc(14px + (100% - 28px) * var(--p)); width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: #fdfcfa; box-shadow: 0 0 0 0.5px rgba(42, 39, 35, 0.38), 0 1px 2px rgba(42, 39, 35, 0.18), 0 5px 10px -3px rgba(42, 39, 35, 0.3); transition: left 0.34s cubic-bezier(0.2, 0.9, 0.25, 1), transform 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s, opacity 0.25s; }
+.r3d .ltx .th::after { content: ''; position: absolute; left: 8px; top: 8px; right: 8px; bottom: 8px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 0.5px rgba(42, 39, 35, 0.28); }
+.r3d .ltx.hold .th { transform: scale(1.16); box-shadow: 0 0 0 0.5px rgba(42, 39, 35, 0.38), 0 2px 4px rgba(42, 39, 35, 0.2), 0 10px 18px -4px rgba(42, 39, 35, 0.36); transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s; }
+.r3d .ltx:focus-visible .th { box-shadow: 0 0 0 1.5px var(--text), 0 5px 10px -3px rgba(42, 39, 35, 0.3); }
 .r3d .ltx.off .tr { opacity: 0.38; }
 .r3d .ltx.off .th { opacity: 0.5; }
 @media (prefers-reduced-motion: reduce) { .r3d .ltx .th { transition: none; } }
@@ -756,7 +756,7 @@
     stand:   { name: '스탠드',  w: 0.24, d: 0.24, h: 1.78, at: [-9, 9], round: true }
   };
   var TYPE_ORDER = ['sofa', 'ctable', 'bed', 'table', 'chair', 'desk', 'cab', 'display', 'sink', 'aircon', 'tv', 'purifier', 'fridge', 'styler', 'stand'];      // 344번: 싱크대 · 352번: 가구 9 다음 가전 6
-  var BG = '#fbf9f5', INK = 0x2b221a, MODEL = '#ddd6ca';
+  var BG = '#f7f5f1', INK = 0x2a2723, MODEL = '#ddd6ca';
   var ZS = 0.05, ZD = 0.125, ZB = 0.03;      // 창 벽에서 속커튼 · 겉커튼 · 블라인드까지의 거리
   // ───── 순서와 질문 ─────
   // 묻기는 손님에게(높임 질문 · 손님 말투 답), 재기는 사장님 손(짧은 이름). 묻기의 질문 · 답은 현행 앱 문장 그대로(결정 #402) — concierge.js 2-Base-Block · 2-Base-Privacy · 0.5-House-Taste · 0.6-House-Tex · 2-Base-SheerFeel · 2-Base-BlindKind
@@ -943,7 +943,7 @@
 
   var hatchImg = (function () {      // 빗금 = 아직 모르는 색
     var c = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d');
-    g.fillStyle = BG; g.fillRect(0, 0, 64, 64); g.strokeStyle = 'rgba(43,34,26,0.26)'; g.lineWidth = 2.5; g.beginPath();
+    g.fillStyle = BG; g.fillRect(0, 0, 64, 64); g.strokeStyle = 'rgba(42,39,35,0.26)'; g.lineWidth = 2.5; g.beginPath();
     g.moveTo(-4, 68); g.lineTo(68, -4); g.moveTo(-36, 36); g.lineTo(36, -36); g.moveTo(28, 100); g.lineTo(100, 28); g.stroke();
     return c;
   })();
@@ -1748,7 +1748,7 @@
   function furCol(hex, c) {
     if (FURFIX[c]) return FURFIX[c];
     if (!hex) return null;      // 색을 안 잰 가구 — 빗금
-    switch (c) { case 'leg': return furMix(hex, '#2b221a', 0.5); case 'soft': return furMix(hex, '#ffffff', 0.12); case 'back': return furMix(hex, '#2b221a', 0.12); case 'trim': return furMix(hex, '#2b221a', 0.1); case 'shade': return '#F3EFE7'; default: return hex; }
+    switch (c) { case 'leg': return furMix(hex, '#2a2723', 0.5); case 'soft': return furMix(hex, '#ffffff', 0.12); case 'back': return furMix(hex, '#2a2723', 0.12); case 'trim': return furMix(hex, '#2a2723', 0.1); case 'shade': return '#F3EFE7'; default: return hex; }
   }
   // 소파 · 모던 다리형 — 다리 14.5 · 앉는 높이 43 · 팔걸이 폭 14 × 높이 63 · 등받이가 뒤로 기움 · 방석 나눔(폭에 따라 1~4) (시안 sofaLeg — 폰에서 잰 낮은 소파도 무너지지 않게 높이로 줄임)
   function sofaLeg(A, it) {
@@ -3596,7 +3596,7 @@
   function snapShot() {      // 그린 그 자리에서 바로 읽는다(그리는 판을 붙잡아 두지 않음) — 비어 있는 곳은 종이색으로 (262번: 1 cm 맞추는 snap과 이름이 겹쳐 손잡이가 NaN이 되던 것)
     frame(performance.now());
     var c = document.createElement('canvas'), g; c.width = canvas.width; c.height = canvas.height; g = c.getContext('2d');
-    g.fillStyle = getComputedStyle(root).getPropertyValue('--bg').trim() || '#fbf9f5'; g.fillRect(0, 0, c.width, c.height); g.drawImage(canvas, 0, 0);
+    g.fillStyle = getComputedStyle(root).getPropertyValue('--bg').trim() || '#f7f5f1'; g.fillRect(0, 0, c.width, c.height); g.drawImage(canvas, 0, 0);
     return c.toDataURL('image/jpeg', 0.86);
   }
   function finish(done, go) {      // 끝내기 — done: 완료(앱 품목에 넣음) · 아니면 닫기만(room3d에 남김) · go: 원단 바꾸기로 갈 겹
