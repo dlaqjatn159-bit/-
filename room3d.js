@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261387';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261388';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1671,7 +1671,7 @@
   function selItem() { return S.sel && S.sel.fur != null ? itemOf(S.sel.fur) : null; }
   function applySize(it) {      // 고른 규격 칸의 치수를 가구에 넣는다 — 잰 치수(it.m)가 있으면 그것이 먼저
     var T = TYPES[it.type], sp = shapeOf(it);
-    if (it.m) { it.w = it.m.w; it.d = it.m.d; it.h = it.hc != null ? it.hc : it.m.h; return; }
+    if (it.m) { it.w = it.m.w; it.d = it.m.d; it.h = it.hc != null ? it.hc : it.m.h; if (sp.hutch && it.h < 1.2) it.h += 0.985; return; }      // 358번: 폰에서 잰 책상(책상 높이)을 '책장 붙은 학생 책상'으로 바꾸면 그 위에 책장(98.5 cm)을 올림 — 전에는 책장 없이 그려졌음
     it.w = T.w; it.d = T.d; it.h = T.h;      // 352번: 종류의 기본 치수에서 시작 — 모양을 바꿔도 앞 모양의 깊이 · 높이가 남지 않게
     sizesOf(it).forEach(function (row, a) { var o = row[it.si[a]] || row[0]; ['w', 'd', 'h'].forEach(function (k) { if (o[k] != null) it[k] = o[k]; }); });      // 352번: 고른 모양의 규격
     if (sp.tall) it.h = R.H - 0.05;      // 352번: 붙박이장은 천장까지
@@ -1766,9 +1766,10 @@
     [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].concat(w > 2.4 ? [[0, -lz], [0, lz]] : []).forEach(function (p) { A.leg(p[0], p[1], lg, 0.017); });
   }
   // 침대 · 모던 다리형 — 바닥에서 13.5 cm 띄운 틀 · 쿠션 머리판(조금 기움) · 베개 · 이불선 (시안 bedLeg — 머리판은 침대 폭 그대로, 낮은 침대는 높이로 줄임)
-  function furPillows(A, w, d, y, n, back) {
-    var pw = n === 1 ? Math.min(0.7, w - 0.3) : Math.min(0.62, w / 2 - 0.1);
-    for (var i = 0; i < n; i++) { var x = n === 1 ? 0 : (i ? 1 : -1) * (pw / 2 + 0.04); A.box(pw, 0.12, 0.36, x, y + 0.05, back + 0.22, { rx: -0.35, c: 'linen' }); }
+  function furPillows(A, w, d, y, n, back) {      // 358번: 베개는 머리판 쪽이 높게 기댐(전에는 반대로 기울어 머리 쪽이 낮고 매트리스에 7 cm 파묻혔음). back = 머리판 앞면, y = 매트리스 윗면
+    var pw = n === 1 ? Math.min(0.7, w - 0.3) : Math.min(0.62, w / 2 - 0.1), a = 0.3, hy = 0.06, hz = 0.18, ca = Math.cos(a), sa = Math.sin(a);
+    var yc = y + hy * ca + hz * sa - 0.01, zc = back + 0.01 + hy * sa + hz * ca;      // 가장 낮은 모서리가 매트리스에 1 cm만 눌림 · 머리판에서 1 cm 앞
+    for (var i = 0; i < n; i++) { var x = n === 1 ? 0 : (i ? 1 : -1) * (pw / 2 + 0.04); A.box(pw, 2 * hy, 2 * hz, x, yc, zc, { rx: a, c: 'linen' }); }
   }
   function furDuvet(A, w, d, y) {
     var len = d - 0.62, z0 = d / 2 - len / 2 - 0.015;
@@ -1778,11 +1779,13 @@
     A.seam(-w / 2, y + 0.076, z0 - len / 2 + 0.28, w / 2, y + 0.076, z0 - len / 2 + 0.28);
   }
   function bedLeg(A, it) {
-    var w = it.w, d = it.d, h = it.h, top = Math.min(0.5, h * 0.55), lg = Math.min(0.135, top * 0.27), fr = top - 0.2 > lg + 0.04 ? top - 0.2 : (lg + top) / 2, back = -d / 2 + 0.08;
+    var w = it.w, d = it.d, h = it.h, top = Math.min(0.5, h * 0.55), lg = Math.min(0.135, top * 0.27), fr = top - 0.2 > lg + 0.04 ? top - 0.2 : (lg + top) / 2;
+    var hh = h - lg, ln = 0.07, zh = -d / 2 + 0.05 * Math.cos(ln) + hh / 2 * Math.sin(ln) + 0.002;      // 358번: 머리판이 뒤로 기운 만큼 앞으로 — 윗모서리가 등(벽 쪽 −d/2)을 넘지 않게(전에는 3 cm 벽 속으로 들어가 보였음)
+    var back = zh + 0.05 * Math.cos(ln) - (top - lg - hh / 2) * Math.sin(ln);      // 358번: 매트리스 높이에서 머리판 앞면 — 베개가 여기에 기댐
     A.box(w, fr - lg, d - 0.08, 0, (lg + fr) / 2, 0.04);
     A.box(w - 0.04, top - fr, d - 0.14, 0, fr + (top - fr) / 2, 0.05, { c: 'linen' });
-    A.box(w, h - lg, 0.1, 0, lg + (h - lg) / 2, -d / 2 + 0.05, { rx: -0.07, c: 'soft' });
-    var zf = -d / 2 + 0.105;
+    A.box(w, hh, 0.1, 0, lg + hh / 2, zh, { rx: -ln, c: 'soft' });
+    var zf = zh + 0.055;
     [0.72, 0.88].forEach(function (k) { var y = lg + (h - lg) * k; if (y < h - 0.04 && y > top + 0.04) A.seam(-w / 2, y, zf + (y - lg - (h - lg) / 2) * -0.07, w / 2, y, zf + (y - lg - (h - lg) / 2) * -0.07); });
     legs4(A, w, d - 0.08, 0.07, 0.07, lg, 0.018);
     furPillows(A, w, d, top, w > 1.3 ? 2 : 1, back);
@@ -2013,14 +2016,14 @@
     [-1, 1].forEach(function (s) { A.box(0.025, h - t, 0.025, -w / 2 + 0.03, (h - t) / 2, s * (d / 2 - 0.03), { c: 'leg' }); });
   }
   function deskHutch(A, it) {
-    var w = it.w, d = it.d, h = it.h, t = 0.025, dh = 0.72, hd = 0.3;
+    var w = it.w, d = it.d, h = it.h, t = 0.025, dh = Math.min(0.8, Math.max(0.6, h - 0.985)), hd = 0.3, y0 = dh + 0.23;      // 358번: 책상 높이 = 전체 − 98.5 cm(규격 170.5 cm면 72 cm · 첫 선반 95 cm — 전과 같음). 폰에서 잰 책상 높이 그대로 그 위에 책장
     if (h < 1.2) { deskMin(A, it); return; }
     [-1, 1].forEach(function (s) { A.box(0.02, dh, d, s * (w / 2 - 0.01), dh / 2, 0); A.box(0.02, h - dh, hd, s * (w / 2 - 0.01), dh + (h - dh) / 2, -d / 2 + hd / 2); });
     A.box(w, t, d, 0, dh - t / 2, 0);
-    A.box(w - 0.04, h - 0.95, 0.012, 0, 0.95 + (h - 0.95) / 2, -d / 2 + 0.006, { c: 'back' });
+    A.box(w - 0.04, h - y0, 0.012, 0, y0 + (h - y0) / 2, -d / 2 + 0.006, { c: 'back' });
     A.box(w - 0.04, 0.02, hd, 0, h - 0.01, -d / 2 + hd / 2);
-    [1.2, 1.45].forEach(function (y) { if (y < h - 0.1) A.box(w - 0.04, 0.018, hd - 0.01, 0, y, -d / 2 + hd / 2); });
-    A.box(w - 0.04, 0.018, hd, 0, 0.95, -d / 2 + hd / 2);
+    [y0 + 0.25, y0 + 0.5].forEach(function (y) { if (y < h - 0.1) A.box(w - 0.04, 0.018, hd - 0.01, 0, y, -d / 2 + hd / 2); });
+    A.box(w - 0.04, 0.018, hd, 0, y0, -d / 2 + hd / 2);
   }
   // 장식장 · 네모 칸 책장(33.5 cm 칸)
   function shelfCube(A, it) {
@@ -2095,7 +2098,25 @@
     A.box(w, h, d, x, h / 2, 0);
     A.box(w - 0.02, 0.06, 0.004, x, 0.03, z + 0.001, { c: 'back' });
     if (doors === 4) { var yb = h * 0.42; A.seam(x - w / 2 + 0.005, yb, z, x + w / 2 - 0.005, yb, z).seam(x, 0.07, z, x, h - 0.005, z); }
+    else if (doors === 2) A.seam(x - w / 2 + 0.005, h * 0.37, z, x + w / 2 - 0.005, h * 0.37, z);      // 358번: 2도어 — 위 냉장 · 아래 냉동
     else { [0.36, 0.68].forEach(function (k) { A.seam(x - w / 2 + 0.005, h * k, z, x + w / 2 - 0.005, h * k, z); }); }
+  }
+  function fridge2d(A, it) { fridgeBody(A, it.w, it.d, it.h, 0, 2); }      // 358번: 2도어 한 대(4도어보다 좁고 낮은 집에 흔한 것)
+  // 358번: 싱크대 · 대면형 — 방 가운데 쪽에 놓고 거실을 보며 설거지하는 조리대. 등(−z, 벽 쪽)이 서서 일하는 쪽(문 · 서랍선 · 개수대 · 수도꼭지), 앞(+z, 거실 쪽)은 가림벽
+  //  it.h = 전체 높이(가림벽 위까지 — 커튼 앞 띠 셈도 이 높이). 상판은 가림벽이 있으면 15 cm 아래(1.0 m → 85 cm), '가림벽 없음'이면 상판이 맨 위
+  function sinkFace(A, it) {
+    var w = it.w, d = it.d, h = it.h, gw = !(it.si && it.si[1] === 1), ch = gw ? Math.max(0.6, h - 0.15) : h, lt = gw ? Math.min(0.2, d * 0.25) : 0, b = 0.08, t = 0.04, zb = -d / 2 - 0.001;
+    A.box(w - 0.04, b, d - 0.06, 0, b / 2, 0, { c: 'back' });      // 안으로 들어간 받침
+    A.box(w, ch - t - b, d, 0, b + (ch - t - b) / 2, 0);      // 몸통
+    A.box(w + 0.02, t, d - lt + 0.01, 0, ch - t / 2, -lt / 2 - 0.005);      // 상판(서는 쪽으로 1 cm 내밂)
+    if (gw) { A.box(w, h - ch + t - 0.03, lt, 0, ch - t + (h - ch + t - 0.03) / 2, d / 2 - lt / 2); A.box(w + 0.04, 0.03, lt + 0.04, 0, h - 0.015, d / 2 - lt / 2); }      // 가림벽 + 윗판
+    var yd = ch - t - 0.16;
+    doorLines(A, w, b + 0.01, yd, zb, Math.max(2, Math.round(w / 0.6)));
+    A.seam(-w / 2 + 0.005, yd, zb, w / 2 - 0.005, yd, zb);
+    doorLines(A, w, yd, ch - t - 0.008, zb, Math.max(2, Math.round(w / 0.8)));      // 서는 쪽 문 · 서랍
+    var sw = Math.min(0.8, w * 0.33), sx = -w * 0.18, sd = Math.min(0.45, (d - lt) * 0.7), sz = -d / 2 + 0.06 + sd / 2, fz = sz + sd / 2 + 0.06;
+    A.box(sw, 0.012, sd, sx, ch + 0.006, sz, { c: 'leg' });      // 개수대 자리
+    A.rod(sx, ch, fz, sx, ch + 0.3, fz, 0.013, { c: 'leg' }).rod(sx, ch + 0.3, fz, sx, ch + 0.27, fz - 0.17, 0.011, { c: 'leg' });      // 수도꼭지 — 가림벽 쪽에서 서는 쪽으로 굽음
   }
   function fridge4(A, it) { fridgeBody(A, it.w, it.d, it.h, 0, 4); }
   function fridge2(A, it) { var a = it.w * 0.57, b = it.w - a - 0.006; fridgeBody(A, a, it.d, it.h, -it.w / 2 + a / 2, 4); fridgeBody(A, b, it.d, it.h, it.w / 2 - b / 2, 3); }
@@ -2148,7 +2169,7 @@
       { n: '사무 · 학생 의자', b: chOffice, sizes: [[{ n: '기본', w: 0.6, d: 0.6, h: 1.15 }]] }],
     desk: [{ n: '가는 네 다리', b: deskMin },
       { n: '서랍 붙은 책상', b: deskDrawer, sizes: [[{ n: '140', w: 1.4, d: 0.7, h: 0.72 }]] },
-      { n: '책장 붙은 학생 책상', b: deskHutch, sizes: [[{ n: '125', w: 1.25, d: 0.74, h: 1.705 }]] }],
+      { n: '책장 붙은 학생 책상', b: deskHutch, hutch: true, sizes: [[{ n: '125', w: 1.25, d: 0.74, h: 1.705 }]] }],
     cab: [{ n: '문 달린 장', b: cabBase },
       { n: '벽에 띄운 거실장', b: cabFloat, lift: 0.15, sizes: [[{ n: '180', sub: '1.8 m', w: 1.8, d: 0.42, h: 0.38 }, { n: '220', sub: '2.2 m', w: 2.2, d: 0.42, h: 0.38 }, { n: '240', sub: '2.4 m', w: 2.4, d: 0.42, h: 0.38 }]] },
       { n: '다리형 거실장', b: cabLeg, sizes: [[{ n: '200', w: 2.0, d: 0.42, h: 0.48 }]] },
@@ -2166,13 +2187,18 @@
     purifier: [{ n: '원통 2단', b: purRound, sizes: [[{ n: '기본', w: 0.377, d: 0.377, h: 1.1 }]] },
       { n: '네모 큐브', b: purCube, round: false, sizes: [[{ n: '1단', sub: '높이 0.44 m', w: 0.38, d: 0.406, h: 0.438 }, { n: '2단', sub: '높이 0.88 m', w: 0.38, d: 0.406, h: 0.876 }]] }],
     fridge: [{ n: '4도어 한 대', b: fridge4, sizes: [[{ n: '기본', w: 0.913, d: 0.697, h: 1.855 }]] },
-      { n: '4도어 + 김치냉장고', b: fridge2, sizes: [[{ n: '기본', w: 1.6, d: 0.697, h: 1.855 }]] }],
+      { n: '4도어 + 김치냉장고', b: fridge2, sizes: [[{ n: '기본', w: 1.6, d: 0.697, h: 1.855 }]] },
+      { n: '2도어', b: fridge2d, sizes: [[{ n: '기본', w: 0.595, d: 0.669, h: 1.853 }]] }],      // 358번: 위 냉장 · 아래 냉동 2도어(키친핏 333 L급 59.5 × 66.9 × 185.3 cm). 셋째 모양이라 저장된 방의 냉장고는 그대로
+    // 358번: 싱크대 모양 둘 — 일자형(지금 그대로 · 344번 상자와 위장, 규격은 TYPES) · 대면형(sinkFace). off: 대면형으로 바꾸면 벽에서 띄우는 거리(m, 서서 일하는 통로)
+    sink: [{ n: '일자형', b: null },
+      { n: '대면형', b: sinkFace, off: 1.0, def: [1, 0], sizes: [[{ n: '길이 2.1 m', w: 2.1, d: 0.9 }, { n: '길이 2.4 m', w: 2.4, d: 0.9 }, { n: '길이 2.7 m', w: 2.7, d: 0.9 }, { n: '길이 3.0 m', w: 3.0, d: 0.9 }],
+                                                          [{ n: '가림벽 있음', sub: '높이 1.0 m', h: 1.0 }, { n: '가림벽 없음', sub: '높이 0.85 m', h: 0.85 }]] }],
     styler: [{ n: '3벌', b: stylerBox, sizes: [[{ n: '기본', w: 0.445, d: 0.59, h: 1.9 }]] },
       { n: '5벌 대용량', b: stylerBox, sizes: [[{ n: '기본', w: 0.6, d: 0.61, h: 1.965 }]] }],
     stand: [{ n: '위로 비추는 스탠드', b: standUp, sizes: [[{ n: '기본', w: 0.24, d: 0.24, h: 1.78 }]] },
       { n: '갓 스탠드', b: standShade, sizes: [[{ n: '낮은 버섯 갓', sub: '높이 1.3 m', w: 0.5, d: 0.5, h: 1.3 }, { n: '높은 원뿔 갓', sub: '높이 1.81 m', w: 0.34, d: 0.34, h: 1.81, k: 'cone' }]] }]
   };
-  var SHAPE1 = [{ n: '기본', b: null }];      // 모양이 하나뿐인 종류(싱크대 — 지금 상자 그대로)
+  var SHAPE1 = [{ n: '기본', b: null }];      // 모양 표에 없는 종류(358번부터 싱크대도 모양 둘 — 지금은 쓰는 종류 없음)
   function shapesOf(it) { return SHAPES[it.type] || SHAPE1; }
   function shIdx(it) {      // 고른 모양 — 없으면 0. 옛 방의 '사무 의자' 규격(또는 폰에서 잰 1 m 넘는 의자)은 사무 의자 모양
     var n = shapesOf(it).length, i = it.sh != null ? it.sh : it.type === 'chair' && ((it.si && it.si[0] === 1) || (it.m && it.m.h >= 1)) ? 2 : 0;
@@ -2183,8 +2209,10 @@
   function defOf(it) { var s = shapeOf(it); return s.sizes ? (s.def || s.sizes.map(function () { return 0; })) : (TYPES[it.type].def || []); }
   function roundOf(it) { var s = shapeOf(it); return s.round != null ? s.round : !!TYPES[it.type].round; }
   function setShape(it, j) {      // 모양 바꾸기 — 규격으로 놓인 가구는 새 모양의 규격 가운데 지금 폭에 가장 가까운 것, 폰에서 잰 가구는 잰 치수 그대로 모양만
-    var g0 = furNow(it), w = it.w, rows, b;
+    var g0 = furNow(it), w = it.w, rows, b, o0 = shapeOf(it).off, o1;
     it.sh = j; rows = sizesOf(it); it.si = defOf(it).slice();
+    o1 = shapeOf(it).off;      // 358번: 대면형으로 바꾸면 벽에서 1 m 띄우고(서서 일하는 통로), 일자형으로 돌아오면 다시 벽에 붙임. 돌린 가구(face)는 그 자리 그대로
+    if (it.face == null && o1 != null && (it.gap || 0) < o1) it.gap = o1; else if (it.face == null && o0 != null && o1 == null) it.gap = 0;
     if (rows.length && rows[0][0].w != null) { b = 0; rows[0].forEach(function (o, i) { if (o.w != null && Math.abs(o.w - w) < Math.abs(rows[0][b].w - w) - 0.001) b = i; }); it.si[0] = b; }
     if (!it.m) it.hc = null;
     settleFur(it); furGlide(it, g0);
