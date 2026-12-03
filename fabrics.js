@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabrics.js']='20261386';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabrics.js']='20261387';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // fabrics.js — 직원 화면 › 원단: 원단 분류(톤·분위기) 편집·원단 색상 관리·되돌리기/중복 정리 버튼·원단 사진 확인·기기 사진 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -266,10 +266,14 @@ function handleColorFileUpload(event) {
 // 사진 확인 결과(있는 사진 주소 목록)는 기기에 저장 → 다음에 앱을 열면 원단 찾기에 바로 사진이 보임
 //  원단 › 찾기가 처음 열릴 때 뒤에서 조용히 한 번 더 확인해 바뀐 것만 고침. 인터넷이 없으면 저장된 목록을 그대로 씀
 let __photoFound = loadPhotoList();     // 원단ID(또는 원단ID__색상) → 찾은 사진 주소
-let __photoChecked = false;             // 이번 실행에서 확인을 마쳤는지
+let __photoChecked = photoListFresh();  // 이번 실행에서 확인을 마쳤는지 — 358번: 저장된 목록이 이 앱 판에서 끝까지 확인한 것이면 다시 묻지 않음
 let __photoScan = null;                 // 확인 중이면 그 Promise (두 번 돌지 않게)
 function loadPhotoList() {
     try { const s = JSON.parse(localStorage.getItem(STORE_KEYS.photoList)); return (s && s.found && typeof s.found === 'object') ? s.found : {}; } catch (e) { return {}; }
+}
+// 358번: 저장된 사진 목록이 지금 앱 판(app.js 버전)에서 만든 것인가. 저장소 사진(photos/)은 커밋 때만 바뀌고 커밋마다 판이 오르므로, 같은 판이면 다시 물을 까닭이 없음
+function photoListFresh() {
+    try { const s = JSON.parse(localStorage.getItem(STORE_KEYS.photoList)); const v = (window.REDAM_FILES || {})['app.js'] || ''; return !!(s && s.found && typeof s.found === 'object' && v && s.ver === v); } catch (e) { return false; }
 }
 function savePhotoList() {
     try { localStorage.setItem(STORE_KEYS.photoList, JSON.stringify({ ver: (window.REDAM_FILES || {})['app.js'] || '', date: new Date().toISOString().slice(0, 10), found: __photoFound })); } catch (e) {}
@@ -306,10 +310,11 @@ function scanPhotos(onProgress) {
         async function worker() {
             while (queue.length && !offline) {
                 const t = queue.shift();
-                for (const url of t.urls) {
+                for (const url of t.urls.filter(u => /\.jpg$/i.test(u))) {      // 358번: 저장소 사진은 모두 .jpg — .webp · .png까지 물으면 없는 주소만 두 배로 늘어남
                     try {
                         const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
                         if (res.ok) { found[t.key] = url; break; }
+                        if (res.status !== 404) { offline = true; break; }      // 358번: 막힘(429) · 고장(5xx)이면 "못 끝냄" — 구멍 난 목록을 이 판의 확인 끝으로 저장하지 않음(새 창 검토)
                     } catch (e) { offline = true; break; }
                 }
                 done++;

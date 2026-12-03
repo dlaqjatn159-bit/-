@@ -4,7 +4,7 @@
    - 외부 도구(Tailwind·아이콘·글꼴 등): 처음 한 번 받아 저장해 두고 이후엔 저장본 사용
    ========================================================================== */
 // 앱 버전: 바꾸면 탭이 새 서비스 워커를 받아 앱 파일을 다시 받아 둠 (CACHE 이름은 그대로 — 바꾸면 미리 받아 둔 사진까지 지워짐)
-const BUILD = '20261386';
+const BUILD = '20261387';
 const CACHE = 'redam-app-v1';
 const SCOPE = self.registration.scope;
 
@@ -104,7 +104,11 @@ async function networkFirst(req) {
             fetch(req),
             new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000))
         ]);
-        if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+        if (res && res.ok) { cache.put(req, res.clone()).catch(() => {}); return res; }
+        if (res && (res.status === 429 || res.status >= 500)) {      // 358번: 깃허브가 막거나(요청 한도 429) 고장(5xx)이면 받아 둔 파일로 — 막힘 쪽을 앱 대신 보여 주지 않음
+            const kept = await fallback();
+            if (kept) return kept;
+        }
         return res;
     } catch (err) {
         const hit = await fallback();
