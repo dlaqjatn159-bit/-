@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261379';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261380';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -1102,18 +1102,29 @@
         const m = phoneMeasures().find(x => x.이름 === name);
         return (m && COMP_KINDS[m.구성]) ? m.구성 : null;
     }
+    // 349번: 폰이 잰 바닥의 원래 값 { raw: 평균 '#rrggbb' | null, bands: 세 묶음(서버 바닥묶음 그대로) | null, gloss: '무광'|'반광'|'유광'|null, ruler: 밝기 자에서 고른 원단 열쇠 '책자·원단·번호' | null }
+    function phoneFloorInfo(c, raw) {
+        const b = c.바닥묶음, ok = !!(b && Array.isArray(b.묶음) && b.묶음.length && b.묶음.length <= 3 && b.묶음.every(x => x && [x.L, x.a, x.b, x.비율].every(Number.isFinite)));
+        return {
+            raw: raw || null,
+            bands: ok ? JSON.parse(JSON.stringify(b)) : null,
+            gloss: ['무광', '반광', '유광'].includes(c.바닥광) ? c.바닥광 : null,
+            ruler: (typeof c.바닥밝기 === 'string' && c.바닥밝기.length <= 80) ? c.바닥밝기 : null
+        };
+    }
     function applyPhoneExtras(d, m) {      // 259번: 공간 추가 그림(state.editingRoom)에 — 크기가 없어도 넣음
         if (COMP_KINDS[m.구성]) d.phoneComp = m.구성;      // 공간을 만들 때 정한 구성으로(구성 화면에 회색 칸, 손님이 한 번 눌러 확정)
         const dirs = windowDirOf(String([].concat(m.방향 || []).join('')).split('').map(c => PHONE_DIR[c]));
         if (dirs.length && !windowDirOf(d.windowDir).length && !d.dirUnknown) d.windowDir = dirs;      // 색 단계의 방향 단추가 켜진 채로 (눌러서 끄고 바꿀 수 있음)
-        const c = m.색 || {}, wall = phoneHex(c.벽), floor = phoneHex(c.바닥);
-        if (wall || floor) d.phoneColor = { wall, floor };
+        const c = m.색 || {}, wall = phoneHex(c.벽), raw = phoneHex(c.바닥), tilted = ['무광', '반광', '유광'].includes(c.바닥광) && phoneHex(c.바닥추천), floor = (raw && tilted) || raw;      // 349번: 폰에서 광을 골랐으면 바닥은 추천 색(밝은 · 어두운 묶음 쪽으로 기울인 색, AI 할 일 #174). 광을 안 골랐으면 태블릿처럼 평균 그대로
+        if (wall || floor) d.phoneColor = { wall, floor, floorInfo: floor ? phoneFloorInfo(c, raw) : null };
     }
     function seedPhoneColor(room, pc) {      // 259번: 공간을 만든 뒤 — 태블릿에서 재지 않은(비어 있는) 벽·바닥만 폰 색으로
         const make = window.RoomColor && window.RoomColor.fromHex;
         if (!pc || !make) return;
         const mc = room.measuredColor || {};
         const wall = mc.wall ? null : make(pc.wall), floor = mc.floor ? null : make(pc.floor);
+        if (floor && pc.floorInfo) floor.phone = pc.floorInfo;      // 349번: 폰이 잰 바닥의 원래 평균 · 세 묶음 · 광 · 밝기 자(추천 색은 floor.hex · L · a · b)
         if (!wall && !floor) return;
         setRoomColor(room, withBridge(mc.wall || wall, mc.floor || floor, mc.bridgeK, mc.furniture));
         if (wall && floor) room.colorSrc = 'phone';      // 둘 다 폰 색. colorSrc를 읽는 곳은 'house'·벽/바닥 비교뿐이라 새 값이어도 그대로 지나감

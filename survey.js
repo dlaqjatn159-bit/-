@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261379';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261380';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // survey.js — 직원 화면 상담란(설문, 115~116번): 우리 집 취향·공간별 생활 답·견적란 자동 채움·세 방향 바꾸기 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -533,7 +533,7 @@ function renderSurvey() {
 
         if (hasWall || hasFloor) {
             const wName = hasWall ? ((RC.colorName && (RC.colorName('wall', mc.wall) || {}).name) || '벽지') : '';
-            const matText = (part, c) => { const m = c && c.mat; const nm = m && m.k && RC.matLabel ? RC.matLabel(part, m.k) : ''; return nm ? ` · ${nm}${m.g === 1 ? ' · 광택' : ''}` : ''; };      // 재료·광택 (113번, 잰 색 안의 mat)
+            const matText = (part, c) => { const m = c && c.mat; const nm = m && m.k && RC.matLabel ? RC.matLabel(part, m.k) : ''; return nm ? ` · ${nm}${m.gl ? ' · ' + m.gl : (m.g === 1 ? ' · 광택' : '')}` : ''; };      // 재료·광택 (113번, 잰 색 안의 mat) · 349번: 바닥은 무광 · 반광 · 유광
             const wMat = hasWall ? matText('wall', mc.wall) : '';
             const fName = hasFloor ? ((RC.colorName && (RC.colorName('floor', mc.floor) || {}).name) || '바닥') : '';
             const fMat = hasFloor ? matText('floor', mc.floor) : '';

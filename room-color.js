@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-color.js']='20261379';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-color.js']='20261380';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 방 벽·바닥 색 재기 (작업목록 15번, 직원 화면 전용)
 //  - 걸레받이에 회색·흰 카드를 기대어 놓고 찍은 사진 한 장(필요하면 벽 사진 한 장 더)
@@ -20,6 +20,12 @@
     const MULTI = { floor: true, wall: true, fur: true };// 여러 곳을 눌러 평균하는 자리
     const AREA_POINTS = 3;                    // 바닥·벽은 3곳씩 눌러 평균 (카드는 1곳). 다 누르면 다음 자리로 저절로 넘어감
     const AREA_TRIM = 0.15;                   // 바닥·벽: 가장 어두운 15% · 가장 밝은 15%는 빼고 평균
+    // 349번(AI 할 일 #174 · 결정 #544): 바닥 세 묶음 · 추천 색 — 리담 서버 폰 실측 화면(실측바닥기준 · 실측바닥기울기)과 같은 수 · 같은 셈
+    //  바닥 점 둘레 넓은 동그라미(사진 짧은 쪽 12 %, 마루판 폭보다 넓게)를 카드로 고쳐 Lab으로 → 밝기로 세 묶음(k-평균 12번)
+    //  추천 색 = 색감(a·b)은 묶음 비율로 평균, 밝기는 평균 + |기울기| × (끝 묶음 − 평균). 끝 묶음 = 무광·반광이면 가장 밝은 · 유광이면 가장 어두운(비율 12 % 미만 묶음은 뺌)
+    const FLOOR_BAND = { r: 0.12, k: 3, iter: 12 };
+    const FLOOR_TILT = { 무광: 0.5, 반광: 0.3, 유광: -0.4, small: 0.12 };      // 처음 값 — 고칠 땐 리담 서버 board.html 실측바닥기울기와 같이
+    const FLOOR_GLOSS = ['무광', '반광', '유광'];      // 바닥 광 단추(349번) — 벽은 그대로 광택 있음 · 없음
     const SHADOW_DL = 6.0;                    // 카드 안 위아래·좌우 밝기 차이가 이 이상이면 그림자 안내
     const LIGHT_HI = 78, LIGHT_LO = 52;       // 밝기 3단계 (임시값 — 현장 시험 뒤 확정)
     const DEEP_L = 40;                        // 이보다 어두우면 톤은 "딥"
@@ -196,6 +202,63 @@
         const sd = Math.sqrt(Ls.reduce((t, v) => t + (v - mean) * (v - mean), 0) / Ls.length);      // 무늬 세기 (113번): 동그라미 안 밝기 흩어짐
         return { lin, lab: linToLab(lin[0], lin[1], lin[2]), diff: 0, sd };
     }
+    // 349번: 바닥 점 둘레 넓은 동그라미의 점(선형 빛 [r, g, b]) — 많아야 약 4천 개(폰 화면 실측바닥점과 같음)
+    function floorPoints(pin) {
+        const cv = st.photos[pin.v];
+        if (!cv) return [];
+        const W = cv.width, H = cv.height, R = Math.max(16, Math.round(Math.min(W, H) * FLOOR_BAND.r)), size = 2 * R + 1;
+        if (W < size || H < size) return [];
+        const cx = Math.max(R, Math.min(W - R - 1, Math.round(pin.x * W))), cy = Math.max(R, Math.min(H - R - 1, Math.round(pin.y * H)));
+        const d = cv.getContext('2d').getImageData(cx - R, cy - R, size, size).data, step = Math.max(1, Math.round(R / 36)), out = [];
+        for (let y = -R; y <= R; y += step) for (let x = -R; x <= R; x += step) {
+            if (x * x + y * y > R * R) continue;
+            const i = ((y + R) * size + (x + R)) * 4;
+            out.push([toLin(d[i]), toLin(d[i + 1]), toLin(d[i + 2])]);
+        }
+        return out;
+    }
+    // 349번: 카드로 고친 점들 → 밝기로 세 묶음 { 묶음: [{ L, a, b, 비율 }](어두운 것부터), 평균L, 가운데L, 상위25L, 상위10L, 편차 } — 리담 서버가 주는 바닥묶음과 같은 꼴
+    function floorBands(fixLin, pts) {
+        const lab = (pts || []).map(p => { const l = fixLin(p), c = linToLab(l[0], l[1], l[2]); return [c.L, c.a, c.b]; }).sort((p, q) => p[0] - q[0]), n = lab.length;
+        if (!n) return null;
+        const at = f => lab[Math.min(n - 1, Math.floor(f * n))][0], k = Math.min(FLOOR_BAND.k, n);
+        const lo = at(0.02), hi = at(0.98);      // 처음 가운데는 아래 · 위 2 %를 뺀 밝기 폭에 고르게(많은 쪽에 몰려 묶음이 비지 않게)
+        let mid = Array.from({ length: k }, (_, i) => (k === 1 ? (lo + hi) / 2 : lo + (hi - lo) * i / (k - 1))), own = new Array(n).fill(0);
+        for (let r = 0; r < FLOOR_BAND.iter; r++) {
+            for (let i = 0; i < n; i++) { let b = 0; for (let j = 1; j < k; j++) if (Math.abs(lab[i][0] - mid[j]) < Math.abs(lab[i][0] - mid[b])) b = j; own[i] = b; }
+            mid = mid.map((c, j) => { let t = 0, m = 0; for (let i = 0; i < n; i++) if (own[i] === j) { t += lab[i][0]; m++; } return m ? t / m : c; });
+        }
+        const r1 = v => Math.round(v * 10) / 10;
+        const bands = mid.map((_, j) => {
+            const xs = lab.filter((_, i) => own[i] === j);
+            if (!xs.length) return null;
+            const av = c => xs.reduce((t, p) => t + p[c], 0) / xs.length;
+            return { L: r1(av(0)), a: r1(av(1)), b: r1(av(2)), 비율: Math.round(xs.length / n * 1000) / 1000 };
+        }).filter(Boolean).sort((p, q) => p.L - q.L);
+        const mL = lab.reduce((t, p) => t + p[0], 0) / n;
+        return { 묶음: bands, 평균L: r1(mL), 가운데L: r1(at(0.5)), 상위25L: r1(at(0.75)), 상위10L: r1(at(0.9)), 편차: r1(Math.sqrt(lab.reduce((t, p) => t + (p[0] - mL) * (p[0] - mL), 0) / n)) };
+    }
+    // 349번: 세 묶음 + 광 → 추천 바닥 색 { L, a, b } (광을 모르면 묶음 평균). 리담 서버 실측바닥추천과 같은 셈
+    function floorPick(m, gl) {
+        if (!m || !Array.isArray(m.묶음) || !m.묶음.length) return null;
+        const tot = m.묶음.reduce((t, x) => t + x.비율, 0) || 1, av = c => m.묶음.reduce((t, x) => t + x[c] * x.비율, 0) / tot;
+        const big = m.묶음.filter(x => x.비율 >= FLOOR_TILT.small), use = big.length ? big : m.묶음;
+        const k = FLOOR_GLOSS.includes(gl) ? FLOOR_TILT[gl] : 0, L0 = av('L'), end = k > 0 ? use[use.length - 1].L : use[0].L;
+        return { L: L0 + Math.abs(k) * (end - L0), a: av('a'), b: av('b') };
+    }
+    // 349번: 잰 바닥 색(c)에 세 묶음을 붙이고, 바닥 광을 골랐으면 추천 색으로 바꿈(원래 평균은 c.raw). 광을 고르기 전에는 지금과 같은 평균 색
+    function floorTilt(c, bands) {
+        if (!c || !bands) return c;
+        c.bands = bands;
+        const gl = st && st.mat && st.mat.floor && st.mat.floor.gl;
+        if (!FLOOR_GLOSS.includes(gl)) return c;
+        const p = floorPick(bands, gl);
+        if (!p) return c;
+        const r1 = v => Math.round(v * 10) / 10;
+        c.raw = { L: r1(c.L), a: r1(c.a), b: r1(c.b), hex: c.hex };
+        c.L = p.L; c.a = p.a; c.b = p.b; c.hex = labToHex(p.L, p.a, p.b); c.cls = classifyLab(c);
+        return c;
+    }
     // 누른 점: st.pins[자리] = [{ v: 사진 번호, x, y }, …]. 카드는 1곳, 바닥·벽은 MAX_POINTS곳까지 (평균)
     function pinsOf(key) { return (st && st.pins[key]) || []; }
     function needOf(key) { return MULTI[key] ? AREA_POINTS : 1; }
@@ -225,6 +288,7 @@
     // (카메라의 노출과 색 틀어짐을 함께 바로잡음. Lab에서 색기만 빼는 것보다 진한 색에서 정확)
     function compute() {
         const s = {};
+        let floorPts = [];      // 349번: 바닥 세 묶음용 넓은 동그라미 점
         STEPS.map(stp => stp.key).concat(['fur']).forEach(key => {
             const ps = pinsOf(key);
             if (!ps.length) { s[key] = null; return; }
@@ -232,6 +296,7 @@
             // 바닥·벽·가구: 누른 곳마다 넓은 동그라미 평균 → 그것들을 다시 평균 (판자·타일마다 색이 다른 바닥)
             // (66번 고침: map에 sampleArea를 바로 넘기면 순번이 반지름 칸으로 들어가 2·3번째 점이 사진 전체를 읽었음)
             const parts = ps.map(p => sampleArea(p)).filter(Boolean);
+            if (key === 'floor') floorPts = ps.reduce((t, p) => t.concat(floorPoints(p)), []);      // 349번
             const lin = [0, 1, 2].map(k => parts.reduce((t, p) => t + p.lin[k], 0) / parts.length);
             s[key] = { lin, lab: linToLab(lin[0], lin[1], lin[2]), diff: 0, n: parts.length, sd: parts.reduce((t, p) => t + p.sd, 0) / parts.length };
         });
@@ -246,15 +311,16 @@
             if (wi - gi > 0.02) { const k = (tw - tg) / (wi - gi); return v => (v <= gi ? v * tg / Math.max(gi, 0.001) : tg + (v - gi) * k); }      // 282번: 회색보다 어두운 쪽은 0을 지나는 줄(회색 카드 비례) — 두 카드 줄을 그대로 늘리면 사진이 조금 밝을 때 짙은 색이 0으로 잘려 검은 남색이 됨(AI 할 일 #93, 리담 서버 폰 측정과 같은 셈)
             return v => v * tw / Math.max(wi, 0.001);       // 두 카드 차이가 너무 작으면 흰 카드만으로
         });
+        const fixLin = lin => lin.map((v, i) => Math.max(0, Math.min(1, map[i](v))));      // 349번: 바닥 세 묶음도 같은 고침
         const fix = raw => {
-            const lin = raw.lin.map((v, i) => Math.max(0, Math.min(1, map[i](v))));
+            const lin = fixLin(raw.lin);
             const c = linToLab(lin[0], lin[1], lin[2]);
             c.hex = labToHex(c.L, c.a, c.b);
             c.cls = classifyLab(c);
             return c;
         };
         if (s.wall) { res.wall = fix(s.wall); res.wall.grain = s.wall.sd; }
-        if (s.floor) { res.floor = fix(s.floor); res.floor.grain = s.floor.sd; }
+        if (s.floor) { res.floor = fix(s.floor); res.floor.grain = s.floor.sd; floorTilt(res.floor, floorBands(fixLin, floorPts)); }      // 349번
         if (s.fur) res.fur = fix(s.fur);
         return res;
     }
@@ -400,6 +466,9 @@
         const o = { L: r(c.L), a: r(c.a), b: r(c.b), hex: c.hex, light: c.cls.light, tone: c.cls.tone };
         const m = part && st && st.mat && st.mat[part];
         if (m && m.k) o.mat = { k: m.k, g: m.g ? 1 : 0, s: r(c.grain || 0) };      // 113번
+        if (o.mat && part === 'floor' && FLOOR_GLOSS.includes(m.gl)) o.mat.gl = m.gl;      // 349번: 바닥 광 셋(무광 · 반광 · 유광)
+        if (c.raw) o.raw = c.raw;      // 349번: 추천 색으로 바꾸기 전 평균 { L, a, b, hex }
+        if (c.bands) o.bands = c.bands;      // 349번: 세 묶음 — 규칙을 고치면 이것으로 다시 셈
         return o;
     }
     // 259번: 폰에서 잰 색('#rrggbb') → 공간에 저장하는 모양(packColor와 같음: L·a·b 소수 한 자리 · 밝기 · 톤). 모르는 값이면 null
@@ -412,17 +481,25 @@
     }
     // 재료·광택 도우미 (113번)
     function matOf(part) { if (!st.mat) st.mat = {}; return st.mat[part] || (st.mat[part] = { k: null, g: null }); }
-    function matDone(part) { const m = st && st.mat && st.mat[part]; return !!(m && m.k && m.g != null); }
+    function matDone(part) { const m = st && st.mat && st.mat[part]; return !!(m && m.k && (part === 'floor' ? FLOOR_GLOSS.includes(m.gl) : m.g != null)); }      // 349번: 바닥은 무광 · 반광 · 유광 중 하나
     function matReady(res) { return ['wall', 'floor'].every(p => !res[p] || matDone(p)); }      // 잰 부분은 재료·광택을 골라야 다음으로
     function matHtml(part) {
         const m = matOf(part);
         const chip = (on, call, txt) => `<button type="button" class="${on ? 'on' : ''}" onclick="${call}">${txt}</button>`;
         return `<div class="fur-box rc-mat"><span class="fur-lbl">${MAT_PART[part]} 재료</span><div class="fur-chips">`
             + MAT_KINDS[part].map(([k, n]) => chip(m.k === k, `RoomColor.matPick('${part}','${k}')`, n)).join('') + '</div>'
-            + '<div class="fur-chips">' + chip(m.g === 1, `RoomColor.glossPick('${part}',1)`, '광택 있음') + chip(m.g === 0, `RoomColor.glossPick('${part}',0)`, '광택 없음') + '</div></div>';
+            + '<div class="fur-chips">' + (part === 'floor'
+                ? FLOOR_GLOSS.map(w => chip(m.gl === w, `RoomColor.glossPick('floor','${w}')`, w)).join('')      // 349번: 바닥은 무광 · 반광 · 유광
+                : chip(m.g === 1, `RoomColor.glossPick('${part}',1)`, '광택 있음') + chip(m.g === 0, `RoomColor.glossPick('${part}',0)`, '광택 없음')) + '</div></div>';
     }
     function matPick(part, k) { if (!st || !MAT_KINDS[part] || !MAT_KINDS[part].some(x => x[0] === k)) return; matOf(part).k = k; if (st.cust) renderCust(); else render(); }
-    function glossPick(part, g) { if (!st || !MAT_KINDS[part]) return; matOf(part).g = g ? 1 : 0; if (st.cust) renderCust(); else render(); }
+    function glossPick(part, g) {
+        if (!st || !MAT_KINDS[part]) return;
+        const m = matOf(part);
+        if (part === 'floor') { if (!FLOOR_GLOSS.includes(g)) return; m.gl = g; m.g = g === '무광' ? 0 : 1; }      // 349번: 반광 · 유광은 광택 있음(사진 위 ✦ 표시)
+        else m.g = g ? 1 : 0;
+        if (st.cust) renderCust(); else render();
+    }
     // 광택 있음이면 사진 위에 작은 표시만 (반사 자리는 누르지 않도록, 글 없이)
     function glossMark() { return st && st.mat && ((st.mat.wall && st.mat.wall.g === 1) || (st.mat.floor && st.mat.floor.g === 1)) ? '<span class="rc-gloss-mark" aria-hidden="true">✦</span>' : ''; }
     // 가구 색 저장 모양 (37번 → 66번): { n: '소파', L, a, b, hex, stay } — 이름(다크 그레이 등)은 저장하지 않고 그때그때 colorName으로
@@ -1073,6 +1150,7 @@
         _loadImage: (src, which) => loadImage(src, which || 0),      // 미리보기 시험용
         _state: () => st && compute(),
         rgbToLab, labToHex, classifyLab, bridgeOf, colorName,
+        floorBands, floorPick,      // 349번: 바닥 세 묶음 · 추천 색 셈
         doneBandHex      // 187번: 정해진 띠 색(189번에서 씀)
     };
 })();
