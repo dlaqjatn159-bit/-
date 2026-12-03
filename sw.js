@@ -4,7 +4,7 @@
    - 외부 도구(Tailwind·아이콘·글꼴 등): 처음 한 번 받아 저장해 두고 이후엔 저장본 사용
    ========================================================================== */
 // 앱 버전: 바꾸면 탭이 새 서비스 워커를 받아 앱 파일을 다시 받아 둠 (CACHE 이름은 그대로 — 바꾸면 미리 받아 둔 사진까지 지워짐)
-const BUILD = '20261396';
+const BUILD = '20261397';
 const CACHE = 'redam-app-v1';
 const SCOPE = self.registration.scope;
 
@@ -52,7 +52,8 @@ async function precache() {
     ['blind_combi', 'blind_roll', 'blind_wood', 'blind_alu']
         .forEach(n => urls.add(new URL('photos/blind/' + n + '.jpg', SCOPE).href));
     urls.add(new URL('photos/scene/window_apt.jpg', SCOPE).href);      // 189번: 속지 빛 한 장의 창밖 사진 · 256번: 새 사진
-    urls.add('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');      // 258번: 입체 방 그림 엔진(열 때 불러옴)
+    urls.add('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js');      // 258번: 입체 방 그림 엔진(열 때 불러옴) · 367번: r187 모듈
+    urls.add('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js');        // 367번: 위 모듈이 함께 부르는 것(index.html importmap이 min으로 바꿔 부름)
 
     // 직원 화면 "시험" 칸 파일(열 때 불러옴, 89번)도 미리 받아 둠
     urls.add(new URL('fake-guest.js?v=' + BUILD, SCOPE).href);
@@ -60,7 +61,7 @@ async function precache() {
 
     await Promise.allSettled([...urls].map(async href => {
         const local = href.startsWith(self.location.origin);
-        const res = await fetch(new Request(href, local ? { cache: 'reload' } : { mode: 'no-cors' }));
+        const res = await fetch(new Request(href, local ? { cache: 'reload' } : { mode: /\/three\.js\/[^/]+\/three\./.test(href) ? 'cors' : 'no-cors' }      /* 367번: 모듈은 no-cors 저장본으로 못 염 */));
         if (res.ok || res.type === 'opaque') await cache.put(href, res);
     }));
 }

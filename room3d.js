@@ -1,8 +1,8 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261396';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261397';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
-//  그림 엔진 three.js r128은 처음 열 때만 불러온다(cdnjs). 그리는 판(WebGL)은 한 번 만들어 다시 쓰고, 닫으면 그리기를 멈추고 화면에서 뗀다. 닫혀 있는 동안 document에 다는 귀는 없다.
+//  그림 엔진 three.js r187은 처음 열 때만 불러온다(cdnjs · 모듈 — 367번). 그리는 판(WebGL)은 한 번 만들어 다시 쓰고, 닫으면 그리기를 멈추고 화면에서 뗀다. 닫혀 있는 동안 document에 다는 귀는 없다.
 //  열기: RedamRoom3D.open({ room, items, measure, fabricOf, onClose }) — onClose({ done, pack, sizes, layers, view, goFabric })
 //  263번: open({ …, build: true }) = 공간 추가에서 공간을 짓는다(결정 #410 · 시안 2판, 화면 확인 #34) — 폰에서 잰 값도 '확인 전'으로 깔아 측정에서 하나씩 확인하며 짓고
 //   (점 → 선 → 바닥 → 벽 → 창 → 박스 → 방향(빛이 처음 듦) → 색 → 가구), 측정이 끝나면 선택으로 가지 않고 닫으며 onClose({ done: false, pack, built })
@@ -10,7 +10,7 @@
 //   색 질문은 폰에서 벽 · 바닥 색을 둘 다 잰 공간만 — 아니면 건너뛰고 앱의 색 단계가 잰다. 창밖은 언제나 납작한 그림 층(결정 #409)
 (function () {
   'use strict';
-  var THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+  var THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js';      // 367번: r187 모듈(함께 받는 core는 index.html importmap이 min으로) — sw.js 미리 받기 목록과 같은 주소
   var SCENE_URL = 'photos/scene/window_apt.jpg';      // 창밖 — 비침 고르기와 같은 사진 한 장(256번) · 263번부터 입체 방은 아래 그림 층을 씀(비침 고르기는 사진 그대로)
   // 263번: 창밖은 사진 대신 납작한 그림 세 겹 — 옅은 하늘 · 먼 건물 띠 · 가까운 나무 줄(결정 #409). 사진과 같은 크기(1264 × 848)로 그려 아래 창밖 처리를 그대로 탄다
   var FLATSCN = null;
@@ -386,11 +386,8 @@
     if (window.THREE && window.THREE.WebGLRenderer) return Promise.resolve();
     if (loadP) return loadP;
     loadP = new Promise(function (ok, no) {
-      var s = document.createElement('script'), t = setTimeout(function () { loadP = null; no(new Error('10초 안에 받지 못함')); }, 10000);      // 느린 인터넷 — 10초면 '인터넷 연결을 확인해 주세요' + 닫기(늦게라도 받으면 다음 열 때 바로 쓴다)
-      s.src = THREE_URL; s.async = true;
-      s.onload = function () { clearTimeout(t); if (window.THREE && window.THREE.WebGLRenderer) ok(); else { loadP = null; no(new Error('THREE 없음')); } };
-      s.onerror = function () { clearTimeout(t); loadP = null; if (s.parentNode) s.parentNode.removeChild(s); no(new Error('three.js를 받지 못함')); };
-      document.head.appendChild(s);
+      var t = setTimeout(function () { loadP = null; no(new Error('10초 안에 받지 못함')); }, 10000);      // 느린 인터넷 — 10초면 '인터넷 연결을 확인해 주세요' + 닫기(늦게라도 받으면 다음 열 때 바로 쓴다)
+      import(THREE_URL).then(function (m) { clearTimeout(t); if (m && m.WebGLRenderer) { window.THREE = m; ok(); } else { loadP = null; no(new Error('THREE 없음')); } }, function (e) { clearTimeout(t); loadP = null; no(e || new Error('three.js를 받지 못함')); });      // 367번: r160부터 옛 꼴(three.min.js)이 없어 모듈로 받는다
     });
     return loadP;
   }
@@ -407,6 +404,7 @@
   var renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true }); } catch (err) { return null; }      // 그리는 판은 한 번만 만든다 — 열 때마다 다시 쓴다
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  THREE.ColorManagement.enabled = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;      // 367번: 새 판(r152~)은 색 관리가 기본으로 켜짐 — 끄고 옛 판과 같은 색 셈(측정한 색 · 손으로 맞춘 빛 값 그대로)
   // 258번: 앱에서 받은 것 — HOST 공간 이름 · LAYER 겹마다 고른 원단 { name, hex, density, blindKind, band } · FIXED 품목이 있어 구성을 여기서 바꾸지 않음 · BKFIX 블라인드 종류를 원단이 정함
   var HOST = { name: '' }, LAYER = { drape: null, sheer: null, blind: null }, FIXED = false, BKFIX = false;
   var ALIVE = false, SESSION = 0, SIG = '', MSIG = null, SEED = null, ONFIN = null, DELTA = {};
@@ -952,7 +950,7 @@
   // ───── 그리는 재료 ─────
   var scene = new THREE.Scene();
   // 351번(결정 #562): 가구 · 가전 면의 옅은 명암 — 빛 두 개(고르게 0.8 + 위 · 앞 · 오른쪽에서 0.3, 시안 값 — 윗면이 조금 밝고 옆면 · 뒷면이 조금 어둡다). 빛을 받는 재료(MeshLambertMaterial)는 가구 · 가전뿐 — 벽 · 바닥 · 창 · 커튼은 빛을 안 받는 재료라 그대로
-  scene.add(new THREE.AmbientLight(0xffffff, 0.8)); (function () { var l = new THREE.DirectionalLight(0xffffff, 0.3); l.position.set(0.35, 1, 0.55); scene.add(l); })();
+  scene.add(new THREE.AmbientLight(0xffffff, 0.8 * Math.PI)); (function () { var l = new THREE.DirectionalLight(0xffffff, 0.3 * Math.PI);      /* 367번: r155부터 빛 세기 단위가 바뀌어 π배 — 옛 밝기 그대로 */ l.position.set(0.35, 1, 0.55); scene.add(l); })();
   // ───── 360번(결정 #567): 햇빛 — 해 쪽에서 방을 한 번 더 그려(해 지도) 해가 닿는 자리를 센다. 바탕 색은 그대로 두고, 해가 닿는 바닥 · 벽 · 가구에만 햇빛을 더한다 ─────
   //  해 지도 둘: SUN.D 빛을 막는 것(벽 · 천장 · 샷시 · 레일 · 가구 · 블라인드 날개)까지의 거리 / SUN.T 천을 지나는 빛(빨강 = 곧바로 지나는 몫 — 틈은 1, 천은 0 · 초록 = 지나는 빛 모두 — 초록 − 빨강이 천이 퍼뜨린 몫)
   //  해 지도는 방 · 커튼 · 블라인드 · 가구가 바뀔 때만 다시 그린다(SUN.dirty — 눈을 돌릴 때는 안 그림). 멈춘 그림 · 밤 · 흐린 날 · WebGL2가 아닌 기기는 끔(옛 바닥 빛 그대로)
@@ -976,7 +974,7 @@
   }
   function tmNext() { LT.tm = (tmNow() + 1) % 4; LT.dirty = true; LT.sig = ''; if (LT.tg <= NIGHT) ltOut(1, false); else { ltPaint(); blindsGeo(); render(false); } }      // 365번: 콤비 띠 그림자 자리가 해 높이를 따라감      // 밤에 누르면 맑은 날로(해가 보이게)
   var SUNC = [1, 0.82, 0.6], SUNG = 1.3, SUNDF = 0.6;      // 햇빛 색(늦은 오후의 따뜻한 빛) · 세기 · 천이 퍼뜨린 빛의 몫 — '과하다 · 약하다'는 SUNG 하나로. 시안 값
-  var SUN = { ok: !!renderer.capabilities.isWebGL2, on: false, dirty: true, sig: '', n: Math.min(2048, renderer.capabilities.maxTextureSize), d: new THREE.Vector3(0, -0.44, 0.9), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60), lit: [false, false, false, false], tm: {} };
+  var SUN = { ok: renderer.capabilities.isWebGL2 !== false /* 367번: r163부터 이 칸이 없음(늘 WebGL2) */, on: false, dirty: true, sig: '', n: Math.min(2048, renderer.capabilities.maxTextureSize), d: new THREE.Vector3(0, -0.44, 0.9), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60), lit: [false, false, false, false], tm: {} };
   SUN.D = new THREE.WebGLRenderTarget(SUN.n, SUN.n, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
   SUN.T = new THREE.WebGLRenderTarget(SUN.n / 2, SUN.n / 2, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true });      // 작은 판(밉맵)을 같이 — 천이 퍼뜨린 빛은 흐린 판에서 읽는다
   SUN.cam.layers.set(0); SUN.cam.layers.enable(4);      // 방(0번 층)과 창 · 커튼 · 블라인드(4번 층) — 넓이를 재는 층(1 ~ 3)은 안 본다
@@ -994,11 +992,11 @@
   function sunCompile(sh) {
     for (var k in SUNU) sh.uniforms[k] = SUNU[k]; for (k in LMPU) sh.uniforms[k] = LMPU[k];      // 362번: 천장 등도 같은 판에서 더한다
     sh.vertexShader = 'varying vec3 vSunW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvSunW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sunGL() + sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'vec3 sunA = diffuseColor.rgb * (sunAt() + lmAt(vSunW, normalize(cross(dFdx(vSunW), dFdy(vSunW))))), sunB = outgoingLight * uSunM;\n\tgl_FragColor = vec4(sunF(sunB + sunA) - sunF(sunB), 1.0);');      // 바탕(방 밝기를 곱한 색) 위에 더할 몫만 — 362번: 햇빛 + 천장 등빛
+    sh.fragmentShader = sunGL() + sh.fragmentShader.replace('#include <opaque_fragment>' /* 367번: r154부터 이 자리 이름 */, 'vec3 sunA = diffuseColor.rgb * (sunAt() + lmAt(vSunW, normalize(cross(dFdx(vSunW), dFdy(vSunW))))), sunB = outgoingLight * uSunM;\n\tgl_FragColor = vec4(sunF(sunB + sunA) - sunF(sunB), 1.0);');      // 바탕(방 밝기를 곱한 색) 위에 더할 몫만 — 362번: 햇빛 + 천장 등빛
   }
   function sunGL() {      // 362번: 해 지도 · 천장 등을 읽는 글 — 햇빛 판과 천(커튼 · 블라인드)이 같이 쓴다
     return 'uniform sampler2D uSunD;\nuniform sampler2D uSunT;\nuniform mat4 uSunMat;\nuniform vec3 uSunL;\nuniform vec3 uSunC;\nuniform vec3 uSunM;\nuniform float uSunTx;\nuniform float uSunB;\nuniform float uSunBL;\nuniform float uSunZ;\nuniform vec3 uSunBox;\nvarying vec3 vSunW;\n'
-      + 'float sunDep(vec2 u) { return dot(texture2D(uSunD, u), vec4(255.0 / 256.0) / vec4(16777216.0, 65536.0, 256.0, 1.0)); }\n'
+      + 'float sunDep(vec2 u) { return dot(texture2D(uSunD, u), vec4(255.0 / 256.0, 255.0 / 65536.0, 255.0 / 16777216.0, 1.0 / 16777216.0)); }\n'      // 367번: r16x부터 깊이를 담는 순서가 뒤집힘
       + 'vec3 sunAt() {\n'
       + '\tif (uSunC.r + uSunC.g + uSunC.b < 0.001 || abs(vSunW.x) > uSunBox.x || abs(vSunW.z) > uSunBox.y || vSunW.y > uSunBox.z) return vec3(0.0);\n'      // 방 안만 — 잘라 보이는 벽 윗면 · 끝면에는 해가 들지 않는다
       + '\tvec3 n = normalize(cross(dFdx(vSunW), dFdy(vSunW)));\n'      // 면이 보는 쪽(눈 쪽) — 해를 등진 면은 받지 않는다
@@ -1043,7 +1041,7 @@
   }
   function sunTMat(r, g) {      // 천을 지나는 빛을 해 지도에 곱해 넣는 재료(값마다 하나)
     var key = r.toFixed(2) + '|' + g.toFixed(2);
-    if (!SUN.tm[key]) SUN.tm[key] = new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, 1), blending: THREE.MultiplyBlending, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+    if (!SUN.tm[key]) SUN.tm[key] = new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, 1), blending: THREE.MultiplyBlending, premultipliedAlpha: true /* 367번: 새 판은 곱하기 섞기에 이것이 있어야 함 */, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
     return SUN.tm[key];
   }
   function sunTList() {      // 해가 드는 벽의 천 — [그리는 판, 곧바로 지나는 몫, 퍼뜨려 지나는 몫]
@@ -1519,7 +1517,7 @@
   // 사람 눈은 등 색에 익숙해지므로 세게 물들이지 않는다 — 차이가 읽힐 만큼만. 주광색은 잰 색(낮빛 기준)과 거의 같고, 끄면 어둑하고 푸르스름하다. 처음 값은 주광색(C.lamp — 공간마다 남는다)
   var LAMPS = [['off', '끔', [0.5, 0.53, 0.6], null], ['warm', '전구색', [1, 0.94, 0.83], '#F3D3A2'], ['mid', '주백색', [1, 0.97, 0.915], '#F6E8CF'], ['cool', '주광색', [0.97, 0.985, 1], '#EEF3FA']];
   // 그리는 법: 방을 다 그린 뒤 화면 가득한 네모 한 장을 '곱하기'로 한 번 더 그린다 — 방이 그려진 자리만 물들고(둘레의 종이는 그대로), 재료 하나하나의 색은 건드리지 않는다. 색 판 · 칩 · 넓이 재기 · 제안 그림은 이 네모를 거치지 않아 잰 색 그대로
-  var lampMat = new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.MultiplyBlending, transparent: true, depthTest: false, depthWrite: false }), lampScene = new THREE.Scene(), lampCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  var lampMat = new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.MultiplyBlending, premultipliedAlpha: true /* 367번 */, transparent: true, depthTest: false, depthWrite: false }), lampScene = new THREE.Scene(), lampCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   (function () { var m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lampMat); m.position.z = -0.5; m.frustumCulled = false; lampScene.add(m); })();
   var LAMPV = [1, 1, 1], LAMPID = 0, lampKey = '', lampSig = '';
   function lampNow() { return C.lamp || 'cool'; }
