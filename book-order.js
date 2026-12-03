@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['book-order.js']='20261383';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['book-order.js']='20261384';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 책자 순서 넣기 (315번 · 결정 #505 · #506) — 직원 화면 › 원단 › 책자 순서
 //  사장님이 책자를 넘기며 쪽마다 칩을 놓인 차례대로 누르면 그 칩의 자리(책자 · 쪽)가 적힘
@@ -371,14 +371,11 @@ function bsRenumTable() {
         });
     });
     rows.sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
-    const w = window.open('', '_blank');
-    if (!w) { showToast('새 창이 막혔어요. 팝업을 허용해 주세요.', 'error'); return; }
     const tr = rows.map(x => `<tr class="${x[0] === x[1] ? 'same' : ''}"><td>${bsEsc(x[0])}</td><td><b>${bsEsc(x[1])}</b></td><td>${bsEsc(x[2])}</td><td>${bsEsc(x[3])}</td><td>${bsEsc(x[4])}</td></tr>`).join('');
-    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>리담 코드 옛 · 새 대응표</title>
+    bsOpenPrintPage(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>리담 코드 옛 · 새 대응표</title>
         <style>body{font:13px sans-serif;margin:16px;color:#222}h1{font-size:16px}table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:3px 8px;text-align:left}tr.same td{color:#999}@media print{button{display:none}}</style></head>
         <body><h1>리담 코드 옛 · 새 대응표 — ${bsEsc(String(r.at || '').slice(0, 10))} 다시 매김 (직원용)</h1><p>회색 줄은 코드가 그대로인 것. <button onclick="print()">인쇄</button></p>
         <table><tr><th>옛 코드</th><th>새 코드</th><th>단가표</th><th>원단</th><th>색</th></tr>${tr}</table></body></html>`);
-    w.document.close();
 }
 
 // 348번: 다시 매기기 전에 새 코드를 미리 봄 — 저장소는 안 바꾸고 새 창 표만. 직원만
@@ -404,17 +401,64 @@ function bsRenumPreview() {
         const x = key(a.nw), y = key(b.nw);
         return (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0) || (x[1] - y[1]) || (x[2] - y[2]);
     });
-    const w = window.open('', '_blank');
-    if (!w) { showToast('새 창이 막혔어요. 팝업을 허용해 주세요.', 'error'); return; }
     const tr = rows.map(r => `<tr class="${r.sp ? '' : 'out'}"><td><b>${bsEsc(r.nw)}</b></td><td>${bsEsc(r.old)}</td><td>${bsEsc(r.spot || '책자에 아직 없음')}</td><td>${bsEsc(r.book)}</td><td>${bsEsc(r.name)}</td><td>${bsEsc(r.color)}</td></tr>`).join('');
-    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>리담 새 코드 미리 보기</title>
+    bsOpenPrintPage(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>리담 새 코드 미리 보기</title>
         <style>body{font:13px sans-serif;margin:16px;color:#222}h1{font-size:16px}table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:3px 8px;text-align:left}tr.out td{color:#999}@media print{button{display:none}}</style></head>
         <body><h1>리담 새 코드 미리 보기 — 아직 바뀐 것은 없어요 (직원용)</h1>
         <p>지금 [리담 코드 다시 매기기]를 누르면 이렇게 돼요: 바뀌는 코드 ${p.changed}개 · 책자에 놓인 원단 ${p.placedFabrics}개 · 아직 책자에 안 든 원단 ${p.left.fabrics}개 · 색 ${p.left.colors}개. 위쪽은 책자에 놓인 차례 그대로예요 — 책자를 넘기며 맞는지 보세요. 회색 줄은 책자에 안 든 것(놓인 것 다음 번호). <button onclick="print()">인쇄</button></p>
         <table><tr><th>새 코드</th><th>지금 코드</th><th>책자 자리</th><th>단가표</th><th>원단</th><th>색</th></tr>${tr}</table></body></html>`);
-    w.document.close();
 }
 
+// 356번: 인쇄용 장(라벨 · 새 코드 미리 보기 · 옛·새 대응표)을 띄움.
+//  PC · 폰 크롬: 예전처럼 새 창. 탭 앱(껍데기 앱 — window.__redamApp가 있음): 새 창은 사진 보기 덧창이라 단추 · 인쇄가 안 됨
+//  → 본 화면 위에 덮어 띄우고(그림자 칸이라 앱 글꼴 · 칸과 안 섞임), [인쇄]는 본 화면 인쇄 = 안드로이드 인쇄 창(프린터 · PDF로 저장)
+function bsOpenPrintPage(html) {
+    if (!window.__redamApp) {
+        const w = window.open('', '_blank');
+        if (!w) { showToast('새 창이 막혔어요. 팝업을 허용해 주세요.', 'error'); return; }
+        w.document.write(html);
+        w.document.close();
+        return;
+    }
+    bsInPageClose();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    let css = Array.from(doc.querySelectorAll('style')).map(s => s.textContent).join('\n');
+    const page = (css.match(/@page\s*\{[^}]*\}/) || [''])[0];      // 라벨은 '@page { size: A4; margin: 0; }' — 그림자 칸 안에선 안 먹어서 본 문서로 올림
+    css = css.replace(/@page\s*\{[^}]*\}/g, '').replace(/\bbody\b/g, '.bsp-body');
+    const host = document.createElement('div');
+    host.id = 'bsPrintHost';
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = `<style>:host { all: initial; display: block; position: fixed; inset: 0; z-index: 2147483000; overflow: auto; background: #fff; }
+        .bsp-body { font-family: sans-serif; color: #111; min-height: 100%; }
+        .bsp-close { position: fixed; top: 8px; right: 12px; z-index: 2; font: 700 15px sans-serif; padding: 10px 18px; border: 1px solid #999; border-radius: 8px; background: #fff; }
+        @media print { :host { position: static; overflow: visible; background: #fff; } .bsp-close { display: none; } }
+        ${css}</style><div class="bsp-body ${doc.body.className || ''}">${doc.body.innerHTML}</div><button type="button" class="bsp-close" onclick="bsInPageClose()">닫기</button>`;
+    const pc = document.createElement('style');
+    pc.id = 'bsPrintCss';
+    pc.textContent = `${page}
+        @media print { html, body { overflow: visible !important; height: auto !important; min-height: 0 !important; background: #fff !important; }
+            body > *:not(#bsPrintHost) { display: none !important; }
+            html body > #bsPrintHost { display: block !important; } }`;      // style.css 인쇄 규칙(견적서 #printSheet만 남김)을 이 장이 이김
+    document.head.appendChild(pc);
+    document.body.appendChild(host);
+    // 앱 화면 중 글자 속 'display: … !important'로 켜 둔 것(예: 시작 화면 칸)은 위 인쇄 규칙을 이겨서 라벨을 덮음 → 열려 있는 동안 직접 숨기고 닫을 때 되돌림(ticket.js isolatePrintSheet와 같은 방식)
+    bsInPageClose.hidden = [];
+    Array.from(document.body.children).forEach(el => {
+        if (el === host || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+        bsInPageClose.hidden.push([el, el.style.getPropertyValue('display'), el.style.getPropertyPriority('display')]);
+        el.style.setProperty('display', 'none', 'important');
+    });
+    bsInPageClose.title = document.title;
+    document.title = doc.title || document.title;      // 안드로이드 인쇄 창의 PDF 파일 이름
+}
+function bsInPageClose() {
+    const h = document.getElementById('bsPrintHost'), c = document.getElementById('bsPrintCss');
+    if (h) h.remove();
+    if (c) c.remove();
+    (bsInPageClose.hidden || []).forEach(([el, v, p]) => { if (v) el.style.setProperty('display', v, p); else el.style.removeProperty('display'); });
+    bsInPageClose.hidden = null;
+    if (bsInPageClose.title) { document.title = bsInPageClose.title; bsInPageClose.title = null; }
+}
 // ---- 책자 라벨 인쇄 (317번 · 결정 #506): 칩 코드를 쪽 차례로 A4 라벨지 칸에. 라벨에는 코드만 (손님도 칩을 봄) ----
 //  332번 · 결정 #517: 라벨지는 폼텍 LQ-3676 하나(40 × 14mm · 가로 4 × 세로 19 = 76칸, 폼텍 워드 서식 3676.doc 값) — 칩 · 책등 같은 크기
 //  워드 서식 값이라 실제 종이와 1mm 안팎 다를 수 있음 — 일반 종이에 뽑아 대 보고 여백 칸으로 맞춤(저장 안 함)
@@ -499,9 +543,7 @@ function bsLabelOpen(title, cells, note) {
     const cell = c => c.t === 'chip' ? `<div class="c chip"><b>${bsEsc(c.a)}</b></div>`
         : c.t === 'spine' ? `<div class="c spine"><i style="background:${BS_SPINE_COLORS[c.k] || BS_SPINE_COLORS['커튼']}"></i><b style="font-size:${spineFs(c.a)}mm">${bsEsc(c.a)}</b><s></s><span class="tx">${logo}<em>${bsEsc(c.k || '커튼')}</em></span></div>`
         : `<div class="c head"><b>${bsEsc(c.a)}</b><span>${bsEsc(c.b)}</span></div>`;
-    const w = window.open('', '_blank');
-    if (!w) { showToast('새 창이 막혔어요. 팝업을 허용해 주세요.', 'error'); return; }
-    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${bsEsc(title)}</title><style>
+    bsOpenPrintPage(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${bsEsc(title)}</title><style>
         @page { size: A4; margin: 0; }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: sans-serif; color: #111; }
@@ -527,5 +569,4 @@ function bsLabelOpen(title, cells, note) {
         <div class="bar"><b>${bsEsc(title)}</b> · ${bsEsc(S.name)} · ${sheets.length}장 · ${bsEsc(note)} — 인쇄 창에서 <b>배율 100% · 여백 없음</b>으로 뽑으세요. <button onclick="print()">인쇄</button></div>
         ${sheets.map(s => `<div class="sheet">${s.map(cell).join('')}</div>`).join('')}
     </body></html>`);
-    w.document.close();
 }
