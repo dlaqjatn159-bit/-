@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['settings.js']='20261388';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['settings.js']='20261389';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // settings.js — 직원 화면 › 원단 목록 표(책자 고르기·단가 보기)·견적서 창·설정 칸(안내 문구·결제/제작/공급자 글·유효 기간·배수·판매가 곡선·가공·부자재 단가) (130-2에서 app.js에서 떼어 냄)
 
 // 원단 목록의 단가(원단원가·기본가공비·소비자판매단가)는 평소 가림. "단가 보기"를 누른 동안만 보이고,
@@ -40,6 +40,7 @@ function renderDbTable() {
         return;
     }
 
+    const rows = [];      // 359번: 줄 글을 모아 마지막에 한 번 넣음(줄마다 표 전체를 다시 만들지 않게)
     filtered.forEach((f) => {
         let badgeDesc = f.calcType === "hebe" ? "헤베" : (f.calcType === "width" ? `폭당 ${f.specCm}cm` : `Y당 ${f.specCm}cm`);
         let badgeColor = f.calcType === "hebe" ? "bg-amber-100 text-amber-900" : (f.calcType === "width" ? "bg-stone-200 text-stone-800" : (f.specCm >= 200 ? "bg-amber-200 text-amber-950 font-bold" : "bg-stone-100 text-stone-700"));
@@ -50,7 +51,7 @@ function renderDbTable() {
         let costText = !dbPricesShown ? hid : (pv ? `${(pv.cost||0).toLocaleString()}원` : '—');
         const priceText = dbPricesShown ? `${(f.price||0).toLocaleString()}원/${f.unit||'폭'}` : hid;
 
-        tbody.innerHTML += `
+        rows.push(`
             <tr class="hover:bg-slate-50 transition text-xs">
                 <td class="p-2.5 font-bold text-amber-900">
                     <div class="text-[10px] text-slate-400 font-normal">${f.book}${pv && pv.supplier ? ` · ${pv.supplier}` : ''} [${f.id}]</div>
@@ -62,8 +63,9 @@ function renderDbTable() {
                 <td class="p-2.5 font-mono text-amber-800">${laborText}</td>
                 <td class="p-2.5 font-mono font-bold text-indigo-950">${priceText}</td>
             </tr>
-        `;
+        `);
     });
+    tbody.innerHTML = rows.join('');      // 359번
 }
 
 function updateBookFilterOptions() {
