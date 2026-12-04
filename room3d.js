@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261400';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261401';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -438,7 +438,7 @@
   function ltIn() { return sm(0, 0.45, LT.out) * Math.pow(clamp(LT.pv / LTKN, 0, 1), 0.5); }      // 300번: pv는 다 걷었을 때에 견준 몫 — LTKN을 넘으면 제 밝기
   function ltLampCol() { var i = clamp(Math.floor(LT.kv), 0, 4), f = clamp(LT.kv - i, 0, 1); return [0, 1, 2].map(function (j) { return LTC[i][j] + (LTC[i + 1][j] - LTC[i][j]) * f; }); }
   function ltMul() {      // 방 그림에 곱하는 색 — 조명을 끄면 방에 든 바깥 빛만큼만 밝고(없으면 어둑하고 푸르스름), 켜면 등 색으로 기운다(바깥 빛이 많이 들수록 덜)
-    var d = ltIn(), Lc = ltLampCol(), wl = 0.6, w = LT.onv;
+    var d = ltIn() * glowDim(), Lc = ltLampCol(), wl = 0.6, w = LT.onv;      // #196 빛나는 면: 낮에 속지를 친 만큼(등이 꺼져 있으면 천이 방보다 밝게 빛나 보인다)
     if (LMP.ok) { var dk = ltDark(), f = LMCF[lmCf()].fill * w * (1 - 0.75 * d); return [0, 1, 2].map(function (i) { return Math.min(1, dk[i] + (1 - dk[i]) * d + f * Lc[i]); }); }      // 362번: 곱하는 몫은 어둠 + 등빛이 벽 · 천장을 돌아 고루 채우는 몫(fill)뿐 — 등 아래가 밝은 것은 lmAt이 더한다. 낮빛이 많이 들수록 등의 몫은 준다
     return [0, 1, 2].map(function (i) { var off = LTDARK[i] + (1 - LTDARK[i]) * d, onc = (d + wl * Lc[i]) / (d + wl); return off + (onc - off) * w; });
   }
@@ -550,13 +550,13 @@
       var st = POOL['c' + gi]; if (!st || !st.live) return;
       var c = CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), list = ltWins(gr.wall), hasS = k === 'double' || k === 'sheer', hasD = k === 'double' || k === 'drape';
       var Ts = Math.pow(LTST[lvOf(gi)], Math.min(3, (vw / 2) / Math.max(0.01, Math.min(c.sdw, vw / 2))));      // 300번: 속커튼을 지난 빛의 양(겉커튼 · 새는 빛 셈에 쓴다)
-      ltU(st.sh.material, c.cx - vw / 2, c.cy, hasS ? LTSG[lvOf(gi)] * B * LTG : 0, sc, M, list, sheerHex());      // 300번: 빛나는 정도는 비침과 상관없이 LTSG
+      ltU(st.sh.material, c.cx - vw / 2, c.cy, hasS ? LTSG[lvOf(gi)] * B * LTG : 0, sc, M, list, sheerHex()); shGlowSet(st.sh.material, c, lvOf(gi));      // #196 빛나는 면      // 300번: 빛나는 정도는 비침과 상관없이 LTSG
       var Td = Math.pow(ltDT(gi), Math.min(3, (vw / 2) / Math.max(0.01, c.dw))), Bd = B * (hasS ? 1 - 0.45 * (1 - Ts) : 1);      // 속커튼을 지나온 빛은 그만큼 약하다
       [[st.l, -1], [st.r, 1]].forEach(function (q) { var d = q[0]; ltU(d.p.mat, c.cx + q[1] * vw / 2, c.cy, hasD && d.p.hex ? Td * Bd * LTG : 0, sc, M, list, d.p.hex); });      // 색을 모르는 천(빗금)은 그대로
       if (hasS || hasD) ltSpill(st, gr, c, vw, B, sc, hasS, hasD, Ts, Td);
     });
     else WINS.forEach(function (w, j) { ltBlind(w, j, B, sc, M); });      // 294번: 블라인드의 빛
-    lampGo(false); invalidate();
+    shPatch(); lampGo(false); invalidate();      // #196 결정 #583: 속지를 걷고 칠 때마다 바닥의 옅은 빛도
   }
   // 새는 빛(11-28 밤 사장님: 원단 양옆 · 아랫단으로 빛이 번지는 모습, 밑단을 바닥에서 띄울수록 더) — 커튼이 유리를 덮은 자리의 아랫단 밑 바닥에 한 줄, 커튼 양 끝 바깥의 벽에 한 줄씩 햇빛 색을 옅게 얹는다
   //  아래: 밑단이 바닥에 닿을수록 가늘고 옅게, 띄울수록(12 cm까지) 밝고 방 안쪽으로 길게. 창턱이 높은 창은 덜(빛이 커튼 뒤를 타고 내려와야 한다). 창 아래까지만 오는 짧은 커튼은 밑단 아래 벽에
@@ -1051,7 +1051,7 @@
       if (o.kind === 'set') {
         var gi = +key.slice(1), gr = groups()[gi]; if (!gr || !SUN.lit[gr.wall]) continue;
         if (k === 'double' || k === 'drape') { var td = 0.5 * ltDT(gi); L.push([o.l.m, 0, td], [o.r.m, 0, td]); }      // 겉커튼은 곧바로는 막고 조금 퍼뜨린다
-        if (k === 'double' || k === 'sheer') { var ts = LTST[lvOf(gi)]; L.push([o.sh, 0.1 * ts, 0.8 * ts], [o.shH, 0.1 * ts, 0.8 * ts]); }      // 속커튼은 거의 다 퍼뜨린다(쉬폰 — 바닥에 창 모양이 흐리게)
+        if (k === 'double' || k === 'sheer') { var ts = LTST[lvOf(gi)]; var sq = shSun(gi, ts); L.push([o.sh, sq[0], sq[1]], [o.shH, sq[0], sq[1]]); }      // #196 결정 #583: 속지는 빛을 퍼뜨린다 — 곧바로 지나는 몫 · 번져 지나는 몫을 비침마다      // 속커튼은 거의 다 퍼뜨린다(쉬폰 — 바닥에 창 모양이 흐리게)
       } else if (o.kind === 'blind' && k === 'blind') {
         var j = +key.slice(1), w = WINS[j]; if (!w || !SUN.lit[w.wall]) continue;
         var f = LAYER.blind, dark = !!(f && f.blackout === 'full'), kn = bkNow();
@@ -1451,7 +1451,7 @@
   function mkSet() {      // 한 벽의 커튼 한 벌 — 그 벽의 창들을 한데 덮는다. shH: 속지 시접 — 접혀서 두 겹이 된 자리(같은 천 한 겹을 더 그린다) · shHL: 박은 선(18판)
     var acv = document.createElement('canvas'); acv.width = 512; acv.height = 2;      // 속커튼 덮개 — 가로로 폭마다 비침(덮는 정도)을 칠한다
     var atex = new THREE.CanvasTexture(acv); atex.minFilter = atex.magFilter = THREE.LinearFilter; atex.generateMipmaps = false;
-    var shMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(SHEER0), transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, alphaMap: atex }); SHMATS.push(shMat); ltMat(shMat);      // 293번: 받은 빛
+    var shMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(SHEER0), transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, alphaMap: atex }); SHMATS.push(shMat); ltMat(shMat); shOver(shMat);      // 293번: 받은 빛
     var o = { kind: 'set', l: mkDrape(), r: mkDrape(), sh: mesh(shMat), shF: lines(foldMat), shE: lines(foldMat), shH: mesh(shMat), shHL: lines(stitchMat), shId: mesh(idMat(3, true), 3), rail: mesh(railMat), railE: lines(), rail2: mesh(railMat), rail2E: lines(), zone: mesh(idMat(3), 2), actx: acv.getContext('2d'), atex: atex, asig: '' };
     o.sh.add(o.shF, o.shE, o.shH, o.shHL, o.shId); o.sh.userData.hit = 'curtain'; o.rail.add(o.railE); o.rail2.add(o.rail2E);
     o.gl = gshAt(1, 1, 0, 0, 1.1); o.gr = gshAt(1, 1, 0, 0, 1.1); o.gs = gshAt(1, 1, 0, 0, 0.6); o.gs2 = gshAt(1, 1, 0, 0, 0.6);      // 351번: 바닥 접지 음영 — 겉커튼 두 자락(진하기 1.1) · 속커튼(0.6), 자리와 크기는 layout이
@@ -1624,7 +1624,7 @@
   //  지금 모임(주름 하나의 가로 ÷ 주름 하나에 드는 천 25 cm)에 맞는 두 표를 섞고, 한 폭을 폭수만큼 잇는다. 폭과 폭 사이는 표를 만들 때 이어지게 맞춰 두어 틈 · 밝은 띠가 없다.
   //  설정 칸 '입체 방 겉커튼 그림'이 그림체면(또는 표를 받기 전 · 못 받으면) 지금까지의 고른 물결 그대로. 속커튼(속지)은 그대로(다음에 굽기).
   var BAKE = { R: [0.12, 0.25, 0.40, 0.55, 0.70], D: [0, 0.02, 0.04, 0.06, 0.08, 0.09, 0.11, 0.14, 0.18, 0.23, 0.3, 0.4, 0.5, 0.62, 0.76, 0.92, 1.1, 1.3, 1.5, 1.7, 1.9, 2.1, 2.25, 2.35, 2.4],
-    per: 12, pleats: 6, H: 2.4, cloth: 0.25, sheen: 0.10, tab: null, ask: 0, url: 'photos/texture/drape_bake_v1.png' };      // D: 표의 줄(위에서 m) · per: 주름 하나의 점 · H: 구운 길이 · cloth: 주름 하나에 드는 천
+    per: 24, pleats: 6, H: 2.4, cloth: 0.25, sheen: 0.10, tab: null, ask: 0, url: 'photos/texture/drape_bake_v4.png' };      // D: 표의 줄(위에서 m) · per: 주름 하나의 점 · H: 구운 길이 · cloth: 주름 하나에 드는 천
   function bakeOn() { try { return localStorage.getItem('redam_room3d_drape_v1') !== 'drawn'; } catch (e) { return true; } }      // 설정 칸(settings.js) — 기본은 구운 모양(사실적)
   function bakeLoad() {      // 표 그림 받기 — 한 번만. 칸 하나 = 16비트 값(빨강 · 초록), 줄 = 표(주름 · 천 · 모임) × 값(가로 · 앞뒤 · 그늘) × 깊이
     if (BAKE.tab || BAKE.ask > Date.now()) return; BAKE.ask = Infinity;      // 못 받으면 30초 뒤에야 다시 · 표가 틀리면 다시 안 받음(그림체로)
@@ -1633,11 +1633,14 @@
       try {
         var W = im.width, Hh = im.height, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh;
         var g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); var px = g.getImageData(0, 0, W, Hh).data, D = BAKE.D.length, N = D * W, tab = {}, ti = 0;
-        ['wave', 'nabi'].forEach(function (m) { ['linen', 'black'].forEach(function (cl) { BAKE.R.forEach(function (r) {
+        var keys = []; ['wave', 'nabi'].forEach(function (m) { ['linen', 'black'].forEach(function (cl) { BAKE.R.forEach(function (r) { keys.push(m + '|' + cl + '|' + r.toFixed(2)); }); }); });
+        if (Hh >= (keys.length + 2 * BAKE.R.length) * 3 * D) ['chiffon', 'thick'].forEach(function (cl) { BAKE.R.forEach(function (r) { keys.push('nabi|' + cl + '|' + r.toFixed(2)); }); });      // #196: v3 표 — 속지(나비) 라벨 무게 둘(쉬폰 · 도톰) × 모임 다섯
+        if (Hh >= (keys.length + 4 * BAKE.R.length) * 3 * D) ['linen', 'black', 'chiffon', 'thick'].forEach(function (cl) { BAKE.R.forEach(function (r) { keys.push('nabi|' + cl + '|' + r.toFixed(2) + '|mem'); }); });      // #196 v4: 형상기억 넣기용 나비 표(반듯하게 떨어지는 전 모양 · 사장님 12-04 밤)
+        keys.forEach(function (key) {
           var t = { xn: new Float32Array(N), z: new Float32Array(N), ao: new Float32Array(N) }, f, i, o;
           for (f = 0; f < 3; f++) for (i = 0; i < N; i++) { o = ((ti * 3 + f) * N + i) * 4; (f === 0 ? t.xn : f === 1 ? t.z : t.ao)[i] = ((px[o] << 8 | px[o + 1]) - 32768) / (f === 1 ? 10000 : 1000); }
-          tab[m + '|' + cl + '|' + r.toFixed(2)] = t; ti++;
-        }); }); });
+          tab[key] = t; ti++;
+        });
         if (ti * 3 * D !== Hh || W !== BAKE.pleats * BAKE.per + 1) throw new Error('표 크기가 다름');
         BAKE.tab = tab; if (ALIVE) { layout(); paintRoom(false); }
       } catch (e) { BAKE.tab = null; }
@@ -1649,8 +1652,10 @@
     var B = BAKE; if (!bakeOn()) return null; if (!B.tab) { bakeLoad(); return null; }
     var lam = w / n, cloth = LAYER.drape && LAYER.drape.blackout === 'full' ? 'black' : 'linen', RR = BAKE.R;
     var r = clamp(lam / B.cloth, RR[0], RR[RR.length - 1]), ri = 0; while (ri < RR.length - 2 && r > RR[ri + 1]) ri++;
-    var m = mode === 'nabi' ? 'nabi' : 'wave', TA = B.tab[m + '|' + cloth + '|' + RR[ri].toFixed(2)], TB = B.tab[m + '|' + cloth + '|' + RR[ri + 1].toFixed(2)];
+    var m = mode === 'nabi' ? 'nabi' : 'wave', TA = B.tab[memKey(m + '|' + cloth + '|' + RR[ri].toFixed(2), 'd')], TB = B.tab[memKey(m + '|' + cloth + '|' + RR[ri + 1].toFixed(2), 'd')];      // #196 형상기억 넣기면 반듯하게 떨어지는 나비 표(사장님 12-04 밤)
     if (!TA || !TB) return null;
+    TA = pinchTab(TA); TB = pinchTab(TB);      // #196 집은 자리(일반 주름은 마루)를 칸 한가운데로(사장님 12-04 저녁: 주름이 끝에 붙을 일은 없고 주름 옆 천이 반 칸쯤)
+    var LA = leadAmt('d'); if (LA > 0.001) { TA = leadMix(TA, LA, cloth); TB = leadMix(TB, LA, cloth); }      // #196 밑단 무게(결정 #581): 리드밴드면 밑단 전체가 당겨져 가지런히
     var mix = (r - RR[ri]) / (RR[ri + 1] - RR[ri]), P = B.per, CW = B.pleats * P + 1, D = B.D, Hb = B.H, top = Math.min(0.4, h * 0.4);
     function rowOf(d) {      // 앱의 깊이(위에서 m) → 표의 줄(소수) — 위 40 cm는 그대로, 그 아래는 남은 길이에 맞춰 늘이거나 줄임
       var db = d <= top ? d : top + (d - top) * (Hb - top) / Math.max(0.01, h - top), j = 0;
@@ -1672,6 +1677,11 @@
         sh = clamp(0.8 + 0.23 * ao, 0.8, 1.03) * (hr >= 0 && ri2 > hr ? HEMK : 1); col.push(sh, sh, sh);      // 주름 골 그늘 — 구운 모양에서 앞으로 트인 만큼
       }
     }
+    endFlat(pos, ds, K, P, dir);      // #196 양 끝 4 ~ 5 cm 천(사장님 12-04 밤: 주름으로 끝내지 말 것)
+    hemCorner(pos, ds, K, P, cloth);      // #196 밑단 무게(결정 #581): 양 끝 밑 모서리 — 끝 세로선이 곧게
+    freeMid(pos, ds, K, P, cloth, memNow('d'), leadAmt('d'), dir > 0 ? 11 : 17, 0);      // #196 형상기억 없음: 가운데 주름이 들쭉날쭉(닫히는 자리는 그대로)
+    for (var zi = 2; zi < pos.length; zi += 3) if (pos[zi] < 0) pos[zi] = zSoft(pos[zi], DZB);      // #196 겉지 뒤(창 쪽)는 DZB 안으로 — 걷고 칠 때 속지 앞과 겹치지 않게(사장님 12-04 밤)
+    pinchShade(pos, col, ds, K, P, 3, m === 'nabi' ? PSH.d : 0, lam);      // #196 나비주름 바로 아래 그늘(사장님 12-04 저녁)
     // 여유(사장님 12-04: 다 닫으면 '빛이 새는' 듯 가는 밝은 줄). 닫힌 나비주름은 천이 뒤로 접혀 겹치는 곳(구운 모양에서 가로가 되돌아감)이 있어
     //  마루 끝이 칼날처럼 얇아지고 거기만 밝게 빛난다. 가로가 되돌아가지 않게 펴고(끝 자리는 그대로) · 그늘을 옆 점과 고르게 섞어 둥근 마루로
     for (ri2 = 0; ri2 <= last; ri2++) {
@@ -1699,12 +1709,12 @@
     // 주름 마루에는 선을 긋지 않는다(사장님 12-04: 마루마다 선 = 어색). 선은 천이 실제로 이어진 자리만(원단 폭은 space.js가 넘김) —
     //  소폭(1.5 m 원단)이면 폭과 폭을 박은 이음선이 한 폭(주름 6개)마다 하나, 대폭(270 cm 이상)이면 이음이 없어 선 없음
     var skipN = Math.max(1, Math.ceil(0.012 / lam));
-    if (!(LAYER.drape && LAYER.drape.wide)) for (k = B.pleats; k < n; k += B.pleats) {
+    if (!(LAYER.drape && LAYER.drape.wide)) for (k = n - B.pleats; k > 0; k -= B.pleats) {      // #196 이음선은 안쪽 끝(닫히는 자리)에서 한 폭씩 — 남는 반폭은 벽 쪽 구석으로(사장님 12-04 저녁)
       q = k * P;
       for (ri2 = 0; ri2 < last; ri2++) { p = (ri2 * (K + 1) + q) * 3; p1 = ((ri2 + 1) * (K + 1) + q) * 3; fold.push(pos[p], pos[p + 1], pos[p + 2] + e, pos[p1], pos[p1 + 1], pos[p1 + 2] + e); }
     }
     var pinL = [];
-    if (m === 'nabi') {      // 나비주름 집은 자리 — 지금 앱처럼 윗단에서 한 점으로 집힌 V. 자리는 구운 모양에서 심지 끝 줄의 가장 앞으로 나온 점
+    if (m === 'nabi' && PINV) {      // 나비주름 집은 자리 — 지금 앱처럼 윗단에서 한 점으로 집힌 V. 자리는 구운 모양에서 심지 끝 줄의 가장 앞으로 나온 점
       var pr = 0; while (pr < last && ds[pr] < Math.min(0.09, h * 0.2)) pr++;
       var hw = Math.min(0.02, lam * 0.3);
       for (k = 0; k < n; k += skipN) {
@@ -1716,9 +1726,379 @@
     }
     return { geo: geo, edge: edge, fold: fold, pin: pinL, hem: hemL, hemGeo: null };
   }
+  // ───── AI 할 일 #196(결정 #574 · #579): 속커튼(속지)도 구운 모양 + 겹침 · 결, 겉지 · 속지 형상기억 ─────
+  //  속지는 나비주름으로 구움(사장님 12-04: 속지 평주름은 거의 없음). 쉬폰은 가벼워(린넨의 약 1/3 무게 · 굽힘은 훨씬 무름) 주름이 잘고 밑으로 갈수록 제멋대로 벌어진다 — 같은 굽기 틀, 천 값만 다름.
+  //  겹침: 비스듬히 꺾인 천은 눈에서 천을 더 길게 지나 보는 셈이라 더 진하다(1 ÷ 기울기). 다 친 커튼 전체의 평균 비침은 고른 비침 단계 그대로가 되게 맞춘다.
+  //  결: 실제 크기(과장 없음). 화면 점 하나보다 가는 결은 그리지 않아(번쩍이는 무늬가 생기지 않게) 멀리서는 안 보이고 다가갈수록 보인다.
+  //  형상기억(사장님 12-04 저녁): 넣으면 구운 주름 그대로 고르게, 빼면 가운데 주름이 들쭉날쭉(freeMid). 예전 '반듯하게 접힌 면'(memT)은 뺐다.
+  var MEMD0 = 0.11, MEMI = null;      // MEMI: 입체 방을 열 때 받은 형상기억 { d, s } — 공간 짓기 · 손님용(371번)
+  function memNow(k) {      // 형상기억 넣기인가(k: 'd' 겉지 · 's' 속지) — 마무리에서는 넣기 · 빼기 단추(FIN), 그 밖(공간 짓기 · 손님용 · 멈춘 그림)은 견적 그대로(371번 · 결정 #587)
+    if (FIN) return !!(FIN.shape || FIN.shapeLocked);
+    return !!(MEMI && MEMI[k]);
+  }
+  function memKey(key, k) { return memNow(k) && BAKE.tab && BAKE.tab[key + '|mem'] ? key + '|mem' : key; }      // 형상기억 넣기면 반듯하게 떨어지는 나비 표(v4에 따로 담음 · 사장님 12-04 밤 '형상기억은 기존처럼 깔끔하게 떨어지는 주름')
+  // 나비주름 집은 자리를 주름 칸 한가운데로(사장님 12-04 저녁: 주름 옆에는 천이 조금 있어 천 끝에 주름이 올 일은 없다 — 가운데서 만나는 자리 · 벽 쪽 모두 주름 옆 천이 반 칸씩)
+  //  구운 표는 집은 자리가 칸 끝 가까이에 있어 왼쪽 천은 주름으로 끝나고 오른쪽 천은 한 칸 가까이 남았다 → 표를 읽는 자리를 옮겨 반씩 나눔
+  var PINS = new WeakMap();
+  function pinchTab(T) {      // 나비주름 표를 칸만큼 돌려 둔 사본(표마다 한 번) — 천 끝에서 첫 집은 자리까지 반 칸, 마지막 집은 자리에서 끝까지 반 칸(사장님 12-04 저녁: 주름이 끝에 붙을 일은 없고 주름 옆 천이 반 칸쯤 있다)
+    var v = PINS.get(T); if (v) return v;
+    var D = BAKE.D, P = BAKE.per, NPl = BAKE.pleats, NP = NPl * P, CW = NP + 1, j = 0, p, k, best = -1e9, pf = 0, i, r;
+    while (j < D.length - 2 && MEMD0 > D[j + 1]) j++;
+    var f = (MEMD0 - D[j]) / (D[j + 1] - D[j]);
+    function xa(rw, fr, p) { var sx = 0; for (var kk = 0; kk < NPl; kk++) sx += T.xn[rw * CW + kk * P + p] * (1 - fr) + T.xn[(rw + 1) * CW + kk * P + p] * fr - kk; return sx / NPl; }      // 그 칸의 가로 자리(주름 칸 몫, 주름 여섯 평균)
+    for (p = 0; p < P; p++) { var sz = 0; for (k = 0; k < NPl; k++) sz += T.z[j * CW + k * P + p] * (1 - f) + T.z[(j + 1) * CW + k * P + p] * f; if (sz > best) { best = sz; pf = p; } }      // 심지 바로 아래에서 가장 앞으로 나온 칸 = 집은 자리
+    var want = xa(j, f, pf) - 0.5, bs = 0, bd = 1e9;
+    for (p = 0; p < P; p++) { var dd = xa(0, 0, p) - want; dd -= Math.round(dd); if (Math.abs(dd) < bd) { bd = Math.abs(dd); bs = p; } }      // 맨 윗줄에서 그보다 반 칸 앞 자리에 가장 가까운 칸 = 새 끝
+    var x0 = xa(0, 0, bs);
+    v = { xn: new Float32Array(T.xn.length), z: new Float32Array(T.z.length), ao: new Float32Array(T.ao.length), ps: [bs, x0] };
+    for (r = 0; r < D.length; r++) for (i = 0; i <= NP; i++) {
+      var src = i + bs, xo = 0; if (src > NP) { src -= NP; xo = NPl; }
+      v.xn[r * CW + i] = T.xn[r * CW + src] + xo - x0; v.z[r * CW + i] = T.z[r * CW + src]; v.ao[r * CW + i] = T.ao[r * CW + src];
+    }
+    PINS.set(T, v); return v;
+  }
+  // 나비주름 아래 그늘(사장님 12-04 저녁 · 시공 사진: 그늘의 포인트는 나비주름 바로 아래 — 집은 자리에서 천이 부채처럼 벌어지며 그 사이가 안으로 파여 그늘이 진다)
+  //  심지 아래 7 cm에서 차올라 14 cm까지 가장 짙고 50 cm쯤까지 옅어진다. 옆 반 칸 안에서 가장 앞으로 나온 천보다 들어간 만큼 — 겉지는 색으로, 속지는 겹침(비스듬한 천처럼 더 진하게 · 빛나는 면에서는 어두운 띠)으로
+  var PINV = false;      // 나비주름 V 표시(집은 자리) — 12-04 밤 실제 나비주름(v4)부터 끔(바로 전 v3로 견줄 때만 켬)
+  var PSH = { on: true,      // 12-04 밤 늦게: 실제 나비주름(v4)에도 켬 — 구운 그늘만으로는 윗단이 밋밋(집은 자리 사이 파인 그늘이 나비주름의 포인트). 집은 자리 아래 금(c)만 끔(실제 모양에 두 갈래가 있음)
+    d: 0.45, s: 0.25, w: 0.3, len: 0.35, c: 0, r0: 0, ref: 0.038, lam0: 0.10, top: 1.25, a0: 0.25, a1: 1.2 };      // 12-04 밤 늦게 다섯째(사장님 '닫으면 그림자가 생김 — 모이면 생기고 펼치면 없어짐'): 세기는 골 깊이 ÷ 주름 간격(골이 얼마나 좁고 깊은가). a0 아래(닫아 펼친 천, 넓고 얕은 골)는 그늘 없음, a1 위(모아 걷은 천, 좁고 깊은 골)는 다. 깊이만 보던 바로 전 판은 닫아도 0.9배라 '닫으면 생김'      // 12-04 밤 사장님 '펼수록 그늘이 깊어지는 건 반대': 그늘 세기는 그 자리 천이 실제로 파인 깊이(위 5 ~ 25 cm, 주름 한 칸의 앞뒤 폭) ÷ ref(보통 닫음 · 린넨 0.40의 3.8 cm), 펼치면 연해지고 모으면 짙게(top배까지). 틈 폭은 lam0(10 cm 간격) 기준 실제 길이로 거의 일정 — r0은 0(모으면 빼던 것 없앰)      // r0: 걷어 모은 천(주름 가로 ÷ 주름 천이 r0 아래)은 그늘을 넣지 않고 r0 + 0.15부터 다 넣음 — 모인 천은 구운 주름만으로 자연스러움(0이면 늘 넣음)      // d 겉지 · s 속지 세기(속지는 비쳐 틈이 덜 어둡다), w 위쪽 틈 반 폭(칸 몫), len 사라지는 길이(m), c 집은 자리 아래 금 세기(겉 · 속 같게)
+  function pinchShade(pos, col, ds, K, P, st, amt, lam) {      // 줄마다 주름 마루(칸 안에서 가장 앞으로 나온 자리)를 찾고, 두 마루 사이 한가운데 좁은 틈만 어둡게 — 위에서 넓고 짙다가 밑으로 갈수록 좁아지며 사라진다(V). 집은 자리 바로 아래는 가는 금(부채가 두 갈래로 갈라지는 자리)
+    if (PSH.r0 > 0) amt *= sm01((lam / BAKE.cloth - PSH.r0) / 0.15);
+    if (!PSH.on || amt <= 0.001) return;
+    var last = ds.length - 1, ri, q, k, n = Math.round(K / P), rx = new Float32Array(n);
+    if (PSH.ref > 0) {      // 파인 깊이 — 위 5 ~ 25 cm 줄에서 주름 한 칸마다 (가장 앞 − 가장 뒤)의 평균
+      var dsum = 0, dn = 0; for (ri = 0; ri <= last; ri++) { if (ds[ri] < 0.05 || ds[ri] > 0.25) continue; var o0 = ri * (K + 1);
+        for (k = 0; k < n; k++) { var zl = 1e9, zh = -1e9; for (q = k * P; q <= Math.min(K, (k + 1) * P); q++) { var z0 = pos[(o0 + q) * 3 + 2]; if (z0 < zl) zl = z0; if (z0 > zh) zh = z0; } dsum += zh - zl; dn++; } }
+      if (dn) { var asp = dsum / dn / Math.max(0.005, lam); amt *= PSH.a1 > PSH.a0 ? sm01((asp - PSH.a0) / (PSH.a1 - PSH.a0)) : Math.min(PSH.top, dsum / dn / PSH.ref); }      // 골이 좁고 깊을수록(모을수록) 짙게, 넓고 얕으면(펼치면) 없음
+    }
+    var wk = PSH.lam0 > 0 ? Math.min(1.6, PSH.lam0 / Math.max(0.01, lam)) : 1;      // 틈 폭을 실제 길이로(간격이 넓으면 칸 몫을 줄임)
+    for (ri = 0; ri <= last; ri++) {
+      var d = ds[ri], f = sm01(d / 0.03) * (1 - sm01((d - 0.06) / PSH.len)); if (f <= 0.001) continue;      // 심지 바로 아래 3 cm에서 다 차고 PSH.len(약 35 cm)에 걸쳐 사라짐
+      var o = ri * (K + 1), hwv = Math.min(0.45, wk * (0.06 + (PSH.w - 0.06) * (1 - sm01((d - 0.04) / PSH.len))));      // 틈의 반 폭(칸 몫) — 위 PSH.w에서 밑으로 갈수록 0.06까지
+      for (k = 0; k < n; k++) { var bz = -1e9, bx = 0; for (q = k * P; q <= Math.min(K, (k + 1) * P); q++) { var zz = pos[(o + q) * 3 + 2]; if (zz > bz) { bz = zz; bx = pos[(o + q) * 3]; } } rx[k] = bx; }
+      for (q = 0; q <= K; q++) {
+        var x = pos[(o + q) * 3], kk = Math.min(n - 1, Math.floor(q / P)), gl = 1, cr = 1, i2;
+        for (i2 = Math.max(0, kk - 1); i2 <= Math.min(n - 2, kk); i2++) {      // 이웃한 두 마루 사이에 있으면
+          var a0 = rx[i2], a1 = rx[i2 + 1], lo = Math.min(a0, a1), hi = Math.max(a0, a1); if (x < lo || x > hi || hi - lo < 1e-5) continue;
+          var u = Math.abs((x - lo) / (hi - lo) - 0.5);      // 0 = 한가운데 · 0.5 = 마루
+          gl = Math.min(gl, 1 - amt * f * (1 - sm01((u - hwv * 0.35) / Math.max(0.02, hwv * 0.65))));
+        }
+        var dp = Math.abs(x - rx[kk]) / Math.max(1e-5, lam), fc = sm01(d / 0.02) * (1 - sm01((d - 0.04) / 0.1));      // 집은 자리 바로 아래 금 — 10 cm 남짓
+        if (fc > 0.001) cr = 1 - PSH.c * fc * (1 - sm01(dp / 0.035));
+        var m = gl * cr, ci = (o + q) * st; if (m >= 0.999) continue;
+        if (st === 3) { col[ci] *= m; col[ci + 1] *= m; col[ci + 2] *= m; }
+        else { col[ci + 3] *= m; var mc = 1 - 0.35 * (1 - m); col[ci] *= mc; col[ci + 1] *= mc; col[ci + 2] *= mc; }
+      }
+    }
+  }
+  var SHW = { u: null, t: null, tx: null, kind: null };      // 결: 0 매끈 · 1 짜임이 보이는 · 2 린넨(굵은 실 가로줄) — null이면 원단 정보(LAYER.sheer.tex)를 따름
+  var SHG = { gsm: undefined };      // 시험 창: 속지 무게(g/㎡)를 억지로 — undefined면 원단 정보(LAYER.sheer.gsm)
+  function shCloth() { var g = SHG.gsm !== undefined ? SHG.gsm : (LAYER.sheer && LAYER.sheer.gsm); return g != null && g < 80 ? 'chiffon' : 'thick'; }      // #196 12-04: 라벨 무게로 — 80 g/㎡ 아래는 쉬폰(포아 19 · 21 약 43), 나머지와 무게 모름은 도톰한 속지(포아 대부분 · 크리스탈 · 닉스 … 약 135 — 가장 흔함)
+  function shWeave() { var k = SHW.kind; if (k == null) { var t = LAYER.sheer && LAYER.sheer.tex; k = t === 'linen' ? 2 : t === 'weave' ? 1 : 0; } return k; }
+  // 결 그림 — 실제 크기 10 cm 한 장(512 점, 한 점 0.2 mm)을 코드로 그린다(받을 파일 없음). 값 = 그 자리 덮는 정도의 배수(평균 1).
+  //  그래픽 카드가 멀수록 여러 점을 평균해 그리므로(밉맵) 실보다 큰 화면 점에서는 결이 저절로 옅어지고, 다가가면 보인다 — 과장 없이 실제 크기
+  function shTexMake(kind) {
+    var N = 512, a = new Float32Array(N * N), i, x, y, seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (i = 0; i < N * N; i++) a[i] = 1;
+    if (kind === 1) {      // 짜임이 보이는 — 실 간격 1 mm(100올), 실 사이 틈은 덜 덮는다
+      for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+        var gx = Math.abs(((x + 0.5) * 100 / N) % 1 - 0.5) * 2, gy = Math.abs(((y + 0.5) * 100 / N) % 1 - 0.5) * 2;
+        a[y * N + x] = 1 - 0.55 * sm(0.5, 0.85, Math.min(gx, gy));
+      }
+    } else {      // 린넨 — 실 굵기가 줄마다 조금씩 다르고, 굵은 실 마디(0.8 ~ 2 mm 두께 · 3 ~ 25 cm 길이)가 가로로 드문드문
+      var row = 1;
+      for (y = 0; y < N; y++) { if (y % 3 === 0) row = 1 + 0.22 * (rnd() - 0.5); for (x = 0; x < N; x++) a[y * N + x] = row; }
+      for (var k = 0; k < 26; k++) {
+        var y0 = Math.floor(rnd() * N), th = 4 + Math.floor(rnd() * 6), x0 = Math.floor(rnd() * N), L = 150 + Math.floor(rnd() * 1100), str = 0.5 + 0.5 * rnd();
+        for (var t = 0; t < L; t++) {
+          var e = Math.min(1, t / 40, (L - t) / 40), xx = (x0 + t) % N, wob = Math.round(Math.sin((t + k * 31) / 90) * 1.2);
+          for (var d = 0; d < th; d++) { var yy = (y0 + d + wob + N) % N, f = Math.sin(Math.PI * (d + 0.5) / th); a[yy * N + xx] = Math.max(a[yy * N + xx], 1 + 0.9 * str * e * f); }
+        }
+      }
+    }
+    var m = 0; for (i = 0; i < N * N; i++) m += a[i]; m /= N * N;
+    var cv = document.createElement('canvas'); cv.width = cv.height = N; var g = cv.getContext('2d'), im = g.createImageData(N, N);
+    for (i = 0; i < N * N; i++) { var v = clamp(Math.round(a[i] / m * 127.5), 0, 255); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+    g.putImageData(im, 0, 0);
+    var tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.NoColorSpace; tx.anisotropy = 8; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.magFilter = THREE.LinearFilter;
+    return tx;
+  }
+  function shTex(kind) { if (!SHW.tx) SHW.tx = {}; if (!SHW.tx[kind]) SHW.tx[kind] = shTexMake(kind); return SHW.tx[kind]; }
+  function shOver(mat) {      // 속지 재료 — 받은 빛(ltMat) 위에 겹침 · 결을 더한다. 꼭짓점 색의 네 번째 값 = 앞에서 본 기울기(1 정면 ~ 0 옆으로 선 면)
+    var f0 = mat.onBeforeCompile, U = mat.userData.sh = { k: { value: 1 }, g: { value: new THREE.Vector4(0.045, 0.5, 0, 0) }, h: { value: new THREE.Vector3(-9, 0, 0) } };      // g: 빛나는 면 [번짐 폭, 창살 그림자, 더 가림, 주름 띠] · h: 밑단 시접 띠 [위 높이, 덜 빛남, -]
+    if (!SHW.u) { SHW.u = { value: new THREE.Vector2(0, 1) }; SHW.t = { value: null }; }
+    mat.onBeforeCompile = function (sh) {
+      f0(sh); sh.uniforms.uShK = U.k; sh.uniforms.uShW = SHW.u; sh.uniforms.uShTex = SHW.t; sh.uniforms.uShG = U.g; sh.uniforms.uShH = U.h;
+      // 빛나는 면(사장님 12-04 · 12-02 시공 사진): 창 앞 빛이 천 속에서 넓게 번져 창 모양 테두리가 없고, 창살은 흐린 그림자로만. 빛나는 정도(shWv)는 아래 덮개에서 다시 쓴다
+      sh.fragmentShader = sh.fragmentShader.replace('ltW = max(ltW, ltEdge(q.x, q.y, vLt.x) * ltEdge(q.z, q.w, vLt.y) * ltBars(q, uLtN[i], vLt.x));', 'ltW = max(ltW, shEdge(q.x, q.y, vLt.x) * shEdge(q.z, q.w, vLt.y) * shBars(q, uLtN[i], vLt.x));').replace('vec3 ltS = uLtSun;', 'shWv = ltW;\n\t\tvec3 ltS = uLtSun;');
+      sh.fragmentShader = '#define SHSOFT 0.6\nuniform float uShK;\nuniform vec2 uShW;\nuniform sampler2D uShTex;\nuniform vec4 uShG;\nuniform vec3 uShH;\nfloat shWv = 0.0;\n'
+        + 'float shEdge(float a, float b, float x) { float e = uShG.x; return smoothstep(a - e, a + e, x) * (1.0 - smoothstep(b - e, b + e, x)); }\n'
+        + 'float shBars(vec4 q, float n, float x) { float w = max(q.y - q.x, 0.01), u = (x - q.x) / w * n, d = abs(u - floor(u + 0.5)) * w / n; return 1.0 - uShG.y * (1.0 - smoothstep(0.02, 0.02 + 3.0 * uShG.x, d)); }\n'
+        + sh.fragmentShader.replace('#include <alphamap_fragment>', [
+        '\tfloat shGl = clamp( clamp( uLtK, 0.0, 1.0 ) * shWv * 1.4, 0.0, 1.0 );',      // 빛나는 정도(창 앞 · 바깥 빛)
+        '\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.0, 0.995, 0.985 ), uShH.z * shGl );',      // 빛나는 면 — 천을 지나 퍼진 빛은 방보다 밝은 흰빛(사진: 등을 끄면 천만 하얗게 빛남)
+        '#ifdef USE_ALPHAMAP',
+        '\tfloat shA = texture2D( alphaMap, vAlphaMapUv ).g;',
+        '#ifdef USE_COLOR_ALPHA',
+        '\tfloat shC = max( 1.0 - SHSOFT * ( 1.0 - vColor.a ), 0.3 );',      // 기울기를 조금 무르게 — 가는 흰 줄이 아니라 넓게 번지는 짙음
+        '\tdiffuseColor.a /= max( vColor.a, 0.001 );',
+        '\tfloat shE = 1.0 / ( uShK * shC );',      // 겹침 — 비스듬한 천일수록 천을 더 지나 본다(겹수). uShK: 다 친 커튼의 평균이 고른 비침이 되게
+        '\tshE = mix( shE, 1.0, smoothstep( 0.7, 0.95, shA ) );',      // 이미 거의 가리는 때(밤 · 거의 안 비침)는 겹침 차이가 작다 — 정면 자리만 어둡게 뚫려 보이지 않게
+        '\tif ( uShW.x > 0.5 ) shE *= mix( 1.0, ( texture2D( uShTex, vLt / 0.1 ).r + texture2D( uShTex, vec2( vLt.x / 0.137 + 0.31, vLt.y / 0.161 + 0.57 ) ).r ), uShW.y );',      // 결 — 실 굵기만큼 겹수가 늘고 준다. 크기가 다른 두 장을 섞어 10 cm마다 되풀이되는 줄이 안 보이게
+        '\tshA = 1.0 - pow( 1.0 - min( shA, 0.995 ), shE );',
+        '\tdiffuseColor.rgb *= 1.0 - uShG.w * shGl * ( 1.0 - shC );',      // 주름 띠 — 빛이 뒤에서 들 때 비스듬한 자리는 천을 더 지나 어둡다(사진의 밝고 어두운 세로 띠)
+        '#endif',
+        '\tshA = mix( shA, max( shA, 0.97 ), uShG.z * shGl );',      // 빛나는 자리는 천 속에서 빛이 퍼져 뒤(샷시 · 바깥)가 거의 안 보인다 — 촘촘할수록(낮 가림)
+        '\tfloat shHb = 1.0 - smoothstep( uShH.x - 0.004, uShH.x + 0.004, vLt.y );',      // 밑단 시접 — 두 겹이라 덜 빛나 띠로 보인다
+        '\tdiffuseColor.rgb *= 1.0 - uShH.y * shHb * shGl;',
+        '\tshA = mix( shA, max( shA, 0.9 ), shHb * step( 0.001, uShH.y ) );',
+        '\tdiffuseColor.a *= shA;',
+        '#endif'].join('\n'));
+    };
+  }
+  function bakedSheer(w, h, n, dir, hem, k0) {      // 속지 한 자락 — 나비주름 · 쉬폰으로 구운 표. 겉지 bakedRibbon과 같은 틀(밑단 두 겹 · 겹침 값이 더 있음)
+    var B = BAKE; if (!bakeOn() || SHOFF) return null; if (!B.tab) { bakeLoad(); return null; }
+    var lam = w / n, RR = B.R, r = clamp(lam / B.cloth, RR[0], RR[RR.length - 1]), ri = 0; while (ri < RR.length - 2 && r > RR[ri + 1]) ri++;
+    var TA = B.tab[memKey('nabi|' + shCloth() + '|' + RR[ri].toFixed(2), 's')], TB = B.tab[memKey('nabi|' + shCloth() + '|' + RR[ri + 1].toFixed(2), 's')];
+    if (!TA || !TB) return null;
+    TA = pinchTab(TA); TB = pinchTab(TB);      // 집은 자리를 칸 한가운데로(사장님 12-04 저녁)
+    var LA = leadAmt('s'); if (LA > 0.001) { TA = leadMix(TA, LA, shCloth()); TB = leadMix(TB, LA, shCloth()); }      // 밑단 무게(결정 #581): 리드밴드면 밑단 전체가 당겨져 가지런히
+    var mix = (r - RR[ri]) / (RR[ri + 1] - RR[ri]), P = B.per, CW = B.pleats * P + 1, D = B.D, Hb = B.H, top = Math.min(0.4, h * 0.4);
+    function rowOf(d) { var db = d <= top ? d : top + (d - top) * (Hb - top) / Math.max(0.01, h - top), j = 0; while (j < D.length - 2 && db > D[j + 1]) j++; return j + clamp((db - D[j]) / (D[j + 1] - D[j]), 0, 1); }
+    function samp(arr, rf, c) { var j = Math.floor(rf), f = rf - j, j1 = Math.min(j + 1, D.length - 1); return arr[j * CW + c] * (1 - f) + arr[j1 * CW + c] * f; }
+    function get(k, rf, c) { return (1 - mix) * samp(TA[k], rf, c) + mix * samp(TB[k], rf, c); }
+    var ds = D.map(function (db) { return db <= top ? db : top + (db - top) * (h - top) / (Hb - top); }).filter(function (d) { return d <= h + 1e-6; }), hr = -1;
+    if (ds[ds.length - 1] < h - 1e-4) ds.push(h);
+    if (hem && h > hem + 0.25) { var dh = h - hem; for (hr = 0; hr < ds.length && ds[hr] < dh; hr++); ds.splice(hr, 0, dh, dh); }
+    var last = ds.length - 1, K = n * P, pos = [], uv = [], col = [], idx = [], q, ri2, rf, k, j, c, y, sh;
+    for (ri2 = 0; ri2 <= last; ri2++) {
+      rf = rowOf(ds[ri2]); y = h / 2 - ds[ri2];
+      for (q = 0; q <= K; q++) {
+        k = Math.min(n - 1, Math.floor(q / P)); j = (k + (k0 || 0)) % B.pleats; c = j * P + (q - k * P);      // k0: 주름 차례를 이어서(오른쪽 자락)
+        pos.push(dir * lam * ((k - j) + get('xn', rf, c)), y, get('z', rf, c)); uv.push(q / K, (y + h / 2) / h);
+        sh = clamp(0.95 + 0.06 * get('ao', rf, c), 0.94, 1.01) * (hr >= 0 && ri2 > hr ? HEMK : 1); col.push(sh, sh, sh, 1);      // 골 그늘은 옅게 — 빛이 천을 지나 골에도 든다
+      }
+    }
+    endFlat(pos, ds, K, P, dir);      // 양 끝 4 ~ 5 cm 천(사장님 12-04 밤)
+    hemCorner(pos, ds, K, P, shCloth());      // 밑단 무게: 양 끝 밑 모서리(납추 · 리드밴드) — 끝 세로선이 곧게
+    freeMid(pos, ds, K, P, shCloth(), memNow('s'), leadAmt('s'), 3, k0);      // 형상기억 없음: 가운데 주름이 들쭉날쭉(사장님 12-04)
+    for (ri2 = 0; ri2 <= last; ri2++) {      // 여유(368번과 같음) — 뒤로 접혀 되돌아가는 자리를 펴서 칼날 같은 마루를 둥글게
+      var o0 = ri2 * (K + 1) * 3, xs = [], mx = -1e9, a0 = pos[o0] * dir, a1 = pos[o0 + K * 3] * dir;
+      for (q = 0; q <= K; q++) { mx = Math.max(mx, pos[o0 + q * 3] * dir); xs.push(mx); }
+      var sc = (a1 - a0) / Math.max(1e-6, xs[K] - a0);
+      for (q = 0; q <= K; q++) pos[o0 + q * 3] = dir * (a0 + (xs[q] - a0) * sc);
+    }
+    for (ri2 = 0; ri2 <= last; ri2++) {      // 벽(창)과 겉지 사이 — 밑으로 갈수록 벌어지는 천이 창 뒤로 파고들지 않게(닿으면 밀려 납작해진다). SHZ: [뒤 여유, 앞 여유](layout이 넣음)
+      var zl = 1e9, zh = -1e9, o1 = ri2 * (K + 1) * 3;
+      for (q = 0; q <= K; q++) { zl = Math.min(zl, pos[o1 + q * 3 + 2]); zh = Math.max(zh, pos[o1 + q * 3 + 2]); }
+      var zk = Math.min(1, SHZ[0] / Math.max(1e-6, -zl), SHZ[1] / Math.max(1e-6, zh));
+      if (zk < 1) for (q = 0; q <= K; q++) pos[o1 + q * 3 + 2] *= zk;
+      for (q = 0; q <= K; q++) { var zq = pos[o1 + q * 3 + 2]; if (zq > 0) pos[o1 + q * 3 + 2] = zSoft(zq, SHZ[2]); }      // 앞(겉지 쪽)은 SHZ[2] 안으로 — 겉지 뒤(DZB)와 겹치지 않게
+    }
+    for (ri2 = 0; ri2 <= last; ri2++) for (q = 0; q <= K; q++) {      // 앞에서 본 기울기 — 겹침(쉐이더)이 쓴다
+      var pa = (ri2 * (K + 1) + Math.max(0, q - 1)) * 3, pb = (ri2 * (K + 1) + Math.min(K, q + 1)) * 3, ddx = pos[pb] - pos[pa], ddz = pos[pb + 2] - pos[pa + 2];
+      col[(ri2 * (K + 1) + q) * 4 + 3] = clamp(Math.abs(ddx) / (Math.hypot(ddx, ddz) || 1), 0.05, 1);
+    }
+    pinchShade(pos, col, ds, K, P, 4, PSH.s, lam);      // 나비주름 아래 그늘(사장님 12-04 저녁)
+    for (ri2 = 0; ri2 < last; ri2++) for (q = 0; q < K; q++) { var a = ri2 * (K + 1) + q, b = a + K + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx);
+    var e = 0.002, edge = [], hemL = [], pinL = [], hemGeo = null, p, p1;
+    [0, last].forEach(function (rr) { for (q = 0; q < K; q++) { p = (rr * (K + 1) + q) * 3; edge.push(pos[p], pos[p + 1], pos[p + 2] + e, pos[p + 3], pos[p + 4], pos[p + 5] + e); } });
+    [0, K].forEach(function (qq) { for (var rr = 0; rr < last; rr++) { p = (rr * (K + 1) + qq) * 3; p1 = ((rr + 1) * (K + 1) + qq) * 3; edge.push(pos[p], pos[p + 1], pos[p + 2] + e, pos[p1], pos[p1 + 1], pos[p1 + 2] + e); } });
+    if (hr >= 0) {
+      for (q = 0; q < K; q++) { p = (hr * (K + 1) + q) * 3; hemL.push(pos[p], pos[p + 1], pos[p + 2] + e, pos[p + 3], pos[p + 4], pos[p + 5] + e); }
+      var hp = [], hu = [], hc = [], hi = [], nr = last - hr;      // 시접 — 접혀서 두 겹이 된 자리(같은 천 한 겹을 더)
+      for (ri2 = hr; ri2 <= last; ri2++) for (q = 0; q <= K; q++) { var vi = ri2 * (K + 1) + q; hp.push(pos[vi * 3], pos[vi * 3 + 1], pos[vi * 3 + 2] + 0.0012); hu.push(uv[vi * 2], uv[vi * 2 + 1]); hc.push(col[vi * 4], col[vi * 4 + 1], col[vi * 4 + 2], col[vi * 4 + 3]); }
+      for (ri2 = 0; ri2 < nr; ri2++) for (q = 0; q < K; q++) { var ha = ri2 * (K + 1) + q, hb = ha + K + 1; hi.push(ha, hb, ha + 1, ha + 1, hb, hb + 1); }
+      hemGeo = new THREE.BufferGeometry(); hemGeo.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3)); hemGeo.setAttribute('uv', new THREE.Float32BufferAttribute(hu, 2)); hemGeo.setAttribute('color', new THREE.Float32BufferAttribute(hc, 4)); hemGeo.setIndex(hi);
+    }
+    var pr = 0; while (pr < last && ds[pr] < Math.min(0.09, h * 0.2)) pr++;      // 나비주름 집은 자리 — 겉지와 같은 V(마루 선은 긋지 않음 · 속지는 대개 대폭이라 이음선도 없음)
+    var hw = Math.min(0.02, lam * 0.3), skipN = Math.max(1, Math.ceil(0.012 / lam));
+    for (k = 0; PINV && k < n; k += skipN) {
+      var bq = k * P, bzz = -1e9;
+      for (q = k * P; q <= (k + 1) * P; q++) { p = (pr * (K + 1) + q) * 3; if (pos[p + 2] > bzz) { bzz = pos[p + 2]; bq = q; } }
+      p = (pr * (K + 1) + bq) * 3; var p0 = bq * 3, xp = pos[p], yp = pos[p + 1], zp = pos[p + 2] + e, yt = pos[p0 + 1], zt = pos[p0 + 2] + e;
+      pinL.push(xp - hw, yt, zt, xp, yp, zp, xp + hw, yt, zt, xp, yp, zp, xp, yt, zt, xp, yp, zp);
+    }
+    return { geo: geo, edge: edge, fold: pinL, pin: [], hem: hemL, hemGeo: hemGeo, baked: true };
+  }
+  function bakedSheerR(dw, h, n, hem) {      // 걷힌 속지의 오른쪽 자락 — 거울로 뒤집지 않고, 다 쳤을 때 한 장의 오른쪽 절반과 같은 방향 · 같은 주름 차례로 짓는다(사장님 12-04: 다 닫을 때와 덜 닫을 때 오른쪽 주름이 좌우 반전돼 보임). 왼쪽 자락의 주름 n개 다음 차례부터(k0 = n)
+    var g = bakedSheer(dw, h, n, 1, hem, n); if (!g) return null;
+    function mv(arr) { for (var i = 0; i < arr.length; i += 3) arr[i] -= dw; return arr; }      // 0 → dw로 지은 것을 −dw → 0으로(ribbon2가 벌 폭만큼 오른쪽으로 옮긴다)
+    mv(g.geo.attributes.position.array); if (g.hemGeo) mv(g.hemGeo.attributes.position.array);
+    mv(g.edge); mv(g.fold); mv(g.hem);
+    return g;
+  }
+  // ───── 빛나는 면(사장님 12-04: 12-02 시공 사진 — 낮 가림 고밀도 쉬폰. 샷시는 거의 안 보이고 그림자만 · 창 앞은 빛나는 면, 벽 앞 양옆은 회색 · 주름이 밝고 어두운 세로 띠 · 밑단 시접은 띠 · 등을 끄면 방이 어둡고 천만 빛남) ─────
+  //  방 그림은 흰색보다 밝게 못 그리므로, 천이 빛나 보이려면 낮에 등을 껐을 때 방이 천보다 어두워야 한다(사진 그대로). 등을 켜면 방이 밝아져 대비가 준다.
+  var GLW = { on: true,
+    edge: 0.16,                     // 창 앞 빛이 천 속에서 번지는 폭(m) — 창 모양 테두리 대신 부드럽게(앱 0.045)
+    bar: 0.22,                      // 창살(창짝 만나는 자리) 그림자 짙기(앱 0.5) — 흐린 세로 그림자
+    op: [0, 0.3, 0.8, 0.9],         // 빛나는 자리에서 더 가려지는 정도(비침 넷) — 낮 가림 · 중지는 샷시 · 바깥이 거의 안 보임
+    pb: [0.2, 0.35, 0.5, 0.45],      // 주름 띠 짙기
+    hem: 0.16,                      // 밑단 시접 띠가 덜 빛나는 몫
+    lift: [0.25, 0.45, 0.6, 0.55],  // 빛나는 자리를 흰빛 쪽으로(비침 넷) — 촘촘할수록 천 속에서 빛이 퍼져 면 전체가 빛난다
+    // 12-04 오후 결정 #583: 속지는 '많이 비침' ~ '낮 가림'까지 빛을 퍼뜨리는 판 — 창을 다 가려도 방은 크게 어두워지지 않고 '중지'부터 준다.
+    //  방 밝기는 걷은 정도가 아니라 유리를 가린 몫으로(shCov). 앱의 비침별 빛(LTST)이 이미 조금 줄이므로 여기서는 나머지만.
+    //  사장님 체감: 12-02 사진 방은 바깥에 베란다가 있어 더 어두웠다 — 실제 낮 가림 방 밝기 ≈ 예전 시안 '은은한 비침'(0.68), 바로 바깥인 창이면 그보다 밝다
+    dim: [0.02, 0.05, 0.12, 0.3],   // 낮 · 등 끔: 속지가 유리를 다 가리면 방이 이만큼 더 어두워짐(비침 넷 · 예전 0.15 · 0.32 · 0.55 · 0.6)
+    sd: [0.22, 0.06, 0.03, 0],      // 바닥 햇빛: 속지를 곧바로 지나는 몫(창 모양 그대로 · 앱 0.1) — 많이 비침만 흐린 창 모양이 조금 남는다
+    sf: [0.25, 0.14, 0.18, 0.05],   // 바닥 햇빛: 30 cm쯤 번져 지나는 몫(앱 0.7) — 사장님 12-04: 낮 가림을 다 닫아도 아주 약하게는 든다(0.04 → 0.18, 앱의 약 4분의 1)
+    pool: [0.07, 0.11, 0.12, 0.08] }; // 바닥 햇빛: 창 앞에 넓게 퍼진 옅은 빛(창 모양 없음) — 속지가 퍼뜨린 빛
+  function shGlowSet(mat, c, lv) {      // ltAll이 속지에 받은 빛을 칠한 뒤
+    var U = mat.userData.sh; if (!U || !U.g) return;
+    if (!GLW.on) { U.g.value.set(0.045, 0.5, 0, 0); U.h.value.set(-9, 0, 0); return; }      // 끄면 지금 앱 그대로
+    var shem = HEMV > 0.03 ? HEM * HEMV : 0;
+    U.g.value.set(GLW.edge, GLW.bar, GLW.op[lv] || 0, GLW.pb[lv] || 0);
+    U.h.value.set(shem > 0 ? c.cy - c.h / 2 + shem : -9, GLW.hem, GLW.lift[lv] || 0);
+  }
+  function glowDim() {      // ltMul: 낮에 속지가 유리를 가린 만큼 방에 든 빛을 조금 덜(등이 꺼져 있으면 방이 천보다 어둡다 · 켜면 등빛이 채운다)
+    if (typeof GLW === 'undefined' || !GLW || !GLW.on || !roomReady()) return 1;
+    var k = kindNow(); if (k !== 'double' && k !== 'sheer') return 1;
+    return 1 - (GLW.dim[lvNow()] || 0) * shCov().p * sm(NIGHT, 0.5, LT.out);      // 결정 #583: 걷은 정도(C.sopen)가 아니라 유리를 가린 몫
+  }
+  function shCovRaw(k) {      // 유리를 가로 스물넷으로 나눠(앱 ltPassC와 같은 셈) 속지가 가린 몫 s · 그 빛이 방까지 오는 몫 p(겉지가 앞을 가리면 그 빛 가림만큼 덜)
+    var hasD = k === 'double', tot = 0, s = 0, p = 0;
+    groups().forEach(function (gr, gi) {
+      var c = CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), x0 = c.cx - vw / 2, x1 = c.cx + vw / 2, sd = Math.min(c.sdw, vw / 2), part = C.sopen > 0.001;
+      var Td = Math.pow(ltDT(gi), Math.min(3, (vw / 2) / Math.max(0.01, c.dw)));
+      gr.js.forEach(function (j) {
+        var w = WINS[j], a = w.x - w.w / 2, area = w.w * (w.top - w.sill), i, x, cs = 0, cp = 0;
+        for (i = 0; i < 24; i++) {
+          x = a + w.w * (i + 0.5) / 24;
+          if (x > x0 && x < x1 && (!part || x < x0 + sd || x > x1 - sd)) { cs++; cp += hasD && ((x > x0 && x < x0 + c.dw) || (x < x1 && x > x1 - c.dw)) ? Td : 1; }
+        }
+        s += area * cs / 24; p += area * cp / 24; tot += area;
+      });
+    });
+    return tot ? { s: s / tot, p: p / tot } : { s: 0, p: 0 };
+  }
+  function shCov() {      // 다 걷었을 때(걷어 모인 천이 유리 가장자리를 조금 덮는다)에 견준 몫 — 앱 ltPassT와 같은 기준이라 다 걷으면 늘 0
+    var k = roomReady() ? kindNow() : null; if (k !== 'double' && k !== 'sheer') return { s: 0, p: 0 };
+    var o = C.open, so = C.sopen, a = shCovRaw(k), b;
+    C.open = 1; C.sopen = 1;
+    try { b = shCovRaw(k); } finally { C.open = o; C.sopen = so; }
+    function rel(x, x0) { return x0 < 0.999 ? clamp((x - x0) / (1 - x0), 0, 1) : 0; }
+    return { s: rel(a.s, b.s), p: rel(a.p, b.p) };
+  }
+  function shSun(gi, ts) {      // 해 지도에 넣는 속지 — [곧바로 지나는 몫, 지나는 몫 전체](앱 sunTList의 0.1 · 0.8). 결정 #583: 속지는 빛을 퍼뜨려 바닥에 창 모양이 거의 안 남는다
+    if (!GLW.on) return [0.1 * ts, 0.8 * ts];
+    var lv = lvOf(gi); return [(GLW.sd[lv] || 0) * ts, ((GLW.sd[lv] || 0) + (GLW.sf[lv] || 0)) * ts];
+  }
+  function shPool(sh) {      // 해가 들 때 바닥의 옅은 빛(앱의 창 앞 빛 판 patchMat을 다시 씀) — 속지를 지난 빛이 창 앞에 넓게 퍼진 것. 가린 몫만큼
+    if (!GLW.on || !sh || S.night) return 0;
+    return (GLW.pool[lvNow()] || 0) * shCov().p * ltSun() * GLS.k;
+  }
+  function shPatch() {      // ltAll 끝 — 속지를 걷고 칠 때마다 바닥의 옅은 빛을 따라 바꾼다(paintRoom만 기다리지 않게)
+    if (!GLW.on || !SUN.on) return;
+    var k = roomReady() ? kindNow() : null, sh = k === 'double' || k === 'sheer';
+    PATCH0 = S.night || (surfHex('floor') == null && !BLD) ? 0 : shPool(sh); patchMat.opacity = PATCH0 * SUNK.k;
+  }
+  var SHK = {}, SHOFF = false, SHZ = [0.044, 0.05, 0.024], DZB = 0.045;      // SHZ[2] 속지 앞(방 쪽) · DZB 겉지 뒤(창 쪽) — 두 레일 사이(7.5 cm, 커튼박스 6 cm)를 나눠 씀(사장님 12-04 밤 '둘 다 움직이는 동안 살짝씩 뚫림'): 둘을 더해도 레일 사이 − 6 mm
+  function zSoft(z, L) { var k = 0.6 * L, a = Math.abs(z); if (a <= k || L <= 0) return z; return (z < 0 ? -1 : 1) * (k + (L - k) * Math.tanh((a - k) / (L - k))); }      // 앞뒤로 L을 넘지 않게 부드럽게 — 0.6L까지는 그대로, 그 너머만 눌림(천이 옆 천에 닿아 밀린 것처럼)
+  function sheerK(vw, ns) {      // 다 쳤을 때(한 장 · 주름 ns개) 정면에서 본 평균 기울기의 역수 — 겹침을 넣어도 다 친 커튼 전체의 평균 비침은 고른 단계 그대로
+    var key = vw.toFixed(2) + '|' + ns + '|' + memNow('s') + '|' + FREE.on + '|' + leadAmt('s').toFixed(2); if (SHK[key]) return SHK[key];
+    var g = bakedSheer(vw, 2.4, ns, 1, 0); if (!g) return 1;
+    var a = g.geo.attributes.color.array, s = 0, m = 0, i; for (i = 3; i < a.length; i += 4) { s += Math.max(1 - 0.6 * (1 - a[i]), 0.3); m++; }
+    g.geo.dispose(); return (SHK[key] = m / Math.max(1e-6, s));
+  }
+  function shSync(st, vw, c, sr) {      // 짓고 나서 — 구운 속지면 꼭짓점 색(겹침 값)을 쓰고, 그림체면 예전 그대로
+    st.baked = !!sr.baked; var m = st.sh.material;
+    if (m.vertexColors !== st.baked) { m.vertexColors = st.baked; m.needsUpdate = true; }
+    if (m.userData.sh) m.userData.sh.k.value = st.baked ? sheerK(vw, c.ns) : 1;
+    shWSet();
+  }
+  function shWSet() { if (!SHW.u) return; var k = shWeave(); SHW.u.value.set(k, 1); SHW.t.value = k ? shTex(k) : null; }
+  // ───── 밑단 무게(결정 #581, 사장님 12-04): 일반 시접은 양 끝 밑 모서리에 납추 하나씩 · 리드밴드는 밴드가 밑단 전체의 무게를 잡는다 ─────
+  //  굽기는 밑단 무게 없이 천만 매단 모양이라, 그 위에서 계산으로 — 형상기억처럼 원단 양은 그대로, 모양만 당겨진다.
+  //  천이 가벼울수록(쉬폰) 같은 무게가 크게 듣고, 무거운 암막은 조금만 듣는다(납추 · 밴드 무게가 천 무게에 견줘 얼마나 되나).
+  var HEMX = { on: true };      // 시험 창: 밑단 무게 끄기(견주기)
+  var HLW = { chiffon: 0.85, thick: 0.6, linen: 0.45, black: 0.3 };      // 리드밴드가 주름을 고르게 하는 세기
+  var HCW = { chiffon: 0.9, thick: 0.75, linen: 0.6, black: 0.4 };       // 모서리 무게가 끝 세로선을 곧게 하는 세기
+  var LEADC = new WeakMap();
+  function sm01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+  function leadAmt(k) { return HEMX.on ? 1 - (k === 's' ? HEMV : DHEMV) : 0; }      // 0 일반 시접 ~ 1 리드밴드(시접 ↔ 리드밴드 바뀌는 움직임을 따라 차츰)
+  function leadFull(T) {      // 리드밴드를 다 넣은 표 — 밑단이 고르게 당겨져 주름마다 제멋대로인 것이 줄고, 여섯 주름의 평균 모양으로 가지런히. 위 40 cm는 그대로, 밑으로 갈수록 세게
+    var c0 = LEADC.get(T); if (c0) return c0;
+    var Dp = BAKE.D, P = BAKE.per, NPl = BAKE.pleats, CW = NPl * P + 1, Hb = BAKE.H, r, t, j, c, i;
+    var o = { xn: new Float32Array(T.xn), z: new Float32Array(T.z), ao: new Float32Array(T.ao) };
+    for (r = 0; r < Dp.length; r++) {
+      var w = sm01((Dp[r] - 0.4) / (Hb - 0.4)); if (w <= 0) continue;
+      var px = [], pz = [], pa = [];
+      for (t = 0; t <= P; t++) {      // 주름 하나의 평균 모양(끝 점은 다음 주름의 첫 점 — 표가 폭 이음을 맞춰 두어 어긋나지 않음)
+        var ax = 0, az = 0, aa = 0;
+        for (j = 0; j < NPl; j++) { i = r * CW + j * P + t; ax += T.xn[i] - j; az += T.z[i]; aa += T.ao[i]; }
+        px.push(ax / NPl); pz.push(az / NPl); pa.push(aa / NPl);
+      }
+      for (c = 0; c < CW; c++) {
+        j = Math.min(NPl - 1, Math.floor(c / P)); t = c - j * P; i = r * CW + c;
+        o.xn[i] += (j + px[t] - o.xn[i]) * w; o.z[i] += (pz[t] - o.z[i]) * w; o.ao[i] += (pa[t] - o.ao[i]) * w;
+      }
+    }
+    LEADC.set(T, o); return o;
+  }
+  function leadMix(T, a, cl) {      // a: 리드밴드 정도(0 ~ 1) × 천 무게에 따른 세기
+    var k = a * (HLW[cl] || 0.5); if (k <= 0.001) return T;
+    var L = leadFull(T), o = { xn: new Float32Array(T.xn.length), z: new Float32Array(T.z.length), ao: new Float32Array(T.ao.length) }, i;
+    for (i = 0; i < T.xn.length; i++) { o.xn[i] = T.xn[i] + (L.xn[i] - T.xn[i]) * k; o.z[i] = T.z[i] + (L.z[i] - T.z[i]) * k; o.ao[i] = T.ao[i] + (L.ao[i] - T.ao[i]) * k; }
+    return o;
+  }
+  // 천 양 끝은 늘 4 ~ 5 cm 천으로 끝난다(사장님 12-04 밤: 주름으로 끝내지 말 것) — 끝에서 첫 · 마지막 집은 자리(주름 마루)까지를 늘 ENDF.w로. 닫았을 때(반 칸 5 ~ 6 cm)는 조금 줄고, 걷어 모았을 때(반 칸 1 ~ 2 cm)는 넓어진다
+  var ENDF = { on: true, w: 0.045 };
+  function endFlat(pos, ds, K, P, dir) {
+    if (!ENDF.on || K < 2 * P) return;
+    var last = ds.length - 1, pr = 0, ri, q; while (pr < last && ds[pr] < 0.09) pr++;
+    function pk(q0, q1) { var b = q0, bz = -1e9; for (var t = q0; t <= q1; t++) { var z = pos[(pr * (K + 1) + t) * 3 + 2]; if (z > bz) { bz = z; b = t; } } return b; }      // 심지 밑 줄에서 가장 앞으로 나온 자리 = 집은 자리
+    var a = pk(0, P), b = pk(K - P, K);
+    for (ri = 0; ri <= last; ri++) {      // 커튼 폭(양 끝 자리)은 그대로 — 끝 천을 4.5 cm로 하고 남은 폭에 주름을 고르게 다시 나눔(닫았을 때 가운데 틈이 생기지 않게)
+      var o = ri * (K + 1), e0 = pos[o * 3] * dir, e1 = pos[(o + K) * 3] * dir, xa = pos[(o + a) * 3] * dir, xb = pos[(o + b) * 3] * dir, na = e0 + ENDF.w, nb = e1 - ENDF.w, x;
+      if (nb - na < 0.02 || xb - xa < 1e-4) continue;
+      for (q = 0; q <= K; q++) {
+        x = pos[(o + q) * 3] * dir;
+        x = q < a ? na - (xa - x) * ENDF.w / Math.max(1e-4, xa - e0) : q > b ? nb + (x - xb) * ENDF.w / Math.max(1e-4, e1 - xb) : na + (x - xa) * (nb - na) / (xb - xa);
+        pos[(o + q) * 3] = dir * x;
+      }
+    }
+  }
+  function hemCorner(pos, ds, K, P, cl) {      // 양 끝 밑 모서리 무게(일반 시접의 납추 · 리드밴드도 모서리를 잡음) — 커튼 끝 세로선이 다림추처럼 곧게 내려가고, 안쪽으로 주름 하나 안에서 풀린다
+    if (!HEMX.on) return;
+    var A = HCW[cl] || 0.6, last = ds.length - 1, pr = 0, ri, e, dq, q, w, p, p0;
+    while (pr < last && ds[pr] < 0.1) pr++;      // 기준: 심지 바로 아래 줄(윗단에 매달린 끝 자리)
+    for (ri = pr + 1; ri <= last; ri++) {
+      var wd = A * sm01((ds[ri] - ds[pr]) / 0.5); if (wd <= 0) continue;
+      for (e = 0; e < 2; e++) for (dq = 0; dq <= P; dq++) {
+        q = e ? K - dq : dq; w = wd * Math.pow(1 - dq / P, 2); if (w <= 0) continue;
+        p = (ri * (K + 1) + q) * 3; p0 = (pr * (K + 1) + q) * 3;
+        pos[p] += (pos[p0] - pos[p]) * w; pos[p + 2] += (pos[p0 + 2] - pos[p + 2]) * w;
+      }
+    }
+  }
+  // ───── 형상기억 없음 — 가운데 주름이 자유롭게(사장님 12-04 오후: 주름을 곧게 세우고 밑단 무게를 넣고 나니 형상기억과 차이가 너무 좁아짐 → 닫히는 자리는 지금처럼 맞물리고, 가운데에서 차이를) ─────
+  //  형상기억은 열로 금을 잡아 위에서 밑단까지 같은 주름 · 같은 간격(구운 주름 그대로 — 사장님 12-04 저녁 '고르게(바로 전)을 쓰면'). 없으면 천이 제 무게로 떨어지며 주름마다 깊이가 다르고(깊은 골 · 얕은 골), 간격이 조금씩 벌어지고 좁아지며, 밑으로 갈수록 조금씩 옆으로 옮겨 간다.
+  //  양 끝(닫히는 자리 · 벽 쪽) 한 주름 남짓은 그대로 — 닫으면 지금처럼 맞물린다. 위 25 cm는 심지가 잡아 그대로, 그 아래로 갈수록. 가벼운 천일수록 크게, 리드밴드면 밑단이 당겨져 덜(원단 양 · 폭은 그대로)
+  var FREE = { on: true, chiffon: 1, thick: 0.85, linen: 0.7, black: 0.5 };
+  function fnoise(u, seed) { var i = Math.floor(u), f = u - i, t = f * f * (3 - 2 * f); function hh(n) { var v = Math.imul(n ^ Math.imul(seed, 0x27d4eb2d), 0x9e3779b1); v = Math.imul(v ^ (v >>> 15), 0x85ebca6b); v ^= v >>> 13; return (v >>> 0) / 2147483647.5 - 1; } return hh(i) * (1 - t) + hh(i + 1) * t; }      // 매끈한 들쭉날쭉(같은 자리는 늘 같은 값 — 걷고 칠 때 주름이 바뀌지 않게) · 정수 섞기로 가볍게(움직이는 동안 매 장면 셈)
+  function freeMid(pos, ds, K, P, cl, mem, lead, seed, k0) {
+    if (!FREE.on || mem) return;
+    var A = (FREE[cl] || 0.7) * (1 - 0.7 * lead), last = ds.length - 1, ri, q; if (A <= 0.001) return;
+    var lam = Math.abs(pos[K * 3] - pos[0]) / Math.max(1, K / P);      // 주름 하나의 폭(윗단)
+    for (ri = 0; ri <= last; ri++) {
+      var wd = A * sm01((ds[ri] - 0.2) / 1.0); if (wd <= 0) continue;
+      var o = ri * (K + 1) * 3, zm = 0;
+      for (q = 0; q <= K; q++) zm += pos[o + q * 3 + 2]; zm /= K + 1;
+      for (q = 0; q <= K; q++) {
+        var tq = sm01((Math.min(q, K - q) / P - 0.4) / 1.2); if (tq <= 0) continue;      // 양 끝 한 주름 남짓은 그대로
+        var u = q / P + (k0 || 0), w = wd * tq, p = o + q * 3;
+        pos[p + 2] = zm + (pos[p + 2] - zm) * (1 + 0.8 * fnoise(u * 0.85 + ds[ri] * 0.08, seed) * w);      // 주름 깊이 — 깊은 골 · 얕은 골(위아래로는 아주 천천히 바뀜)
+        pos[p] += 0.18 * lam * fnoise(u * 0.9 + ds[ri] * 0.06, seed + 7) * w;      // 간격이 벌어지고 좁아짐 — 사장님 12-04 저녁: 밑으로 가며 옆으로 옮겨 가던 것(비스듬한 그림자 줄)은 거의 뺌
+      }
+    }
+  }
   // 주름진 천 한 장 — 폭 w를 주름 n개로 나눠 앞뒤로 굽이치게 짓는다. dir: 바깥 끝에서 안쪽으로 가는 방향(+1 / -1)
   function ribbon(w, h, n, A0, mode, dir, hem, dbl) {
-    if (!dbl) { var bk = bakedRibbon(w, h, n, mode, dir, hem); if (bk) return bk; }      // 368번: 겉커튼은 구운 모양(설정이 그림체거나 표가 없으면 아래 고른 물결)      // hem(18판): 밑단 시접의 높이(0이면 없음 — 리드밴드) · dbl: 접힌 자리를 한 겹 더 짓는다(비치는 속지)
+    if (!dbl) { var bk = bakedRibbon(w, h, n, mode, dir, hem); if (bk) return bk; } else { var bs = bakedSheer(w, h, n, dir, hem); if (bs) return bs; }      // #196: 속지도 구운 모양      // 368번: 겉커튼은 구운 모양(설정이 그림체거나 표가 없으면 아래 고른 물결)      // hem(18판): 밑단 시접의 높이(0이면 없음 — 리드밴드) · dbl: 접힌 자리를 한 겹 더 짓는다(비치는 속지)
     var nabi = mode === 'nabi', lam = w / n, q = lam < 0.03 ? 4 : (nabi ? 12 : 8), K = n * q;
     var pin = Math.min(0.09, h * 0.2), hw = Math.min(0.02, lam * 0.3), Ap = clamp(A0, 0.014, 0.035), e = 0.002;
     var ys = nabi ? [h / 2, h / 2 - pin, -h / 2] : [h / 2, -h / 2], y1 = ys[1], hr = -1;
@@ -1764,7 +2144,7 @@
   }
 
   function ribbon2(vw, h, n, A0, hem, dw) {      // 양옆으로 걷힌 속지(19판) — 왼쪽 자락(0 → dw)과 오른쪽 자락(vw − dw → vw)을 한 덩어리로. 덮개 그림(비침)은 벌 전체 폭에 맞춰 칠하므로 가로 자리(uv)는 벌 기준으로 다시 매긴다
-    var a = ribbon(dw, h, n, A0, 'wave', 1, hem, true), b = ribbon(dw, h, n, A0, 'wave', -1, hem, true);
+    var a = ribbon(dw, h, n, A0, 'wave', 1, hem, true), b = (a.baked && bakedSheerR(dw, h, n, hem)) || ribbon(dw, h, n, A0, 'wave', -1, hem, true);      // #196: 구운 속지면 오른쪽 자락도 다 쳤을 때와 같은 방향(거울로 뒤집지 않음)
     function shift(arr) { var o = arr.slice(), i; for (i = 0; i < o.length; i += 3) o[i] += vw; return o; }
     function join(g1, g2) {
       if (!g1 || !g2) return null;
@@ -1774,9 +2154,10 @@
       for (i = 0; i < g1.index.count; i++) I.push(g1.index.getX(i));
       for (i = 0; i < g2.index.count; i++) I.push(g2.index.getX(i) + n1);
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I);
+      if (g1.attributes.color && g2.attributes.color) { var c1 = g1.attributes.color.array, c2 = g2.attributes.color.array, CC = new Float32Array(c1.length + c2.length); CC.set(c1); CC.set(c2, c1.length); g.setAttribute('color', new THREE.BufferAttribute(CC, g1.attributes.color.itemSize)); }      // #196
       g1.dispose(); g2.dispose(); return g;
     }
-    return { geo: join(a.geo, b.geo), edge: a.edge.concat(shift(b.edge)), fold: a.fold.concat(shift(b.fold)), pin: [], hem: a.hem.concat(shift(b.hem)), hemGeo: join(a.hemGeo, b.hemGeo) };
+    return { geo: join(a.geo, b.geo), edge: a.edge.concat(shift(b.edge)), fold: a.fold.concat(shift(b.fold)), pin: [], hem: a.hem.concat(shift(b.hem)), hemGeo: join(a.hemGeo, b.hemGeo), baked: !!a.baked };
   }
   function bandGeo(w, h, list, shade) {      // 가로 띠 여러 줄 — list: 위에서부터 [y0, y1] · shade: 밝기(면마다 밝기를 달리하는 재료에 쓸 때)
     var P = [], U = [], I = [], Cc = [];
@@ -2050,10 +2431,12 @@
       setGeo(st.rail2, new THREE.BoxGeometry(vw, 0.014, 0.02)); st.rail2.position.set(c.cx, c.topY + 0.007, c.zs); setEdges(st.rail2E, st.rail2.geometry);
       setGeo(st.zone, new THREE.PlaneGeometry(vw, c.h)); st.zone.position.set(c.cx, c.cy, c.zd);
       var shem = HEMV > 0.03 ? HEM * HEMV : 0, sdw = Math.min(c.sdw, vw / 2), sgt = 1 - sdw / (vw / 2);      // sdw: 속지 한쪽 자락의 폭(19판 — 속지도 양옆으로 걷힌다) · sgt: 모인 정도
-      var sr = C.sopen < 0.001 ? ribbon(vw, c.h, c.ns, 0.016, 'wave', 1, shem, true) : ribbon2(vw, c.h, Math.max(3, Math.round(c.ns / 2)), Math.min(0.016 + 0.012 * sgt, Math.max(0.016, c.zs - 0.006)), shem, sdw);      // 다 쳤을 때는 한 장 그대로, 걷으면 두 자락(모일수록 주름이 깊어진다)
+      var zg = Math.max(0.02, c.zd - c.zs - 0.006); SHZ = [Math.max(0.01, c.zs - 0.024), Math.max(0.01, c.zd - c.zs - 0.025), 0.35 * zg]; DZB = 0.65 * zg;      // #196 레일 사이(− 6 mm)를 속지 앞 35 % · 겉지 뒤 65 %로 나눔(사장님 12-04 밤 '둘 다 움직이는 동안 살짝씩 뚫림') · 아래: 구운 속지면 다 쳐도 걷을 때와 같은 두 자락(사장님 12-04 밤 '속지는 닫히는 순간 원단이 살짝 변함' — 다 쳤을 때만 가운데 이음 · 반 칸 없는 한 장으로 짓던 것)
+      var sr = C.sopen < 0.001 && !(bakeOn() && !SHOFF && BAKE.tab) ? ribbon(vw, c.h, c.ns, 0.016, 'wave', 1, shem, true) : ribbon2(vw, c.h, Math.max(3, Math.round(c.ns / 2)), Math.min(0.016 + 0.012 * sgt, Math.max(0.016, c.zs - 0.006)), shem, sdw);      // 다 쳤을 때는 한 장 그대로, 걷으면 두 자락(모일수록 주름이 깊어진다)
       void 0;      // 속지 밑단 — 시접이면 접힌 자리가 두 겹, 리드밴드면 없다
       setGeo(st.sh, sr.geo); st.shId.geometry = sr.geo; st.sh.position.set(c.cx - vw / 2, c.cy, c.zs); setLines(st.shF, sr.fold); setLines(st.shE, sr.edge);
       setGeo(st.shH, sr.hemGeo || new THREE.BufferGeometry()); setLines(st.shHL, sr.hem);
+      shSync(st, vw, c, sr);      // #196: 구운 속지면 겹침 값 · 결
       [[st.l, -1], [st.r, 1]].forEach(function (a) {
         var d = a[0], sg = a[1], r = ribbon(c.dw, c.h, c.n, c.A, C.pleat, -sg, DHEMV > 0.03 ? HEM * DHEMV : 0);      // 19판(결정 #405): 겉지 밑단도 시접 · 리드밴드 — 리드밴드면 박은 선이 없다
         setGeo(d.m, r.geo); d.id.geometry = r.geo; d.m.position.set(c.cx + sg * vw / 2, c.cy, c.zd); d.p.size(c.dw, c.h, 11);
@@ -2087,7 +2470,7 @@
     var k = roomReady() ? kindNow() : null, hasSh = k === 'double' || k === 'sheer', dl = lvNow(), gs = groups();
     gs.forEach(function (gr, gi) {      // 속커튼 덮개 — 폭마다 덮는 정도. 걷혀서 모이면 천이 겹쳐 덜 비친다(19판)
       var st = POOL['c' + gi]; if (!st || !st.live) return;
-      var c = CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), x0 = c.cx - vw / 2, sp = stripsOf(gr, gi), f = Math.min(3, (vw / 2) / Math.max(0.01, Math.min(c.sdw, vw / 2))), a0 = ltAlpha(LVA[lvOf(gi)]);      // 밤에는 바깥이 어두워 속커튼이 더 막아 보인다
+      var c = CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), x0 = c.cx - vw / 2, sp = stripsOf(gr, gi), f = st.baked ? 1 : Math.min(3, (vw / 2) / Math.max(0.01, Math.min(c.sdw, vw / 2))), a0 = ltAlpha(LVA[lvOf(gi)]);      // 밤에는 바깥이 어두워 속커튼이 더 막아 보인다
       var sig = [lvOf(gi) + '@' + LT.out.toFixed(2), vw.toFixed(3), x0.toFixed(3), f.toFixed(2), sp ? sp.list.map(function (q) { return q[0].toFixed(3) + ',' + q[1].toFixed(3) + ',' + q[2]; }).join(';') : ''].join('|');
       if (st.asig === sig) return; st.asig = sig;
       var g = st.actx; g.fillStyle = gray(1 - Math.pow(1 - a0, f)); g.fillRect(0, 0, 512, 2);
@@ -2883,7 +3266,7 @@
     SHMATS.forEach(function (m) { tint(m, sheerHex(), anim); });
     tickMat.color.set(S.night ? 0xffffff : INK); tickMat.opacity = S.night ? 0.26 : 0.2;
     var open = bl ? blOpen() : dr ? C.open : 1;      // 블라인드는 내려 있어도 살이 누우면 · 띠가 겹치면 빛이 든다(18판)
-    PATCH0 = S.night || (fh == null && !BLD) || SUN.on ? 0 : (bl && !QUICK ? 0.52 * open : 0.18 + 0.34 * open) * (sh ? 1 - 0.55 * LVA[lvNow()] * (1 - 0.8 * C.sopen) : 1) * (QUICK ? sun().p : ltSun()) * GLS.k; patchMat.opacity = PATCH0 * SUNK.k;      // 263번: 짓기에서는 바닥 색을 칠하기 전(빗금)에도 빛이 든다 — 방향을 확인한 만큼(SUNK)      // 바닥에 드는 빛 — 낮에만, 걷은 만큼, 창 방향만큼, 속커튼이 비치는 만큼
+    PATCH0 = S.night || (fh == null && !BLD) || (SUN.on && !(GLW.on && sh)) ? 0 : SUN.on ? shPool(sh) : (bl && !QUICK ? 0.52 * open : 0.18 + 0.34 * open) * (sh ? 1 - 0.55 * LVA[lvNow()] * (1 - 0.8 * C.sopen) : 1) * (QUICK ? sun().p : ltSun()) * GLS.k; patchMat.opacity = PATCH0 * SUNK.k;      // 263번: 짓기에서는 바닥 색을 칠하기 전(빗금)에도 빛이 든다 — 방향을 확인한 만큼(SUNK)      // 바닥에 드는 빛 — 낮에만, 걷은 만큼, 창 방향만큼, 속커튼이 비치는 만큼
     for (key in POOL) {
       o = POOL[key];
       if (o.kind === 'glass') o.m.visible = o.g.visible = o.t.visible = o.live && gon;
@@ -3017,7 +3400,7 @@
     return h;
   }
   function finTap(key) {      // 리담 핏은 방의 커튼이 바로 한 폭 더(빼면 한 폭 덜)
-    if (key === 'shape0' || key === 'shape1') FIN.shape = key === 'shape1';
+    if (key === 'shape0' || key === 'shape1') { FIN.shape = key === 'shape1'; layout(); }      // #196: 형상기억 — 주름이 밑단까지 가지런히
     else if ((key === 'fit0' || key === 'fit1') && (key === 'fit1') !== FIN.fit) {
       var was = groups().map(function (g) { return CB(g).pok; });      // 370번: 바꾸기 전 보이는 폭 수(CB 바닥이 핏을 따라 바뀌므로 먼저 읽음)
       FIN.fit = key === 'fit1';
@@ -4025,7 +4408,7 @@
     return out;
   }
   // ───── 260번: 손님용 — 고를 때 본 후보만 바꿔 걸어 보기(겉지 세 자리 · 속지 네 폭). 크기 · 모양은 손대지 않는다 ─────
-  function gFab(c) { return { name: c.name || '', hex: hexOk(c.hex), density: c.density || null, blackout: c.blackout || null, blindKind: null, band: null }; }
+  function gFab(c) { return { name: c.name || '', hex: hexOk(c.hex), density: c.density || null, gsm: c.gsm || null, blackout: c.blackout || null, blindKind: null, band: null }; }
   function guestSetup(G) {
     GUEST = { d: G.drape ? G.drape.list : [], s: G.sheer ? G.sheer.list : [], di: G.drape ? G.drape.at : -1, si: G.sheer ? G.sheer.at : -1, last: null, still: !!G.still };
     GUEST.d0 = GUEST.di; GUEST.s0 = GUEST.si; GUEST.last = GUEST.d.length ? 'drape' : GUEST.s.length ? 'sheer' : kindNow() === 'sheer' ? 'sheer' : kindNow() === 'blind' ? 'blind' : 'drape';      // 273번: 블라인드 공간은 블라인드
@@ -4152,7 +4535,7 @@
   var RO = window.ResizeObserver ? new ResizeObserver(function () { if (ALIVE) resize(); }) : null;
   function start(I, done) {      // 열기 — 받은 값으로 짓거나(새로) 저장한 입체 방을 되살린다(크기가 같으면)
     SESSION++; ALIVE = true; LIVE = 0; ONFIN = done || null;
-    HOST.name = I.name || '공간'; LAYER = I.layers || {}; FIXED = !!I.fixed; BKFIX = !!I.bkFixed; SIG = I.sig || ''; MSIG = I.msig || null; SEED = I.seed || null;
+    HOST.name = I.name || '공간'; LAYER = I.layers || {}; MEMI = { d: !!(LAYER.drape && LAYER.drape.shape), s: !!(LAYER.sheer && LAYER.sheer.shape) } /* 371번 */; FIXED = !!I.fixed; BKFIX = !!I.bkFixed; SIG = I.sig || ''; MSIG = I.msig || null; SEED = I.seed || null;
     SURFS.wall = (I.wall ? [I.wall] : []).concat(SAMPLES.wall); SURFS.floor = (I.floor ? [I.floor] : []).concat(SAMPLES.floor);
     tweens.length = 0; glideId++; GT = null; NUDGE = null; drag = null; BEAT = false; clearTimeout(advT); FGRP = null;      // 363번
     unpack(DEF); P = {}; DELTA = {};
@@ -4344,6 +4727,8 @@
       return { name: clean(f.name), hex: hexOk(f.hex), density: f.density || null, blackout: f.blackout || null, wide: f.wide != null ? !!f.wide : null /* 368번: 대폭이면 겉커튼 이음선 없음 */, blindKind: f.blindKind || null, band: Array.isArray(f.band) && f.band[0] > 0 && f.band[1] > 0 ? [f.band[0], f.band[1]] : null, slat: num(f.slat) && f.slat >= 0.01 && f.slat <= 0.1 ? +f.slat : null };      // 297번: 날개 폭(m) — 원단의 mm(10 ~ 100)
     }
     var layers = { drape: fab('drape'), sheer: fab('sheer'), blind: fab('blind') };
+    var shp = false, cd = by.drape, PR = window.Pricing; if (cd) { try { shp = !!(PR && PR.shapeOn ? PR.shapeOn(cd, typeof FABRIC_DB !== 'undefined' ? FABRIC_DB : null) : Number(cd.shapeFee) > 0); } catch (e) { shp = Number(cd.shapeFee) > 0; } }
+    if (layers.drape) layers.drape.shape = shp; if (layers.sheer) layers.sheer.shape = shp;      // 371번(결정 #587): 형상기억은 방 하나에 한 값(견적의 '형상기억 가공' — 겉지 품목에 붙음, 늘 형상인 원단 포함) — 마무리처럼 겉지 · 속지가 같이 따름
     var type = r.roomType || (m && m.종류) || null;
     if (!type) ROOMS.forEach(function (k) { if (!type && String(r.name || '').indexOf(k) >= 0) type = k; });
     var kind = itemKind(items) || KMAP[m && m.구성] || KMAP[r.planComp] || null;

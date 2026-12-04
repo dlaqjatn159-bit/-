@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261400';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261401';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -1315,13 +1315,14 @@
             measuredColor: ed.measuredColor || base.measuredColor || null, windowDir: ed.windowDir || base.windowDir, privacy: ed.privacy || base.privacy || null, lightBlock: ed.lightBlock || base.lightBlock || null });
         const picked = (ed.items || []).filter(i => i.fabricId && (i.presetType === 'drape' || i.presetType === 'sheer' || i.presetType === 'blind'));      // 273번: 블라인드도 방 그림 · 손님용 입체 방에
         if (!picked.length) return null;
-        const items = picked.map(i => ({ presetType: i.presetType, fabricId: i.fabricId, colorName: i.colorName, width: room.width, height: room.height, leadBand: i.presetType === 'sheer' ? !!ed.leadBand : i.presetType === 'drape' && !!ed.drapeLead, pleatType: i.presetType === 'drape' && ed.drapePleat === 'wave' ? '평주름' : '나비주름' }));      // 369번: 겉지 밑단도 · 370번: 겉지 주름도
+        const shp = !!ed.shapeFee || (picked.some(i => i.presetType === 'drape') && picked.filter(i => i.presetType === 'drape').every(i => window.Pricing.shapeAlways(window.Pricing.pickFabric(FABRIC_DB, i.fabricId))));      // 371번(결정 #587): 형상기억 넣기(또는 늘 형상인 원단)면 손님용 입체 방 · 멈춘 그림도 가지런한 주름
+        const items = picked.map(i => ({ presetType: i.presetType, shapeFee: i.presetType === 'drape' && shp ? 1 : 0, fabricId: i.fabricId, colorName: i.colorName, width: room.width, height: room.height, leadBand: i.presetType === 'sheer' ? !!ed.leadBand : i.presetType === 'drape' && !!ed.drapeLead, pleatType: i.presetType === 'drape' && ed.drapePleat === 'wave' ? '평주름' : '나비주름' }));      // 369번: 겉지 밑단도 · 370번: 겉지 주름도
         const cands = k => { const it = picked.find(i => i.presetType === k); return it ? cz.colorPick.candsOf(it) : null; };
         return { room, items, measure: cz.room3dMeasure ? cz.room3dMeasure(room) : null, fabricOf: cz.room3dFabricOf, fit: !!ed.hotelFit, guest: { drape: cands('drape'), sheer: cands('sheer') } };
     }
     function finStillKey(o) {
         const mc = o.room.measuredColor || {};
-        return JSON.stringify([o.room.id || '', o.room.width, o.room.height, o.items.map(i => [i.presetType, i.fabricId, i.colorName, i.leadBand, i.pleatType]), o.fit, mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, o.room.room3d ? JSON.stringify(o.room.room3d) : 0, o.measure ? JSON.stringify(o.measure) : 0]);
+        return JSON.stringify([o.room.id || '', o.room.width, o.room.height, o.items.map(i => [i.presetType, i.fabricId, i.colorName, i.leadBand, i.pleatType, i.shapeFee]), o.fit, mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, o.room.room3d ? JSON.stringify(o.room.room3d) : 0, o.measure ? JSON.stringify(o.measure) : 0]);
     }
     function finWide(el) {      // 그림이 왔음 — 숨겼던 칸 · 넓은 띠를 되살림(그리다 그만둔 뒤 다시 그린 경우)
         el.hidden = false;
