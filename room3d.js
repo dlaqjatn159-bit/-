@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261398';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261399';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -3044,7 +3044,7 @@
         h += hungHtml('blind');
       } else h += hungHtml('drape');
       // 모양(17판) — 방 위에 떠 있던 크기 · 주름 · 폭수 줄이 걸린 원단 줄 아래로 왔다
-      h += '<div class="shapeblk">' + (FIN ? (sm ? srow('밑단', tapChip('hem', 'fold', '', '기본', '', !C.lead) + tapChip('hem', 'lead', '', '리드밴드', '', !!C.lead), 'first') : hasD ? finRows() : '') : '') + sizeRows();      // 296번: 마무리 — 견적에 들어가는 마무리 줄을 크기보다 먼저
+      h += '<div class="shapeblk">' + (FIN ? (sm ? srow('밑단', tapChip('hem', 'fold', '', '기본', '', !C.lead) + tapChip('hem', 'lead', '', '리드밴드', '', !!C.lead), 'first') : hasD ? finRows() + srow('밑단', tapChip('hem', 'fold', '', '기본', '', !C.dlead) + tapChip('hem', 'lead', '', '리드밴드', '', !!C.dlead)) : '') : '') + sizeRows();      // 369번: 겉지에도 밑단 · 296번: 마무리 — 견적에 들어가는 마무리 줄을 크기보다 먼저
       if (!FIN && (sm || hasD)) { var ld = sm ? C.lead : C.dlead; h += srow('밑단', tapChip('hem', 'fold', '', '기본', '', !ld) + tapChip('hem', 'lead', '', '리드밴드', '', !!ld)); }      // 19판(결정 #405): 겉지 장에도 같은 자리에 같은 줄 — 값은 겹마다 따로      // 18판: 속지 밑단 — 시접(기본) · 리드밴드(현행 앱 139번과 같다: 속지가 있을 때만, 겉지는 늘 시접)
       if (hasD && !sm && !FIN) {      // 296번: 마무리에서는 주름 · 폭 수 대신 리담 핏
         b = CB();
@@ -3813,7 +3813,9 @@
     NUDGE.t = setTimeout(function again() { if (!NUDGE) return; nudge(k, d); NUDGE.t = setTimeout(again, 70); }, 420);
   }
   var drag = null, ghost = null, DRAGS = { surf: 1, type: 1, cand: 1, fab: 1 };      // 끌어다 놓을 수 있는 칩
-  function endDrag() {
+  var DRAGPT = '';      // 369번: 지금 끌기를 시작한 손가락 종류(touch · pen · mouse)
+  function endDrag() { try { endDrag0(); } finally { drag = null; } }      // 369번: 뒷정리가 어긋나도 붙잡은 손가락은 꼭 놓는다
+  function endDrag0() {
     if (ghost) { ghost.remove(); ghost = null; }
     stage.classList.remove('aim');
     if (drag && drag.chip) drag.chip.classList.remove('lifted');
@@ -3822,7 +3824,11 @@
     drag = null;
   }
   on('pointerdown', function (e) {
-    if (drag) return;
+    if (drag) {      // 369번: 끄는 손이 아직 닿아 있으면 그대로(펜 + 손바닥 · 두 손가락). 같은 펜 · 마우스가 다시 눌렀거나, 손가락으로 끌던 중 새 첫 손가락이 닿았으면 지난 손을 뗀 기록이 빠진 것 — 놓아 주고 이 누름을 받는다
+      if (!(e.pointerId === drag.pid || (e.isPrimary && e.pointerType === 'touch' && DRAGPT === 'touch'))) return;
+      var d0 = drag; endDrag(); if (d0.type === 'fur' && d0.it) { d0.it.ghost = false; d0.it.gx = d0.it.gz = null; buildFurs(); } render();
+    }
+    DRAGPT = e.pointerType;
     var chip = e.target.closest('[data-chip]'), grip = e.target.closest('[data-grip]'), ng = e.target.closest('[data-nudge]');
     if (ng) { e.preventDefault(); nudgeStart(ng.dataset.nudge, +ng.dataset.d); return; }
     if (chip && chip.dataset.chip !== 'none') {
@@ -4011,8 +4017,8 @@
   }
   function layersOut() {      // 앱 품목에 쓸 것 — dw · dh: 손으로 바꾼 가로 · 세로(cm 차이). 커튼은 한 벌(창 묶음 하나)일 때만, 블라인드는 창 하나일 때만 — 여럿이면 어느 품목의 크기인지 정할 수 없어 0
     var k = kindNow(), out = {}, z = { w: 0, h: 0 }, cur = groups().length === 1 ? DELTA.cur || z : z, bd = WINS.length === 1 ? DELTA.blind || z : z;
-    if (k === 'double' || k === 'drape') out.drape = { dw: cur.w, dh: cur.h };
-    if (k === 'double' || k === 'sheer') out.sheer = { dw: cur.w, dh: cur.h, leadBand: !!C.lead };      // 속지 밑단 — 리드밴드(앱 139번과 같은 뜻). 겉지 리드밴드(C.dlead)는 room3d에만
+    if (k === 'double' || k === 'drape') out.drape = { dw: cur.w, dh: cur.h, leadBand: !!C.dlead };      // 369번: 겉지 밑단도 앱 품목으로(속지와 따로)
+    if (k === 'double' || k === 'sheer') out.sheer = { dw: cur.w, dh: cur.h, leadBand: !!C.lead };      // 속지 밑단 — 리드밴드(앱 139번과 같은 뜻). 겉지는 윗줄(369번)
     if (k === 'blind') out.blind = { dw: bd.w, dh: bd.h };
     return out;
   }
@@ -4087,7 +4093,7 @@
     res = { done: !!done, pack: o };
     if (done) { res.sizes = sizesOut(); res.layers = layersOut(); res.view = S.view; }
     if (go) res.goFabric = go;
-    if (FIN) res.finish = { shape: FIN.shapeLocked || FIN.shape, fit: FIN.fit, lead: !!C.lead, drape: FIN.di !== FIN.d0 ? FIN.di : null, sheer: FIN.si !== FIN.s0 ? FIN.si : null };      // 296번: 마무리 값 · 바꿔 건 후보
+    if (FIN) res.finish = { shape: FIN.shapeLocked || FIN.shape, fit: FIN.fit, lead: !!C.lead, dlead: !!C.dlead, drape: FIN.di !== FIN.d0 ? FIN.di : null, sheer: FIN.si !== FIN.s0 ? FIN.si : null };      // 296번: 마무리 값 · 바꿔 건 후보
     var cb = ONFIN; ONFIN = null; if (cb) cb(res);
   }
   function builtEnd() {      // 263번: 짓기를 마침 — 선택으로 가지 않고 닫으며 지은 값을 돌려준다(앱이 폰 실측과 같은 꼴로 바꿔 공간을 만든다). 지은 방은 pack으로(공간의 room3d)
@@ -4160,7 +4166,7 @@
     A.asked = true; A.type = I.type || A.type; A.gaze = I.gaze || null; A.light = I.light || null;
     if (I.kind && (FIXED || !restored)) A.kind = I.kind;
     if (I.bkind && (BKFIX || !A.bkind)) A.bkind = I.bkind;
-    C.sl = I.lv; C.lead = !!I.lead; if (I.pleat === 'nabi') C.pleat = 'nabi';
+    C.sl = I.lv; C.lead = !!I.lead; C.dlead = !!I.dlead; if (I.pleat === 'nabi') C.pleat = 'nabi';      // 369번: 겉지 밑단도 앱 품목 값으로
     ['wall', 'floor'].forEach(function (k) { if (I.build) { S[k] = null; P[k] = I[k] ? 0 : null; return; } S[k] = I[k] ? 0 : p ? hexIdx(k, p[k + 'Hex']) : null; });      // 263번: 짓기에서는 잰 색도 확인 전(두 박자로 칠해진다)
     UNDO = []; STGK = ''; S.sel = null; S.kopen = false; S.hideFur = false; S.night = false; S.fv = null; S.wsel = 0; S.csel = 0;
     OPID++; OPENED = false; ZID++; ZT = 0; V.s = 0; FC.on = false; V.az = 0.62; V.el = 0.6; V.h = 0; V.hy = 0; V.yaw = 0;
@@ -4383,7 +4389,7 @@
       gaze: GAZE[r.privacy] || null, light: LIGHT[r.lightBlock] || null,
       bkind: bk || BKM[r.blindWant] || null, bkFixed: !!bk,
       lv: layers.sheer && LVD[layers.sheer.density] != null ? LVD[layers.sheer.density] : null,
-      lead: !!(sh && sh.leadBand), pleat: dr && /나비/.test(String(dr.pleatType || '')) ? 'nabi' : null,
+      lead: !!(sh && sh.leadBand), dlead: !!(dr && dr.leadBand), pleat: dr && /나비/.test(String(dr.pleatType || '')) ? 'nabi' : null,
       curW: cw && num(cw.width) ? cw.width / 100 : null, curH: cw && num(cw.height) ? cw.height / 100 : null,      // 266번: 높이도 처음 크기
       blW: by.blind && num(by.blind.width) ? by.blind.width / 100 : null,
       pack: r.room3d && typeof r.room3d === 'object' ? r.room3d : null,

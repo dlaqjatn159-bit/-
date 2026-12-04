@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261398';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261399';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // space.js — 고객 화면 중심 화면(1-Space): 왼쪽 기둥·공간 칸 그리기·한 톤 밝게/진하게·원단 바꾸기·알림·수정하기 화면 (130-4④에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -634,7 +634,9 @@
                 touched = true;
             }
             const L = res.layers.sheer, cs = L && r.curtains.find(x => x.presetType === 'sheer');
-            if (cs && typeof L.leadBand === 'boolean' && !!cs.leadBand !== L.leadBand) { cs.leadBand = L.leadBand; touched = true; }      // 139번과 같은 칸 — 겉지 품목에는 넣지 않음
+            if (cs && typeof L.leadBand === 'boolean' && !!cs.leadBand !== L.leadBand) { cs.leadBand = L.leadBand; touched = true; }      // 139번과 같은 칸
+            const LD = res.layers.drape, cd = LD && r.curtains.find(x => x.presetType === 'drape');
+            if (cd && typeof LD.leadBand === 'boolean' && !!cd.leadBand !== LD.leadBand) { cd.leadBand = LD.leadBand; touched = true; }      // 369번: 겉지 밑단도 같은 길(겉지 · 속지 따로)
             if (touched) {
                 r.curtains.forEach(c => { c.calc = calculateV1ItemPrice(c); });
                 r.subtotal = r.curtains.reduce((s, x) => s + ((x.calc && x.calc.curtainSubtotal) || 0), 0);

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261398';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261399';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -501,6 +501,7 @@
             shapeFee: false,      // 212번: 형상기억·호텔핏은 끔으로 시작, 손님이 '넣기'로 켬
             hotelFit: false,
             leadBand: false,      // 139번: 밑단 기본은 시접 (리드밴드는 고를 때만)
+            drapeLead: false,      // 369번: 겉지 밑단 — 속지(leadBand)와 따로
             items: []
         };
         if (target.isConfigured && target.curtains && target.curtains.length > 0) {
@@ -509,7 +510,8 @@
             ed.height = Number(first.height) || 235;
             ed.shapeFee = target.curtains.some(c => c.shapeFee > 0);
             ed.hotelFit = target.curtains.some(c => c.hotelFit);
-            ed.leadBand = target.curtains.some(c => c.leadBand);
+            ed.leadBand = target.curtains.some(c => c.presetType !== 'drape' && c.leadBand);
+            ed.drapeLead = target.curtains.some(c => c.presetType === 'drape' && c.leadBand);      // 369번
         }
         // "수정"으로 들어온 공간(질문을 거쳐 만든 공간만): 지난번 답을 기억해 두었다가 질문 화면에 회색으로 표시
         if (target.isConfigured && target.diagnosed) {
@@ -1251,17 +1253,16 @@
                 + (locked ? '' : `<button type="button" class="fo-act" data-k="${key}" aria-label="${name} ${on ? '빼기' : '넣기'}" onclick="window.concierge.toggleFinishOpt('${key}')">${on ? '빼기' : '넣기'}</button>`)
                 + `<p class="fo-say">${say}</p></div>`;
         };
+        const hem = (ly, lead, name) => `<div class="fo-row fo-hem"><span class="fo-nm font-serif-kr">${name}</span><div class="fo-pick" role="group" aria-label="${name}">`      // 369번: 밑단 줄 — 겉지 · 속지 따로
+            + `<button type="button" data-hem="0" data-ly="${ly}" class="${lead ? '' : 'on'}" aria-pressed="${!lead}" onclick="window.concierge.setHem(false, '${ly}')">기본</button>`
+            + `<button type="button" data-hem="1" data-ly="${ly}" class="${lead ? 'on' : ''}" aria-pressed="${lead}" onclick="window.concierge.setHem(true, '${ly}')">리드밴드</button></div></div>`;
         if (hasDrape) {
             const shapeLocked = room.items.filter(i => i.presetType === 'drape').every(i => window.Pricing.shapeAlways(window.Pricing.pickFabric(FABRIC_DB, i.fabricId)));      // 248번: 겉지가 모두 늘 형상인 원단이면 뺄 수 없음
             h += row('shapeFee', '형상기억 가공', '주름을 열로 잡아 두어 더 가지런하게 떨어집니다', shapeLocked);      // 212번: 손님이 넣기/빼기 (158번 사장님만 누르기에서 바꿈)
             h += row('hotelFit', '리담 핏', '원단을 한 폭 더 넣어 주름이 깊고 풍성해집니다');      // 230번: 호텔핏 → 리담 핏
+            h += hem('drape', !!room.drapeLead, hasSheer ? '겉커튼 밑단' : '밑단');      // 369번
         }
-        if (hasSheer) {
-            const lead = !!room.leadBand;
-            h += '<div class="fo-row fo-hem"><span class="fo-nm font-serif-kr">밑단</span><div class="fo-pick" role="group" aria-label="밑단">'
-                + `<button type="button" data-hem="0" class="${lead ? '' : 'on'}" aria-pressed="${!lead}" onclick="window.concierge.setHem(false)">기본</button>`
-                + `<button type="button" data-hem="1" class="${lead ? 'on' : ''}" aria-pressed="${lead}" onclick="window.concierge.setHem(true)">리드밴드</button></div></div>`;
-        }
+        if (hasSheer) h += hem('sheer', !!room.leadBand, hasDrape ? '속커튼 밑단' : '밑단');      // 139번 · 369번
         return h + '</div>';
     }
     // 누른 뒤 줄만 다시 그리고 누른 자리에 초점을 돌려 둠
@@ -1278,7 +1279,7 @@
             btn.setAttribute('aria-label', `${nm} ${on ? '빼기' : '넣기'}`);
         });
         box.querySelectorAll('.fo-pick button').forEach(btn => {
-            const on = (btn.getAttribute('data-hem') === '1') === !!room.leadBand;
+            const on = (btn.getAttribute('data-hem') === '1') === !!room[btn.getAttribute('data-ly') === 'drape' ? 'drapeLead' : 'leadBand'];      // 369번: 겉지 · 속지 밑단 따로
             if (btn.classList.contains('on') === on) return;
             btn.classList.toggle('on', on);
             btn.setAttribute('aria-pressed', String(on));
@@ -1299,7 +1300,7 @@
             measuredColor: ed.measuredColor || base.measuredColor || null, windowDir: ed.windowDir || base.windowDir, privacy: ed.privacy || base.privacy || null, lightBlock: ed.lightBlock || base.lightBlock || null });
         const picked = (ed.items || []).filter(i => i.fabricId && (i.presetType === 'drape' || i.presetType === 'sheer' || i.presetType === 'blind'));      // 273번: 블라인드도 방 그림 · 손님용 입체 방에
         if (!picked.length) return null;
-        const items = picked.map(i => ({ presetType: i.presetType, fabricId: i.fabricId, colorName: i.colorName, width: room.width, height: room.height, leadBand: i.presetType === 'sheer' && !!ed.leadBand }));
+        const items = picked.map(i => ({ presetType: i.presetType, fabricId: i.fabricId, colorName: i.colorName, width: room.width, height: room.height, leadBand: i.presetType === 'sheer' ? !!ed.leadBand : i.presetType === 'drape' && !!ed.drapeLead }));      // 369번: 겉지 밑단도
         const cands = k => { const it = picked.find(i => i.presetType === k); return it ? cz.colorPick.candsOf(it) : null; };
         return { room, items, measure: cz.room3dMeasure ? cz.room3dMeasure(room) : null, fabricOf: cz.room3dFabricOf, fit: !!ed.hotelFit, guest: { drape: cands('drape'), sheer: cands('sheer') } };
     }
@@ -1388,7 +1389,7 @@
             const c = L.list[i]; if (!c || !c.fabricId) return;
             it.fabricId = c.fabricId; it.colorName = c.colorName; it.seatKey = c.seatKey || null;
         });
-        if (res.finish) { ed.shapeFee = !!f.shape; ed.hotelFit = !!f.fit; ed.leadBand = !!f.lead; }      // 마무리 화면의 세 줄과 같은 칸
+        if (res.finish) { ed.shapeFee = !!f.shape; ed.hotelFit = !!f.fit; ed.leadBand = !!f.lead; ed.drapeLead = !!f.dlead; }      // 마무리 화면의 줄과 같은 칸(369번: 겉지 밑단 더함)
         if (res.goFabric) {
             const idx = ed.items.findIndex(x => x.presetType === res.goFabric);
             if (idx >= 0 && res.goFabric === 'blind') {      // 298번: 블라인드는 종류부터 다시(콤비 → 롤 · 우드로도 바꿀 수 있게). 지난 종류는 회색 표시(was-picked) → 고르면 바로 이 칸의 원단 고르기(selectBlindKind)
@@ -2734,10 +2735,10 @@
             refreshFinishOpts(`[data-k="${key}"]`);
         },
         finRoomOpen: function() { finRoomOpen(); },      // 260번: 마무리 화면의 공간 그림
-        setHem: function(lead) {
+        setHem: function(lead, ly) {      // 369번: ly가 'drape'면 겉지 밑단, 아니면 속지(139번 그대로)
             if (!state.editingRoom) return;
-            state.editingRoom.leadBand = !!lead;
-            refreshFinishOpts(`[data-hem="${lead ? 1 : 0}"]`);
+            state.editingRoom[ly === 'drape' ? 'drapeLead' : 'leadBand'] = !!lead;
+            refreshFinishOpts(`[data-hem="${lead ? 1 : 0}"][data-ly="${ly === 'drape' ? 'drape' : 'sheer'}"]`);
         },
         commitRoomCart: function() {
             const roomTarget = state.roomsCart.find(r => r.id === state.editingRoomId);
@@ -2765,7 +2766,7 @@
                         hwName: isBlind ? '블라인드 일체형' : (item.presetType === 'panel' ? '2줄 패널 레일' : '기본 레일'),
                         hwPrice: isBlind ? 0 : hwPriceOf(item.presetType === 'panel' ? 'rail_2line' : 'rail'),      // 설정의 자당 단가 (29번)
                         shapeFee: isBlind ? 0 : ((item.presetType === 'drape' && state.editingRoom.shapeFee) ? 1 : 0),      // 켜짐 표시 (금액은 rates)
-                        leadBand: isBlind ? false : Boolean(item.presetType === 'sheer' && state.editingRoom.leadBand),
+                        leadBand: isBlind ? false : Boolean(item.presetType === 'sheer' ? state.editingRoom.leadBand : item.presetType === 'drape' && state.editingRoom.drapeLead),      // 369번: 겉지 밑단도
                         hotelFit: isBlind ? false : Boolean(item.presetType === 'drape' && state.editingRoom.hotelFit),
                         panes: isBlind && roomTarget.panes ? JSON.parse(JSON.stringify(roomTarget.panes)) : undefined      // 216번: 공간 나눔을 블라인드 품목으로
                     };
