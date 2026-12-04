@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261403';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261404';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1625,6 +1625,7 @@
   //  설정 칸 '입체 방 겉커튼 그림'이 그림체면(또는 표를 받기 전 · 못 받으면) 지금까지의 고른 물결 그대로. 속커튼(속지)은 그대로(다음에 굽기).
   var BAKE = { R: [0.12, 0.25, 0.40, 0.55, 0.70], D: [0, 0.02, 0.04, 0.06, 0.08, 0.09, 0.11, 0.14, 0.18, 0.23, 0.3, 0.4, 0.5, 0.62, 0.76, 0.92, 1.1, 1.3, 1.5, 1.7, 1.9, 2.1, 2.25, 2.35, 2.4],
     per: 24, pleats: 6, H: 2.4, cloth: 0.25, sheen: 0.10, tab: null, ask: 0, url: 'photos/texture/drape_bake_v4.png' };      // D: 표의 줄(위에서 m) · per: 주름 하나의 점 · H: 구운 길이 · cloth: 주름 하나에 드는 천
+  function sWaveOn() { try { return localStorage.getItem('redam_sheer_wave_v1') === 'show'; } catch (e) { return false; } }      // 374번(결정 #594): 설정 칸 '마무리 속커튼 주름' — 기본은 나비주름만(줄 숨김)
   function bakeOn() { try { return localStorage.getItem('redam_room3d_drape_v1') !== 'drawn'; } catch (e) { return true; } }      // 설정 칸(settings.js) — 기본은 구운 모양(사실적)
   function bakeLoad() {      // 표 그림 받기 — 한 번만. 칸 하나 = 16비트 값(빨강 · 초록), 줄 = 표(주름 · 천 · 모임) × 값(가로 · 앞뒤 · 그늘) × 깊이
     if (BAKE.tab || BAKE.ask > Date.now()) return; BAKE.ask = Infinity;      // 못 받으면 30초 뒤에야 다시 · 표가 틀리면 다시 안 받음(그림체로)
@@ -3411,8 +3412,8 @@
     var h = srow('형상기억', FIN.shapeLocked ? tapChip('fin', 'lock', '', '넣기', '', true) : tapChip('fin', 'shape0', '', '빼기', '', !FIN.shape) + tapChip('fin', 'shape1', '', '넣기', '', !!FIN.shape)) + '<p class="fsay">주름을 열로 잡아 두어 더 가지런하게 떨어집니다</p>';
     return h;      // 373번(결정 #591 · #593): 리담 핏 줄은 뺌 — 한 폭 더는 폭 수 +로(늘린 폭도 기본 값). 이미 리담 핏이 든 옛 견적은 FIN.fit이 그대로 따라감(줄만 없음)
   }
-  function sfinRow() {      // 372번(결정 #590): 속커튼 형상기억 — 겉커튼과 따로(같은 이름 · 같은 설명). 늘 형상인 속지는 '넣기'만
-    return srow('형상기억', FIN.sshapeLocked ? tapChip('fin', 'slock', '', '넣기', '', true) : tapChip('fin', 'sshape0', '', '빼기', '', !FIN.sshape) + tapChip('fin', 'sshape1', '', '넣기', '', !!FIN.sshape)) + '<p class="fsay">주름을 열로 잡아 두어 더 가지런하게 떨어집니다</p>';      // 373번: 주름 줄 다음
+  function sfinRow(cls) {      // 374번: 주름 줄을 숨기면 이 줄이 맨 위('first')      // 372번(결정 #590): 속커튼 형상기억 — 겉커튼과 따로(같은 이름 · 같은 설명). 늘 형상인 속지는 '넣기'만
+    return srow('형상기억', FIN.sshapeLocked ? tapChip('fin', 'slock', '', '넣기', '', true) : tapChip('fin', 'sshape0', '', '빼기', '', !FIN.sshape) + tapChip('fin', 'sshape1', '', '넣기', '', !!FIN.sshape), cls) + '<p class="fsay">주름을 열로 잡아 두어 더 가지런하게 떨어집니다</p>';      // 373번: 주름 줄 다음
   }
   // 373번(결정 #591): 마무리 두 단계 — 겉커튼 장: 주름 / 폭 수 / 형상기억 / 밑단, 속커튼 장: 주름 / 형상기억 / 밑단(양을 바꾸는 줄 없음). 크기 줄은 그 아래 그대로
   function dPleatRow(cls) { return srow('주름', tapChip('pleat', 'wave', '<i class="ic">' + IC.wave + '</i>', '일반 주름', '', C.pleat === 'wave', true) + tapChip('pleat', 'nabi', '<i class="ic">' + IC.nabi + '</i>', '나비 주름', '', C.pleat === 'nabi', true), cls); }      // 겉지 주름(370번 줄 그대로)
@@ -3450,7 +3451,7 @@
         h += hungHtml('blind');
       } else h += hungHtml('drape');
       // 모양(17판) — 방 위에 떠 있던 크기 · 주름 · 폭수 줄이 걸린 원단 줄 아래로 왔다
-      h += '<div class="shapeblk">' + (FIN ? (sm ? sPleatRow('tall first') + sfinRow() + hemRow(C.lead) : hasD ? dPleatRow('tall first') + dPokRow() + finRows() + hemRow(C.dlead) : '') : '') /* 373번: 마무리 두 단계의 줄 차례 */ + sizeRows();      // 369번: 겉지에도 밑단 · 296번: 마무리 — 견적에 들어가는 마무리 줄을 크기보다 먼저
+      h += '<div class="shapeblk">' + (FIN ? (sm ? (sWaveOn() || C.spleat === 'wave' ? sPleatRow('tall first') + sfinRow() : sfinRow('first')) /* 374번(결정 #594): 속커튼 주름 줄은 설정에서 켤 때만 — 이미 일반 주름인 옛 품목은 되돌릴 수 있게 보임 */ + hemRow(C.lead) : hasD ? dPleatRow('tall first') + dPokRow() + finRows() + hemRow(C.dlead) : '') : '') /* 373번: 마무리 두 단계의 줄 차례 */ + sizeRows();      // 369번: 겉지에도 밑단 · 296번: 마무리 — 견적에 들어가는 마무리 줄을 크기보다 먼저
       if (!FIN && (sm || hasD)) { var ld = sm ? C.lead : C.dlead; h += srow('밑단', tapChip('hem', 'fold', '', '기본', '', !ld) + tapChip('hem', 'lead', '', '리드밴드', '', !!ld)); }      // 19판(결정 #405): 겉지 장에도 같은 자리에 같은 줄 — 값은 겹마다 따로      // 18판: 속지 밑단 — 시접(기본) · 리드밴드(현행 앱 139번과 같다: 속지가 있을 때만, 겉지는 늘 시접)
       if (hasD && !sm && !FIN) {      // 공간 짓기: 크기 아래 주름 · 폭 수(그대로) · 373번: 마무리는 위 줄 차례(dPleatRow · dPokRow)
         h += dPleatRow('tall') + dPokRow();

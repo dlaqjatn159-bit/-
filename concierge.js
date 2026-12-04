@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261403';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261404';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -1275,6 +1275,7 @@
         }
         if (hasSheer) {      // 372번(결정 #590): 속커튼 형상기억 — 겉커튼과 따로
             const sLocked = room.items.filter(i => i.presetType === 'sheer').every(i => window.Pricing.shapeAlways(window.Pricing.pickFabric(FABRIC_DB, i.fabricId)));      // 늘 형상인 원단이면 뺄 수 없음(248번과 같게)
+            if (room.sheerPleat === 'wave' || (() => { try { return localStorage.getItem('redam_sheer_wave_v1') === 'show'; } catch (e) { return false; } })())      // 374번(결정 #594): 속커튼 주름 줄은 설정에서 켤 때만(이미 일반 주름이면 보임)
             h += pleatRow(room.sheerPleat === 'wave', 'sheer', hasDrape ? '속커튼 주름' : '주름');      // 373번(결정 #591): 속커튼 주름 · 형상기억 · 밑단(리담 핏 줄은 뺌 — 결정 #593)
             h += row('sheerShape', hasDrape ? '속커튼 형상기억' : '형상기억 가공', '주름을 열로 잡아 두어 더 가지런하게 떨어집니다', sLocked);
             h += hem('sheer', !!room.leadBand, hasDrape ? '속커튼 밑단' : '밑단');      // 139번 · 369번
