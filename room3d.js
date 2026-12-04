@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261404';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261405';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -2194,7 +2194,7 @@
   function blindGeo(b, bb, L) {
     var kn = bkNow(), K = BK[kn], SL = SLAT[kn], vbw = Math.min(bb.w, L - 0.006), hx = vbw / 2, by = bb.h / 2, e = 0.001, t = clamp(SLV, 0, SLAT[kn] ? 2 : 1), sl = [], ed, y;      // 294번: 날개는 0 아래로 닫힘 → 1 수평 → 2 위로 닫힘
     var bg = new THREE.PlaneGeometry(vbw, bb.h); b.id.geometry.dispose(); b.id.geometry = b.hit.geometry = bg;
-    b.m.position.set(bb.cx, bb.top - by, bb.zo); b.p.size(bb.w, bb.h, 11); b.band = !!K.band; b.m2.visible = b.m4.visible = b.band; b.ov.visible = b.band && !QUICK; b.sm.visible = !!(K.band || SL); b.sm.position.z = b.m4.position.z = 0;
+    b.m.position.set(bb.cx, bb.top - by, bb.zo); b.p.size(bb.w, bb.h, 11); b.ps.W = bb.w; b.ps.H = bb.h; b.ps.fit(); /* 375번: 뒤 겹의 무늬도 실제 크기로 */ b.band = !!K.band; b.m2.visible = b.m4.visible = b.band; b.ov.visible = b.band && !QUICK; b.sm.visible = !!(K.band || SL); b.sm.position.z = b.m4.position.z = 0;
     if (K.band) {      // 콤비 — 앞 겹은 제자리, 뒤 겹이 sft만큼 아래로(닫힘 = 반 칸)
       var bd = bandNow(), b0 = bd[0], per = b0 + bd[1], sft = (1 - t) * per / 2, opq = [], thin = [], opq2 = [], thin2 = [], a0, a1;
       for (y = 0; y < bb.h - 0.0005; y += per) { opq.push([y, Math.min(bb.h, y + b0)]); if (y + b0 < bb.h - 0.0005) thin.push([y + b0, Math.min(bb.h, y + per)]); }
@@ -3288,7 +3288,7 @@
       else if (o.kind === 'set') {
         o.l.m.visible = o.r.m.visible = o.rail.visible = o.gl.visible = o.gr.visible = o.live && dr; o.sh.visible = o.rail2.visible = o.gs.visible = o.gs2.visible = o.live && sh; o.shId.visible = k === 'sheer'; o.zone.visible = o.live && !bl;      // 351번: 바닥 음영도 그 겹을 따라
         o.l.p.set(o.live && dr && cur ? cur.l : null, anim); o.r.p.set(o.live && dr && cur ? cur.r : null, anim);
-      } else { o.m.visible = o.cas.visible = o.zone.visible = o.live && bl; o.m2.visible = o.live && bl && o.band; o.p.set(o.live && bl && cur ? cur.r : null, anim); o.ps.set(o.live && bl && cur ? cur.r : null, anim); tint(o.mat2, cur ? cur.r : BG, anim); }
+      } else { o.m.visible = o.cas.visible = o.zone.visible = o.live && bl; o.m2.visible = o.live && bl && o.band; o.p.set(o.live && bl && cur ? cur.r : null, anim); o.ps.set(o.live && bl && cur ? cur.r : null, anim); tint(o.mat2, cur ? cur.r : BG, anim); WV.dress(o, !!(o.live && bl && cur) && !SLAT[bkNow()]); }      // 375번: 콤비 · 롤에 실이 섞인 원단이면 무늬(우드 · 알루미늄은 한 색)
     }
     paintSheer(); MAT.apply(); ltAll();      // 368번: 바닥 무늬(바뀐 것이 없으면 아무것도 안 함)
     invalidate();
@@ -4697,6 +4697,25 @@
     }
     return { apply: apply };
   })();
+  // ───── 375번: 블라인드 무늬(실이 섞인 원단, 결정 #595 · 문서 #866) — 앞 판 · 뒤 겹의 막힌 띠에 실제 크기(256칸 × 실 굵기)로 깐다. 비치는 띠는 화면 색 그대로 ─────
+  //  무늬 판은 원단 · 색마다 한 번만 짓고, 작은 판(멀리서 볼 그림)을 빛 기준으로 같이 지어 멀리 볼수록 화면 색으로 모이고 줄이 일렁이지 않게(밉맵 · 비스듬히 볼 때 거르기)
+  var WV = (function () {
+    var cache = new Map();
+    function texFor(w, seed) {
+      var k = seed + '|' + JSON.stringify(w), cv, t;
+      if (!cache.has(k)) { cv = weaveCanvas(w, 256, weaveSeed(seed)); t = new THREE.CanvasTexture(cv); t.mipmaps = weaveMips(cv); t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); cache.set(k, { t: t, s: 256 * w.thread / 1000 }); }
+      return cache.get(k);
+    }
+    function dress(o, on) {      // 블라인드 한 장 — 무늬가 있는 원단이 걸렸으면 앞 판 · 뒤 겹에 무늬, 아니면 걷음(한 색)
+      var f = LAYER.blind, w = on && f ? f.weave : null, c, t1, t2;
+      if (!w) { if (o.p.tx) o.p.dress(null); if (o.ps.tx) o.ps.dress(null); return; }
+      c = texFor(w, (f.name || '') + '|' + (f.hex || ''));
+      if (o.p.tx && o.p.tx.source === c.t.source) return;      // 이미 그 무늬
+      t1 = c.t.clone(); t2 = c.t.clone(); t1.needsUpdate = t2.needsUpdate = true;
+      o.p.dress(t1, [c.s, c.s]); o.ps.dress(t2, [c.s, c.s]);
+    }
+    return { dress: dress };
+  })();
   function peek() {      // 시험용 — 안을 들여다보기만(앱은 쓰지 않는다)
     return { S: S, C: C, A: A, R: R, P: P, WINS: WINS, BOXES: BOXES, DELTA: function () { return DELTA; }, LAYER: LAYER, kindNow: kindNow, CB: CB, BB: BB, groups: groups, place: place, setView: setView, goStep: goStep, nudge: nudge, sizeNow: sizeNow, lvNow: lvNow, bkNow: bkNow, partDone: partDone, num: function () { return NUM; }, panelNext: panelNext, keyPress: keyPress, curNext: curNext,
       ltB: function () { if (kindNow() !== 'blind') return null; var fb = ltFaceB(), bb = BB(), lk = ltLeaks(WINS[bb.j], bb), q = fb.slat ? ltSlat(ltSlatPh(), fb.kn) : null; return { kn: fb.kn, dark: fb.dark, face: fb.face, low: fb.low, pass: ltPassB(), leak: [lk.l, lk.r, lk.b], zo: bb.zo, inBox: bb.inBox, el: LT.el, slat: q }; },
@@ -4709,6 +4728,58 @@
   }      // makeEngine 끝
 
   // ───────── 앱 → 입체 방: 받은 값 읽기(258번) — 크기는 폰 실측 → 앱의 크기 → 기본값(측정에서 확인) 순 ─────────
+  // ───────── 375번(결정 #595 · 문서 #866 · AI 할 일 #203): 실이 섞인 원단의 무늬 — 원단 고르기 견본 칩(RedamWeave.css)과 입체 방 블라인드가 같은 셈을 씀 ─────────
+  //  색의 weave = { threads: [{ hex, share }…] 어두운 실부터 · lay: 놓임(h 가로결 · grid 격자 · slub 마디 · dot 점 · pic 그림) · mm: { thread: 실 굵기, run: 결 길이 } } — 서버 입력표 넣기가 채움
+  //  지금 그릴 줄 아는 놓임은 가로결 하나(놓임이 비어 있으면 가로결 — BA 4401~4404). 다른 놓임은 그릴 줄 알 때까지 지금처럼 한 색. 추천 · 점수 · 이름은 그대로 화면 색(멀리서 본 색)
+  var WEAVE_DRAW = { h: 1 };
+  function weaveOf(w) {      // 받은 weave → 그릴 무늬 { threads, lay, thread(mm), run(mm) } · 못 그리면 null
+    if (!w || typeof w !== 'object' || !Array.isArray(w.threads)) return null;
+    var th = w.threads.filter(function (x) { return x && typeof x.hex === 'string' && /^#[0-9a-f]{6}$/i.test(x.hex) && +x.share > 0; }).map(function (x) { return { hex: x.hex, share: +x.share }; });
+    var lay = w.lay || 'h', mm = w.mm && typeof w.mm === 'object' ? w.mm : {};
+    function n(v, a, b, d) { v = +v; return isFinite(v) && v >= a && v <= b ? v : d; }
+    return th.length >= 2 && th.length <= 6 && WEAVE_DRAW[lay] === 1 ? { threads: th, lay: lay, thread: n(mm.thread, 0.1, 3, 0.4), run: n(mm.run, 2, 200, 16) } : null;
+  }
+  function weaveSeed(s) { var h = 2166136261, i; s = String(s); for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function weaveLum(n, seed, nx) {      // 가로결 모양(0 ~ 1, 가로 · 세로로 이어 깔림) — 두 가닥 굵기 결 · 한 가닥 결. nx: 한 장에 들어가는 결 길이 수
+    //  몇 cm짜리 덩이는 넣지 않음: 한 장(약 10 cm)이 되풀이되며 보통 거리에서 마름모 무늬로 일렁였음(시험 12-04) — 실 굵기 결만 두면 멀어질수록 고르게 화면 색으로 모임
+    function R(x, y, k) { var h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(k + seed, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+    function N(x, y, px, py, k) { var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), x0 = ix % px, x1 = (x0 + 1) % px, y0 = iy % py, y1 = (y0 + 1) % py, a = R(x0, y0, k), b = R(x1, y0, k), c = R(x0, y1, k), d = R(x1, y1, k); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; }
+    var L = new Float32Array(n * n), p1 = Math.max(1, Math.round(nx)), p2 = Math.max(2, Math.round(nx * 2.5)), h2 = n / 2, x, y, u, v;
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) { u = x / n; v = y / n; L[y * n + x] = 0.55 * N(u * p1, v * h2, p1, h2, 1) + 0.45 * N(u * p2, v * n, p2, n, 2); }
+    return L;
+  }
+  function weaveCanvas(w, n, seed) {      // 무늬 한 장(n × n 칸 = n × 실 굵기 mm) — 밝기 순위를 실 비율대로 나눠 실 색을 칠함(실 비율이 그대로 지켜짐)
+    var L = weaveLum(n, seed, n * w.thread / w.run), idx = new Uint32Array(n * n), tot = 0, k = 0, cut, i, c, p, cv = document.createElement('canvas'), g, im, d;
+    var rgb = w.threads.map(function (t) { tot += t.share; return [1, 3, 5].map(function (j) { return parseInt(t.hex.slice(j, j + 2), 16); }); });
+    for (i = 0; i < idx.length; i++) idx[i] = i;
+    idx.sort(function (a, b) { return L[a] - L[b]; });
+    cv.width = cv.height = n; g = cv.getContext('2d'); im = g.createImageData(n, n); d = im.data; cut = w.threads[0].share / tot * idx.length;
+    for (i = 0; i < idx.length; i++) { while (k < rgb.length - 1 && i >= cut) { k++; cut += w.threads[k].share / tot * idx.length; } c = rgb[k]; p = idx[i] * 4; d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 255; }
+    g.putImageData(im, 0, 0); return cv;
+  }
+  function weaveMips(cv) {      // 멀리서 볼 작은 판들 — 네 칸을 빛 기준(선형)으로 평균해 멀리 볼수록 실 색을 빛으로 섞은 평균(화면 색)에 모이게(문서 #866). 그림 엔진이 스스로 지으면 화면 값으로 섞여 조금 어두워짐
+    var n = cv.width, out = [cv], A = cv.getContext('2d').getImageData(0, 0, n, n).data, F = new Float32Array(n * n * 3), G, m, i, j, x, y, c2, g, im, D;
+    function lin(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    function enc(v) { v = v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; return Math.round(Math.max(0, Math.min(1, v)) * 255); }
+    for (i = 0; i < n * n; i++) for (j = 0; j < 3; j++) F[i * 3 + j] = lin(A[i * 4 + j]);
+    while (n > 1) {
+      m = n >> 1; G = new Float32Array(m * m * 3);
+      for (y = 0; y < m; y++) for (x = 0; x < m; x++) for (j = 0; j < 3; j++) G[(y * m + x) * 3 + j] = (F[(2 * y * n + 2 * x) * 3 + j] + F[(2 * y * n + 2 * x + 1) * 3 + j] + F[((2 * y + 1) * n + 2 * x) * 3 + j] + F[((2 * y + 1) * n + 2 * x + 1) * 3 + j]) / 4;
+      c2 = document.createElement('canvas'); c2.width = c2.height = m; g = c2.getContext('2d'); im = g.createImageData(m, m); D = im.data;
+      for (i = 0; i < m * m; i++) { D[i * 4] = enc(G[i * 3]); D[i * 4 + 1] = enc(G[i * 3 + 1]); D[i * 4 + 2] = enc(G[i * 3 + 2]); D[i * 4 + 3] = 255; }
+      g.putImageData(im, 0, 0); out.push(c2); F = G; n = m;
+    }
+    return out;
+  }
+  var WEAVE_CSS = new Map();
+  function weaveCss(c, key) {      // 원단 고르기 견본 칩 · 카드 바탕 — CSS background 값(무늬를 못 그리면 null). 같은 원단 · 색은 한 번만 그림
+    var w = weaveOf(c && c.weave), k, u;
+    if (!w || typeof document === 'undefined') return null;
+    k = key + '|' + JSON.stringify(w);
+    if (!WEAVE_CSS.has(k)) { try { WEAVE_CSS.set(k, weaveCanvas(w, 128, weaveSeed(key)).toDataURL('image/png')); } catch (e) { WEAVE_CSS.set(k, null); } }
+    u = WEAVE_CSS.get(k);
+    return u ? 'url(' + u + ') 0 0 / 64px 64px repeat, ' + (hexOk(c.hex) || w.threads[w.threads.length >> 1].hex) : null;
+  }
   var KMAP = { double: 'double', drape_only: 'drape', sheer_only: 'sheer', blind_only: 'blind' };      // 앱 구성 · 폰 실측 구성 → 입체 방 구성
   var DIRW = { S: '남', E: '동', W: '서', N: '북', '남': '남', '동': '동', '서': '서', '북': '북' };
   var LVD = { light: 0, medium: 1, day: 2, heavy: 3 };      // 원단 비침(data.js density) → 비침 넷(많이 비침 · 은은한 비침 · 낮 가림 · 중지)
@@ -4745,7 +4816,7 @@
       var c = by[k], f = null; if (!c) return null;
       try { f = fo(c); } catch (e) { f = null; }
       if (!f) return { name: '', hex: null, density: null, blindKind: null, band: null };
-      return { name: clean(f.name), hex: hexOk(f.hex), density: f.density || null, blackout: f.blackout || null, wide: f.wide != null ? !!f.wide : null /* 368번: 대폭이면 겉커튼 이음선 없음 */, blindKind: f.blindKind || null, band: Array.isArray(f.band) && f.band[0] > 0 && f.band[1] > 0 ? [f.band[0], f.band[1]] : null, slat: num(f.slat) && f.slat >= 0.01 && f.slat <= 0.1 ? +f.slat : null };      // 297번: 날개 폭(m) — 원단의 mm(10 ~ 100)
+      return { name: clean(f.name), hex: hexOk(f.hex), density: f.density || null, blackout: f.blackout || null, wide: f.wide != null ? !!f.wide : null /* 368번: 대폭이면 겉커튼 이음선 없음 */, blindKind: f.blindKind || null, weave: weaveOf(f.weave) /* 375번: 실이 섞인 원단의 무늬(그릴 수 있는 것만) */, band: Array.isArray(f.band) && f.band[0] > 0 && f.band[1] > 0 ? [f.band[0], f.band[1]] : null, slat: num(f.slat) && f.slat >= 0.01 && f.slat <= 0.1 ? +f.slat : null };      // 297번: 날개 폭(m) — 원단의 mm(10 ~ 100)
     }
     var layers = { drape: fab('drape'), sheer: fab('sheer'), blind: fab('blind') };
     var PR = window.Pricing, SDB = typeof FABRIC_DB !== 'undefined' ? FABRIC_DB : null;
@@ -4879,5 +4950,6 @@
   }
   function stats() { var s = { open: OPEN, inBody: !!(ROOT && ROOT.parentNode), roots: document.querySelectorAll('.r3d').length, styles: document.querySelectorAll('#r3d-style').length, engine: !!ENG }, i, k; if (ENG) { i = ENG.info(); for (k in i) s[k] = i[k]; } return s; }      // 시험용 — 열고 닫기를 되풀이해도 늘지 않는지
   function resign(pack, room, items) { if (pack && typeof pack === 'object') { pack.sig = sigOf(room); pack.seed = seedOf(items); } return pack; }      // 완료로 앱의 크기를 바꾼 뒤 공간 화면이 부름 — 바뀐 크기를 '그대로'로 적어 다음에 되살린다
+  window.RedamWeave = { css: weaveCss, of: weaveOf };      // 375번: 원단 고르기 견본 칩 · 카드 바탕(fabric-pick.js)이 씀
   window.RedamRoom3D = { open: open, still: still, close: close, isOpen: isOpen, back: back, stats: stats, resign: resign, _peek: function () { return ENG && ENG.alive() ? ENG.peek() : null; } };
 })();

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabric-pick.js']='20261404';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabric-pick.js']='20261405';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // fabric-pick.js — 고객 화면 원단 고르는 화면의 색상 덱·원단 카드·원단 사진 주소 기억·"찾는 중" 화면 (130-4②에서 concierge.js에서 떼어 냄). concierge.js 다음에 읽힘
 
 (function() {
@@ -40,6 +40,12 @@
         if (col && col.hex) return col.hex;
         return (typeof fabricToneFill === 'function') ? fabricToneFill(fabricId, colorName) : '#d9cdbb';
     }
+    // 375번(결정 #595): 견본 칩 · 카드 바탕 — 실이 섞인 원단은 실 색 무늬(입체 방과 같은 셈, room3d.js RedamWeave), 아니면 지금처럼 한 색
+    function swatchOf(fabricId, colorName) {
+        const col = (colorName && typeof fabricColorOf === 'function') ? fabricColorOf(fabricId, colorName) : null;
+        const css = (col && col.weave && window.RedamWeave) ? window.RedamWeave.css(col, fabricId + '|' + colorName) : null;
+        return css || colorFillOf(fabricId, colorName);
+    }
     // 고객에게 보여 줄 원단 이름: 괄호(암막률·가격 등), 가격, 앞의 책자 이름을 뺌. 색은 이름 옆에 따로 작게 (번호는 붙이지 않음)
     function fabricDisplayName(f) {
         let n = String(f.name || '');
@@ -80,7 +86,7 @@
         const { big, small } = custFabParts(f.id, pick, targetCategory === '블라인드' ? 'blind' : '');      // 350번(결정 #554): 원단 이름 대신 큰 글 색 이름 + 작은 글 리담 코드
         const isLast = idx === (state.fabPanelCount || 1) - 1;
         let h = `<div class="bookmark-card color-top" data-fab="${f.id}" style="right: 0;" onclick="window.concierge.handleQueueFabricClick('${f.id}')">`;
-        h += `<div class="bookmark-bg" style="background: ${colorFillOf(f.id, pick)};"></div>`;
+        h += `<div class="bookmark-bg" style="background: ${swatchOf(f.id, pick)};"></div>`;      // 375번: 실이 섞인 원단은 무늬
         // 사진은 앞·뒤 두 장: 색을 바꿀 때 뒤 장에 새 사진을 받아 겹쳐 바꿈. 주소는 미리 찾아 둔 것만 씀(아직 모르면 찾은 뒤 넣음)
         const known = knownPhoto(f.id, pick);
         h += `<img class="fabric-photo is-front" alt="" data-id="${f.id}" data-color="${pick}"${known ? ` src="${known}"` : (known === undefined ? ' data-pending="1"' : '')}>`;
@@ -96,7 +102,7 @@
             // 견본 칩: 색마다 하나(어울리는 색 순서). 누르면 그 색이 칸에 나옴, 지금 색은 밑줄. 칸(원단)을 누르면 지금 색으로 고름
             h += '<div class="fab-chips">' + order.map(nx => {
                 const label = colorTagOf(f, nx, n);
-                return `<button type="button" class="fab-chip${nx === pick ? ' on' : ''}" data-c="${String(nx).replace(/"/g, '&quot;')}" aria-label="${label}" aria-pressed="${nx === pick}" onclick="event.stopPropagation(); window.concierge.showColor('${f.id}', '${String(nx).replace(/'/g, "\\'")}')"><i style="background: ${colorFillOf(f.id, nx)};"></i></button>`;
+                return `<button type="button" class="fab-chip${nx === pick ? ' on' : ''}" data-c="${String(nx).replace(/"/g, '&quot;')}" aria-label="${label}" aria-pressed="${nx === pick}" onclick="event.stopPropagation(); window.concierge.showColor('${f.id}', '${String(nx).replace(/'/g, "\\'")}')"><i style="background: ${swatchOf(f.id, nx)};"></i></button>`;      // 375번: 견본 칩 — 실이 섞인 원단은 무늬
             }).join('') + '</div>';
         }
         h += `</div><p class="fab-diff">${fabricDiffLine(f.id)}</p></div>`;
@@ -345,7 +351,7 @@
         const { showcaseList } = fabricShowcase();
         return '<div class="fab-seek-found" aria-hidden="true">' + showcaseList.map(e => {
             const pick = colorDeckOrder(e.best)[0] || '';
-            return `<i style="background: ${colorFillOf(e.f.id, pick)};"></i>`;
+            return `<i style="background: ${swatchOf(e.f.id, pick)};"></i>`;      // 375번
         }).join('') + '</div>';
     }
     function playFabricSeek(stage, typeLabel, auto, then, done) {
