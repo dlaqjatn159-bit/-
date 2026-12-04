@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261401';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261402';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -500,6 +500,7 @@
             height: Number(target.height) || 0, // 41번
             sizeKnown: !!(Number(target.width) && Number(target.height)),      // 공간 추가 때 크기를 적었으면 원단 뒤에는 옵션(마무리)만
             shapeFee: false,      // 212번: 형상기억·호텔핏은 끔으로 시작, 손님이 '넣기'로 켬
+            sheerShape: false,      // 372번(결정 #590): 속지 형상기억 — 겉지(shapeFee)와 따로, 끔으로 시작
             hotelFit: false,
             leadBand: false,      // 139번: 밑단 기본은 시접 (리드밴드는 고를 때만)
             drapeLead: false,      // 369번: 겉지 밑단 — 속지(leadBand)와 따로
@@ -510,7 +511,8 @@
             const first = target.curtains[0];
             ed.width = Number(first.width) || 340;
             ed.height = Number(first.height) || 235;
-            ed.shapeFee = target.curtains.some(c => c.shapeFee > 0);
+            ed.shapeFee = target.curtains.some(c => c.presetType !== 'sheer' && c.shapeFee > 0);      // 372번(결정 #590): 겉지 형상기억
+            ed.sheerShape = target.curtains.some(c => c.presetType === 'sheer' && c.shapeFee > 0);      // 372번: 속지 형상기억 따로
             ed.hotelFit = target.curtains.some(c => c.hotelFit);
             ed.leadBand = target.curtains.some(c => c.presetType !== 'drape' && c.leadBand);
             ed.drapeLead = target.curtains.some(c => c.presetType === 'drape' && c.leadBand);      // 369번
@@ -1267,11 +1269,15 @@
         if (hasDrape) {
             h += pleatRow(room.drapePleat === 'wave');      // 370번: 겉커튼 줄 맨 위
             const shapeLocked = room.items.filter(i => i.presetType === 'drape').every(i => window.Pricing.shapeAlways(window.Pricing.pickFabric(FABRIC_DB, i.fabricId)));      // 248번: 겉지가 모두 늘 형상인 원단이면 뺄 수 없음
-            h += row('shapeFee', '형상기억 가공', '주름을 열로 잡아 두어 더 가지런하게 떨어집니다', shapeLocked);      // 212번: 손님이 넣기/빼기 (158번 사장님만 누르기에서 바꿈)
+            h += row('shapeFee', hasSheer ? '겉커튼 형상기억' : '형상기억 가공', '주름을 열로 잡아 두어 더 가지런하게 떨어집니다', shapeLocked);      // 212번: 손님이 넣기/빼기 (158번 사장님만 누르기에서 바꿈) · 372번: 속커튼 줄과 나란히면 '겉커튼'
             h += row('hotelFit', '리담 핏', '원단을 한 폭 더 넣어 주름이 깊고 풍성해집니다');      // 230번: 호텔핏 → 리담 핏
             h += hem('drape', !!room.drapeLead, hasSheer ? '겉커튼 밑단' : '밑단');      // 369번
         }
-        if (hasSheer) h += hem('sheer', !!room.leadBand, hasDrape ? '속커튼 밑단' : '밑단');      // 139번 · 369번
+        if (hasSheer) {      // 372번(결정 #590): 속커튼 형상기억 — 겉커튼과 따로
+            const sLocked = room.items.filter(i => i.presetType === 'sheer').every(i => window.Pricing.shapeAlways(window.Pricing.pickFabric(FABRIC_DB, i.fabricId)));      // 늘 형상인 원단이면 뺄 수 없음(248번과 같게)
+            h += row('sheerShape', hasDrape ? '속커튼 형상기억' : '형상기억 가공', '주름을 열로 잡아 두어 더 가지런하게 떨어집니다', sLocked);
+            h += hem('sheer', !!room.leadBand, hasDrape ? '속커튼 밑단' : '밑단');      // 139번 · 369번
+        }
         return h + '</div>';
     }
     // 누른 뒤 줄만 다시 그리고 누른 자리에 초점을 돌려 둠
@@ -1315,8 +1321,9 @@
             measuredColor: ed.measuredColor || base.measuredColor || null, windowDir: ed.windowDir || base.windowDir, privacy: ed.privacy || base.privacy || null, lightBlock: ed.lightBlock || base.lightBlock || null });
         const picked = (ed.items || []).filter(i => i.fabricId && (i.presetType === 'drape' || i.presetType === 'sheer' || i.presetType === 'blind'));      // 273번: 블라인드도 방 그림 · 손님용 입체 방에
         if (!picked.length) return null;
-        const shp = !!ed.shapeFee || (picked.some(i => i.presetType === 'drape') && picked.filter(i => i.presetType === 'drape').every(i => window.Pricing.shapeAlways(window.Pricing.pickFabric(FABRIC_DB, i.fabricId))));      // 371번(결정 #587): 형상기억 넣기(또는 늘 형상인 원단)면 손님용 입체 방 · 멈춘 그림도 가지런한 주름
-        const items = picked.map(i => ({ presetType: i.presetType, shapeFee: i.presetType === 'drape' && shp ? 1 : 0, fabricId: i.fabricId, colorName: i.colorName, width: room.width, height: room.height, leadBand: i.presetType === 'sheer' ? !!ed.leadBand : i.presetType === 'drape' && !!ed.drapeLead, pleatType: i.presetType === 'drape' && ed.drapePleat === 'wave' ? '평주름' : '나비주름' }));      // 369번: 겉지 밑단도 · 370번: 겉지 주름도
+        const lockAll = k => picked.some(i => i.presetType === k) && picked.filter(i => i.presetType === k).every(i => window.Pricing.shapeAlways(window.Pricing.pickFabric(FABRIC_DB, i.fabricId)));      // 늘 형상인 원단
+        const shp = { drape: !!ed.shapeFee || lockAll('drape'), sheer: !!ed.sheerShape || lockAll('sheer') };      // 371번(결정 #587): 형상기억 넣기(또는 늘 형상인 원단)면 손님용 입체 방 · 멈춘 그림도 가지런한 주름 · 372번(결정 #590): 겉지 · 속지 따로
+        const items = picked.map(i => ({ presetType: i.presetType, shapeFee: shp[i.presetType] ? 1 : 0, fabricId: i.fabricId, colorName: i.colorName, width: room.width, height: room.height, leadBand: i.presetType === 'sheer' ? !!ed.leadBand : i.presetType === 'drape' && !!ed.drapeLead, pleatType: i.presetType === 'drape' && ed.drapePleat === 'wave' ? '평주름' : '나비주름' }));      // 369번: 겉지 밑단도 · 370번: 겉지 주름도
         const cands = k => { const it = picked.find(i => i.presetType === k); return it ? cz.colorPick.candsOf(it) : null; };
         return { room, items, measure: cz.room3dMeasure ? cz.room3dMeasure(room) : null, fabricOf: cz.room3dFabricOf, fit: !!ed.hotelFit, guest: { drape: cands('drape'), sheer: cands('sheer') } };
     }
@@ -1401,10 +1408,11 @@
         const o = finRoom3DOpts(); if (!o) return false;
         const drapes = ed.items.filter(i => i.presetType === 'drape');
         const shapeLocked = drapes.length > 0 && drapes.every(i => window.Pricing.shapeAlways(window.Pricing.pickFabric(FABRIC_DB, i.fabricId)));      // 248번: 늘 형상인 원단
+        const sheers = ed.items.filter(i => i.presetType === 'sheer'), sshapeLocked = sheers.length > 0 && sheers.every(i => window.Pricing.shapeAlways(window.Pricing.pickFabric(FABRIC_DB, i.fabricId)));      // 372번(결정 #590): 속지도 따로
         const hp = drapes.length ? window.Pricing.handPok({ pok: ed.drapePok, pokW: ed.drapePokW, width: ed.width }) : 0;      // 370번: 손님이 전에 정한 폭 수(가로가 그대로일 때만)
         finBuildO = o;
         return R3.open({ room: o.room, items: o.items, measure: o.measure, fabricOf: o.fabricOf,
-            finish: { shape: !!ed.shapeFee, shapeLocked, fit: !!ed.hotelFit, cands: o.guest, pok: drapes.length ? finPok0(ed, drapes[0], hp) : 0 }, onClose: finBuildDone }) !== false;      // 370번: pok — 견적의 폭 수에서 시작
+            finish: { shape: !!ed.shapeFee, shapeLocked, sshape: !!ed.sheerShape, sshapeLocked, fit: !!ed.hotelFit, cands: o.guest, pok: drapes.length ? finPok0(ed, drapes[0], hp) : 0 }, onClose: finBuildDone }) !== false;      // 370번: pok — 견적의 폭 수에서 시작
     }
     function finBuildDone(res) {
         const o = finBuildO, ed = state.editingRoom, id = state.editingRoomId; finBuildO = null;
@@ -1418,7 +1426,7 @@
             const c = L.list[i]; if (!c || !c.fabricId) return;
             it.fabricId = c.fabricId; it.colorName = c.colorName; it.seatKey = c.seatKey || null;
         });
-        if (res.finish) { ed.shapeFee = !!f.shape; ed.hotelFit = !!f.fit; ed.leadBand = !!f.lead; ed.drapeLead = !!f.dlead; if (f.pleat) ed.drapePleat = f.pleat === 'wave' ? 'wave' : 'nabi'; if (!res.done) finPokSet(ed, f, false); }      // 마무리 화면의 줄과 같은 칸(369번: 겉지 밑단 더함)
+        if (res.finish) { ed.shapeFee = !!f.shape; ed.sheerShape = !!f.sshape /* 372번 */; ed.hotelFit = !!f.fit; ed.leadBand = !!f.lead; ed.drapeLead = !!f.dlead; if (f.pleat) ed.drapePleat = f.pleat === 'wave' ? 'wave' : 'nabi'; if (!res.done) finPokSet(ed, f, false); }      // 마무리 화면의 줄과 같은 칸(369번: 겉지 밑단 더함)
         if (res.goFabric) {
             const idx = ed.items.findIndex(x => x.presetType === res.goFabric);
             if (idx >= 0 && res.goFabric === 'blind') {      // 298번: 블라인드는 종류부터 다시(콤비 → 롤 · 우드로도 바꿀 수 있게). 지난 종류는 회색 표시(was-picked) → 고르면 바로 이 칸의 원단 고르기(selectBlindKind)
@@ -2760,7 +2768,7 @@
         },
         // 139번: 형상기억·호텔핏 빼기/넣기, 밑단 시접/리드밴드
         toggleFinishOpt: function(key) {
-            if (!state.editingRoom || (key !== 'shapeFee' && key !== 'hotelFit')) return;
+            if (!state.editingRoom || (key !== 'shapeFee' && key !== 'sheerShape' && key !== 'hotelFit')) return;      // 372번: sheerShape
             state.editingRoom[key] = !state.editingRoom[key];
             refreshFinishOpts(`[data-k="${key}"]`);
         },
@@ -2801,7 +2809,7 @@
                         floorGap: item.floorGap || 0,
                         hwName: isBlind ? '블라인드 일체형' : (item.presetType === 'panel' ? '2줄 패널 레일' : '기본 레일'),
                         hwPrice: isBlind ? 0 : hwPriceOf(item.presetType === 'panel' ? 'rail_2line' : 'rail'),      // 설정의 자당 단가 (29번)
-                        shapeFee: isBlind ? 0 : ((item.presetType === 'drape' && state.editingRoom.shapeFee) ? 1 : 0),      // 켜짐 표시 (금액은 rates)
+                        shapeFee: isBlind ? 0 : ((item.presetType === 'sheer' ? state.editingRoom.sheerShape : item.presetType === 'drape' && state.editingRoom.shapeFee) ? 1 : 0),      // 켜짐 표시 (금액은 rates) · 372번(결정 #590): 속지는 sheerShape
                         leadBand: isBlind ? false : Boolean(item.presetType === 'sheer' ? state.editingRoom.leadBand : item.presetType === 'drape' && state.editingRoom.drapeLead),      // 369번: 겉지 밑단도
                         hotelFit: isBlind ? false : Boolean(item.presetType === 'drape' && state.editingRoom.hotelFit),
                         pok: (item.presetType === 'drape' && state.editingRoom.drapePok > 0) ? state.editingRoom.drapePok : undefined,      // 370번: 손님이 정한 폭 수 — 정할 때 가로(pokW)와 품목 가로가 같을 때만 견적에(pricing.js handPok)

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261401';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261402';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1652,9 +1652,8 @@
     var B = BAKE; if (!bakeOn()) return null; if (!B.tab) { bakeLoad(); return null; }
     var lam = w / n, cloth = LAYER.drape && LAYER.drape.blackout === 'full' ? 'black' : 'linen', RR = BAKE.R;
     var r = clamp(lam / B.cloth, RR[0], RR[RR.length - 1]), ri = 0; while (ri < RR.length - 2 && r > RR[ri + 1]) ri++;
-    var m = mode === 'nabi' ? 'nabi' : 'wave', TA = B.tab[memKey(m + '|' + cloth + '|' + RR[ri].toFixed(2), 'd')], TB = B.tab[memKey(m + '|' + cloth + '|' + RR[ri + 1].toFixed(2), 'd')];      // #196 형상기억 넣기면 반듯하게 떨어지는 나비 표(사장님 12-04 밤)
+    var m = mode === 'nabi' ? 'nabi' : 'wave', TA = memTab(m + '|' + cloth + '|' + RR[ri].toFixed(2), 'd'), TB = memTab(m + '|' + cloth + '|' + RR[ri + 1].toFixed(2), 'd');      // #196 집은 자리(일반 주름은 마루)를 칸 한가운데로(사장님 12-04 저녁: 주름이 끝에 붙을 일은 없고 주름 옆 천이 반 칸쯤) · 372번: 형상기억 넣기여도 윗단 나비주름은 그대로(memTab)
     if (!TA || !TB) return null;
-    TA = pinchTab(TA); TB = pinchTab(TB);      // #196 집은 자리(일반 주름은 마루)를 칸 한가운데로(사장님 12-04 저녁: 주름이 끝에 붙을 일은 없고 주름 옆 천이 반 칸쯤)
     var LA = leadAmt('d'); if (LA > 0.001) { TA = leadMix(TA, LA, cloth); TB = leadMix(TB, LA, cloth); }      // #196 밑단 무게(결정 #581): 리드밴드면 밑단 전체가 당겨져 가지런히
     var mix = (r - RR[ri]) / (RR[ri + 1] - RR[ri]), P = B.per, CW = B.pleats * P + 1, D = B.D, Hb = B.H, top = Math.min(0.4, h * 0.4);
     function rowOf(d) {      // 앱의 깊이(위에서 m) → 표의 줄(소수) — 위 40 cm는 그대로, 그 아래는 남은 길이에 맞춰 늘이거나 줄임
@@ -1733,10 +1732,24 @@
   //  형상기억(사장님 12-04 저녁): 넣으면 구운 주름 그대로 고르게, 빼면 가운데 주름이 들쭉날쭉(freeMid). 예전 '반듯하게 접힌 면'(memT)은 뺐다.
   var MEMD0 = 0.11, MEMI = null;      // MEMI: 입체 방을 열 때 받은 형상기억 { d, s } — 공간 짓기 · 손님용(371번)
   function memNow(k) {      // 형상기억 넣기인가(k: 'd' 겉지 · 's' 속지) — 마무리에서는 넣기 · 빼기 단추(FIN), 그 밖(공간 짓기 · 손님용 · 멈춘 그림)은 견적 그대로(371번 · 결정 #587)
-    if (FIN) return !!(FIN.shape || FIN.shapeLocked);
+    if (FIN) return k === 's' ? !!(FIN.sshape || FIN.sshapeLocked) : !!(FIN.shape || FIN.shapeLocked);      // 372번(결정 #590): 형상기억은 겉지 · 속지 따로
     return !!(MEMI && MEMI[k]);
   }
-  function memKey(key, k) { return memNow(k) && BAKE.tab && BAKE.tab[key + '|mem'] ? key + '|mem' : key; }      // 형상기억 넣기면 반듯하게 떨어지는 나비 표(v4에 따로 담음 · 사장님 12-04 밤 '형상기억은 기존처럼 깔끔하게 떨어지는 주름')
+  // 372번(결정 #590): 형상기억 넣기면 반듯하게 떨어지는 나비 표(v4의 '|mem' 표)를 쓰되, 그 표는 윗단이 납작해 나비주름(집은 자리)이 사라졌음(사장님 12-04 저녁) →
+  //  위는 보통 나비 표 그대로, 심지 아래 11 cm(MEMD0)부터 45 cm(MEMD1)까지 차츰 형상기억 표로 넘어가 그 아래는 밑단까지 가지런히. 두 표 모두 집은 자리를 칸 한가운데로 맞춘 뒤(pinchTab) 섞어 주름 자리가 거의 어긋나지 않음(모임 0.40 표만 주름 한 칸의 1/8쯤 — 반쯤 걷은 화면에서도 비스듬함이 안 보임, 새 창 검토 12-04)
+  var MEMD1 = 0.45, MEMS = new WeakMap();
+  function memTab(key, k) {      // 표 이름 → 집은 자리를 맞춘 표(형상기억 넣기면 위는 나비 · 아래는 가지런한 표를 섞은 것, 표마다 한 번 만들어 둠). 표가 없으면 null
+    var T = BAKE.tab && BAKE.tab[key]; if (!T) return null;
+    var P = pinchTab(T), M = memNow(k) ? BAKE.tab[key + '|mem'] : null; if (!M) return P;
+    var v = MEMS.get(P); if (v) return v;
+    var Q = pinchTab(M), D = BAKE.D, CW = BAKE.pleats * BAKE.per + 1, r, i, o, t, w;
+    v = { xn: new Float32Array(P.xn.length), z: new Float32Array(P.z.length), ao: new Float32Array(P.ao.length) };
+    for (r = 0; r < D.length; r++) {
+      t = clamp((D[r] - MEMD0) / (MEMD1 - MEMD0), 0, 1); w = t * t * (3 - 2 * t);      // 0 = 보통 나비 표 · 1 = 형상기억 표(부드럽게 넘어감)
+      for (i = 0; i < CW; i++) { o = r * CW + i; v.xn[o] = P.xn[o] + (Q.xn[o] - P.xn[o]) * w; v.z[o] = P.z[o] + (Q.z[o] - P.z[o]) * w; v.ao[o] = P.ao[o] + (Q.ao[o] - P.ao[o]) * w; }
+    }
+    MEMS.set(P, v); return v;
+  }
   // 나비주름 집은 자리를 주름 칸 한가운데로(사장님 12-04 저녁: 주름 옆에는 천이 조금 있어 천 끝에 주름이 올 일은 없다 — 가운데서 만나는 자리 · 벽 쪽 모두 주름 옆 천이 반 칸씩)
   //  구운 표는 집은 자리가 칸 끝 가까이에 있어 왼쪽 천은 주름으로 끝나고 오른쪽 천은 한 칸 가까이 남았다 → 표를 읽는 자리를 옮겨 반씩 나눔
   var PINS = new WeakMap();
@@ -1860,9 +1873,8 @@
   function bakedSheer(w, h, n, dir, hem, k0) {      // 속지 한 자락 — 나비주름 · 쉬폰으로 구운 표. 겉지 bakedRibbon과 같은 틀(밑단 두 겹 · 겹침 값이 더 있음)
     var B = BAKE; if (!bakeOn() || SHOFF) return null; if (!B.tab) { bakeLoad(); return null; }
     var lam = w / n, RR = B.R, r = clamp(lam / B.cloth, RR[0], RR[RR.length - 1]), ri = 0; while (ri < RR.length - 2 && r > RR[ri + 1]) ri++;
-    var TA = B.tab[memKey('nabi|' + shCloth() + '|' + RR[ri].toFixed(2), 's')], TB = B.tab[memKey('nabi|' + shCloth() + '|' + RR[ri + 1].toFixed(2), 's')];
+    var TA = memTab('nabi|' + shCloth() + '|' + RR[ri].toFixed(2), 's'), TB = memTab('nabi|' + shCloth() + '|' + RR[ri + 1].toFixed(2), 's');      // 집은 자리를 칸 한가운데로(사장님 12-04 저녁) · 372번: 형상기억 넣기여도 윗단 나비주름은 그대로(memTab)
     if (!TA || !TB) return null;
-    TA = pinchTab(TA); TB = pinchTab(TB);      // 집은 자리를 칸 한가운데로(사장님 12-04 저녁)
     var LA = leadAmt('s'); if (LA > 0.001) { TA = leadMix(TA, LA, shCloth()); TB = leadMix(TB, LA, shCloth()); }      // 밑단 무게(결정 #581): 리드밴드면 밑단 전체가 당겨져 가지런히
     var mix = (r - RR[ri]) / (RR[ri + 1] - RR[ri]), P = B.per, CW = B.pleats * P + 1, D = B.D, Hb = B.H, top = Math.min(0.4, h * 0.4);
     function rowOf(d) { var db = d <= top ? d : top + (d - top) * (Hb - top) / Math.max(0.01, h - top), j = 0; while (j < D.length - 2 && db > D[j + 1]) j++; return j + clamp((db - D[j]) / (D[j + 1] - D[j]), 0, 1); }
@@ -3370,7 +3382,7 @@
   // ───── 296번: 마무리(원단을 고른 뒤 앱이 엶, 결정 #493) — 선택에서 시작, 겉지는 주름 · 폭 수 대신 형상기억 · 리담 핏, 고를 때 본 후보를 눌러 바꿔 건다 ─────
   function finSetup(F) {
     var G = F.cands || {};
-    FIN = { shape: !!F.shape, shapeLocked: !!F.shapeLocked, fit: !!F.fit, d: G.drape ? G.drape.list : [], s: G.sheer ? G.sheer.list : [], di: G.drape ? G.drape.at : -1, si: G.sheer ? G.sheer.at : -1 };
+    FIN = { shape: !!F.shape, shapeLocked: !!F.shapeLocked, sshape: !!F.sshape, sshapeLocked: !!F.sshapeLocked, fit: !!F.fit, d: G.drape ? G.drape.list : [], s: G.sheer ? G.sheer.list : [], di: G.drape ? G.drape.at : -1, si: G.sheer ? G.sheer.at : -1 };      // 372번(결정 #590): 속지 형상기억(sshape) 따로
     FIN.d0 = FIN.di; FIN.s0 = FIN.si;
     var g1 = groups(); if (g1.length === 1 && F.pok > 0) szOf(gkey(g1[0])).pok = Math.min(POKMAX, Math.round(F.pok));      // 370번: 견적의 폭 수에서 시작(리담 핏 한 폭은 아래 줄이 더함) — 창 묶음이 여럿이면 입체 방 셈 그대로
     S.step = 'cur'; S.q = null; S.sel = null; S.view = 'eye'; V.t = 1; S.part = kindNow() === 'sheer' ? 'sheer' : 'drape';
@@ -3399,8 +3411,12 @@
     h += srow('리담 핏', tapChip('fin', 'fit0', '', '빼기', '', !FIN.fit) + tapChip('fin', 'fit1', '', '넣기', '', !!FIN.fit)) + '<p class="fsay">원단을 한 폭 더 넣어 주름이 깊고 풍성해집니다</p>';
     return h;
   }
+  function sfinRow() {      // 372번(결정 #590): 속커튼 형상기억 — 겉커튼과 따로(같은 이름 · 같은 설명). 늘 형상인 속지는 '넣기'만
+    return srow('형상기억', FIN.sshapeLocked ? tapChip('fin', 'slock', '', '넣기', '', true) : tapChip('fin', 'sshape0', '', '빼기', '', !FIN.sshape) + tapChip('fin', 'sshape1', '', '넣기', '', !!FIN.sshape), 'first') + '<p class="fsay">주름을 열로 잡아 두어 더 가지런하게 떨어집니다</p>';
+  }
   function finTap(key) {      // 리담 핏은 방의 커튼이 바로 한 폭 더(빼면 한 폭 덜)
     if (key === 'shape0' || key === 'shape1') { FIN.shape = key === 'shape1'; layout(); }      // #196: 형상기억 — 주름이 밑단까지 가지런히
+    else if (key === 'sshape0' || key === 'sshape1') { FIN.sshape = key === 'sshape1'; layout(); }      // 372번(결정 #590): 속커튼 형상기억 — 속지만 바뀜
     else if ((key === 'fit0' || key === 'fit1') && (key === 'fit1') !== FIN.fit) {
       var was = groups().map(function (g) { return CB(g).pok; });      // 370번: 바꾸기 전 보이는 폭 수(CB 바닥이 핏을 따라 바뀌므로 먼저 읽음)
       FIN.fit = key === 'fit1';
@@ -3429,7 +3445,7 @@
         h += hungHtml('blind');
       } else h += hungHtml('drape');
       // 모양(17판) — 방 위에 떠 있던 크기 · 주름 · 폭수 줄이 걸린 원단 줄 아래로 왔다
-      h += '<div class="shapeblk">' + (FIN ? (sm ? srow('밑단', tapChip('hem', 'fold', '', '기본', '', !C.lead) + tapChip('hem', 'lead', '', '리드밴드', '', !!C.lead), 'first') : hasD ? finRows() + srow('밑단', tapChip('hem', 'fold', '', '기본', '', !C.dlead) + tapChip('hem', 'lead', '', '리드밴드', '', !!C.dlead)) : '') : '') + sizeRows();      // 369번: 겉지에도 밑단 · 296번: 마무리 — 견적에 들어가는 마무리 줄을 크기보다 먼저
+      h += '<div class="shapeblk">' + (FIN ? (sm ? sfinRow() + srow('밑단', tapChip('hem', 'fold', '', '기본', '', !C.lead) + tapChip('hem', 'lead', '', '리드밴드', '', !!C.lead)) /* 372번: 속커튼 형상기억 줄이 맨 위 */ : hasD ? finRows() + srow('밑단', tapChip('hem', 'fold', '', '기본', '', !C.dlead) + tapChip('hem', 'lead', '', '리드밴드', '', !!C.dlead)) : '') : '') + sizeRows();      // 369번: 겉지에도 밑단 · 296번: 마무리 — 견적에 들어가는 마무리 줄을 크기보다 먼저
       if (!FIN && (sm || hasD)) { var ld = sm ? C.lead : C.dlead; h += srow('밑단', tapChip('hem', 'fold', '', '기본', '', !ld) + tapChip('hem', 'lead', '', '리드밴드', '', !!ld)); }      // 19판(결정 #405): 겉지 장에도 같은 자리에 같은 줄 — 값은 겹마다 따로      // 18판: 속지 밑단 — 시접(기본) · 리드밴드(현행 앱 139번과 같다: 속지가 있을 때만, 겉지는 늘 시접)
       if (hasD && !sm) {      // 370번: 마무리에도 주름 · 폭 수(결정 #580 — 296번에서 뺐던 것) · 마무리에서 창 묶음이 여럿이면 폭 수는 빼고 주름만
         b = CB();
@@ -4480,7 +4496,7 @@
     if (done) { res.sizes = sizesOut(); res.layers = layersOut(); res.view = S.view; }
     if (go) res.goFabric = go;
     // 370번: 겉지 주름(nabi · wave) · 보이는 폭 수(pok, 핏 뺀 것 — 창 묶음이 여럿이거나 겉지가 없으면 null) · 이번에 주름 · 폭 수를 손댔는지(touched)
-    if (FIN) res.finish = { shape: FIN.shapeLocked || FIN.shape, fit: FIN.fit, lead: !!C.lead, dlead: !!C.dlead, pleat: kindNow() === 'double' || kindNow() === 'drape' ? C.pleat : null, pok: FPOK, touched: !!FIN.hand, drape: FIN.di !== FIN.d0 ? FIN.di : null, sheer: FIN.si !== FIN.s0 ? FIN.si : null };      // 296번: 마무리 값 · 바꿔 건 후보
+    if (FIN) res.finish = { shape: FIN.shapeLocked || FIN.shape, sshape: FIN.sshapeLocked || FIN.sshape /* 372번 */, fit: FIN.fit, lead: !!C.lead, dlead: !!C.dlead, pleat: kindNow() === 'double' || kindNow() === 'drape' ? C.pleat : null, pok: FPOK, touched: !!FIN.hand, drape: FIN.di !== FIN.d0 ? FIN.di : null, sheer: FIN.si !== FIN.s0 ? FIN.si : null };      // 296번: 마무리 값 · 바꿔 건 후보
     var cb = ONFIN; ONFIN = null; if (cb) cb(res);
   }
   function builtEnd() {      // 263번: 짓기를 마침 — 선택으로 가지 않고 닫으며 지은 값을 돌려준다(앱이 폰 실측과 같은 꼴로 바꿔 공간을 만든다). 지은 방은 pack으로(공간의 room3d)
@@ -4727,8 +4743,9 @@
       return { name: clean(f.name), hex: hexOk(f.hex), density: f.density || null, blackout: f.blackout || null, wide: f.wide != null ? !!f.wide : null /* 368번: 대폭이면 겉커튼 이음선 없음 */, blindKind: f.blindKind || null, band: Array.isArray(f.band) && f.band[0] > 0 && f.band[1] > 0 ? [f.band[0], f.band[1]] : null, slat: num(f.slat) && f.slat >= 0.01 && f.slat <= 0.1 ? +f.slat : null };      // 297번: 날개 폭(m) — 원단의 mm(10 ~ 100)
     }
     var layers = { drape: fab('drape'), sheer: fab('sheer'), blind: fab('blind') };
-    var shp = false, cd = by.drape, PR = window.Pricing; if (cd) { try { shp = !!(PR && PR.shapeOn ? PR.shapeOn(cd, typeof FABRIC_DB !== 'undefined' ? FABRIC_DB : null) : Number(cd.shapeFee) > 0); } catch (e) { shp = Number(cd.shapeFee) > 0; } }
-    if (layers.drape) layers.drape.shape = shp; if (layers.sheer) layers.sheer.shape = shp;      // 371번(결정 #587): 형상기억은 방 하나에 한 값(견적의 '형상기억 가공' — 겉지 품목에 붙음, 늘 형상인 원단 포함) — 마무리처럼 겉지 · 속지가 같이 따름
+    var PR = window.Pricing, SDB = typeof FABRIC_DB !== 'undefined' ? FABRIC_DB : null;
+    function shpOf(c) { if (!c) return false; try { return !!(PR && PR.shapeOn ? PR.shapeOn(c, SDB) : Number(c.shapeFee) > 0); } catch (e) { return Number(c.shapeFee) > 0; } }      // 견적의 '형상기억 가공'(늘 형상인 원단 포함)
+    if (layers.drape) layers.drape.shape = shpOf(by.drape); if (layers.sheer) layers.sheer.shape = shpOf(by.sheer);      // 372번(결정 #590): 형상기억은 겉지 · 속지 따로 — 품목마다 제 값(371번의 '방 하나에 한 값'을 바꿈)
     var type = r.roomType || (m && m.종류) || null;
     if (!type) ROOMS.forEach(function (k) { if (!type && String(r.name || '').indexOf(k) >= 0) type = k; });
     var kind = itemKind(items) || KMAP[m && m.구성] || KMAP[r.planComp] || null;
