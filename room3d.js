@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261399';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261400';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1569,9 +1569,9 @@
     if (mode !== 'win') { ml = Math.max(0, u.a - (cx - cw / 2)); mr = Math.max(0, cx + cw / 2 - u.b); }
     var full = cw >= maxW - 0.0005;
     var nabi = C.pleat === 'nabi', need = Math.max(2, Math.ceil(cw / 0.75 - 0.001));                    // 나비 주름은 2배 주름 — 소폭(1.5 m)으로 가로의 2배가 안 되면 못 만든다: 3.0 m 4폭, 3.6 m 5폭
-    var base = z.pok != null ? z.pok : Math.max(2, Math.round(cw / 0.75));                              // 손대기 전: 가로 75 cm마다 한 폭 (3.0 m 4폭 · 3.6 m 5폭 · 4.5 m 6폭)
+    var base = z.pok != null ? z.pok : need;      // 370번: 손대기 전 폭 수는 주름과 상관없이 가로 × 2 ÷ 1.5 m 올림 — 견적 앱 2.0배와 같다(결정 #398 · 글 #596, 전에는 일반 주름만 반올림이라 한 폭 적은 가로가 있었음)                              // 손대기 전: 가로 75 cm마다 한 폭 (3.0 m 4폭 · 3.6 m 5폭 · 4.5 m 6폭)
     var cover = Math.max(2, Math.ceil(cw * 1.5 / 1.5 - 0.001));                                        // 일반 주름으로 만들어 주는 가장 적은 배수는 1.5배(결정 #398 — 바람은 2배, 가격 때문에 1.5배를 고르는 손님이 꽤 있고 작은 방은 1.5배도 많이 한다): 3.0 m 3폭, 3.6 m · 4.0 m 4폭, 4.5 m 5폭부터 (결정 #146과 같다)
-    var minPok = nabi ? need : cover, pok = Math.max(base, minPok), n = pok * 3;                        // 주름은 두 가지 모두 한 폭에 6개 — 한쪽 겉커튼에 절반
+    var minPok = (nabi ? need : cover) + (FIN && FIN.fit ? 1 : 0), pok = Math.max(base, minPok), n = pok * 3;      // 370번: 마무리에서 리담 핏을 넣었으면 그 한 폭 위가 바닥(주름을 바꾸거나 가로를 넓혀도 핏 한 폭이 바닥에 묻히지 않게)                        // 주름은 두 가지 모두 한 폭에 6개 — 한쪽 겉커튼에 절반
     var dmin = clamp(pok / 2 * (nabi ? 0.125 : 0.11), 0.1, cw * 0.3), dw = dmin + (cw / 2 - dmin) * (1 - C.open);      // 걷었을 때 모이는 폭도 폭수를 따라간다
     var cloth = 1.5 / 6, lam = dw / n;                                                                  // 주름 하나에 드는 천 · 주름 하나의 폭
     var A0 = clamp(0.25 * Math.sqrt(Math.max(0, cloth * cloth - lam * lam)), 0.008, 0.045);             // 천이 남는 만큼 앞뒤로 굽이친다
@@ -2989,10 +2989,11 @@
     var G = F.cands || {};
     FIN = { shape: !!F.shape, shapeLocked: !!F.shapeLocked, fit: !!F.fit, d: G.drape ? G.drape.list : [], s: G.sheer ? G.sheer.list : [], di: G.drape ? G.drape.at : -1, si: G.sheer ? G.sheer.at : -1 };
     FIN.d0 = FIN.di; FIN.s0 = FIN.si;
+    var g1 = groups(); if (g1.length === 1 && F.pok > 0) szOf(gkey(g1[0])).pok = Math.min(POKMAX, Math.round(F.pok));      // 370번: 견적의 폭 수에서 시작(리담 핏 한 폭은 아래 줄이 더함) — 창 묶음이 여럿이면 입체 방 셈 그대로
     S.step = 'cur'; S.q = null; S.sel = null; S.view = 'eye'; V.t = 1; S.part = kindNow() === 'sheer' ? 'sheer' : 'drape';
     RISE.k = 1; GLS.k = 1;
     if (FIN.d[FIN.di]) LAYER.drape = gFab(FIN.d[FIN.di]);      // 이름을 후보 줄과 같게(색 이름 · 원단)
-    if (FIN.fit) groups().forEach(function (g) { var z = szOf(gkey(g)); z.pok = Math.min(POKMAX, (z.pok != null ? z.pok : CB(g).pok) + 1); });      // 리담 핏 = 한 폭 더
+    if (FIN.fit) { FIN.fit = false; groups().forEach(function (g) { var z = szOf(gkey(g)); z.pok = Math.min(POKMAX, (z.pok != null ? z.pok : CB(g).pok) + 1); }); FIN.fit = true; }      // 리담 핏 = 한 폭 더 · 370번: 핏 바닥을 더하는 CB가 두 번 더하지 않게 잠깐 끄고 셈
   }
   function finCands(ly) {      // 이유 한 줄 + 후보 줄(겉지 세 자리 · 속지 네 폭 — 손님용 260번과 같은 값 · 같은 모양)
     if (!FIN || ly === 'blind') return '';
@@ -3018,8 +3019,9 @@
   function finTap(key) {      // 리담 핏은 방의 커튼이 바로 한 폭 더(빼면 한 폭 덜)
     if (key === 'shape0' || key === 'shape1') FIN.shape = key === 'shape1';
     else if ((key === 'fit0' || key === 'fit1') && (key === 'fit1') !== FIN.fit) {
+      var was = groups().map(function (g) { return CB(g).pok; });      // 370번: 바꾸기 전 보이는 폭 수(CB 바닥이 핏을 따라 바뀌므로 먼저 읽음)
       FIN.fit = key === 'fit1';
-      groups().forEach(function (g) { var b = CB(g), z = szOf(gkey(g)); z.pok = clamp(b.pok + (FIN.fit ? 1 : -1), b.minPok, POKMAX); });
+      groups().forEach(function (g, j) { var b = CB(g), z = szOf(gkey(g)); z.pok = clamp(was[j] + (FIN.fit ? 1 : -1), b.minPok, POKMAX); });
       layout();
     }
   }
@@ -3046,10 +3048,10 @@
       // 모양(17판) — 방 위에 떠 있던 크기 · 주름 · 폭수 줄이 걸린 원단 줄 아래로 왔다
       h += '<div class="shapeblk">' + (FIN ? (sm ? srow('밑단', tapChip('hem', 'fold', '', '기본', '', !C.lead) + tapChip('hem', 'lead', '', '리드밴드', '', !!C.lead), 'first') : hasD ? finRows() + srow('밑단', tapChip('hem', 'fold', '', '기본', '', !C.dlead) + tapChip('hem', 'lead', '', '리드밴드', '', !!C.dlead)) : '') : '') + sizeRows();      // 369번: 겉지에도 밑단 · 296번: 마무리 — 견적에 들어가는 마무리 줄을 크기보다 먼저
       if (!FIN && (sm || hasD)) { var ld = sm ? C.lead : C.dlead; h += srow('밑단', tapChip('hem', 'fold', '', '기본', '', !ld) + tapChip('hem', 'lead', '', '리드밴드', '', !!ld)); }      // 19판(결정 #405): 겉지 장에도 같은 자리에 같은 줄 — 값은 겹마다 따로      // 18판: 속지 밑단 — 시접(기본) · 리드밴드(현행 앱 139번과 같다: 속지가 있을 때만, 겉지는 늘 시접)
-      if (hasD && !sm && !FIN) {      // 296번: 마무리에서는 주름 · 폭 수 대신 리담 핏
+      if (hasD && !sm) {      // 370번: 마무리에도 주름 · 폭 수(결정 #580 — 296번에서 뺐던 것) · 마무리에서 창 묶음이 여럿이면 폭 수는 빼고 주름만
         b = CB();
         h += srow('주름', tapChip('pleat', 'wave', '<i class="ic">' + IC.wave + '</i>', '일반 주름', '', C.pleat === 'wave', true) + tapChip('pleat', 'nabi', '<i class="ic">' + IC.nabi + '</i>', '나비 주름', '', C.pleat === 'nabi', true), 'tall')
-          + srow('폭 수', '<span class="stepper"><button type="button" class="pm' + (b.pok <= b.minPok ? ' off' : '') + '" data-pok="-1" data-g="−" aria-label="한 폭 줄이기"></button><span class="nm" data-nm="p">' + b.pok + '폭</span><button type="button" class="pm' + (b.pok >= POKMAX ? ' off' : '') + '" data-pok="1" data-g="+" aria-label="한 폭 늘리기"></button></span>');
+          + (FIN && groups().length !== 1 ? '' : srow('폭 수', '<span class="stepper"><button type="button" class="pm' + (b.pok <= b.minPok ? ' off' : '') + '" data-pok="-1" data-g="−" aria-label="한 폭 줄이기"></button><span class="nm" data-nm="p">' + b.pok + '폭</span><button type="button" class="pm' + (b.pok >= POKMAX ? ' off' : '') + '" data-pok="1" data-g="+" aria-label="한 폭 늘리기"></button></span>'));      // 370번: 위 줄의 괄호
       }
       if (!bl) { var jc = joinChips(); if (jc) h += srow('레일', jc); }
       else if (wallsUsed().some(function (i) { return bx(i).on; })) {      // 커튼박스가 있는 집의 블라인드: 박스 안 / 창틀 — 박스 앞뒤 폭이 좁으면 창틀에만
@@ -3717,7 +3719,7 @@
     else if (kind === 'size' && key === 'm') { var fm = selItem(); if (fm && fm.m0) { var fm0 = furNow(fm); fm.m = fm.m0; fm.hc = null; settleFur(fm); furGlide(fm, fm0); } }
     else if (kind === 'size') { a = String(key).split(':'); var f = selItem(); if (f) { var f0 = furNow(f); if (f.m) { f.m0 = f.m; f.m = null; } f.si[+a[0]] = +a[1]; if (sizesOf(f)[+a[0]][+a[1]].h != null) f.hc = null; settleFur(f); furGlide(f, f0); } }
     else if (kind === 'fin') finTap(key);      // 296번
-    else if (kind === 'pleat') { C.pleat = key; layout(); }
+    else if (kind === 'pleat') { C.pleat = key; if (FIN) FIN.hand = true; layout(); }      // 370번: 마무리에서 주름을 바꾸면 바닥(나비 2배 · 일반 1.5배)이 바뀌어 폭 수가 오를 수 있음 — 손댄 것으로
     else if (kind === 'bat') { C.bat = key; layout(); }
     else if (kind === 'cwm' || kind === 'chm') {      // 266번(결정 #414): 커튼 가로 [벽에서 벽 · 창 기준 · 직접] · 기장 [바닥까지 · 창 아래] — 바뀐 크기는 손으로 바꾼 것처럼 견적에 들어간다
       var s1 = sizeNow(), cb1 = CB(), zz = szOf(cb1.key);
@@ -3969,7 +3971,7 @@
     if (t.closest('#r3d-back')) { goBack(); return; }      // 258번: 뒤로 — 측정에서 누르면 닫힌다(고친 것은 남는다)
     if (t.closest('#r3d-next')) { curNext(); return; }
     if (t.closest('#r3d-kindbtn')) { S.kopen = !S.kopen; paintUI(); return; }      // 구성 바꾸기 — 네 구성이 펼쳐진다(다시 누르면 접힌다)
-    if (pk) { keep(); var cb0 = CB(); szOf(cb0.key).pok = clamp(cb0.pok + (+pk.dataset.pok), cb0.minPok, POKMAX); layout(); sharesDirty = true; render(); return; }
+    if (pk) { keep(); var cb0 = CB(); szOf(cb0.key).pok = clamp(cb0.pok + (+pk.dataset.pok), cb0.minPok, POKMAX); if (FIN) FIN.hand = true; layout(); sharesDirty = true; render(); return; }      // 370번: 마무리에서 손님이 폭 수를 손댐(닫을 때 앱이 견적과 견줌)
     if (t.closest('#r3d-nl')) { C.nl = !C.nl; LT.sig = ''; if (C.nl && LT.tg > NIGHT) ltOut(0, false); else { ltAll(); render(false); } return; }      // 366번(결정 #570): 켜고 끔 — 낮에 켜면 빛 막대가 밤으로 옮겨 감
     if (t.closest('#r3d-furs')) { S.hideFur = ((+S.hideFur || 0) + 1) % 3; if (S.hideFur === 2 && S.sel && S.sel.fur != null) S.sel = null; buildFurs(); paintUI(); invalidate(); return; }      // 342번: 누를 때마다 보임 → 선만 → 안 보임 → 보임
     var ngt = t.closest('[data-night]'); if (ngt) { var wantN = ngt.dataset.night === '1'; if (S.night !== wantN) { S.night = wantN; render(); } return; }
@@ -4086,14 +4088,16 @@
     if (!ALIVE) return;
     if (GUEST) { guestEnd({ ok: false }); return; }      // 260번: 손님용 — 닫기 · 앱의 ← 는 바꾼 것 안 넣음
     if (NUDGE) { clearTimeout(NUDGE.t); NUDGE = null; } if (drag) endDrag(); restoreOpen();
-    if (FIN && FIN.fit) groups().forEach(function (g) { var b = CB(g), z = szOf(gkey(g)); z.pok = Math.max(b.minPok, b.pok - 1); });      // 296번: 리담 핏의 한 폭은 앱 품목(hotelFit)에 — 방 기록에는 그 앞 폭 수로
+    var FPOK = FIN && groups().length === 1 && (kindNow() === 'double' || kindNow() === 'drape') ? CB(groups()[0]).pok - (FIN.fit ? 1 : 0) : null;      // 370번: 보이는 폭 수에서 리담 핏 한 폭을 뺀 것 = 견적에 들어갈 겉지 폭 수
+    if (FIN && FIN.fit) groups().forEach(function (g) { var b = CB(g), z = szOf(gkey(g)); z.pok = b.pok - 1; });      // 370번: 바닥에 핏 한 폭이 이미 들어 있어(CB) 그대로 한 폭 뺌      // 296번: 리담 핏의 한 폭은 앱 품목(hotelFit)에 — 방 기록에는 그 앞 폭 수로
     var o = JSON.parse(pack(true)), res;
     o.v = 1; o.sig = SIG; o.msig = MSIG; o.seed = SEED; o.wallHex = surfHex('wall'); o.floorHex = surfHex('floor');
     if (done) o.DELTA = {};      // 완료하면 바꾼 크기를 품목에 넣었으니 다음에는 0부터
     res = { done: !!done, pack: o };
     if (done) { res.sizes = sizesOut(); res.layers = layersOut(); res.view = S.view; }
     if (go) res.goFabric = go;
-    if (FIN) res.finish = { shape: FIN.shapeLocked || FIN.shape, fit: FIN.fit, lead: !!C.lead, dlead: !!C.dlead, drape: FIN.di !== FIN.d0 ? FIN.di : null, sheer: FIN.si !== FIN.s0 ? FIN.si : null };      // 296번: 마무리 값 · 바꿔 건 후보
+    // 370번: 겉지 주름(nabi · wave) · 보이는 폭 수(pok, 핏 뺀 것 — 창 묶음이 여럿이거나 겉지가 없으면 null) · 이번에 주름 · 폭 수를 손댔는지(touched)
+    if (FIN) res.finish = { shape: FIN.shapeLocked || FIN.shape, fit: FIN.fit, lead: !!C.lead, dlead: !!C.dlead, pleat: kindNow() === 'double' || kindNow() === 'drape' ? C.pleat : null, pok: FPOK, touched: !!FIN.hand, drape: FIN.di !== FIN.d0 ? FIN.di : null, sheer: FIN.si !== FIN.s0 ? FIN.si : null };      // 296번: 마무리 값 · 바꿔 건 후보
     var cb = ONFIN; ONFIN = null; if (cb) cb(res);
   }
   function builtEnd() {      // 263번: 짓기를 마침 — 선택으로 가지 않고 닫으며 지은 값을 돌려준다(앱이 폰 실측과 같은 꼴로 바꿔 공간을 만든다). 지은 방은 pack으로(공간의 room3d)
@@ -4166,7 +4170,7 @@
     A.asked = true; A.type = I.type || A.type; A.gaze = I.gaze || null; A.light = I.light || null;
     if (I.kind && (FIXED || !restored)) A.kind = I.kind;
     if (I.bkind && (BKFIX || !A.bkind)) A.bkind = I.bkind;
-    C.sl = I.lv; C.lead = !!I.lead; C.dlead = !!I.dlead; if (I.pleat === 'nabi') C.pleat = 'nabi';      // 369번: 겉지 밑단도 앱 품목 값으로
+    C.sl = I.lv; C.lead = !!I.lead; C.dlead = !!I.dlead; if (I.pleat === 'nabi' || I.pleat === 'wave') C.pleat = I.pleat;      // 369번: 겉지 밑단도 앱 품목 값으로 · 370번: 일반 주름도
     ['wall', 'floor'].forEach(function (k) { if (I.build) { S[k] = null; P[k] = I[k] ? 0 : null; return; } S[k] = I[k] ? 0 : p ? hexIdx(k, p[k + 'Hex']) : null; });      // 263번: 짓기에서는 잰 색도 확인 전(두 박자로 칠해진다)
     UNDO = []; STGK = ''; S.sel = null; S.kopen = false; S.hideFur = false; S.night = false; S.fv = null; S.wsel = 0; S.csel = 0;
     OPID++; OPENED = false; ZID++; ZT = 0; V.s = 0; FC.on = false; V.az = 0.62; V.el = 0.6; V.h = 0; V.hy = 0; V.yaw = 0;
@@ -4389,7 +4393,7 @@
       gaze: GAZE[r.privacy] || null, light: LIGHT[r.lightBlock] || null,
       bkind: bk || BKM[r.blindWant] || null, bkFixed: !!bk,
       lv: layers.sheer && LVD[layers.sheer.density] != null ? LVD[layers.sheer.density] : null,
-      lead: !!(sh && sh.leadBand), dlead: !!(dr && dr.leadBand), pleat: dr && /나비/.test(String(dr.pleatType || '')) ? 'nabi' : null,
+      lead: !!(sh && sh.leadBand), dlead: !!(dr && dr.leadBand), pleat: dr && /나비/.test(String(dr.pleatType || '')) ? 'nabi' : dr && dr.pleatType === '평주름' ? 'wave' : null,      // 370번: 일반 주름(평주름)도
       curW: cw && num(cw.width) ? cw.width / 100 : null, curH: cw && num(cw.height) ? cw.height / 100 : null,      // 266번: 높이도 처음 크기
       blW: by.blind && num(by.blind.width) ? by.blind.width / 100 : null,
       pack: r.room3d && typeof r.room3d === 'object' ? r.room3d : null,

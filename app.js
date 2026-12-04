@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261399';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261400';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261399';
+const REDAM_BUILD = '20261400';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js'];
     const reg = window.REDAM_FILES || {};
@@ -2057,6 +2057,10 @@ function updateCurtainData(roomId, curtainId, key, val) {
     const prevFabricId = c.fabricId;
     const prevVal = c[key];      // 163번
     c[key] = val;
+    if ((key === 'pleat' || key === 'width') && c.pok) {      // 370번: 직원이 주름 배수나 가로를 바꾸면 손님이 정한 폭 수를 풂(가로를 되돌려도 다시 살아나지 않게) — 가로면 한 줄 알림
+        if (key === 'width') showToast(`손님이 정한 폭 수(${c.pok}폭)를 풀었어요 — 주름 배수로 다시 셉니다`, 'info');
+        delete c.pok; delete c.pokW;
+    }
     if (key === 'width' || key === 'height') {
         delete c.sizeUnset;      // 163번: 손으로 넣은 크기 = 잰 값
         // 163번: 공간 크기를 따라가던 줄(고치기 전 가로·세로가 공간 크기와 같던 줄)을 고치면 공간 크기도 같이 — 견적서·공간 머리에 옛 크기가 남지 않게. 크기가 다른 줄은 그대로(115번)
@@ -2586,6 +2590,7 @@ window.syncFromExternalRooms = function(newRooms, newInstallFee) {
                         shapeFee: isBlind ? 0 : (c.shapeFee || 0),
                         leadBand: isBlind ? false : Boolean(c.leadBand),
                         hotelFit: isBlind ? false : Boolean(c.hotelFit),
+                        pok: c.pok || undefined, pokW: c.pokW || undefined,      // 370번: 손님이 정한 폭 수(빠지면 금액이 바뀜)
                         woodRibbon: isBlind && !!c.woodRibbon, wood35: isBlind && !!c.wood35, oneCord: isBlind && !!c.oneCord,      // 241번 · 305번: 알루미늄 원코드
                         colorName: c.colorName || '',
                         pickDir: c.pickDir || null, toneStep: c.toneStep || 0,      // 원단을 고른 이유 카드 (28번)

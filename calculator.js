@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['calculator.js']='20261399';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['calculator.js']='20261400';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // CORE CALCULATION GLUE  (calculator.js)
 // 계산 자체는 pricing.js(판매가)와 costing.js(원가, 직원 모드 전용)가 합니다.
@@ -332,7 +332,7 @@ function generateDoc(type) {
             return `    └ ${c.label}\n` +
                    `      • 실측규격: 가로 ${c.width}cm x 세로 ${c.height}cm${paneLines}\n` +
                    `      • 제작규격: 가로 ${c.width}cm x 세로 ${calc.actualCurtainHeight || c.height}cm [${calc.installDesc}, 바닥:${gapStr}]\n` +
-                   `      • 원단/방식: [${calc.fabBook}] ${fabDisplayName} (${methodDesc}, ${c.pleat === 'panel' ? '판넬' : c.pleat + '배'})\n` +
+                   `      • 원단/방식: [${calc.fabBook}] ${fabDisplayName} (${methodDesc}, ${c.pleat === 'panel' ? '판넬' : (Pricing.handPok(c) ? '폭 수 지정 ' + Pricing.handPok(c) + '폭(약 ' + (Pricing.handPok(c) * 150 / c.width).toFixed(1) + '배)' : c.pleat + '배') + (c.pleatType === '평주름' ? ' 평주름' : '')})\n` +
                    `      • 가공옵션: ${optionsStr}\n` +
                    `      • 산출수량: ${calc.qtyText}\n` +
                    `      • 부자재: ${calc.calcType === "hebe" ? "미적용" : (c.hwName + " (" + calc.numJa + "자)")}`;      // 157번: 공장 발주서엔 금액을 적지 않음
