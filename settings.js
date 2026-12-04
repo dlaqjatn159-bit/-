@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['settings.js']='20261397';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['settings.js']='20261398';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // settings.js — 직원 화면 › 원단 목록 표(책자 고르기·단가 보기)·견적서 창·설정 칸(안내 문구·결제/제작/공급자 글·유효 기간·배수·판매가 곡선·가공·부자재 단가) (130-2에서 app.js에서 떼어 냄)
 
 // 원단 목록의 단가(원단원가·기본가공비·소비자판매단가)는 평소 가림. "단가 보기"를 누른 동안만 보이고,
@@ -272,6 +272,7 @@ function initTicketNoteInput() {
     const vd = document.getElementById('quoteValidDaysInput'); if (vd) vd.value = loadQuoteValidDays();
     ['price', 'fee'].forEach(k => { const el = document.getElementById(k === 'price' ? 'lightStandPriceInput' : 'lightStandFeeInput'); if (el) el.value = loadLightStand(k) || ''; });      // 131번
     const so = document.getElementById('smallOrderLimitInput'); if (so) so.value = loadSmallOrderLimit() || '';      // 230번
+    const dr = document.getElementById('room3dDrapeSelect'); if (dr) { let v = null; try { v = localStorage.getItem('redam_room3d_drape_v1'); } catch (e) {} dr.value = v === 'drawn' ? 'drawn' : 'real'; }      // 368번: 기본은 사실적
     initMultiplesInputs();
     renderOptionPriceSettings();
     renderPriceCurveSettings();
