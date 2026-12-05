@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261405';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261406';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -550,7 +550,7 @@
       var st = POOL['c' + gi]; if (!st || !st.live) return;
       var c = CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), list = ltWins(gr.wall), hasS = k === 'double' || k === 'sheer', hasD = k === 'double' || k === 'drape';
       var Ts = Math.pow(LTST[lvOf(gi)], Math.min(3, (vw / 2) / Math.max(0.01, Math.min(c.sdw, vw / 2))));      // 300번: 속커튼을 지난 빛의 양(겉커튼 · 새는 빛 셈에 쓴다)
-      ltU(st.sh.material, c.cx - vw / 2, c.cy, hasS ? LTSG[lvOf(gi)] * B * LTG : 0, sc, M, list, sheerHex()); shGlowSet(st.sh.material, c, lvOf(gi));      // #196 빛나는 면      // 300번: 빛나는 정도는 비침과 상관없이 LTSG
+      ltU(st.sh.material, c.cx - vw / 2, c.cy, hasS ? LTSG[lvOf(gi)] * B * LTG : 0, sc, M, list, sheerHex()); shGlowSet(st.sh.material, c, lvOf(gi)); shBgSet(st.sh.material, M);      // 376번      // #196 빛나는 면      // 300번: 빛나는 정도는 비침과 상관없이 LTSG
       var Td = Math.pow(ltDT(gi), Math.min(3, (vw / 2) / Math.max(0.01, c.dw))), Bd = B * (hasS ? 1 - 0.45 * (1 - Ts) : 1);      // 속커튼을 지나온 빛은 그만큼 약하다
       [[st.l, -1], [st.r, 1]].forEach(function (q) { var d = q[0]; ltU(d.p.mat, c.cx + q[1] * vw / 2, c.cy, hasD && d.p.hex ? Td * Bd * LTG : 0, sc, M, list, d.p.hex); });      // 색을 모르는 천(빗금)은 그대로
       if (hasS || hasD) ltSpill(st, gr, c, vw, B, sc, hasS, hasD, Ts, Td);
@@ -1311,6 +1311,9 @@
     if (SCN.HAZE > 0) { g.fillStyle = 'rgba(233,238,241,' + SCN.HAZE + ')'; g.fillRect(0, 0, 2 * W, th); }
     if (SCN.tex) SCN.tex.dispose(); for (k in SCN.btex) SCN.btex[k].dispose();
     SCN.tile = c; SCN.TH = th; SCN.btex = {}; SCN.tex = scnTex(c);
+    var mc = document.createElement('canvas'), mg, md, ms = 0, mi; mc.width = 32; mc.height = 16; mg = mc.getContext('2d'); mg.drawImage(c, 0, SCN.TOP, 2 * W, SCN.H, 0, 0, 32, 16); md = mg.getImageData(0, 0, 32, 16).data;      // 376번: 창밖 그림(사진 자리)의 평균 밝기(화면 숫자) — 속지 뒤 배경으로 씀
+    for (mi = 0; mi < md.length; mi += 4) ms += 0.2126 * md[mi] + 0.7152 * md[mi + 1] + 0.0722 * md[mi + 2];
+    SCN.mean = ms / (md.length / 4) / 255;
   }
   function sceneBlur(lv) {      // 비침 단계만큼 흐린 창밖 — 단계마다 한 번만 그려 두고 모든 창이 함께 쓴다(반 크기 — 흐린 그림이라 티가 나지 않는다)
     if (SCN.btex[lv]) return SCN.btex[lv];
@@ -1840,13 +1843,13 @@
   }
   function shTex(kind) { if (!SHW.tx) SHW.tx = {}; if (!SHW.tx[kind]) SHW.tx[kind] = shTexMake(kind); return SHW.tx[kind]; }
   function shOver(mat) {      // 속지 재료 — 받은 빛(ltMat) 위에 겹침 · 결을 더한다. 꼭짓점 색의 네 번째 값 = 앞에서 본 기울기(1 정면 ~ 0 옆으로 선 면)
-    var f0 = mat.onBeforeCompile, U = mat.userData.sh = { k: { value: 1 }, g: { value: new THREE.Vector4(0.045, 0.5, 0, 0) }, h: { value: new THREE.Vector3(-9, 0, 0) } };      // g: 빛나는 면 [번짐 폭, 창살 그림자, 더 가림, 주름 띠] · h: 밑단 시접 띠 [위 높이, 덜 빛남, -]
+    var f0 = mat.onBeforeCompile, U = mat.userData.sh = { k: { value: 1 }, g: { value: new THREE.Vector4(0.045, 0.5, 0, 0) }, h: { value: new THREE.Vector3(-9, 0, 0) }, b: { value: new THREE.Vector4(0, 0, 0, 0) } };      // 376번 b: 속지 뒤 배경(shBgSet)      // g: 빛나는 면 [번짐 폭, 창살 그림자, 더 가림, 주름 띠] · h: 밑단 시접 띠 [위 높이, 덜 빛남, -]
     if (!SHW.u) { SHW.u = { value: new THREE.Vector2(0, 1) }; SHW.t = { value: null }; }
     mat.onBeforeCompile = function (sh) {
-      f0(sh); sh.uniforms.uShK = U.k; sh.uniforms.uShW = SHW.u; sh.uniforms.uShTex = SHW.t; sh.uniforms.uShG = U.g; sh.uniforms.uShH = U.h;
+      f0(sh); sh.uniforms.uShK = U.k; sh.uniforms.uShW = SHW.u; sh.uniforms.uShTex = SHW.t; sh.uniforms.uShG = U.g; sh.uniforms.uShH = U.h; sh.uniforms.uShBg = U.b;
       // 빛나는 면(사장님 12-04 · 12-02 시공 사진): 창 앞 빛이 천 속에서 넓게 번져 창 모양 테두리가 없고, 창살은 흐린 그림자로만. 빛나는 정도(shWv)는 아래 덮개에서 다시 쓴다
       sh.fragmentShader = sh.fragmentShader.replace('ltW = max(ltW, ltEdge(q.x, q.y, vLt.x) * ltEdge(q.z, q.w, vLt.y) * ltBars(q, uLtN[i], vLt.x));', 'ltW = max(ltW, shEdge(q.x, q.y, vLt.x) * shEdge(q.z, q.w, vLt.y) * shBars(q, uLtN[i], vLt.x));').replace('vec3 ltS = uLtSun;', 'shWv = ltW;\n\t\tvec3 ltS = uLtSun;');
-      sh.fragmentShader = '#define SHSOFT 0.6\nuniform float uShK;\nuniform vec2 uShW;\nuniform sampler2D uShTex;\nuniform vec4 uShG;\nuniform vec3 uShH;\nfloat shWv = 0.0;\n'
+      sh.fragmentShader = '#define SHSOFT 0.6\nuniform float uShK;\nuniform vec2 uShW;\nuniform sampler2D uShTex;\nuniform vec4 uShG;\nuniform vec3 uShH;\nfloat shWv = 0.0;\nuniform vec4 uShBg;\nfloat shWin = 0.0;\n'
         + 'float shEdge(float a, float b, float x) { float e = uShG.x; return smoothstep(a - e, a + e, x) * (1.0 - smoothstep(b - e, b + e, x)); }\n'
         + 'float shBars(vec4 q, float n, float x) { float w = max(q.y - q.x, 0.01), u = (x - q.x) / w * n, d = abs(u - floor(u + 0.5)) * w / n; return 1.0 - uShG.y * (1.0 - smoothstep(0.02, 0.02 + 3.0 * uShG.x, d)); }\n'
         + sh.fragmentShader.replace('#include <alphamap_fragment>', [
@@ -1854,6 +1857,7 @@
         '\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.0, 0.995, 0.985 ), uShH.z * shGl );',      // 빛나는 면 — 천을 지나 퍼진 빛은 방보다 밝은 흰빛(사진: 등을 끄면 천만 하얗게 빛남)
         '#ifdef USE_ALPHAMAP',
         '\tfloat shA = texture2D( alphaMap, vAlphaMapUv ).g;',
+        '\tif ( uShBg.z > 0.5 ) for ( int i = 0; i < 6; i ++ ) { vec4 q = uLtWin[ i ]; shWin = max( shWin, ltEdge( q.x, q.y, vLt.x ) * ltEdge( q.z, q.w, vLt.y ) ); }',      // 376번: 이 자리 뒤가 유리인지(1) 벽인지(0) — 아래 빛 기준 섞기가 씀
         '#ifdef USE_COLOR_ALPHA',
         '\tfloat shC = max( 1.0 - SHSOFT * ( 1.0 - vColor.a ), 0.3 );',      // 기울기를 조금 무르게 — 가는 흰 줄이 아니라 넓게 번지는 짙음
         '\tdiffuseColor.a /= max( vColor.a, 0.001 );',
@@ -1868,7 +1872,12 @@
         '\tdiffuseColor.rgb *= 1.0 - uShH.y * shHb * shGl;',
         '\tshA = mix( shA, max( shA, 0.9 ), shHb * step( 0.001, uShH.y ) );',
         '\tdiffuseColor.a *= shA;',
-        '#endif'].join('\n'));
+        '#endif'].join('\n')).replace('#include <opaque_fragment>', [      // 376번: 그림 판은 화면 숫자로 섞는다(실제보다 어두움) — 뒤 배경 밝기(uShBg)를 알고 있으니, 빛 기준으로 섞은 결과가 나오게 덮개를 고쳐 넘김
+        '\tif ( uShBg.z > 0.5 ) {',
+        '\t\tfloat shCs = clamp( dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.0, 1.0 ), shBs = mix( uShBg.x, uShBg.y, shWin );',      // 천의 색 · 뒤 배경(벽 앞 ↔ 유리 앞)
+        '\t\tif ( abs( shCs - shBs ) > 0.004 ) diffuseColor.a = clamp( ( pow( diffuseColor.a * pow( shCs, 2.2 ) + ( 1.0 - diffuseColor.a ) * pow( shBs, 2.2 ), 1.0 / 2.2 ) - shBs ) / ( shCs - shBs ), 0.0, 1.0 );',
+        '\t}',
+        '#include <opaque_fragment>'].join('\n'));
     };
   }
   function bakedSheer(w, h, n, dir, hem, k0) {      // 속지 한 자락 — 나비주름 · 쉬폰으로 구운 표. 겉지 bakedRibbon과 같은 틀(밑단 두 겹 · 겹침 값이 더 있음)
@@ -1967,6 +1976,12 @@
     var shem = HEMV > 0.03 ? HEM * HEMV : 0;
     U.g.value.set(GLW.edge, GLW.bar, GLW.op[lv] || 0, GLW.pb[lv] || 0);
     U.h.value.set(shem > 0 ? c.cy - c.h / 2 + shem : -9, GLW.hem, GLW.lift[lv] || 0);
+  }
+  function shBgSet(mat, M) {      // 376번(AI 할 일 #215): 속지 뒤 배경의 밝기(화면 숫자) — x 벽 앞 · y 유리 앞 · z 켬. 셰이더가 빛 기준으로 섞이게 덮개를 고친다. 비치는 정도(덮개)는 비침 네 단계 그대로(결정 #361)
+    var U = mat.userData.sh; if (!U || !U.b) return;
+    function L(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+    var night = LT.out <= NIGHT, g = night ? L(rgb01('#22262C')) : !SCN.tex ? L(rgb01('#dde5ea')) : L(QUICK ? [1, 1, 1] : ltGlass()) * (SCN.mean != null ? SCN.mean : 0.7);      // 유리 — paintSheer가 칠하는 것과 같게(밤 · 그림 전 · 창밖 그림 × 바깥 밝기)
+    U.b.value.set(clamp(L(rgb01(surfHex('wall') || '#EEEAE4')) * L(M || [1, 1, 1]), 0, 1), clamp(g, 0, 1), 1, 0);      // 벽 = 벽 색 × 방 밝기
   }
   function glowDim() {      // ltMul: 낮에 속지가 유리를 가린 만큼 방에 든 빛을 조금 덜(등이 꺼져 있으면 방이 천보다 어둡다 · 켜면 등빛이 채운다)
     if (typeof GLW === 'undefined' || !GLW || !GLW.on || !roomReady()) return 1;
