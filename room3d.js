@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261406';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261407';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -984,15 +984,16 @@
   function sunRecv(m) { m.userData.sunR = true; return m; }      // 해를 받는 재료 — 바닥 · 벽 면 · 벽 몸 · 걸레받이 · 가구(방 안 상자 안쪽만 — uSunBox). 재료는 그대로 두고 햇빛 판(sunTwin)을 따로 그린다
   function sunTwin(m) {      // 햇빛 판 — 같은 색 · 그림으로, 해가 닿는 만큼만 더한다(더하기 섞기). 방 밝기를 곱한 뒤에 그려서 어두운 방에서도 빛줄기가 밝다
     var t = m.userData.sunT;
-    if (!t) { t = m.userData.sunT = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); t.onBeforeCompile = sunCompile; }
+    if (!t) { t = m.userData.sunT = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); t.onBeforeCompile = sunCompile; if (m.isMeshLambertMaterial) t.defines = { LMFK: LMFUR }; }      // 377번: 가구(명암 재료)만 천장 등빛을 LMFUR배로
     t.color.copy(m.color); if (t.map !== m.map) { t.map = m.map || null; t.needsUpdate = true; }
     t.side = m.side; t.polygonOffset = m.polygonOffset; t.polygonOffsetFactor = m.polygonOffsetFactor; t.polygonOffsetUnits = m.polygonOffsetUnits;
     return t;
   }
+  var LMFUR = '0.6';      // 377번: 가구에 더하는 천장 등빛(1이면 벽 · 바닥과 같음) — 등을 켠 밤에 가구 윗면 · 얇은 받침 윗면이 하얗게 타서 흰 줄처럼 보이지 않게. 시안 값('과하다 · 약하다'는 이 값 하나로, 소수로 적음)
   function sunCompile(sh) {
     for (var k in SUNU) sh.uniforms[k] = SUNU[k]; for (k in LMPU) sh.uniforms[k] = LMPU[k];      // 362번: 천장 등도 같은 판에서 더한다
     sh.vertexShader = 'varying vec3 vSunW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvSunW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sunGL() + sh.fragmentShader.replace('#include <opaque_fragment>' /* 367번: r154부터 이 자리 이름 */, 'vec3 sunA = diffuseColor.rgb * (sunAt() + lmAt(vSunW, normalize(cross(dFdx(vSunW), dFdy(vSunW))))), sunB = outgoingLight * uSunM;\n\tgl_FragColor = vec4(sunF(sunB + sunA) - sunF(sunB), 1.0);');      // 바탕(방 밝기를 곱한 색) 위에 더할 몫만 — 362번: 햇빛 + 천장 등빛
+    sh.fragmentShader = '#ifndef LMFK\n#define LMFK 1.0\n#endif\n' + sunGL() + sh.fragmentShader.replace('#include <opaque_fragment>' /* 367번: r154부터 이 자리 이름 */, 'vec3 sunA = diffuseColor.rgb * (sunAt() + LMFK * lmAt(vSunW, normalize(cross(dFdx(vSunW), dFdy(vSunW))))), sunB = outgoingLight * uSunM;\n\tgl_FragColor = vec4(sunF(sunB + sunA) - sunF(sunB), 1.0);');      // 바탕(방 밝기를 곱한 색) 위에 더할 몫만 — 362번: 햇빛 + 천장 등빛
   }
   function sunGL() {      // 362번: 해 지도 · 천장 등을 읽는 글 — 햇빛 판과 천(커튼 · 블라인드)이 같이 쓴다
     return 'uniform sampler2D uSunD;\nuniform sampler2D uSunT;\nuniform mat4 uSunMat;\nuniform vec3 uSunL;\nuniform vec3 uSunC;\nuniform vec3 uSunM;\nuniform float uSunTx;\nuniform float uSunB;\nuniform float uSunBL;\nuniform float uSunZ;\nuniform vec3 uSunBox;\nvarying vec3 vSunW;\n'
@@ -1256,7 +1257,8 @@
   var stitchMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.24 });     // 밑단 시접 — 접어 박은 선(18판)
   var dimMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.45 });
   // 351번(결정 #562): 가구 · 가전 선은 벽 · 창 · 커튼 선(lineMat 0.42)의 40% — 커튼이 주인공. 나눔선(방석 · 문 · 서랍)은 그 85%, 고른 가구의 나눔선은 0.6(시안 값). 고른 가구의 테두리는 지금처럼 selMat
-  var FURLINE = 0.4, furLineMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.42 * FURLINE }), furSeamMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.42 * FURLINE * 0.85 }), furSelSeam = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.6 });
+  var FURLINE = 0.4, furLineMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.42 * FURLINE, depthWrite: false }), furSeamMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.42 * FURLINE * 0.85, depthWrite: false }), furSelSeam = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.6, depthWrite: false }), furBareMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.42, depthWrite: false });
+  // 377번: furBareMat = '선만 보기'의 가구 선(벽 선 lineMat과 같은 진하기, 깊이만 안 남김). 고른 가구 선(selMat)은 불투명이라 그대로. 가구 선은 깊이를 남기지 않는다 — 남기면 가구 가장자리 바로 바깥 한 줄에서 뒤에 그리는 커튼 · 창(4번 층)이 가려져 빈 바탕이 흰 선으로 비침(밤에 두드러짐). 대신 가구 면 다음에 그린다(선 renderOrder 1)
   // 351번(결정 #562): 바닥 접지 음영 — 부드러운 둥근 네모 그림 한 장을 가구 · 가전 · 커튼이 같이 쓴다(시안 값: 128칸 · 흐림 13 · 둥근 네모 26~102 · 모서리 18 · 먹색, 진하기 30% × k). 바닥에서 2 mm 위, 크기는 바닥 네모의 1.1배 + 10 cm
   var GSHTEX = (function () { var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.filter = 'blur(13px)'; g.fillStyle = '#fff'; g.beginPath(); if (g.roundRect) g.roundRect(26, 26, 76, 76, 18); else g.rect(26, 26, 76, 76); g.fill(); return new THREE.CanvasTexture(c); })();
   var GSHGEO = new THREE.PlaneGeometry(1, 1), GSHMATS = {};
@@ -3109,11 +3111,11 @@
           if (p.o.side2) { m.material = m.material.clone(); m.material.side = THREE.DoubleSide; m.material.userData.own = true; sunRecv(m.material); }
           m.position.set(p.x, p.y, p.z); if (p.o.q) m.quaternion.copy(p.o.q); else m.rotation.set(p.o.rx || 0, p.o.ry || 0, p.o.rz || 0);
           m.userData.fur = it.id;
-          m.add(new THREE.LineSegments(new THREE.EdgesGeometry(p.g, 30), picked ? selMat : S.hideFur ? lineMat : furLineMat));      // 351번: 가구 선은 벽 선의 40%('선만 보기'에서는 면이 없으니 벽 선과 같게)
+          var fl = new THREE.LineSegments(new THREE.EdgesGeometry(p.g, 30), picked ? selMat : S.hideFur ? furBareMat : furLineMat); fl.renderOrder = 1; m.add(fl);      // 377번: 가구 면을 다 그린 뒤에 선      // 351번: 가구 선은 벽 선의 40%('선만 보기'에서는 면이 없으니 벽 선과 같게)
           var im = new THREE.Mesh(p.g, idMat(it.n)); im.layers.set(1); im.position.copy(m.position); im.quaternion.copy(m.quaternion);
           g.add(m, im); it.meshes.push(m);
         });
-        if (A.s.length) { var sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(A.s, 3)); g.add(new THREE.LineSegments(sg, picked ? furSelSeam : furSeamMat)); }      // 나눔선(방석 · 문 · 서랍 · 이불)
+        if (A.s.length) { var sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(A.s, 3)); var sl = new THREE.LineSegments(sg, picked ? furSelSeam : furSeamMat); sl.renderOrder = 1; g.add(sl); }      // 377번: 면 다음에      // 나눔선(방석 · 문 · 서랍 · 이불)
         if (!S.hideFur && !it.ghost && !A.nosh) (A.shs.length ? A.shs : [[it.w, it.d, 0, 0, 1]]).forEach(function (s) { g.add(gshAt(s[0], s[1], s[2], s[3], s[4])); });      // 바닥 접지 음영(351번)
         it.g = g; it.gk = it.gk1;
       }
