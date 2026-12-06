@@ -645,8 +645,8 @@
                         <label class="staff-field"><span>계약금 없이 받는 작은 주문 기준 (원 — 합계가 이 금액 아래면 시공하는 날 한 번에. 비우면 제작 주문은 모두 계약금 50%)</span><!-- 230번 -->
                             <input type="number" id="smallOrderLimitInput" step="10000" min="0" inputmode="numeric" placeholder="비어 있음" class="w-40 px-2.5 py-1.5 border rounded-xl text-xs font-bold bg-slate-50 outline-none text-right" oninput="saveSmallOrderLimit(this.value)">
                         </label>
-                        <label class="staff-field"><span>입체 방 겉커튼 그림 (이 기기에만 저장)</span><!-- 368번 -->
-                            <select id="room3dDrapeSelect" class="w-40 px-2.5 py-1.5 border rounded-xl text-xs font-bold bg-slate-50 outline-none" onchange="try { localStorage.setItem('redam_room3d_drape_v1', this.value); } catch (e) {}"><option value="real">사실적 (구운 주름)</option><option value="drawn">그림체 (고른 물결)</option></select>
+                        <label class="staff-field"><span>입체 방 커튼 그림 (이 기기에만 저장)</span><!-- 368번 · 382번 -->
+                            <select id="room3dDrapeSelect" class="w-40 px-2.5 py-1.5 border rounded-xl text-xs font-bold bg-slate-50 outline-none" onchange="try { localStorage.setItem('redam_room3d_drape_v2', this.value); } catch (e) {}"><option value="proc">입체 주름 (기본)</option><option value="baked">구운 주름 (블렌더)</option></select>
                         </label>
                         <label class="staff-field"><span>마무리 속커튼 주름 (이 기기에만 저장)</span><!-- 374번 -->
                             <select id="sheerWaveSelect" class="w-40 px-2.5 py-1.5 border rounded-xl text-xs font-bold bg-slate-50 outline-none" onchange="try { localStorage.setItem('redam_sheer_wave_v1', this.value); } catch (e) {}"><option value="nabi">나비 주름만</option><option value="show">일반 주름도 고르기</option></select>
@@ -914,31 +914,31 @@
     </div>
 
     <!-- 순서 중요: 계산 엔진 → 데이터 → 화면 -->
-    <script src="logo.js?v=20261411"></script> <!-- 150번: 새 글씨 로고 -->
-    <script src="pricing.js?v=20261411"></script>
-    <script src="costing.js?v=20261411"></script>
-    <script src="data.js?v=20261411"></script>
-    <script src="calculator.js?v=20261411"></script>
-    <script src="concierge.js?v=20261411"></script>
-    <script src="intro.js?v=20261411"></script>
-    <script src="fabric-pick.js?v=20261411"></script>
-    <script src="color-pick.js?v=20261411"></script> <!-- 189번: 커튼 원단 고르기 새 화면 -->
-    <script src="space.js?v=20261411"></script>
-    <script src="final.js?v=20261411"></script>
-    <script src="app.js?v=20261411"></script>
-    <script src="more.js?v=20261411"></script>
-    <script src="survey.js?v=20261411"></script>
-    <script src="ticket.js?v=20261411"></script>
-    <script src="color-dict.js?v=20261411"></script>
-    <script src="fabrics.js?v=20261411"></script>
-    <script src="finder.js?v=20261411"></script>
-    <script src="settings.js?v=20261411"></script>
-    <script src="book-order.js?v=20261411"></script>
-    <script src="room-color.js?v=20261411"></script>
-    <script src="room3d.js?v=20261411"></script> <!-- 258번: 입체 방 -->
-    <script src="booking.js?v=20261411"></script> <!-- 202번: 시공 날짜 잡기 -->
-    <script src="contract-send.js?v=20261411"></script> <!-- 319번: 계약서 판 → 손님 동의 -->
-    <script src="contract-flow.js?v=20261411"></script> <!-- 333번: 계약 흐름 한 줄(금액 → 동의 → 시공 가능일 → 끝) -->
+    <script src="logo.js?v=20261412"></script> <!-- 150번: 새 글씨 로고 -->
+    <script src="pricing.js?v=20261412"></script>
+    <script src="costing.js?v=20261412"></script>
+    <script src="data.js?v=20261412"></script>
+    <script src="calculator.js?v=20261412"></script>
+    <script src="concierge.js?v=20261412"></script>
+    <script src="intro.js?v=20261412"></script>
+    <script src="fabric-pick.js?v=20261412"></script>
+    <script src="color-pick.js?v=20261412"></script> <!-- 189번: 커튼 원단 고르기 새 화면 -->
+    <script src="space.js?v=20261412"></script>
+    <script src="final.js?v=20261412"></script>
+    <script src="app.js?v=20261412"></script>
+    <script src="more.js?v=20261412"></script>
+    <script src="survey.js?v=20261412"></script>
+    <script src="ticket.js?v=20261412"></script>
+    <script src="color-dict.js?v=20261412"></script>
+    <script src="fabrics.js?v=20261412"></script>
+    <script src="finder.js?v=20261412"></script>
+    <script src="settings.js?v=20261412"></script>
+    <script src="book-order.js?v=20261412"></script>
+    <script src="room-color.js?v=20261412"></script>
+    <script src="room3d.js?v=20261412"></script> <!-- 258번: 입체 방 -->
+    <script src="booking.js?v=20261412"></script> <!-- 202번: 시공 날짜 잡기 -->
+    <script src="contract-send.js?v=20261412"></script> <!-- 319번: 계약서 판 → 손님 동의 -->
+    <script src="contract-flow.js?v=20261412"></script> <!-- 333번: 계약 흐름 한 줄(금액 → 동의 → 시공 가능일 → 끝) -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });

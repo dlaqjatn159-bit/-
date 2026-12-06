@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261411';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261412';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -540,18 +540,19 @@
   }
   // 천(겉커튼 · 속커튼 · 블라인드)의 재료에 '받은 빛'을 더한다 — 화면의 점 하나하나에서 그 자리가 유리 앞인지 따져(창 모양 그대로, 가장자리만 조금 번지게 · 창짝이 만나는 자리는 창살 그림자로 덜 밝게) 햇빛 색 쪽으로 섞는다
   //  uLtM: 방 안 밝기(천의 앞면은 방의 빛을 받는다) · uLtK: 섞는 정도(천을 지나는 빛 × 바깥 빛) · uLtSun: 받은 빛의 색 · uLtOff: 그 천의 원점(벽 기준) · uLtWin: 그 벽의 유리들 [왼쪽, 오른쪽, 아래, 위] 여섯까지 · uLtN: 창짝 수. 주름의 밝기는 그대로 남긴다
+  var LTP = { value: 0 };      // 382번(결정 #621): 새 입체 주름일 때만 1 — 실제 방 반사광 · 해 방향 반사광(구운 주름 모드와 간섭 없음)
   function ltMat(mat, cl) {      // 379번 cl: 커튼 천(겉지 · 속지) — 천장 등빛을 매끈한 면 방향으로
     var U = mat.userData.lt = { r: { value: 0 }, sk: { value: 0 }, sh: { value: new THREE.Vector4() }, sm: { value: new THREE.Matrix4() }, k: { value: 0 }, e: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(1, 1, 1) }, m: { value: new THREE.Vector3(1, 1, 1) }, off: { value: new THREE.Vector2() }, win: { value: [0, 1, 2, 3, 4, 5].map(function () { return new THREE.Vector4(9, 9, 9, 9); }) }, n: { value: [1, 1, 1, 1, 1, 1] } };
     mat.index0AttributeName = 'position'; if (cl) mat.defines = Object.assign({}, mat.defines, { LTCLN: '' });      // 294번: aLt가 없는 천에서도 첫 자리는 늘 꼭짓점 자리
     mat.onBeforeCompile = function (sh) {
       sh.uniforms.uLtK = U.k; sh.uniforms.uLtE = U.e; sh.uniforms.uLtSun = U.sun; sh.uniforms.uLtM = U.m; sh.uniforms.uLtOff = U.off; sh.uniforms.uLtWin = U.win; sh.uniforms.uLtN = U.n;
-      if (LMP.ok) { for (var k in SUNU) sh.uniforms[k] = SUNU[k]; for (k in LMPU) sh.uniforms[k] = LMPU[k]; sh.uniforms.uLtR = U.r; sh.uniforms.uLtSk = U.sk; sh.uniforms.uLtSh = U.sh; sh.uniforms.uLtSm = U.sm; }      // 365번      // 362번: 천(커튼 · 블라인드)도 등빛 · 햇빛을 받는다(WebGL2에서만)
-      sh.vertexShader = 'attribute vec2 aLt;\nvarying vec2 vLt;\nvarying vec2 vLtA;\nuniform vec2 uLtOff;\n' + (LMP.ok ? 'varying vec3 vSunW;\nvarying vec3 vClN;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLt = position.xy + uLtOff;\n\tvLtA = aLt;' + (LMP.ok ? '\n\tvSunW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n\tvClN = mat3(modelMatrix) * normal;' : ''));      // 379번: 천의 매끈한 면 방향(꼭짓점 사이를 고르게 이음)
-      sh.fragmentShader = (LMP.ok ? sunGL() + 'uniform float uLtR;\n' + LTSHGL + 'varying vec3 vClN;\nvec3 ltNrm() {\n\tvec3 f = normalize(cross(dFdx(vSunW), dFdy(vSunW)));\n#ifdef LTCLN\n\tif (dot(vClN, vClN) > 0.04) return normalize(vClN) * (gl_FrontFacing ? 1.0 : -1.0);\n#endif\n\treturn f;\n}\n'      /* 379번: 겉지 · 속지 재료(LTCLN)만 매끈한 방향 — 블라인드는 전처럼 조각 방향 */
+      if (LMP.ok) { for (var k in SUNU) sh.uniforms[k] = SUNU[k]; for (k in LMPU) sh.uniforms[k] = LMPU[k]; sh.uniforms.uLtR = U.r; sh.uniforms.uLtSk = U.sk; sh.uniforms.uLtSh = U.sh; sh.uniforms.uLtSm = U.sm; sh.uniforms.uLtP = LTP; }      // 365번 · 382번      // 362번: 천(커튼 · 블라인드)도 등빛 · 햇빛을 받는다(WebGL2에서만)
+      sh.vertexShader = 'attribute vec2 aLt;\nvarying vec2 vLt;\nvarying vec2 vLtA;\nuniform vec2 uLtOff;\n' + (LMP.ok ? 'varying vec3 vSunW;\nvarying vec3 vClN;\nvarying vec3 vWallN;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLt = position.xy + uLtOff;\n\tvLtA = aLt;' + (LMP.ok ? '\n\tvSunW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n\tvClN = mat3(modelMatrix) * normal;\n\tvWallN = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));' : ''));      // 379번 · 382번: 매끈한 면 방향 · 창벽 안쪽 방향
+      sh.fragmentShader = (LMP.ok ? sunGL() + 'uniform float uLtR;\nuniform float uLtP;\n' + LTSHGL + 'varying vec3 vClN;\nvarying vec3 vWallN;\nvec3 ltNrm() {\n\tvec3 f = normalize(cross(dFdx(vSunW), dFdy(vSunW)));\n#ifdef LTCLN\n\tif (dot(vClN, vClN) > 0.04) return normalize(vClN) * (gl_FrontFacing ? 1.0 : -1.0);\n#endif\n\treturn f;\n}\n'      /* 379번: 겉지 · 속지 재료(LTCLN)만 매끈한 방향 — 블라인드는 전처럼 조각 방향 */
         + 'vec3 ltLm(vec3 c, vec3 b) {\n\tif (uLmN < 0.5 && uSunC.r + uSunC.g + uSunC.b < 0.001) return c;\n\tvec3 a = b * (sunAt() * uLtR + lmAtS(vSunW, ltNrm()));\n\treturn c + sunF(c + a) - sunF(c);\n}\n' : '') + 'varying vec2 vLt;\nvarying vec2 vLtA;\nuniform float uLtK;\nuniform vec3 uLtE;\nuniform vec3 uLtSun;\nuniform vec3 uLtM;\nuniform vec4 uLtWin[6];\nuniform float uLtN[6];\n'
         + 'float ltEdge(float a, float b, float x) { return smoothstep(a - 0.045, a + 0.045, x) * (1.0 - smoothstep(b - 0.045, b + 0.045, x)); }\n'
         + 'float ltBars(vec4 q, float n, float x) { float w = max(q.y - q.x, 0.01), u = (x - q.x) / w * n, d = abs(u - floor(u + 0.5)) * w / n; return 1.0 - 0.5 * (1.0 - smoothstep(0.02, 0.08, d)); }\n'
-        + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tvec3 ltB0 = diffuseColor.rgb;\n\tdiffuseColor.rgb *= uLtM;\n\tvec2 ltA = max(vLtA, 0.0);\n\tfloat ltG = uLtE.x * vLtA.x + uLtE.y * vLtA.y + uLtE.z * dot(ltA, ltA);\n\tif (uLtK > 0.001 || abs(ltG) > 0.001) {\n\t\tfloat ltW = 0.0;\n\t\tfor (int i = 0; i < 6; i++) { vec4 q = uLtWin[i]; ltW = max(ltW, ltEdge(q.x, q.y, vLt.x) * ltEdge(q.z, q.w, vLt.y) * ltBars(q, uLtN[i], vLt.x)); }\n\t\tvec3 ltS = uLtSun;\n\t\t#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n\t\tltS *= vColor.rgb;\n\t\t#endif\n\t\tdiffuseColor.rgb *= 1.0 + min(ltG, 0.0) * ltW;\n\t\tdiffuseColor.rgb = mix(diffuseColor.rgb, ltS, clamp((uLtK + max(ltG, 0.0)) * ltW, 0.0, 1.0));\n\t}' + (LMP.ok ? '\n\tdiffuseColor.rgb = ltLm(diffuseColor.rgb, ltB0);' : ''));      // 362번: 앞면에 닿은 등빛 · 햇빛(천 색 그대로 받은 만큼)
+        + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tvec3 ltB0 = diffuseColor.rgb;\n\tdiffuseColor.rgb *= uLtM;' + (LMP.ok ? '\n#ifdef LTCLN\n\tif (uLtP > 0.5 && dot(vClN, vClN) > 0.04) {\n\t\tvec3 cn = ltNrm();\n\t\tvec3 wn = normalize(vWallN);\n\t\tfloat ambDiff = clamp((dot(cn, wn) + 0.65) / 1.65, 0.0, 1.0);\n\t\tfloat ambLit = 0.85 + 0.17 * ambDiff;\n\t\tvec3 sunIn = -uSunL;\n\t\tvec3 hSun = sunIn - wn * dot(sunIn, wn);\n\t\tvec3 bounceDir = normalize(wn * 0.72 + hSun * 0.95 + vec3(0.0, -0.15, 0.0));\n\t\tfloat sunK = clamp((uSunC.r + uSunC.g + uSunC.b) / 2.2, 0.0, 1.0);\n\t\tfloat sunBounce = clamp((dot(cn, bounceDir) + 0.45) / 1.45, 0.0, 1.0);\n\t\tfloat dirLit = mix(1.0, 0.82 + 0.30 * sunBounce, sunK);\n\t\tfloat rim = pow(1.0 - clamp(abs(dot(cn, wn)), 0.0, 1.0), 2.0) * 0.04;\n\t\tfloat realLit = ambLit * dirLit + rim;\n\t\tfloat dayW = clamp((uLtM.r + uLtM.g + uLtM.b) / 3.0, 0.25, 1.0);\n#ifdef USE_COLOR_ALPHA\n\t\tdiffuseColor.rgb *= mix(1.0, realLit, 0.22 * dayW);\n#else\n\t\tdiffuseColor.rgb *= mix(1.0, realLit, 0.95 * dayW);\n#endif\n\t}\n#endif' : '') + '\n\tvec2 ltA = max(vLtA, 0.0);\n\tfloat ltG = uLtE.x * vLtA.x + uLtE.y * vLtA.y + uLtE.z * dot(ltA, ltA);\n\tif (uLtK > 0.001 || abs(ltG) > 0.001) {\n\t\tfloat ltW = 0.0;\n\t\tfor (int i = 0; i < 6; i++) { vec4 q = uLtWin[i]; ltW = max(ltW, ltEdge(q.x, q.y, vLt.x) * ltEdge(q.z, q.w, vLt.y) * ltBars(q, uLtN[i], vLt.x)); }\n\t\tvec3 ltS = uLtSun;\n\t\t#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n\t\tltS *= vColor.rgb;\n\t\t#endif\n\t\tdiffuseColor.rgb *= 1.0 + min(ltG, 0.0) * ltW;\n\t\tdiffuseColor.rgb = mix(diffuseColor.rgb, ltS, clamp((uLtK + max(ltG, 0.0)) * ltW, 0.0, 1.0));\n\t}' + (LMP.ok ? '\n\tdiffuseColor.rgb = ltLm(diffuseColor.rgb, ltB0);' : ''));      // 362번 · 382번: 실제 빛 반사광 + 앞면 등빛 · 햇빛
     };
   }
   function ltTint(hex) {      // 천을 지나온 빛은 천의 색을 조금 띤다(짙은 남색 천은 회색이 아니라 옅은 남빛으로) — 천 색을 가장 밝게 편 것과 흰빛의 가운데
@@ -569,6 +570,7 @@
   function ltLay(o) { var a = QUICK ? 16 : 1, b = QUICK ? 0 : 4; o.traverse(function (x) { if (x.layers.mask === a) x.layers.set(b); }); }      // 멈춘 그림은 한 번에 그린다(옛 순서) — 4번 층에 가 있던 것을 되돌린다
   function ltAll() {      // 방의 커튼 · 블라인드에 받은 빛을 다시 칠하고, 방에 든 빛의 몫을 다시 센다 — 방을 다시 짓거나(layout) 색 · 빛이 바뀔 때마다
     if (!ALIVE) return;
+    LTP.value = procOn() ? 1 : 0;      // 382번: 새 입체 주름일 때만 실제 빛 반사광을 켬
     var key, o, k = roomReady() ? kindNow() : null, tp = ltPassT(k);
     if (LT.pt == null || QUICK || CALM || LT.snap) LT.pv = LT.pt = tp; else if (Math.abs(tp - LT.pt) > 0.0005) { LT.pt = tp; ltKick(); }
     var B = QUICK ? 0 : ltBack() * GLS.k * SUNK.k, sc = ltSunCol(), M = QUICK ? [1, 1, 1] : ltMul(); var nlb = QUICK ? 0 : nlK() * NLB * nlS() /* 378번 */ * GLS.k * SUNK.k; if (nlb > B) { B = nlb; sc = NLC; } /* 366번: 바깥 밤빛 — 커튼 · 블라인드가 창 모양으로 옅게 빛나고(암막일수록 덜), 옆 · 밑단 아래로 새는 빛(293 · 294번)이 그 빛으로 */      // 멈춘 그림: 받은 빛 · 방 밝기 없음(고른 색 그대로)
@@ -1730,7 +1732,8 @@
   var BAKE = { R: [0.12, 0.25, 0.40, 0.55, 0.70], D: [0, 0.02, 0.04, 0.06, 0.08, 0.09, 0.11, 0.14, 0.18, 0.23, 0.3, 0.4, 0.5, 0.62, 0.76, 0.92, 1.1, 1.3, 1.5, 1.7, 1.9, 2.1, 2.25, 2.35, 2.4],
     per: 24, pleats: 6, H: 2.4, cloth: 0.25, sheen: 0.10, tab: null, ask: 0, url: 'photos/texture/drape_bake_v4.png' };      // D: 표의 줄(위에서 m) · per: 주름 하나의 점 · H: 구운 길이 · cloth: 주름 하나에 드는 천
   function sWaveOn() { try { return localStorage.getItem('redam_sheer_wave_v1') === 'show'; } catch (e) { return false; } }      // 374번(결정 #594): 설정 칸 '마무리 속커튼 주름' — 기본은 나비주름만(줄 숨김)
-  function bakeOn() { try { return localStorage.getItem('redam_room3d_drape_v1') !== 'drawn'; } catch (e) { return true; } }      // 설정 칸(settings.js) — 기본은 구운 모양(사실적)
+  function bakeOn() { try { return localStorage.getItem('redam_room3d_drape_v2') === 'baked'; } catch (e) { return false; } }      // 382번(결정 #621): 설정에서 '구운 주름 (블렌더)'을 골랐을 때만 구운 표를 씀(기본은 새 입체 주름)
+  function procOn() { return !bakeOn(); }      // 382번: 기본은 새 입체 주름 + 실제 빛 경로 연동
   function bakeLoad() {      // 표 그림 받기 — 한 번만. 칸 하나 = 16비트 값(빨강 · 초록), 줄 = 표(주름 · 천 · 모임) × 값(가로 · 앞뒤 · 그늘) × 깊이
     if (BAKE.tab || BAKE.ask > Date.now()) return; BAKE.ask = Infinity;      // 못 받으면 30초 뒤에야 다시 · 표가 틀리면 다시 안 받음(그림체로)
     var im = new Image();
@@ -1753,7 +1756,191 @@
     im.onerror = function () { BAKE.ask = Date.now() + 30000; };
     im.src = BAKE.url;
   }
+  // ───── 382번(결정 #621 · AI 할 일 #231): 새 3D 입체 주름(나비 · 일반주름 · 형상기억 4종) + 초고속 기하적 골 차폐(AO) ─────
+  //  구운 주름 그림(drape_bake_v4.png)을 내려받지 않고 한 뼈대 3D 곡면으로 직접 짓는다. 명암은 고정 가짜 빛 없이 ltMat의 실제 방 반사광 · 실제 해 방향(uSunL · uSunC) · 천장 등(lmAtS)과 연동.
+  var PROC = { ao: 0.36, win: 1.45, boxSh: 0.065 };
+  function procCurtain(w, h, n, mode, dir, hem, isSheer, k0) {
+    var m = mode === 'nabi' ? 'nabi' : 'wave', isNabi = m === 'nabi';
+    var mem = memNow(isSheer ? 's' : 'd'), lead = leadAmt(isSheer ? 's' : 'd');
+    var cloth = isSheer ? shCloth() : (LAYER.drape && LAYER.drape.blackout === 'full' ? 'black' : 'linen');
+    n = Math.max(1, Math.round(n));
+    var L = 0.25, lam = w / n, r = clamp(lam / L, 0.08, 0.92);
+    var PIN = Math.min(0.092, h * 0.16);      // 심지 높이 9.2 cm(바택 집은 자리 — 아주 짧은 창에서도 순서가 뒤집히지 않게 비율로 나눔)
+    var baseD = [0, PIN * 0.20, PIN * 0.44, PIN * 0.72, PIN, PIN + 0.015, PIN + 0.036, PIN + 0.065, PIN + 0.105, PIN + 0.16, PIN + 0.23, 0.40, 0.56, 0.78, 1.05, 1.38, 1.72, 2.08, 2.40];
+    var topLim = Math.min(0.40, h * 0.45);
+    var ds = baseD.map(function (db) { return db <= topLim ? db : topLim + (db - topLim) * (h - topLim) / Math.max(0.05, 2.40 - topLim); }).filter(function (d) { return d <= h + 1e-5; });
+    if (ds[ds.length - 1] < h - 1e-4) ds.push(h);
+    var hr = -1;
+    if (hem && h > hem + 0.25) { var dh = h - hem; for (hr = 0; hr < ds.length && ds[hr] < dh; hr++); ds.splice(hr, 0, dh, dh); }
+    var last = ds.length - 1, P = isNabi ? 24 : 18, K = n * P;
+
+    // 1주름 앞뒤 반진폭(A_base): 닫았을 때 전체 깊이 ~10~11 cm, 걷을수록 통통하게
+    var A_geo = clamp(0.245 * Math.sqrt(Math.max(0, L * L - lam * lam)), 0.026, 0.056);
+    var A_base = isSheer ? A_geo * 0.78 : A_geo;
+    var bulge = clamp(0.28 + 0.26 * (1 - r), 0.25, 0.50);
+    var wTop = Math.min(0.0135, lam * 0.155), wPin = Math.min(0.0038, lam * 0.048);      // 나비주름 맨 윗단 두 날개 · 바택(9.2 cm) 조임 반폭
+    var uBaseTop = wTop / Math.max(1e-4, lam), uBasePin = wPin / Math.max(1e-4, lam);
+
+    // 형상기억 빼기: 아래로 갈수록 깊이가 풀리고 주름 뭉침 · 퍼짐이 자연스럽게 생김
+    var relMap = { black: 0.50, linen: 0.38, thick: 0.34, chiffon: 0.28 };
+    var irrMap = { black: 0.85, linen: 1.00, thick: 0.95, chiffon: 1.05 };
+    var relAmt = mem ? 0 : (relMap[cloth] || 0.38) * (1 - 0.50 * lead);
+    var irrAmt = mem ? 0.025 : (irrMap[cloth] || 0.95) * (1 - 0.50 * lead);
+    var seed = isSheer ? 23 : (dir > 0 ? 11 : 17);
+
+    // 나비주름은 집은 자리(u = 0) 주변을 2.3배 촘촘하게 배치
+    var uTab = new Float64Array(P + 1);
+    for (var qi = 0; qi <= P; qi++) {
+      var s = (qi / P) * 2 - 1;
+      uTab[qi] = isNabi ? 0.5 * (0.42 * s + 0.58 * s * s * s) : 0.5 * s;
+    }
+
+    var pos = new Float32Array((last + 1) * (K + 1) * 3);
+    var uv = new Float32Array((last + 1) * (K + 1) * 2);
+    var col = new Float32Array((last + 1) * (K + 1) * (isSheer ? 4 : 3));
+    var idx = [];
+
+    for (var ri = 0; ri <= last; ri++) {
+      var d = ds[ri], y = h / 2 - d;
+      var tTop = clamp(1 - d / Math.max(1e-4, PIN), 0, 1);
+      var tTrans = isNabi ? sm01((d - PIN) / 0.27) : 1;                          // 바택(9.2 cm) → 36 cm 부채꼴 확장
+      var cleftFade = isNabi ? (1 - sm01((d - PIN) / 0.105)) : 0;                // 두 날개 사이 홈이 바택 아래 10.5 cm 안에 매끄럽게 합쳐짐
+      var wd = isNabi ? sm01((d - 0.14) / 0.78) : (0.52 + 0.48 * sm01(d / 0.75));
+      var A_row = A_base * (1 - relAmt * wd);
+      if (!mem && !isNabi) A_row *= (0.68 + 0.18 * (1 - wd));                    // 일반주름 형상기억 빼기는 윗단부터 얕게
+      var uW = uBasePin + (uBaseTop - uBasePin) * Math.pow(tTop, 1.2);
+      var sig = Math.max(0.016, uW * 0.70);
+      var zTip = A_base * 0.94;
+      var flatDepth = A_base * (0.14 + 0.64 * clamp(1 - r, 0, 1));
+      var pinchPull = (0.45 + 0.35 * (1 - tTop)) * (1 - 0.45 * clamp(1 - r, 0, 1));
+
+      var rowOff = ri * (K + 1);
+      for (var q = 0; q <= K; q++) {
+        var kk = Math.min(n - 1, Math.floor(q / P));
+        var u = uTab[q - kk * P], theta = 2 * Math.PI * u, uGlobal = kk + 0.5 + u;
+        var edgeMask = sm01((Math.min(uGlobal, n - uGlobal) - 0.45) / 1.0);
+        var irrW = irrAmt * wd * edgeMask;
+        var nAmp = 0.65 * fnoise(uGlobal * 0.68 + d * 0.10 + (k0 || 0), seed) + 0.35 * fnoise(uGlobal * 0.32 + 2.1, seed + 5);
+        var nSh = 0.65 * fnoise(uGlobal * 0.55 + d * 0.08 + (k0 || 0), seed + 13) + 0.35 * fnoise(uGlobal * 0.28 + 4.3, seed + 19);
+        var ampK = clamp(1 + 0.72 * nAmp * irrW, 0.18, 1.55);
+
+        // 반원통 S-웨이브 단면
+        var xw = lam * (u + bulge * Math.sin(2 * theta) / (4 * Math.PI));
+        var zw = A_row * ampK * Math.cos(theta);
+        var xLoc = xw, zLoc = zw;
+        if (isNabi && tTrans < 0.999) {
+          var lw = Math.exp(-Math.pow((u + uW) / sig, 2)), rw = Math.exp(-Math.pow((u - uW) / sig, 2));
+          var twoWings = Math.max(0, Math.min(1, lw + rw) - 0.35 * Math.exp(-Math.pow(u / Math.max(0.008, uW * 0.42), 2)) * (0.45 + 0.55 * tTop));
+          var fanW = Math.max(0.032, uBasePin * 1.45 + (0.20 - uBasePin * 1.45) * Math.pow(tTrans, 0.85));
+          var singleRidge = Math.exp(-Math.pow(u / fanW, 2));
+          var wingProfile = singleRidge + (twoWings - singleRidge) * cleftFade;
+          var flatZ = -flatDepth * (0.30 + 0.70 * 0.5 * (1 - Math.cos(theta)));
+          var zHead = flatZ + (zTip - flatZ) * wingProfile;
+          var xHead = lam * (u - pinchPull * 0.095 * Math.sin(2 * Math.PI * u) * Math.exp(-Math.pow(u / 0.25, 2)));
+          xLoc = xHead + (xw - xHead) * tTrans; zLoc = zHead + (zw - zHead) * tTrans;
+        }
+        var xShift = 0.28 * lam * nSh * irrW;
+        var x = dir * ((kk + 0.5) * lam + xLoc + xShift);
+        var vi = rowOff + q;
+        pos[vi * 3] = x; pos[vi * 3 + 1] = y; pos[vi * 3 + 2] = zLoc;
+        uv[vi * 2] = q / K; uv[vi * 2 + 1] = (y + h / 2) / h;
+      }
+
+      // 가로가 뒤로 되돌아가지 않게 펴서 주름 마루 칼날 · 흰 점을 막음
+      var o0 = rowOff * 3, a0 = pos[o0] * dir, a1 = pos[o0 + K * 3] * dir, mn = 0.16 * (a1 - a0) / K, mx = a0;
+      for (var q2 = 1; q2 <= K; q2++) {
+        var cx = pos[o0 + q2 * 3] * dir;
+        if (cx < mx + mn) cx = mx + mn;
+        mx = cx; pos[o0 + q2 * 3] = dir * cx;
+      }
+      var sc = (a1 - a0) / Math.max(1e-6, mx - a0);
+      for (var q3 = 1; q3 <= K; q3++) pos[o0 + q3 * 3] = dir * (a0 + (pos[o0 + q3 * 3] * dir - a0) * sc);
+    }
+
+    endFlat(pos, ds, K, P, dir);
+    hemCorner(pos, ds, K, P, cloth);
+
+    if (!isSheer) {
+      for (var zi = 2; zi < pos.length; zi += 3) if (pos[zi] < 0) pos[zi] = zSoft(pos[zi], DZB);
+    } else {
+      for (var ri3 = 0; ri3 <= last; ri3++) {
+        var zl = 1e9, zh = -1e9, o1 = ri3 * (K + 1) * 3;
+        for (var qs = 0; qs <= K; qs++) { var zv = pos[o1 + qs * 3 + 2]; if (zv < zl) zl = zv; if (zv > zh) zh = zv; }
+        var zk = Math.min(1, SHZ[0] / Math.max(1e-6, -zl), SHZ[1] / Math.max(1e-6, zh));
+        if (zk < 1) for (var qs2 = 0; qs2 <= K; qs2++) pos[o1 + qs2 * 3 + 2] *= zk;
+        for (var qs3 = 0; qs3 <= K; qs3++) { var zq = pos[o1 + qs3 * 3 + 2]; if (zq > 0) pos[o1 + qs3 * 3 + 2] = zSoft(zq, SHZ[2]); }
+      }
+    }
+
+    // 기하적 골 차폐(AO): cos(atan(s)) = 1/sqrt(1 + s^2)로 빠르게 셈(여닫을 때 부드럽게)
+    var Wwin = PROC.win * lam, xArr = new Float64Array(K + 1), zArr = new Float64Array(K + 1), sg = pos[K * 3] >= pos[0] ? 1 : -1;
+    var aoArr = new Float32Array((last + 1) * (K + 1)), aoSum = 0;
+    for (var ra = 0; ra <= last; ra++) {
+      var oa = ra * (K + 1) * 3;
+      for (var qa = 0; qa <= K; qa++) { xArr[qa] = sg * pos[oa + qa * 3]; zArr[qa] = pos[oa + qa * 3 + 2]; }
+      for (var qb = 0; qb <= K; qb++) {
+        var xq = xArr[qb], zq2 = zArr[qb], sl = 0, sr = 0, dj, dd, t;
+        for (dj = qb - 1; dj >= 0; dj -= 2) {
+          dd = xq - xArr[dj]; if (dd >= Wwin) break;
+          if (zArr[dj] > zq2 && dd > 1e-5) { t = (zArr[dj] - zq2) / dd; if (t > sl) sl = t; }
+        }
+        for (dj = qb + 1; dj <= K; dj += 2) {
+          dd = xArr[dj] - xq; if (dd >= Wwin) break;
+          if (zArr[dj] > zq2 && dd > 1e-5) { t = (zArr[dj] - zq2) / dd; if (t > sr) sr = t; }
+        }
+        var sky = (1 / Math.sqrt(1 + sl * sl) + 1 / Math.sqrt(1 + sr * sr)) * 0.5;
+        aoArr[ra * (K + 1) + qb] = sky; aoSum += sky;
+      }
+    }
+    var aoMean = aoSum / aoArr.length, aoS = isSheer ? 0.16 : PROC.ao, avgTarget = isSheer ? 0.985 : 0.97;
+    var normK = avgTarget / Math.max(0.4, 1 - aoS * (1 - aoMean));
+
+    for (var rc = 0; rc <= last; rc++) {
+      var dc = ds[rc], topSh = 1 - (isSheer ? 0.025 : PROC.boxSh) * (1 - sm01(dc / 0.14)), hemK = (hr >= 0 && rc > hr) ? HEMK : 1;
+      for (var qc = 0; qc <= K; qc++) {
+        var vid = rc * (K + 1) + qc;
+        var sh = clamp((1 - aoS * (1 - aoArr[vid])) * normK, isSheer ? 0.87 : 0.70, 1.03) * topSh * hemK;
+        if (!isSheer) {
+          col[vid * 3] = sh; col[vid * 3 + 1] = sh; col[vid * 3 + 2] = sh;
+        } else {
+          var pa = (rc * (K + 1) + Math.max(0, qc - 1)) * 3, pb = (rc * (K + 1) + Math.min(K, qc + 1)) * 3;
+          var ddx = pos[pb] - pos[pa], ddz = pos[pb + 2] - pos[pa + 2];
+          var tilt = clamp(Math.abs(ddx) / (Math.hypot(ddx, ddz) || 1), 0.12, 1);
+          if (dc <= PIN + 0.002) tilt *= 0.72;      // 속지 윗단 심지(9.2 cm) 두 겹 비침
+          col[vid * 4] = sh; col[vid * 4 + 1] = sh; col[vid * 4 + 2] = sh; col[vid * 4 + 3] = tilt;
+        }
+      }
+    }
+
+    for (var r4 = 0; r4 < last; r4++) for (var q4 = 0; q4 < K; q4++) { var a = r4 * (K + 1) + q4, b = a + K + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, isSheer ? 4 : 3));
+    geo.setIndex(idx);
+
+    var e = 0.002, edge = [], fold = [], hemL = [], hemGeo = null, p, p1;
+    [0, last].forEach(function (rr) { for (var q5 = 0; q5 < K; q5++) { p = (rr * (K + 1) + q5) * 3; edge.push(pos[p], pos[p + 1], pos[p + 2] + e, pos[p + 3], pos[p + 4], pos[p + 5] + e); } });
+    [0, K].forEach(function (qq) { for (var rr = 0; rr < last; rr++) { p = (rr * (K + 1) + qq) * 3; p1 = ((rr + 1) * (K + 1) + qq) * 3; edge.push(pos[p], pos[p + 1], pos[p + 2] + e, pos[p1], pos[p1 + 1], pos[p1 + 2] + e); } });
+    if (hr >= 0) {
+      for (var q6 = 0; q6 < K; q6++) { p = (hr * (K + 1) + q6) * 3; hemL.push(pos[p], pos[p + 1], pos[p + 2] + e, pos[p + 3], pos[p + 4], pos[p + 5] + e); }
+      if (isSheer) {
+        var hp = [], hu = [], hc = [], hi = [], nr = last - hr;
+        for (var r5 = hr; r5 <= last; r5++) for (var q7 = 0; q7 <= K; q7++) { var vi2 = r5 * (K + 1) + q7; hp.push(pos[vi2 * 3], pos[vi2 * 3 + 1], pos[vi2 * 3 + 2] + 0.0012); hu.push(uv[vi2 * 2], uv[vi2 * 2 + 1]); hc.push(col[vi2 * 4], col[vi2 * 4 + 1], col[vi2 * 4 + 2], col[vi2 * 4 + 3]); }
+        for (var r6 = 0; r6 < nr; r6++) for (var q8 = 0; q8 < K; q8++) { var ha = r6 * (K + 1) + q8, hb = ha + K + 1; hi.push(ha, hb, ha + 1, ha + 1, hb, hb + 1); }
+        hemGeo = new THREE.BufferGeometry(); hemGeo.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3)); hemGeo.setAttribute('uv', new THREE.Float32BufferAttribute(hu, 2)); hemGeo.setAttribute('color', new THREE.Float32BufferAttribute(hc, 4)); hemGeo.setIndex(hi);
+      }
+    }
+    if (!isSheer && !(LAYER.drape && LAYER.drape.wide)) {
+      for (var ks = n - BAKE.pleats; ks > 0; ks -= BAKE.pleats) {
+        var qs4 = ks * P;
+        for (var r7 = 0; r7 < last; r7++) { p = (r7 * (K + 1) + qs4) * 3; p1 = ((r7 + 1) * (K + 1) + qs4) * 3; fold.push(pos[p], pos[p + 1], pos[p + 2] + e, pos[p1], pos[p1 + 1], pos[p1 + 2] + e); }
+      }
+    }
+    return { geo: geo, edge: edge, fold: fold, pin: [], hem: hemL, hemGeo: hemGeo, baked: isSheer };
+  }
   function bakedRibbon(w, h, n, mode, dir, hem) {
+    if (procOn()) return procCurtain(w, h, n, mode, dir, hem, false, 0);      // 382번: 기본은 새 입체 주름(구운 표 그림 내려받지 않음)
     var B = BAKE; if (!bakeOn()) return null; if (!B.tab) { bakeLoad(); return null; }
     var lam = w / n, cloth = LAYER.drape && LAYER.drape.blackout === 'full' ? 'black' : 'linen', RR = BAKE.R;
     var r = clamp(lam / B.cloth, RR[0], RR[RR.length - 1]), ri = 0; while (ri < RR.length - 2 && r > RR[ri + 1]) ri++;
@@ -1983,7 +2170,9 @@
   }
   var SHMIN = 0.25;      // 381번: 속지를 펼 때 한 칸에 적어도 고른 간격의 25 %
   function bakedSheer(w, h, n, dir, hem, k0) {      // 속지 한 자락 — 나비주름 · 쉬폰으로 구운 표. 겉지 bakedRibbon과 같은 틀(밑단 두 겹 · 겹침 값이 더 있음)
-    var B = BAKE; if (!bakeOn() || SHOFF) return null; if (!B.tab) { bakeLoad(); return null; }
+    if (SHOFF) return null;
+    if (procOn()) return procCurtain(w, h, n, C.spleat, dir, hem, true, k0);      // 382번: 기본은 새 입체 주름(구운 표 그림 내려받지 않음)
+    var B = BAKE; if (!bakeOn()) return null; if (!B.tab) { bakeLoad(); return null; }
     var lam = w / n, RR = B.R, r = clamp(lam / B.cloth, RR[0], RR[RR.length - 1]), ri = 0; while (ri < RR.length - 2 && r > RR[ri + 1]) ri++;
     var spm = C.spleat === 'wave' ? 'wave|linen|' : 'nabi|' + shCloth() + '|';      // 373번(결정 #591): 속지 일반 주름 — 속지용으로 구운 일반 주름 표가 없어 겉지(린넨)의 일반 주름 표로(천 무게 · 겹침 · 결은 속지 그대로)
     var TA = memTab(spm + RR[ri].toFixed(2), 's'), TB = memTab(spm + RR[ri + 1].toFixed(2), 's');      // 집은 자리를 칸 한가운데로(사장님 12-04 저녁) · 372번: 형상기억 넣기여도 윗단 나비주름은 그대로(memTab)
@@ -2130,7 +2319,7 @@
   var SHK = {}, SHOFF = false, SHZ = [0.044, 0.05, 0.024], DZB = 0.045;      // SHZ[2] 속지 앞(방 쪽) · DZB 겉지 뒤(창 쪽) — 두 레일 사이(7.5 cm, 커튼박스 6 cm)를 나눠 씀(사장님 12-04 밤 '둘 다 움직이는 동안 살짝씩 뚫림'): 둘을 더해도 레일 사이 − 6 mm
   function zSoft(z, L) { var k = 0.6 * L, a = Math.abs(z); if (a <= k || L <= 0) return z; return (z < 0 ? -1 : 1) * (k + (L - k) * Math.tanh((a - k) / (L - k))); }      // 앞뒤로 L을 넘지 않게 부드럽게 — 0.6L까지는 그대로, 그 너머만 눌림(천이 옆 천에 닿아 밀린 것처럼)
   function sheerK(vw, ns) {      // 다 쳤을 때(한 장 · 주름 ns개) 정면에서 본 평균 기울기의 역수 — 겹침을 넣어도 다 친 커튼 전체의 평균 비침은 고른 단계 그대로
-    var key = vw.toFixed(2) + '|' + ns + '|' + memNow('s') + '|' + FREE.on + '|' + leadAmt('s').toFixed(2) + '|' + C.spleat /* 373번 */; if (SHK[key]) return SHK[key];
+    var key = vw.toFixed(2) + '|' + ns + '|' + memNow('s') + '|' + FREE.on + '|' + leadAmt('s').toFixed(2) + '|' + C.spleat + '|' + shCloth() + '|' + (procOn() ? 'p' : 'b') /* 373번 · 382번 */; if (SHK[key]) return SHK[key];
     var g = bakedSheer(vw, 2.4, ns, 1, 0); if (!g) return 1;
     var a = g.geo.attributes.color.array, s = 0, m = 0, i; for (i = 3; i < a.length; i += 4) { s += Math.max(1 - 0.6 * (1 - a[i]), 0.3); m++; }
     g.geo.dispose(); return (SHK[key] = m / Math.max(1e-6, s));
@@ -2582,9 +2771,9 @@
       }
       var shem = HEMV > 0.03 ? HEM * HEMV : 0, sdw = Math.min(c.sdw, vw / 2), sgt = 1 - sdw / (vw / 2);      // sdw: 속지 한쪽 자락의 폭(19판 — 속지도 양옆으로 걷힌다) · sgt: 모인 정도
       var zg = Math.max(0.02, c.zd - c.zs - 0.006); SHZ = [Math.max(0.01, c.zs - 0.024), Math.max(0.01, c.zd - c.zs - 0.025), 0.35 * zg]; DZB = 0.65 * zg;      // #196 레일 사이(− 6 mm)를 속지 앞 35 % · 겉지 뒤 65 %로 나눔(사장님 12-04 밤 '둘 다 움직이는 동안 살짝씩 뚫림') · 아래: 구운 속지면 다 쳐도 걷을 때와 같은 두 자락(사장님 12-04 밤 '속지는 닫히는 순간 원단이 살짝 변함' — 다 쳤을 때만 가운데 이음 · 반 칸 없는 한 장으로 짓던 것)
-      var bsk = C.sopen + '|' + shCloth() + '|' + shWeave(), bok = C.open + '|' + !!(LAYER.drape && LAYER.drape.blackout === 'full') + '|' + !!(LAYER.drape && LAYER.drape.wide);      // 381번: 걷힘 + 모양을 바꾸는 원단 값(속지 무게 · 결, 겉지 암막 · 대폭)
+      var pm = procOn() ? 1 : 0, bsk = C.sopen + '|' + shCloth() + '|' + shWeave() + '|' + pm, bok = C.open + '|' + !!(LAYER.drape && LAYER.drape.blackout === 'full') + '|' + !!(LAYER.drape && LAYER.drape.wide) + '|' + pm;      // 381번 · 382번: 걷힘 + 원단 모양 값 + 입체/구운 주름 모드
       if (full || st.bs !== bsk) { st.bs = bsk;      // 381번: 여닫을 때는 바뀐 겹만(겉커튼만 끌면 속커튼은 그대로)
-      var sr = C.sopen < 0.001 && !(bakeOn() && !SHOFF && BAKE.tab) ? ribbon(vw, c.h, c.ns, 0.016, 'wave', 1, shem, true) : ribbon2(vw, c.h, Math.max(3, Math.round(c.ns / 2)), Math.min(0.016 + 0.012 * sgt, Math.max(0.016, c.zs - 0.006)), shem, sdw);      // 다 쳤을 때는 한 장 그대로, 걷으면 두 자락(모일수록 주름이 깊어진다)
+      var sr = C.sopen < 0.001 && !(!SHOFF && (procOn() || (bakeOn() && BAKE.tab))) ? ribbon(vw, c.h, c.ns, 0.016, 'wave', 1, shem, true) : ribbon2(vw, c.h, Math.max(3, Math.round(c.ns / 2)), Math.min(0.016 + 0.012 * sgt, Math.max(0.016, c.zs - 0.006)), shem, sdw);      // 382번: 새 입체 주름에서도 속커튼은 두 자락(ribbon2)으로 짓는다
       void 0;      // 속지 밑단 — 시접이면 접힌 자리가 두 겹, 리드밴드면 없다
       clothN(sr.geo); clothN(sr.hemGeo); /* 379번 */ setGeo(st.sh, sr.geo); st.shId.geometry = sr.geo; st.sh.position.set(c.cx - vw / 2, c.cy, c.zs); setLines(st.shF, sr.fold); setLines(st.shE, sr.edge);
       setGeo(st.shH, sr.hemGeo || new THREE.BufferGeometry()); setLines(st.shHL, sr.hem);
