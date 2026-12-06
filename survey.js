@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261415';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261416';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // survey.js — 직원 화면 상담란(설문, 115~116번): 우리 집 취향·공간별 생활 답·견적란 자동 채움·세 방향 바꾸기 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -6,7 +6,7 @@
 // ==============================================================
 
 // 우리 집 취향 (집에 한 번). 답하기 전에는 비어 있음(null) — 쌓이는 자료에서 "안 물음"과 "고름"을 가르기 위해 (115번 고침)
-function emptyHouseTaste() { return { pres: null, tex: null, sheer: null, floor: null, view: null, dirView: null, sash: null }; }      // 384번: 집 층수 · 대표 창밖 · 향별 창밖 · 샷시 기억
+function emptyHouseTaste() { return { pres: null, tex: null, sheer: null, floor: null, view: null, dirView: null, mainDir: null, sash: null }; }      // 384번 · 386번: 집 층수 · 대표 창밖 · 향별 창밖 · 주 향 · 샷시 기억
 var houseTaste = emptyHouseTaste();
 //  pres: 'calm' (조용히 스며들게) | 'weight' (차분히 무게감 있게) | 'point' (포인트가 되게)
 //  tex: 'smooth' (매끈한) | 'texture' (결이 살아 있는) | 'fluffy' (도톰한 — 318번, 옛 화면 글자 보송한)

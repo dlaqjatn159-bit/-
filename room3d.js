@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261415';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261416';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -11,13 +11,23 @@
 (function () {
   'use strict';
   var THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js';      // 367번: r187 모듈(함께 받는 core는 index.html importmap이 min으로) — sw.js 미리 받기 목록과 같은 주소
-  // 384번(결정 #623 · #624 · #625 · AI 할 일 #232): 창밖 5종(시안 2 선 없는 2D 배경화 낮·밤 10장) + 층수 4단계 + 향별 창밖 구간 + 샷시 색
+  // 384번 · 386번(결정 #629 · #633 · AI 할 일 #236): 창밖 5종 A/B면 × 3층 낮·밤 60장 + 4베이 방별 가로 이동 + 온디맨드 로딩
   var SCENES = [
-    { k: 'apt',       n: '아파트',      day: 'photos/scene/window_apt_2d.jpg',    night: 'photos/scene/window_apt_2d_n.jpg',  hz: 270, haze: 0.06 },
-    { k: 'alley',     n: '골목 주택가', day: 'photos/scene/window_alley.jpg',     night: 'photos/scene/window_alley_n.jpg',   hz: 300, haze: 0.06 },
-    { k: 'city',      n: '도심',        day: 'photos/scene/window_city.jpg',      night: 'photos/scene/window_city_n.jpg',    hz: 430, haze: 0.06 },
-    { k: 'hangang',   n: '한강뷰',      day: 'photos/scene/window_hangang.jpg',   night: 'photos/scene/window_hangang_n.jpg', hz: 450, haze: 0.06 },
-    { k: 'bukhansan', n: '북한산뷰',    day: 'photos/scene/window_bukhansan.jpg', night: 'photos/scene/window_bukhansan_n.jpg', hz: 440, haze: 0.06 }
+    { k: 'apt',       n: '아파트',      day: 'photos/scene/window_apt_mid.jpg',   night: 'photos/scene/window_apt_mid_n.jpg',   hz: { '1f': 400, mid: 380, hi: 410 }, haze: 0.06,
+      a: { '1f': ['window_apt_1f', 'window_apt_1f_n'], mid: ['window_apt_mid', 'window_apt_mid_n'], hi: ['window_apt_hi', 'window_apt_hi_n'] },
+      b: { '1f': ['window_apt_b_1f', 'window_apt_b_1f_n'], mid: ['window_apt_b_mid', 'window_apt_b_mid_n'], hi: ['window_apt_b_hi', 'window_apt_b_hi_n'] } },
+    { k: 'alley',     n: '골목 주택가', day: 'photos/scene/window_alley.jpg',     night: 'photos/scene/window_alley_n.jpg',     hz: { '1f': 400, mid: 360, hi: 410 }, haze: 0.06,
+      a: { '1f': ['window_alley_1f', 'window_alley_1f_n'], mid: ['window_alley', 'window_alley_n'], hi: ['window_alley_hi', 'window_alley_hi_n'] },
+      b: { '1f': ['window_alley_b_1f', 'window_alley_b_1f_n'], mid: ['window_alley_b_mid', 'window_alley_b_mid_n'], hi: ['window_alley_b_hi', 'window_alley_b_hi_n'] } },
+    { k: 'city',      n: '도심',        day: 'photos/scene/window_city_mid.jpg',  night: 'photos/scene/window_city_mid_n.jpg',  hz: { '1f': 410, mid: 400, hi: 430 }, haze: 0.06,
+      a: { '1f': ['window_city_1f', 'window_city_1f_n'], mid: ['window_city_mid', 'window_city_mid_n'], hi: ['window_city', 'window_city_n'] },
+      b: { '1f': ['window_city_b_1f', 'window_city_b_1f_n'], mid: ['window_city_b_mid', 'window_city_b_mid_n'], hi: ['window_city_b_hi', 'window_city_b_hi_n'] } },
+    { k: 'hangang',   n: '한강뷰',      day: 'photos/scene/window_hangang.jpg',   night: 'photos/scene/window_hangang_n.jpg',   hz: { '1f': 420, mid: 440, hi: 450 }, haze: 0.06,
+      a: { '1f': ['window_hangang_1f', 'window_hangang_1f_n'], mid: ['window_hangang', 'window_hangang_n'], hi: ['window_hangang_hi', 'window_hangang_hi_n'] },
+      b: { '1f': ['window_hangang_b_1f', 'window_hangang_b_1f_n'], mid: ['window_hangang_b_mid', 'window_hangang_b_mid_n'], hi: ['window_hangang_b_hi', 'window_hangang_b_hi_n'] } },
+    { k: 'bukhansan', n: '북한산뷰',    day: 'photos/scene/window_bukhansan.jpg', night: 'photos/scene/window_bukhansan_n.jpg', hz: { '1f': 420, mid: 430, hi: 440 }, haze: 0.06,
+      a: { '1f': ['window_bukhansan_1f', 'window_bukhansan_1f_n'], mid: ['window_bukhansan', 'window_bukhansan_n'], hi: ['window_bukhansan_hi', 'window_bukhansan_hi_n'] },
+      b: { '1f': ['window_bukhansan_b_1f', 'window_bukhansan_b_1f_n'], mid: ['window_bukhansan_b_mid', 'window_bukhansan_b_mid_n'], hi: ['window_bukhansan_b_hi', 'window_bukhansan_b_hi_n'] } }
   ];
   var SASH_COLS = [
     { k: 'white',  n: '화이트',     hex: '#FBFAF7' },
@@ -26,16 +36,26 @@
     { k: 'dark',   n: '다크그레이', hex: '#4F4E4C' }
   ];
   var FLOORS = [
-    { k: '1',    n: '1층',       dhz: 95,  nla: 18 },
-    { k: '2_5',  n: '2~5층',     dhz: 25,  nla: 9 },
-    { k: '6_10', n: '6~10층',    dhz: -25, nla: 0 },
-    { k: '11p',  n: '11층 이상', dhz: -80, nla: -12 }
+    { k: '1',    n: '1층',       tier: '1f',  dhz: 0,   nla: 18 },
+    { k: '2_5',  n: '2~5층',     tier: 'mid', dhz: 28,  nla: 9 },
+    { k: '6_10', n: '6~10층',    tier: 'mid', dhz: -28, nla: 0 },
+    { k: '11p',  n: '11층 이상', tier: 'hi',  dhz: 0,   nla: -12 }
   ];
-  var DIROFF = { '남': 0, '동': 632, '북': 1264, '서': -632 };
+  var BAYOFF = [0, 360, 1264, -360];
   function scnDef(k) { for (var i = 0; i < SCENES.length; i++) if (SCENES[i].k === k) return SCENES[i]; return SCENES[0]; }
-  function flrDef(k) { for (var i = 0; i < FLOORS.length; i++) if (FLOORS[i].k === k) return FLOORS[i]; return { k: null, n: '', dhz: 0, nla: 9 }; }
+  function flrDef(k) { for (var i = 0; i < FLOORS.length; i++) if (FLOORS[i].k === k) return FLOORS[i]; return { k: null, n: '', tier: 'mid', dhz: 0, nla: 9 }; }
+  function scnPair(k, side, tier) {
+    var d = scnDef(k), sd = side === 'b' ? 'b' : 'a', tr = tier === '1f' || tier === 'hi' ? tier : 'mid';
+    var p = d[sd] && d[sd][tr];
+    return p ? { day: 'photos/scene/' + p[0] + '.jpg', night: 'photos/scene/' + p[1] + '.jpg' } : { day: d.day, night: d.night };
+  }
+  function scnHzOf(k, tier) {
+    var h = scnDef(k).hz;
+    if (h && typeof h === 'object') return h[tier === '1f' || tier === 'hi' ? tier : 'mid'] || h.mid || 400;
+    return Number(h) || 400;
+  }
   function dirKey(d) { return Array.isArray(d) && d.length ? d.slice().sort().join('') : ''; }
-  var SCENE_URL = SCENES[0].day;      // 기본 창밖 — 아파트 2D(384번)
+  var SCENE_URL = SCENES[0].day;      // 기본 창밖 — 신축 아파트 중층 A면(386번)
   // 263번: 창밖은 사진 대신 납작한 그림 세 겹 — 옅은 하늘 · 먼 건물 띠 · 가까운 나무 줄(결정 #409). 사진과 같은 크기(1264 × 848)로 그려 아래 창밖 처리를 그대로 탄다
   var FLATSCN = null;
   function flatScene() {
@@ -393,8 +413,8 @@
 .r3d .scnopt.on { border-color: var(--ink45); }
 .r3d .scnopt.on .nm { color: var(--text); font-weight: 500; }
 .r3d .scnopt.on::after { content: ''; position: absolute; right: 6px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--point); box-shadow: 0 0 0 1.5px var(--bg); }
-.r3d .scnp .scnf { display: flex; flex-wrap: wrap; gap: 0 18px; border-top: 1px solid var(--ink14); padding-top: 4px; }
-.r3d .scnp .scnf .opt { height: 40px; font-size: 15px; }
+.r3d .scnp .scnf, .r3d .scnp .scnd { display: flex; flex-wrap: wrap; gap: 0 18px; border-top: 1px solid var(--ink14); padding-top: 4px; }
+.r3d .scnp .scnf .opt, .r3d .scnp .scnd .opt { height: 40px; font-size: 15px; }
 .r3d .scns { display: flex; flex-wrap: wrap; gap: 6px 10px; border-top: 1px solid var(--ink14); padding-top: 8px; }
 .r3d .q .scns { border-top: 0; padding-top: 4px; margin-top: 2px; }
 .r3d .sashopt { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px 5px 6px; border: 1px solid var(--ink14); background: none; cursor: pointer; font-size: 13px; color: var(--muted); }
@@ -449,6 +469,8 @@
     + '<div class="scng">' + SCENES.map(function (s) { return '<button type="button" class="scnopt" data-scnpick="' + s.k + '"><i class="th" style="background-image:url(' + s.day + ')"></i><span class="nm">' + s.n + '</span></button>'; }).join('') + '</div>'
     + '<span class="scnk">층수</span>'
     + '<div class="scnf">' + FLOORS.map(function (f) { return '<button type="button" class="opt" data-flrpick="' + f.k + '"><span>' + f.n + '</span></button>'; }).join('') + '</div>'
+    + '<span class="scnk">방향 면</span>'
+    + '<div class="scnd"><button type="button" class="opt" data-sidepick="a"><span>앞쪽</span></button><button type="button" class="opt" data-sidepick="b"><span>반대편</span></button></div>'
     + '<span class="scnk">창틀 색</span>'
     + '<div class="scns" id="r3d-scns"></div>'
     + '</div>';
@@ -987,12 +1009,13 @@
   // sz: 커튼 한 벌마다의 크기(묶음 열쇠 → { w 가로 · full 벽 전체 · top 다는 높이 · bot 아랫단 · pok 폭수 }) · bl: 블라인드 한 장마다({ w 가로 · bot 아랫단 })
   // 손대기 전에는 비어 있고 창을 보고 권하는 크기가 걸린다. 손댄 값은 창과 따로 남아 그 커튼 · 블라인드의 크기가 된다 (11-24 사장님) — 1 cm 단위
   // sl: 속커튼 비침 단계(0 많이 비침 … 3 중지) · sf: 속커튼 원단(결:번호) · open0: 속커튼을 볼 때 걷어 둔 겉커튼을 되돌릴 자리
-  var C = { open: 0.55, pleat: 'wave', spleat: 'nabi' /* 373번: 속지 주름(nabi 나비 · wave 일반) */, bat: null, join: false, sz: {}, bl: {}, sl: null, sf: null, open0: null, slit: 0, lead: false, sopen: 0, dlead: false, tape: false, lamp: 'cool', lt: null, nl: false, nla: 9, nlg: 1, nly: 0 /* 378번 · 383번 */, scn: 'apt', flr: null, scnHand: false, nlaHand: false, sash: '#FBFAF7', sashHand: false /* 384번: 창밖 · 층수 · 창틀 색 · 손대기 여부 */ };      // 366번: nl 바깥 밤빛(가로등 · 맞은편 동 불빛)을 켠 공간 — 처음은 꺼짐(결정 #569)      // slit(18판): 블라인드 빛 조절 0 닫힘 → 1 열림(우드 · 알루미늄은 살 기울기, 콤비는 두 겹의 겹침) · lead: 속지 밑단이 리드밴드인지(아니면 시접)
+  var C = { open: 0.55, pleat: 'wave', spleat: 'nabi' /* 373번: 속지 주름(nabi 나비 · wave 일반) */, bat: null, join: false, sz: {}, bl: {}, sl: null, sf: null, open0: null, slit: 0, lead: false, sopen: 0, dlead: false, tape: false, lamp: 'cool', lt: null, nl: false, nla: 9, nlg: 1, nly: 0 /* 378번 · 383번 */, scn: 'apt', flr: null, side: null /* 386번: 앞쪽(a)·반대편(b) 수동 지정 */, scnHand: false, nlaHand: false, sash: '#FBFAF7', sashHand: false /* 384번: 창밖 · 층수 · 창틀 색 · 손대기 여부 */ };      // 366번: nl 바깥 밤빛(가로등 · 맞은편 동 불빛)을 켠 공간 — 처음은 꺼짐(결정 #569)      // slit(18판): 블라인드 빛 조절 0 닫힘 → 1 열림(우드 · 알루미늄은 살 기울기, 콤비는 두 겹의 겹침) · lead: 속지 밑단이 리드밴드인지(아니면 시접)
   // 19판 — sopen: 속지를 걷은 정도(0 다 침 → 1 다 걷음, 겉지의 open과 따로) · dlead: 겉지 밑단이 리드밴드인지 · tape: 우드의 살 사이가 리본밴드인지(아니면 실) · DHEMV: 지금 그려진 겉지 시접
   var SLV = 0, SLID = 0, HEMV = 1, DHEMV = 1, HEMID = 0;      // SLV: 지금 그려진 빛 조절 값 — C.slit으로 부드럽게 옮겨 간다 · HEMV: 지금 그려진 속지 시접(1 시접 10 cm → 0 없음 · 리드밴드)      // bat: 블라인드 다는 자리 — 커튼박스가 있으면 박스 안이 먼저, 'win'이면 창틀
   // 들은 말 — room · win · fur: 적었는지 / box: 'y' · 'n' / dir: ['남', '동'] / kind: double · drape · sheer · blind / pref: 'rec'이면 구성을 정하지 않고 권하는 것을 받는다
   var A = { type: null, room: false, win: false, box: null, dir: null, view: null, fur: false, light: null, gaze: null, kind: null, pref: null, feel: null, bkind: null, asked: false };      // bkind: 블라인드 종류 · asked: 이 공간의 묻기를 한 번 마쳤는지
   var SASH_MEAS = null;      // 384번: 측색기 · 폰 실측에서 잰 샷시 색({ hex, name })
+  var PEER = { id: null, name: '', peers: [] };      // 386번: 같은 집 방 목록(주 향 · 4베이 가로 이동 계산)
   var HOUSE = { dtex: null, dtexAt: null, stex: null, stexAt: null };      // 집에 한 번 묻는 것 — 겉지 질감 · 속지 질감(At: 물은 공간)
   // part: 고르기에서 지금 고르는 것(drape 겉커튼 · sheer 속커튼) · cmp: 속커튼 비침 넷을 나란히 견주는 중 · dtex: 겉커튼 결 줄 · stex: 속커튼 느낌 줄
   var S = { step: 'measure', q: null, wall: null, floor: null, items: [], seq: 0, cand: null, candName: null, fabric: null, settled: false, sel: null, view: 'top', hideFur: false, night: false, wsel: 0, csel: 0, part: 'drape', cmp: true, dtex: null, stex: null, fv: null, kopen: false };      // kopen: 장 머리의 '구성 바꾸기'가 펼쳐져 있는지      // fv: 열려 있는 원단 화면({ kind 겉지 · 속지, view sheet 비침 네 폭 · open 원단 사진, lv 비침 단계, i 보는 원단 })      // wsel: 고른 창(블라인드면 고른 블라인드) · csel: 고른 커튼 한 벌
@@ -1121,9 +1144,41 @@
     if (k === 'nla') C.nlaHand = true;
     C[k] = Math.round(x * 100) / 100; nlPaint(); LT.sig = ''; if (kindNow() === 'blind') blindsGeo(); ltAll(); render(false);      // 블라인드면 콤비 띠 그림자 자리도 빛 높이를 따라감(365번)
   }
-  // 384번: 창밖 5종 · 층수 4단계 · 창틀 색 제어 및 집 기본값(houseTaste) 저장
+  // 384번 · 386번: 창밖 5종 A/B면 · 층수 4단계 · 창틀 색 제어 및 집 기본값(houseTaste) 저장
   var SCNP = false;
   function scnNow() { return scnDef(C.scn).k; }
+  function tierNow() { return flrDef(C.flr).tier || 'mid'; }
+  function peerDirKey(pr) {
+    if (!pr || typeof pr !== 'object') return '';
+    var d = pr.room3d && pr.room3d.A && Array.isArray(pr.room3d.A.dir) && pr.room3d.A.dir.length ? pr.room3d.A.dir : null;
+    if (!d && typeof windowDirOf === 'function') d = windowDirOf(pr.windowDir);
+    else if (!d && Array.isArray(pr.windowDir)) d = pr.windowDir;
+    if (!d || !d.length) return '';
+    var arr = [];
+    d.forEach(function (x) { var w = DIRW[x]; if (w && arr.indexOf(w) < 0) arr.push(w); });
+    return dirKey(arr);
+  }
+  function mainDirNow() {
+    var ht = typeof getHouseTaste === 'function' ? getHouseTaste() : null;
+    if (ht && ht.mainDir) return ht.mainDir;
+    var peers = PEER.peers || [], i, dk;
+    for (i = 0; i < peers.length; i++) {
+      if (peers[i] && peers[i].name === '거실') { dk = peerDirKey(peers[i]); if (dk) return dk; }
+    }
+    for (i = 0; i < peers.length; i++) { dk = peerDirKey(peers[i]); if (dk) return dk; }
+    return '';
+  }
+  function sideFor(o) {
+    var c = o && o.C;
+    if (c && (c.side === 'a' || c.side === 'b')) return c.side;
+    var dk = dirKey((o && o.A && o.A.dir) || (o && o.P && o.P.dir)), md = mainDirNow();
+    return dk && md && dk !== md ? 'b' : 'a';
+  }
+  function sideNow() {
+    if (C.side === 'a' || C.side === 'b') return C.side;
+    var dk = dirKey(A.dir || (P && P.dir)), md = mainDirNow();
+    return dk && md && dk !== md ? 'b' : 'a';
+  }
   function sashHexNow() { return hexOk(C.sash) || '#FBFAF7'; }
   function applySash() {
     var hx = sashHexNow(), L0 = lab(hx).L;
@@ -1141,13 +1196,14 @@
     }).join('');
   }
   function scnPaint() {
-    var cur = scnNow(), flr = C.flr, p = $('scnp'), sh = sashHexNow().toLowerCase();
+    var cur = scnNow(), flr = C.flr, sd = sideNow(), p = $('scnp'), sh = sashHexNow().toLowerCase();
     if (p) {
       [].forEach.call(p.querySelectorAll('[data-scnpick]'), function (el) { el.classList.toggle('on', el.dataset.scnpick === cur); });
       [].forEach.call(p.querySelectorAll('[data-flrpick]'), function (el) { el.classList.toggle('on', el.dataset.flrpick === flr); });
+      [].forEach.call(p.querySelectorAll('[data-sidepick]'), function (el) { el.classList.toggle('on', el.dataset.sidepick === sd); });
       var scns = $('scns'); if (scns) scns.innerHTML = sashOptsHtml();
     }
-    var b = $('scn'); if (b) b.classList.toggle('on', cur !== 'apt' || !!flr || sh !== '#fbfaf7');
+    var b = $('scn'); if (b) b.classList.toggle('on', cur !== 'apt' || !!flr || sd === 'b' || sh !== '#fbfaf7');
   }
   function scnOpen(b) {
     SCNP = !!b;
@@ -1158,30 +1214,38 @@
   function houseSyncOut(scn, flr, sash) {
     if (GUEST || QUICK || typeof getHouseTaste !== 'function') return;
     var ht = getHouseTaste(); if (!ht || typeof ht !== 'object') return;
+    var dk = dirKey(A.dir || (P && P.dir));
+    if (!ht.mainDir) { var md0 = mainDirNow() || dk; if (md0) ht.mainDir = md0; }
     if (flr) ht.floor = flr;
     if (sash && hexOk(sash)) ht.sash = hexOk(sash);
     if (scn) {
       ht.view = scn;
-      var dk = dirKey(A.dir || (P && P.dir));
       if (dk) { if (!ht.dirView || typeof ht.dirView !== 'object') ht.dirView = {}; ht.dirView[dk] = scn; }
     }
   }
   function setScene(k) {
     var sck = scnDef(k).k;
     C.scn = sck; C.scnHand = true; houseSyncOut(sck, null, null); sceneUse(sck);
-    scnPaint(); paintHead(); if (S.step === 'measure' && S.q === 'view') paintPanel();
+    scnPaint(); paintHead(); if (S.step === 'measure') paintPanel();
     if (ALIVE) { paintSheer(); ltAll(); sceneSync(); invalidate(); }
   }
   function setFloor(k) {
     var flk = flrDef(k).k; if (!flk) return;
     C.flr = flk; if (!C.nlaHand) C.nla = flrDef(flk).nla;
-    houseSyncOut(null, flk, null); nlPaint(); LT.sig = ''; if (kindNow() === 'blind') blindsGeo(); ltAll(); sceneSync(); scnPaint(); paintHead();
-    if (S.step === 'measure' && S.q === 'view') paintPanel(); render(false);
+    houseSyncOut(null, flk, null); sceneUse(scnNow()); nlPaint(); LT.sig = ''; if (kindNow() === 'blind') blindsGeo();
+    if (ALIVE) { paintSheer(); ltAll(); sceneSync(); }
+    scnPaint(); paintHead(); if (S.step === 'measure') paintPanel(); render(false);
+  }
+  function setSide(sd) {
+    if (sd !== 'a' && sd !== 'b' && sd != null) return;
+    C.side = sd; sceneUse(scnNow());
+    scnPaint(); paintHead(); if (S.step === 'measure') paintPanel();
+    if (ALIVE) { paintSheer(); ltAll(); sceneSync(); invalidate(); }
   }
   function setSash(hx) {
     var c = hexOk(hx); if (!c) return;
     C.sash = c; C.sashHand = true; applySash(); houseSyncOut(null, null, c);
-    scnPaint(); paintHead(); if (S.step === 'measure' && S.q === 'view') paintPanel();
+    scnPaint(); paintHead(); if (S.step === 'measure') paintPanel();
     invalidate();
   }
   function nlK() { return C.nl ? 1 - sm(NIGHT, 0.35, LT.out) : 0; }      // 바깥이 어두워질수록(흐린 날 눈금 아래부터) 드러난다
@@ -1536,8 +1600,8 @@
   // 유리마다 그림을 다시 그리지 않는다 — 사진 한 장(뒤집어 이은 두 장 폭)과 비침 단계마다 흐려 둔 한 장을 모든 창이 함께 쓰고, 창은 제 자리의 조각만 가리킨다(sceneSync). 아래 값은 모두 시안 값
   // PX: 눈이 E0(m) 떨어져 있을 때 유리 1 m에 드는 사진 칸 · D: 풍경까지의 거리(m) · EZ: 다가가고 물러설 때 크기가 따라 바뀌는 거리의 범위 · LX · LY: 옆 · 위로 옮겨 갈 때 풍경이 밀리는 한계
   // EY · HZ: 눈높이(m)와 그 높이가 놓이는 사진 줄 · YAW: 눈높이에서 옆으로 돌려 볼 때 한 걸음 옮겨 선 것처럼(m) · HAZE: 먼 풍경의 뿌연 정도 · KB: 비침 흐림(px)을 사진 칸으로 · OFF: 다른 벽의 창이 보는 자리(사진 칸)
-  var SCN = { key: 'apt', img: flatScene(), ready: false, tile: null, tex: null, btex: {}, ntile: null, ntex: null, nbtex: {}, nmean: 0.16, TH: 1, PX: 460, E0: 6, D: 40, EZ: [2.2, 10], LX: 0.3, LY: 0.12, EY: 1.3, HZ: 270, YAW: 1.2, HAZE: 0.18, KB: 2.3, OFF: [0, 632, 1264, -632], TOP: 520, BOT: 320, W: 1264, H: 848 };
-  var SCNC = {}, FLAT_ENTRY = null;      // 384번: 창밖 5종 텍스처 캐시
+  var SCN = { key: 'apt', side: 'a', tier: 'mid', ck: 'apt|a|mid', img: flatScene(), ready: false, tile: null, tex: null, btex: {}, ntile: null, ntex: null, nbtex: {}, nmean: 0.16, TH: 1, PX: 460, E0: 6, D: 40, EZ: [2.2, 10], LX: 0.3, LY: 0.12, EY: 1.3, HZ: 270, YAW: 1.2, HAZE: 0.18, KB: 2.3, OFF: [0, 632, 1264, -632], TOP: 520, BOT: 320, W: 1264, H: 848 };
+  var SCNC = {}, FLAT_ENTRY = null, SCNC_MAX = 4, SCN_TICK = 0;      // 384번 · 386번: 창밖 60장 온디맨드 LRU 텍스처 캐시
   // 383번(결정 #620): window_apt.jpg의 아파트 유리창 자리(가로 · 세로, 큰 거실창은 난간 아래까지 포함해 88px) — 밤 불빛을 창 안쪽에만 그린다
   var APT_COLS = [[0, 74, 49], [112, 97, 88], [240, 76, 49], [372, 118, 88], [515, 90, 48], [663, 90, 48], [775, 119, 88], [963, 82, 49], [1071, 101, 88], [1205, 59, 49]];
   var APT_ROWS = [291, 405, 519];
@@ -1617,10 +1681,33 @@
     for (mi = 0; mi < md.length; mi += 4) ms += 0.2126 * md[mi] + 0.7152 * md[mi + 1] + 0.0722 * md[mi + 2];
     return { ntile: c, nmean: ms / (md.length / 4) / 255 };
   }
-  function sceneMakeEntry(key, dayImg, nightImg, ready) {
-    var def = scnDef(key), W = SCN.W, bt = sceneBuildTile(dayImg, def.haze), ng;
+  function sceneMakeEntry(key, side, tier, dayImg, nightImg, ready) {
+    var def = scnDef(key), sd = side === 'b' ? 'b' : 'a', tr = tier === '1f' || tier === 'hi' ? tier : 'mid';
+    var W = SCN.W, bt = sceneBuildTile(dayImg, def.haze), ng;
     ng = nightImg ? sceneNightFromImg(nightImg) : sceneNight(bt.tile, W, bt.th, false);
-    return { key: key, img: dayImg, ready: !!ready, tile: bt.tile, TH: bt.th, tex: scnTex(bt.tile), btex: {}, ntile: ng.ntile, ntex: scnTex(ng.ntile), nbtex: {}, mean: bt.mean, nmean: ng.nmean };
+    return { key: def.k, side: sd, tier: tr, ck: def.k + '|' + sd + '|' + tr, ts: ++SCN_TICK, img: dayImg, ready: !!ready, tile: bt.tile, TH: bt.th, tex: scnTex(bt.tile), btex: {}, ntile: ng.ntile, ntex: scnTex(ng.ntile), nbtex: {}, mean: bt.mean, nmean: ng.nmean };
+  }
+  function scnDisposeEntry(ent) {
+    if (!ent || ent.disposed) return;
+    ent.disposed = true;
+    if (ent.tex) ent.tex.dispose();
+    if (ent.ntex) ent.ntex.dispose();
+    for (var bk in ent.btex) ent.btex[bk].dispose();
+    for (var nbk in ent.nbtex) ent.nbtex[nbk].dispose();
+    ent.btex = {}; ent.nbtex = {};
+  }
+  function scnTrimCache() {
+    var readyKeys = Object.keys(SCNC).filter(function (k) { return SCNC[k] && SCNC[k].ready; });
+    if (readyKeys.length <= SCNC_MAX) return;
+    readyKeys.sort(function (a, b) { return (SCNC[a].ts || 0) - (SCNC[b].ts || 0); });
+    var drop = readyKeys.length - SCNC_MAX;
+    for (var i = 0; i < readyKeys.length && drop > 0; i++) {
+      var dk = readyKeys[i];
+      if (dk === SCN.ck || (SCNC[dk] && SCNC[dk].tex === SCN.tex)) continue;
+      scnDisposeEntry(SCNC[dk]);
+      delete SCNC[dk];
+      drop--;
+    }
   }
   function rebindGlass() {
     for (var k in POOL) {
@@ -1633,53 +1720,60 @@
     }
   }
   function sceneActivate(e) {
-    SCN.key = e.key; SCN.img = e.img; SCN.ready = e.ready; SCN.tile = e.tile; SCN.TH = e.TH;
+    e.ts = ++SCN_TICK;
+    SCN.key = e.key; SCN.side = e.side || 'a'; SCN.tier = e.tier || 'mid'; SCN.ck = e.ck || (e.key + '|' + SCN.side + '|' + SCN.tier);
+    SCN.img = e.img; SCN.ready = e.ready; SCN.tile = e.tile; SCN.TH = e.TH;
     SCN.tex = e.tex; SCN.btex = e.btex; SCN.ntile = e.ntile; SCN.ntex = e.ntex; SCN.nbtex = e.nbtex;
     SCN.mean = e.mean; SCN.nmean = e.nmean;
-    if (ROOT) ROOT.style.setProperty('--scn', 'url(' + scnDef(e.key).day + ')');
+    if (ROOT) ROOT.style.setProperty('--scn', 'url(' + scnPair(SCN.key, SCN.side, SCN.tier).day + ')');
     rebindGlass();
-    if (FLAT_ENTRY && !FLAT_ENTRY.disposed && e !== FLAT_ENTRY) {
-      FLAT_ENTRY.disposed = true;
-      if (FLAT_ENTRY.tex) FLAT_ENTRY.tex.dispose();
-      if (FLAT_ENTRY.ntex) FLAT_ENTRY.ntex.dispose();
-      for (var bk in FLAT_ENTRY.btex) FLAT_ENTRY.btex[bk].dispose();
-      for (var nbk in FLAT_ENTRY.nbtex) FLAT_ENTRY.nbtex[nbk].dispose();
-      FLAT_ENTRY.btex = {}; FLAT_ENTRY.nbtex = {};
-    }
+    if (FLAT_ENTRY && !FLAT_ENTRY.disposed && e !== FLAT_ENTRY) scnDisposeEntry(FLAT_ENTRY);
   }
-  function sceneLoad(key) {
-    var def = scnDef(key);
-    if (SCNC[def.k]) return;
-    SCNC[def.k] = { loading: true, ready: false };
-    var dim = new Image(), nim = def.night ? new Image() : null, dDone = false, nDone = !nim, dOk = false, nOk = false;
+  function sceneLoad(key, side, tier, force) {
+    var def = scnDef(key), sd = side === 'b' ? 'b' : 'a', tr = tier === '1f' || tier === 'hi' ? tier : 'mid';
+    var ck = def.k + '|' + sd + '|' + tr, pair = scnPair(def.k, sd, tr), prev = SCNC[ck];
+    if (prev && (prev.loading || (!force && prev.ready))) return;
+    if (!prev) SCNC[ck] = { loading: true, ready: false, ck: ck };
+    else prev.loading = true;
+    var dim = new Image(), nim = pair.night ? new Image() : null, dDone = false, nDone = !nim, dOk = false, nOk = false;
     function finish() {
       if (!dDone || !nDone) return;
-      var entry = sceneMakeEntry(def.k, dOk ? dim : flatScene(), nOk ? nim : null, true);
-      SCNC[def.k] = entry;
-      if (SCN.key === def.k) {
+      var old = SCNC[ck];
+      if (!dOk && old && old.ready && old.fallback) { old.loading = false; old.retrying = false; old.failAt = Date.now(); return; }
+      var entry = sceneMakeEntry(def.k, sd, tr, dOk ? dim : flatScene(), nOk ? nim : null, true);
+      entry.fallback = !dOk; entry.failAt = dOk ? 0 : Date.now();
+      SCNC[ck] = entry;
+      if (SCN.ck === ck) {
         sceneActivate(entry);
         if (ALIVE) { paintSheer(); ltAll(); sceneSync(); invalidate(); }
       }
+      if (old && old.ready && old !== entry && old.tex !== SCN.tex) scnDisposeEntry(old);
+      scnTrimCache();
     }
     dim.onload = function () { dOk = true; dDone = true; finish(); };
     dim.onerror = function () { dDone = true; finish(); };
     if (nim) {
       nim.onload = function () { nOk = true; nDone = true; finish(); };
       nim.onerror = function () { nDone = true; finish(); };
-      nim.src = def.night;
+      nim.src = pair.night;
     }
-    dim.src = def.day;
+    dim.src = pair.day;
   }
   function sceneUse(key) {
-    var def = scnDef(key), c = SCNC[def.k];
+    var def = scnDef(key), sd = sideNow(), tr = tierNow(), ck = def.k + '|' + sd + '|' + tr, c = SCNC[ck];
     if (c && c.ready) {
-      if (SCN.key !== def.k || !SCN.ready) sceneActivate(c);
+      c.ts = ++SCN_TICK;
+      if (SCN.ck !== ck || !SCN.ready) sceneActivate(c);
+      if (c.fallback && Date.now() - c.failAt > 15000 && !c.retrying) {
+        c.retrying = true; c.failAt = Date.now();
+        sceneLoad(def.k, sd, tr, true);
+      }
       return;
     }
     if (FLAT_ENTRY && !SCN.tex) sceneActivate(FLAT_ENTRY);
-    SCN.key = def.k; SCN.ready = false;
-    if (ROOT) ROOT.style.setProperty('--scn', 'url(' + def.day + ')');
-    sceneLoad(def.k);
+    SCN.key = def.k; SCN.side = sd; SCN.tier = tr; SCN.ck = ck; SCN.ready = false;
+    if (ROOT) ROOT.style.setProperty('--scn', 'url(' + scnPair(def.k, sd, tr).day + ')');
+    sceneLoad(def.k, sd, tr);
   }
   function sceneBlurTile(T, w, h, b) {
     var M = Math.min(w, Math.ceil(b * 3 + 2)), sc = document.createElement('canvas'), c = document.createElement('canvas'), g;
@@ -1717,21 +1811,29 @@
     GLSU.uGlNl.value.set(NLC[0] * nk, NLC[1] * nk, NLC[2] * nk);
     GLSU.uGlNlD.value.set(Math.sin(nlY() * Math.PI / 180), Math.sin(nlA() * Math.PI / 180));
   }
-  FLAT_ENTRY = sceneMakeEntry('apt', flatScene(), null, false);
+  FLAT_ENTRY = sceneMakeEntry('apt', 'a', 'mid', flatScene(), null, false);
   sceneActivate(FLAT_ENTRY);
-  sceneLoad('apt');
-  function dirSceneOff() {      // 384번: 향에 따라 같은 풍경 안에서도 보이는 창밖 구간을 달리한다
-    var d = A.dir && A.dir.length ? A.dir : null;
-    if (!d) return 0;
-    var s = 0, n = 0;
-    for (var i = 0; i < d.length; i++) if (DIROFF[d[i]] != null) { s += DIROFF[d[i]]; n++; }
-    return n ? Math.round(s / n) : 0;
+  function bayIdxNow() {      // 386번(결정 #633): 같은 집에서 같은 풍경 · 같은 면을 보는 4베이 방은 방 차례마다 가로 구간을 한 칸씩 옆으로 이동
+    var peers = PEER.peers || [];
+    if (!peers.length) return 0;
+    var curScn = scnNow(), curSide = sideNow(), md = mainDirNow(), cnt = 0, i;
+    for (i = 0; i < peers.length; i++) {
+      var pr = peers[i]; if (!pr || typeof pr !== 'object') continue;
+      if (PEER.id != null ? pr.id === PEER.id : (pr.name === PEER.name && !BLD)) break;
+      var prC = pr.room3d && pr.room3d.C ? pr.room3d.C : {};
+      var prScn = prC.scn ? scnDef(prC.scn).k : curScn;
+      var prDk = peerDirKey(pr);
+      var prSide = (prC.side === 'a' || prC.side === 'b') ? prC.side : (prDk && md && prDk !== md ? 'b' : 'a');
+      if (prScn === curScn && prSide === curSide) cnt++;
+    }
+    return cnt;
   }
+  function baySceneOff() { return BAYOFF[bayIdxNow() % BAYOFF.length]; }
   function damp(t, L) { return t / Math.sqrt(1 + t * t / (L * L)); }      // 작은 기울기는 그대로, 큰 기울기는 L에서 멎는다
   var EYEL = new THREE.Vector3();
   function sceneSync() {      // 눈이 옮겨 갈 때마다 — 유리마다 창밖 사진의 어느 조각이 보이는지만 다시 가리킨다(그림은 다시 그리지 않는다 — 꼭짓점 넷의 자리 값만 바뀐다)
     if (!SCN.tex) return;
-    var hz = clamp(scnDef(scnNow()).hz + flrDef(C.flr).dhz, 160, 620), doff = dirSceneOff();
+    var hz = clamp(scnHzOf(scnNow(), tierNow()) + flrDef(C.flr).dhz, 160, 620), doff = baySceneOff();
     var s = SCN.PX / (1 + SCN.D / SCN.E0), yv = Math.sin(V.yaw) * SCN.YAW * V.t, zG = -(R.T - 0.02), key, o, w, g, E, ez, M = 1, sx = 0, sy = 0, off = 0, pa, ua, i, cv, nq, list, wl, wr, hh, kz, bp, bu, cx, cy;
     function U(x) { return (off + (x * M + sx) * s) / (2 * SCN.W); }
     function Vv(y) { return 1 - (SCN.TOP + hz - ((y - SCN.EY) * M + sy) * s) / SCN.TH; }
@@ -4158,7 +4260,7 @@
       out.push(['box', '커튼박스', us.map(function (i) { var b = o.boxes[i]; return !b.on ? '없음' : us.length > 1 ? cm(o.R.H + b.h) + ' · ' + cm(b.d) + (b.len != null ? ' · ' + cm(b.len) : '') + side(i, b) : '있음 · 바닥에서 ' + cm(o.R.H + b.h) + ' · 깊이 ' + cm(b.d) + (b.len != null ? ' · 길이 ' + cm(b.len) : '') + side(i, b); }).join(' / ')]);      // 길이는 벽 끝까지가 아닐 때만
     }
     if (a.dir != null) out.push(['dir', '창 방향', dirName(a.dir)]);
-    if (a.view) out.push(['view', '창밖', scnDef(o.C && o.C.scn).n + (o.C && o.C.flr ? ' · ' + flrDef(o.C.flr).n : '')]);
+    if (a.view) out.push(['view', '창밖', scnDef(o.C && o.C.scn).n + (sideFor(o) === 'b' ? '(반대편)' : '') + (o.C && o.C.flr ? ' · ' + flrDef(o.C.flr).n : '')]);
     if (o.wall != null && o.floor != null) { out.push(['color', '벽', sw('wall', o.wall)]); out.push(['color', '바닥', sw('floor', o.floor)]); }
     if (a.fur) out.push(['fur', '가구', o.items.length ? o.items.map(function (it) { return '<i style="background:' + (it.hex || HATCH_BG) + '"></i>' + TYPES[it.type].name; }).join(' ') : '없음']);
     return out;
@@ -4300,11 +4402,13 @@
     if (k === 'fur') { var fg = fgrpNow(); return '<div class="opts fgrp">' + FURG.map(function (g, i) { return '<button type="button" class="opt' + (i === fg ? ' on' : '') + '" data-fgrp="' + i + '"><span>' + g[0] + '</span></button>'; }).join('') + '</div><div class="chips fchips">' + FURG[fg][1].map(function (t) { return chipHtml('type', t, HATCH_BG, TYPES[t].name, ''); }).join('') + '</div>'; }      // 363번: 묶음 넷 + 그 묶음 가구만(15종이 한꺼번에 펼쳐져 위쪽이 안 보이던 것) · '큰 가구' 제목은 안 씀(누가 봐도 가구 — 사장님 12-04)      // 폰에서 못 잰 가구만 여기서 — 놓고 치수 · 색을 잰다
     if (k === 'dir') return h + optsHtml(k, OPT.dir, A.dir || (P && P.dir) || []);
     if (k === 'view') {
-      var cs = scnNow();
+      var cs = scnNow(), sd = sideNow(), tr = tierNow();
       return h
-        + '<div class="vgrid">' + SCENES.map(function (s) { return '<button type="button" class="scnopt' + (s.k === cs ? ' on' : '') + '" data-scnpick="' + s.k + '"><i class="th" style="background-image:url(' + s.day + ')"></i><span class="nm">' + s.n + '</span></button>'; }).join('') + '</div>'
+        + '<div class="vgrid">' + SCENES.map(function (s) { return '<button type="button" class="scnopt' + (s.k === cs ? ' on' : '') + '" data-scnpick="' + s.k + '"><i class="th" style="background-image:url(' + scnPair(s.k, sd, tr).day + ')"></i><span class="nm">' + s.n + '</span></button>'; }).join('') + '</div>'
         + '<p class="vsub">층수</p>'
         + '<div class="opts">' + FLOORS.map(function (f) { return '<button type="button" class="opt' + (C.flr === f.k ? ' on' : '') + '" data-flrpick="' + f.k + '"><span>' + f.n + '</span></button>'; }).join('') + '</div>'
+        + '<p class="vsub">방향 면</p>'
+        + '<div class="opts"><button type="button" class="opt' + (sd === 'a' ? ' on' : '') + '" data-sidepick="a"><span>앞쪽</span></button><button type="button" class="opt' + (sd === 'b' ? ' on' : '') + '" data-sidepick="b"><span>반대편</span></button></div>'
         + '<p class="vsub">창틀 색</p>'
         + '<div class="scns">' + sashOptsHtml() + '</div>';
     }
@@ -4698,11 +4802,8 @@
       d = (A.dir || (P && P.dir) || []).slice(); i = d.indexOf(v);
       if (i >= 0) d.splice(i, 1); else { d = d.filter(function (x) { return x !== opp[v]; }); d.push(v); if (d.length > 2) d.shift(); }
       A.dir = d;
-      if (!A.view && !C.scnHand && typeof getHouseTaste === 'function') {
-        var htD = getHouseTaste() || {}, dkD = dirKey(d), dvD = dkD && htD.dirView && htD.dirView[dkD];
-        if (dvD && scnDef(dvD).k === dvD && dvD !== C.scn) { C.scn = dvD; sceneUse(dvD); }
-      }
-      layout(); sceneSync(); render(); if (SUNK.k < 0.001 && d.length) sunIn(); return;      // 263번 · 384번
+      sceneUse(scnNow());
+      layout(); sceneSync(); render(); if (SUNK.k < 0.001 && d.length) sunIn(); return;      // 263번 · 384번 · 386번
     }
     else if (k === 'dtex' || k === 'stex') { HOUSE[k] = v; if (HOUSE[k + 'At'] == null) HOUSE[k + 'At'] = SI; }      // 질감은 집에 한 번 — 물은 공간을 적어 둔다
     else if (k === 'feel') { A.feel = v; S.cand = null; S.candName = null; S.fabric = null; S.settled = false; }
@@ -4721,7 +4822,7 @@
     if (BEAT) return;
     if (k && pre(k)) {      // 폰에서 잰 값을 그대로 받는다
       keep();
-      if (k === 'dir') { A.dir = P.dir.slice(); layout(); sunIn(); }      // 263번: 확인하면 빛이 든다
+      if (k === 'dir') { A.dir = P.dir.slice(); sceneUse(scnNow()); layout(); sceneSync(); sunIn(); }      // 263번 · 386번: 확인하면 빛이 들고 면을 맞춤
       else if (k === 'color' && BLD) {      // 263번: 짓기는 '다음' 한 번에 하나 — 벽, 다음에 바닥(11-25 사장님 '나누자')
         if (S.wall == null) { S.wall = P.wall; sharesDirty = true; render(); return; }
         S.floor = P.floor; sharesDirty = true;
@@ -5077,6 +5178,7 @@
     if (t.closest('#r3d-scn')) { scnOpen(!SCNP); return; }      // 384번: 창밖 · 층수 · 창틀 색 작은 창 열기/닫기
     var spk = t.closest('[data-scnpick]'); if (spk) { keep(); setScene(spk.dataset.scnpick); return; }
     var fpk = t.closest('[data-flrpick]'); if (fpk) { keep(); setFloor(fpk.dataset.flrpick); return; }
+    var dpk = t.closest('[data-sidepick]'); if (dpk) { keep(); setSide(dpk.dataset.sidepick); return; }
     var shk = t.closest('[data-sashpick]'); if (shk) { keep(); setSash(shk.dataset.sashpick); return; }
     if (t.closest('#r3d-nl')) { C.nl = !C.nl; nlOpen(C.nl); LT.sig = '';      /* 378번: 켜면 작은 창이 뜨고, 한 번 더 누르면 끔 */ if (C.nl && LT.tg > NIGHT) ltOut(0, false); else { ltAll(); render(false); } return; }      // 366번(결정 #570): 켜고 끔 — 낮에 켜면 빛 막대가 밤으로 옮겨 감
     if (t.closest('#r3d-furs')) { S.hideFur = ((+S.hideFur || 0) + 1) % 3; if (S.hideFur === 2 && S.sel && S.sel.fur != null) S.sel = null; buildFurs(); paintUI(); invalidate(); return; }      // 342번: 누를 때마다 보임 → 선만 → 안 보임 → 보임
@@ -5242,7 +5344,7 @@
     if (I.blW && WINS.length === 1) blOf(0).w = I.blW;
   }
   function carry(p) {      // 앱의 크기가 바뀌어 새로 지을 때 — 고른 모양(주름 · 밑단 · 줄 · 등 · 빛 조절 · 다는 곳)과 놓은 가구는 이어 간다
-    if (p.C) ['pleat', 'spleat' /* 373번 */, 'dlead', 'tape', 'lamp', 'slit', 'bat', 'join', 'open', 'sopen', 'scn', 'flr', 'scnHand', 'nlaHand', 'sash', 'sashHand' /* 384번 */].forEach(function (k) { if (p.C[k] !== undefined) C[k] = p.C[k]; });
+    if (p.C) ['pleat', 'spleat' /* 373번 */, 'dlead', 'tape', 'lamp', 'slit', 'bat', 'join', 'open', 'sopen', 'scn', 'flr', 'side', 'scnHand', 'nlaHand', 'sash', 'sashHand' /* 384번 · 386번 */].forEach(function (k) { if (p.C[k] !== undefined) C[k] = p.C[k]; });
     if (p.A && p.A.bkind) A.bkind = p.A.bkind;
     if (!S.items.length && Array.isArray(p.items) && p.items.length) {
       S.items = JSON.parse(JSON.stringify(p.items)).filter(function (it) { return it && TYPES[it.type]; });
@@ -5261,7 +5363,8 @@
   var RO = window.ResizeObserver ? new ResizeObserver(function () { if (ALIVE) resize(); }) : null;
   function start(I, done) {      // 열기 — 받은 값으로 짓거나(새로) 저장한 입체 방을 되살린다(크기가 같으면)
     SESSION++; ALIVE = true; LIVE = 0; ONFIN = done || null;
-    HOST.name = I.name || '공간'; LAYER = I.layers || {}; MEMI = { d: !!(LAYER.drape && LAYER.drape.shape), s: !!(LAYER.sheer && LAYER.sheer.shape) } /* 371번 */; FIXED = !!I.fixed; BKFIX = !!I.bkFixed; SIG = I.sig || ''; MSIG = I.msig || null; SEED = I.seed || null;
+    HOST.name = I.name || '공간'; PEER = { id: I.roomId != null ? I.roomId : null, name: HOST.name, peers: Array.isArray(I.peers) ? I.peers : [] };
+    LAYER = I.layers || {}; MEMI = { d: !!(LAYER.drape && LAYER.drape.shape), s: !!(LAYER.sheer && LAYER.sheer.shape) } /* 371번 */; FIXED = !!I.fixed; BKFIX = !!I.bkFixed; SIG = I.sig || ''; MSIG = I.msig || null; SEED = I.seed || null;
     SURFS.wall = (I.wall ? [I.wall] : []).concat(SAMPLES.wall); SURFS.floor = (I.floor ? [I.floor] : []).concat(SAMPLES.floor);
     tweens.length = 0; glideId++; GT = null; NUDGE = null; drag = null; BEAT = false; clearTimeout(advT); FGRP = null;      // 363번
     unpack(DEF); P = {}; DELTA = {};
@@ -5287,13 +5390,14 @@
       if (A.view == null && (S.step === 'cur' || A.fur || S.items.length || (p && p.step === 'cur'))) A.view = true;      // 384번: 383번 이전 구 저장본 호환
       if (I.sash && hexOk(I.sash.hex) && !C.sashHand) C.sash = hexOk(I.sash.hex);
     } else {
-      var ht0 = !GUEST && !QUICK && typeof getHouseTaste === 'function' ? getHouseTaste() : null;
+      var ht0 = typeof getHouseTaste === 'function' ? getHouseTaste() : null;
       if (!C.flr) {
         if (I.flr && flrDef(I.flr).k) { C.flr = I.flr; if (!C.nlaHand) C.nla = flrDef(C.flr).nla; }
         else if (ht0 && ht0.floor && flrDef(ht0.floor).k) { C.flr = ht0.floor; if (!C.nlaHand) C.nla = flrDef(C.flr).nla; }
       }
       if (!C.scnHand) {
         if (I.scn && scnDef(I.scn).k === I.scn) C.scn = I.scn;
+        else if (ht0 && ht0.view && scnDef(ht0.view).k === ht0.view) C.scn = ht0.view;
         else if (ht0 && ht0.dirView) {
           var dk0 = dirKey(A.dir || (P && P.dir));
           if (dk0 && ht0.dirView[dk0] && scnDef(ht0.dirView[dk0]).k === ht0.dirView[dk0]) C.scn = ht0.dirView[dk0];
@@ -5458,7 +5562,7 @@
   })();
   function peek() {      // 시험용 — 안을 들여다보기만(앱은 쓰지 않는다)
     return { S: S, C: C, A: A, R: R, P: P, V: V, WINS: WINS, BOXES: BOXES, DELTA: function () { return DELTA; }, LAYER: LAYER, kindNow: kindNow, CB: CB, BB: BB, groups: groups, place: place, setView: setView, goStep: goStep, nudge: nudge, sizeNow: sizeNow, lvNow: lvNow, bkNow: bkNow, partDone: partDone, num: function () { return NUM; }, panelNext: panelNext, keyPress: keyPress, curNext: curNext,
-      scn: function () { return { ready: SCN.ready, mean: SCN.mean, nmean: SCN.nmean }; },
+      scn: function () { var ks = Object.keys(SCNC).filter(function (k) { return SCNC[k] && SCNC[k].ready; }); return { ready: SCN.ready, key: SCN.key, side: SCN.side, tier: SCN.tier, ck: SCN.ck, bay: bayIdxNow(), bayOff: baySceneOff(), cacheSize: ks.length, mean: SCN.mean, nmean: SCN.nmean }; },
       sash: function () { return { hex: sashHexNow(), lineHex: '#' + sashLineMat.color.getHexString(), lineOp: sashLineMat.opacity }; },
       ltB: function () { if (kindNow() !== 'blind') return null; var fb = ltFaceB(), bb = BB(), lk = ltLeaks(WINS[bb.j], bb), q = fb.slat ? ltSlat(ltSlatPh(), fb.kn) : null; return { kn: fb.kn, dark: fb.dark, face: fb.face, low: fb.low, pass: ltPassB(), leak: [lk.l, lk.r, lk.b], zo: bb.zo, inBox: bb.inBox, el: LT.el, slat: q }; },
       lt: function () { return { out: LT.out, tg: LT.tg, on: ltIsOn(), touched: LT.touched, rate: LAYER.drape && LAYER.drape.hex && (kindNow() === 'double' || kindNow() === 'drape') ? 1 - ltDT(0) : null, k: LTK[LT.k], mul: ltMul(), pass: LT.pv, room: ltIn(), back: ltBack(), sun: ltSun() }; }, ltSet: function (o) { if (o.el != null) { LT.el = clamp(+o.el, 5, 80); blindsGeo(); } if (o.on != null) { LT.on = !!o.on; LT.touched = true; } if (o.k != null) LT.k = clamp(o.k, 0, 5); if (o.out != null) { LT.tg = clamp(o.out, 0, 1); S.night = LT.tg <= NIGHT; } LT.sig = ''; ltSnap(); ltPaint(); }, slit: function (v) { C.slit = v; slitGo(); }, snap: function () { return snapShot(); }, openTo: function (v, sv) { C.open = clamp(v, 0, 1); if (sv != null) C.sopen = clamp(sv, 0, 1); LT.snap = true; openGeo(); syncOpen(); paintUI(); LT.snap = false; },
@@ -5689,7 +5793,9 @@
     });
     if (!furs.length) mcf.forEach(function (f) { var t = f && furType(f.n); if (t && hexOk(f.hex) && f.stay !== false) furCols.push({ t: t, hex: f.hex, cn: clean(f.n) }); });
     var sh = by.sheer, dr = by.drape, bf = layers.blind, bk = bf && BKM[bf.blindKind] || null, cw = dr || sh;
+    var czPeers = window.conciergeCore && window.conciergeCore.state && Array.isArray(window.conciergeCore.state.roomsCart) ? window.conciergeCore.state.roomsCart : [];
     return {
+      roomId: r.id != null ? r.id : null, peers: Array.isArray(o.peers) ? o.peers : czPeers,
       name: clean(r.name) || '공간', type: type, kind: kind, fixed: items.length > 0, layers: layers, build: !!o.build, blank: !!o.build && !m,      // 263번: 공간 추가에서 짓기 · blank = 폰 실측이 없는 공간(공간 · 창을 칸마다 적는다)
       room: [W, D, H], roomOk: roomOk, wins: wins, winsOk: winsOk, box: box, dir: dir,
       scn: m && m.창밖 && scnDef(m.창밖).k === m.창밖 ? m.창밖 : null,

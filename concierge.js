@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261415';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261416';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -1333,8 +1333,8 @@
         return { room, items, measure: cz.room3dMeasure ? cz.room3dMeasure(room) : null, fabricOf: cz.room3dFabricOf, fit: !!ed.hotelFit, guest: { drape: cands('drape'), sheer: cands('sheer') } };
     }
     function finStillKey(o) {
-        const mc = o.room.measuredColor || {};
-        return JSON.stringify([o.room.id || '', o.room.width, o.room.height, o.items.map(i => [i.presetType, i.fabricId, i.colorName, i.leadBand, i.pleatType, i.shapeFee]), o.fit, mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, o.room.room3d ? JSON.stringify(o.room.room3d) : 0, o.measure ? JSON.stringify(o.measure) : 0]);
+        const mc = o.room.measuredColor || {}, ht = houseTasteNow(), peers = (state.roomsCart || []).map(x => [x.id, x.name || '', x.windowDir || null, x.room3d && x.room3d.A && x.room3d.A.dir || null, x.room3d && x.room3d.C && x.room3d.C.scn || null, x.room3d && x.room3d.C && x.room3d.C.side || null]);
+        return JSON.stringify([o.room.id || '', o.room.width, o.room.height, o.items.map(i => [i.presetType, i.fabricId, i.colorName, i.leadBand, i.pleatType, i.shapeFee]), o.fit, mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, o.room.room3d ? JSON.stringify(o.room.room3d) : 0, o.measure ? JSON.stringify(o.measure) : 0, ht.view || null, ht.floor || null, ht.mainDir || null, peers]);
     }
     function finWide(el) {      // 그림이 왔음 — 숨겼던 칸 · 넓은 띠를 되살림(그리다 그만둔 뒤 다시 그린 경우)
         el.hidden = false;

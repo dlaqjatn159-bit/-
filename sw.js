@@ -4,7 +4,7 @@
    - 외부 도구(Tailwind·아이콘·글꼴 등): 처음 한 번 받아 저장해 두고 이후엔 저장본 사용
    ========================================================================== */
 // 앱 버전: 바꾸면 탭이 새 서비스 워커를 받아 앱 파일을 다시 받아 둠 (CACHE 이름은 그대로 — 바꾸면 미리 받아 둔 사진까지 지워짐)
-const BUILD = '20261415';
+const BUILD = '20261416';
 const CACHE = 'redam-app-v1';
 const SCOPE = self.registration.scope;
 
@@ -52,8 +52,8 @@ async function precache() {
     ['blind_combi', 'blind_roll', 'blind_wood', 'blind_alu']
         .forEach(n => urls.add(new URL('photos/blind/' + n + '.jpg', SCOPE).href));
     urls.add(new URL('photos/scene/window_apt.jpg', SCOPE).href);      // 189번: 속지 빛 한 장의 창밖 사진 · 256번: 새 사진
-    ['window_apt_2d', 'window_apt_2d_n', 'window_alley', 'window_alley_n', 'window_city', 'window_city_n', 'window_hangang', 'window_hangang_n', 'window_bukhansan', 'window_bukhansan_n']
-        .forEach(n => urls.add(new URL('photos/scene/' + n + '.jpg', SCOPE).href));      // 384번(결정 #624 · #625): 입체 방 2D 창밖 5종 낮 · 밤
+    ['window_apt_mid', 'window_apt_mid_n', 'window_alley', 'window_alley_n', 'window_city_mid', 'window_city_mid_n', 'window_hangang', 'window_hangang_n', 'window_bukhansan', 'window_bukhansan_n']
+        .forEach(n => urls.add(new URL('photos/scene/' + n + '.jpg', SCOPE).href));      // 386번(결정 #633): 입체 방 대표 중층 5종 낮 · 밤 10장만 미리 받기(나머지 50장은 온디맨드)
     urls.add(new URL('photos/texture/floor_std_oak.png', SCOPE).href);      // 368번: 입체 방 바닥 무늬(마루 · 장판)
     urls.add(new URL('photos/texture/drape_bake_v4.png', SCOPE).href);      // 368번: 입체 방 구운 겉커튼 표 · 371번: v4(실제 나비주름 · 속지 · 형상기억 표)
     urls.add('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js');      // 258번: 입체 방 그림 엔진(열 때 불러옴) · 367번: r187 모듈
@@ -82,11 +82,48 @@ self.addEventListener('fetch', event => {
 // 275번: 사진(photos/ 아래 jpg · png · webp)은 저장본이 있으면 바로 보여 주고, 뒤에서 한 번 새로 받아 저장본만 바꿔 둠(같은 이름으로 사진을 바꾸면 다음에 볼 때부터 새 사진)
 //   전엔 미리 받아 둔 사진도 볼 때마다 네트워크를 먼저 기다림(최대 4초) — 비침 고르기 창밖 사진(895 KB)이 늦게 뜨던 까닭(AI 할 일 #86)
 const photoFresh = new Set();      // 이번에 뒤에서 새로 받은 사진(같은 사진을 거듭 받지 않게)
+const SCENE_KEEP = new Set([
+    'window_apt.jpg', 'window_apt_mid.jpg', 'window_apt_mid_n.jpg',
+    'window_alley.jpg', 'window_alley_n.jpg', 'window_city_mid.jpg', 'window_city_mid_n.jpg',
+    'window_hangang.jpg', 'window_hangang_n.jpg', 'window_bukhansan.jpg', 'window_bukhansan_n.jpg'
+]);
+const SCENE_OD_MAX = 24;      // 386번: 온디맨드 창밖 캐시 상한(미리 받기 11장 외 최대 24장 유지)
+const sceneTouch = new Map();
+let trimQ = Promise.resolve();
+function sceneName(u) { const m = String(u || '').match(/\/photos\/scene\/([^/?#]+)/); return m ? m[1] : ''; }
+async function trimSceneCache(cache) {
+    const reqs = await cache.keys();
+    const extra = [];
+    for (const r of reqs) {
+        const nm = sceneName(r.url);
+        if (nm && !SCENE_KEEP.has(nm)) extra.push({ req: r, ts: sceneTouch.get(r.url) || 0 });
+    }
+    if (extra.length <= SCENE_OD_MAX) return;
+    extra.sort((a, b) => a.ts - b.ts);
+    for (let i = 0; i < extra.length - SCENE_OD_MAX; i++) {
+        await cache.delete(extra[i].req);
+        sceneTouch.delete(extra[i].req.url);
+    }
+}
 function isPhoto(url) { return url.pathname.indexOf('/photos/') >= 0 && /\.(jpe?g|png|webp)$/i.test(url.pathname); }
 async function photoFirst(event, req) {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(req);
-    const get = () => fetch(req).then(res => { if (res && res.ok) cache.put(req, res.clone()).catch(() => {}); return res; });
+    const sn = sceneName(req.url);
+    if (hit && sn) sceneTouch.set(req.url, Date.now());
+    const get = () => fetch(req).then(res => {
+        if (res && res.ok) {
+            const p = cache.put(req, res.clone()).then(() => {
+                if (sn && !SCENE_KEEP.has(sn)) {
+                    sceneTouch.set(req.url, Date.now());
+                    trimQ = trimQ.then(() => trimSceneCache(cache), () => trimSceneCache(cache)).catch(() => {});
+                    return trimQ;
+                }
+            }).catch(() => {});
+            event.waitUntil(p);
+        }
+        return res;
+    });
     if (!hit) return get().catch(() => Response.error());
     if (!photoFresh.has(req.url)) { photoFresh.add(req.url); event.waitUntil(get().catch(() => {})); }
     return hit;
