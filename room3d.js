@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261422';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261423';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -465,13 +465,13 @@
   var SL_UI = '<i class="ltsep" data-slg hidden></i><span class="lti sli" data-slg hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path class="sl-a" d="M5 7.5l14 2M5 12l14 2M5 16.5l14 2"/><path class="sl-b" d="M5 6h14M5 9h14M5 13h14M5 16h14"/></svg></span>'
     + '<div class="ltx" id="r3d-ltsl" data-ltx="sl" data-slg hidden role="slider" tabindex="0" aria-label="날개 각도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="tr"></i><i class="tk"></i><i class="th"></i></div>';
   // 293번: 빛 조절 한 줄 — 달 · 바깥 빛 막대 · 해 | 전구 · 방 조명 빛 색 여섯 칸(2700 · 3000 · 4000 · 5000 · 5700 · 6500K)
-  // 389번(결정 #631): 천장 조명 5종 — 천장을 위에서 본 그림(위쪽이 창). 0 둥근 사각 기본 방등 · 1 엣지등+포인트 매입등 · 2 무메인등 2줄 월워싱 매입등 · 3 우물천장 간접등+실링팬+절제된 매입등 · 4 2줄 매립 블랙 마그네틱 레일등
+  // 389번 · 393번: 천장 조명 5종 — 천장을 위에서 본 그림(위쪽이 창). 0 둥근 사각 기본 방등 · 1 엣지등+포인트 매입등 · 2 무메인등 2줄 월워싱 매입등 · 3 우물천장 4면 간접등+매입등(실링팬 제거) · 4 2줄 매립 블랙 마그네틱 레일등
   var LMI = ['<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><rect x="8.2" y="8.8" width="7.6" height="6.4" rx="2"/><rect class="f" x="9.8" y="10.2" width="4.4" height="3.6" rx="1.1"/>',
     '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><rect class="f" x="7.8" y="10.4" width="8.4" height="3.2" rx="0.7"/><circle class="f" cx="5.8" cy="8.5" r="0.95"/><circle class="f" cx="5.8" cy="15.5" r="0.95"/><circle class="f" cx="18.2" cy="8.5" r="0.95"/><circle class="f" cx="18.2" cy="15.5" r="0.95"/>',
     '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle class="f" cx="6.5" cy="7.8" r="1"/><circle class="f" cx="6.5" cy="12" r="1"/><circle class="f" cx="6.5" cy="16.2" r="1"/><circle class="f" cx="17.5" cy="7.8" r="1"/><circle class="f" cx="17.5" cy="12" r="1"/><circle class="f" cx="17.5" cy="16.2" r="1"/>',
-    '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><rect x="7.2" y="8" width="9.6" height="8" rx="0.5"/><circle class="f" cx="5.4" cy="6.4" r="0.85"/><circle class="f" cx="18.6" cy="6.4" r="0.85"/><circle class="f" cx="5.4" cy="17.6" r="0.85"/><circle class="f" cx="18.6" cy="17.6" r="0.85"/><circle class="f" cx="12" cy="12" r="0.9"/><path d="M12 12v-2.4M12 12l2.1 1.2M12 12l-2.1 1.2"/>',
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><rect x="7" y="7.8" width="10" height="8.4" rx="0.6"/><rect x="8.8" y="9.4" width="6.4" height="5.2" rx="0.4" stroke-dasharray="1.6 1.4"/><circle class="f" cx="5.4" cy="6.4" r="0.85"/><circle class="f" cx="18.6" cy="6.4" r="0.85"/><circle class="f" cx="5.4" cy="17.6" r="0.85"/><circle class="f" cx="18.6" cy="17.6" r="0.85"/>',
     '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M8.5 7v10M15.5 7v10" stroke-width="1.6"/><circle class="f" cx="8.5" cy="8.5" r="1.15"/><circle class="f" cx="8.5" cy="15.5" r="1.15"/><circle class="f" cx="15.5" cy="8.5" r="1.15"/><circle class="f" cx="15.5" cy="15.5" r="1.15"/>'];
-  var LMN = ['둥근 사각 기본 방등', '엣지등과 포인트 매입등', '무메인등 양쪽 벽 매입등', '우물천장과 실링팬', '마그네틱 레일등'];      // 소리로 읽는 이름(화면에는 안 보임 · 아이콘만 유지)
+  var LMN = ['둥근 사각 기본 방등', '엣지등과 포인트 매입등', '무메인등 양쪽 벽 매입등', '우물천장 간접등과 매입등', '마그네틱 레일등'];      // 소리로 읽는 이름(화면에는 안 보임 · 아이콘만 유지)
   function lmSvg(i) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + LMI[i] + '</svg>'; }
   var LM_UI = '<span class="lcfw"><button type="button" class="lti" id="r3d-ltcf" data-ltb="cf" aria-label="조명 구성" aria-expanded="false">' + lmSvg(0) + '</button><span class="lcfs" id="r3d-ltcfs" hidden>'
     + LMI.map(function (s, i) { return '<button type="button" class="lti" data-ltcf="' + i + '" aria-label="' + LMN[i] + '">' + lmSvg(i) + '</button>'; }).join('') + '</span></span>'
@@ -588,7 +588,8 @@
   function sm(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
   function rgb01(h) { return hex2rgb(h).map(function (v) { return v / 255; }); }
   function wxOutF(w) { w = clamp(w, 0, 2); return w <= 1 ? 1 - 0.22 * w : 0.78 - 0.28 * (w - 1); }      // 390번: 날씨 바깥 밝기 배수(0 맑음 1.00 · 1 구름 조금 0.78 · 2 흐림 0.50)
-  function wxSunF(w) { w = clamp(w, 0, 2); return w <= 1 ? 1 - 0.52 * w : 0.48 * (2 - w); }      // 390번: 날씨 직사광선 배수(0 맑음 1.00 · 1 구름 조금 0.48 · 2 흐림 0.00)
+  function wxInF(w) { w = clamp(w, 0, 2); return w <= 1 ? 1 - 0.16 * w : 0.84 - 0.22 * (w - 1); }      // 393번: 날씨별 실내 자연광 배수(0 맑음 1.00 · 1 구름 0.84 · 2 흐림 0.62)
+  function wxSunF(w) { w = clamp(w, 0, 2); return w <= 1 ? 1 - 0.56 * w : 0.44 * (2 - w); }      // 390번 · 393번: 날씨 직사광선 배수(0 맑음 1.00 · 1 구름 조금 0.44 · 2 흐림 0.00)
   function skyDayK(el) { return sm(-6, 10, el); }      // 390번: 서울 태양 고도(°) → 자연 하늘 밝기(−6° 밤 0 → 0° 어스름 0.32 → +10° 완전 낮 1)
   function isNightAt(m, h) { return skyDayK(sunSkyAt(m, h)[1]) <= NIGHT; }      // 390번: 밤 판정 단일화(날씨가 흐려도 낮이 밤으로 뒤집히지 않음)
   function isNightNow() { return isNightAt(moNow(), tmNow()); }
@@ -596,17 +597,18 @@
   function ltSun() { var e = sunSky()[1]; return skyDayK(e) <= NIGHT ? 0 : sm(0, 8, e) * wxSunF(LT.wxv); }      // 390번: 해가 곧바로 드는 정도 — 해 높이 + 날씨 3단계
   function ltBack() { return LT.out <= 0.01 ? 0 : Math.pow(LT.out, 0.8); }      // 뒤에서 비추는 세기
   function ltSunCol() { var k = ltSun(), e = sunSky()[1], tw = (1 - sm(4, 18, e)) * k; return [0.93 + 0.07 * k, 0.95 + 0.025 * k - 0.05 * tw, 0.97 - 0.07 * k - 0.12 * tw]; }      // 390번: 받은 빛 색 — 흐린 날 흰빛 · 맑은 날 따뜻한 햇빛 · 낮은 해는 살짝 노을 기운
-  function ltIn() { return sm(0, 0.45, LT.out) * Math.pow(clamp(LT.pv / LTKN, 0, 1), 0.5); }      // 300번: pv는 다 걷었을 때에 견준 몫 — LTKN을 넘으면 제 밝기
+  function ltIn() { var sd = skyDayK(sunSky()[1]); return sm(0, 0.45, sd) * wxInF(LT.wxv) * Math.pow(clamp(LT.pv / LTKN, 0, 1), 0.5); }      // 300번 · 393번: 태양 고도 낮 기운 × 날씨 실내 배수(맑음 1.00 · 구름 0.84 · 흐림 0.62) × 커튼 투과
   function ltLampCol() { var i = clamp(Math.floor(LT.kv), 0, 4), f = clamp(LT.kv - i, 0, 1); return [0, 1, 2].map(function (j) { return LTC[i][j] + (LTC[i + 1][j] - LTC[i][j]) * f; }); }
   function ltMul() {      // 방 그림에 곱하는 색 — 조명을 끄면 방에 든 바깥 빛만큼만 밝고(없으면 어둑하고 푸르스름), 켜면 등 색으로 기운다(바깥 빛이 많이 들수록 덜)
     var d = ltIn() * glowDim(), Lc = ltLampCol(), wl = 0.6, br = LT.brv, w = LT.onv * br, wc = LT.covev * br;      // #196 · 389번 · 391번: 메인등 · 커튼박스 간접등에 밝기(brv) 함께 적용
-    if (LMP.ok) { var dk = ltDark(), f = Math.min(0.42 * Math.max(1, br), LMCF[lmCf()].fill * w + LMCOVE_FILL * wc) * (1 - 0.75 * d); return [0, 1, 2].map(function (i) { return Math.min(1, dk[i] + (1 - dk[i]) * d + f * Lc[i]); }); }      // 362번 · 389번 · 391번: br=1.0일 때 기존 0.42와 완전 동일
+    var cool = sm(0, 2, LT.wxv) * sm(0.08, 0.5, d), dc = [1 - 0.045 * cool, 1 - 0.015 * cool, 1 + 0.025 * cool];      // 393번: 흐린 날 실내 자연광은 미세하게 서늘한 확산광 톤
+    if (LMP.ok) { var dk = ltDark(), f = Math.min(0.42 * Math.max(1, br), LMCF[lmCf()].fill * w + LMCOVE_FILL * wc) * (1 - 0.75 * d); return [0, 1, 2].map(function (i) { return Math.min(1, (dk[i] + (1 - dk[i]) * d) * dc[i] + f * Lc[i]); }); }      // 362번 · 389번 · 391번 · 393번
     var wt = clamp(LT.onv * Math.min(1, br) + LT.covev * 0.45 * Math.min(1, br), 0, 1), wlb = wl * br;
-    return [0, 1, 2].map(function (i) { var off = LTDARK[i] + (1 - LTDARK[i]) * d, onc = (d + wlb * Lc[i]) / (d + wlb); return off + (onc - off) * wt; });
+    return [0, 1, 2].map(function (i) { var off = (LTDARK[i] + (1 - LTDARK[i]) * d) * dc[i], onc = (d * dc[i] + wlb * Lc[i]) / (d + wlb); return off + (onc - off) * wt; });
   }
-  function ltOnW() { return LT.touched ? (LT.on ? 1 : 0) : 1 - sm(NIGHT, 0.3, LT.flow ? LT.out : LT.tg); }      // 390번: 흐름 중엔 지금 그려지는 바깥 밝기(LT.out)를 따라 해가 질 때 조명이 스르르 켜짐
+  function ltOnW() { var sd = LT.flow ? skyDayK(sunSky()[1]) : skyDayK(sunSkyAt(moNow(), tmNow())[1]); return LT.touched ? (LT.on ? 1 : 0) : 1 - sm(NIGHT, 0.34, sd); }      // 390번 · 393번: 태양 고도 기준으로 해 질 녘 방등 자동 점등(흐린 낮 오점등 방지)
   function ltIsOn() { return ltOnW() > 0.5; }
-  function ltGlass() { var o = LT.out, v = 0.17 + 0.76 * sm(0, 0.5, o) + 0.07 * sm(0.5, 1, o), d = ltSun(), e = sunSky()[1], tw = sm(-4, 2, e) * (1 - sm(4, 16, e)) * wxSunF(LT.wxv); return [Math.min(1, v * (0.95 + 0.05 * d + 0.05 * tw)), v * (0.97 + 0.03 * d - 0.02 * tw), v * (1 - 0.1 * tw)]; }      // 390번: 창밖 밝기 + 해 뜰 때 · 해 질 녘 은은한 노을빛
+  function ltGlass() { var sd = skyDayK(sunSky()[1]), wxB = LT.wxv <= 1 ? 1 - 0.11 * LT.wxv : 0.89 - 0.15 * (LT.wxv - 1), v = (0.17 + 0.83 * sm(0, 0.65, sd)) * (1 - (1 - wxB) * sm(0.05, 0.4, sd)), d = ltSun(), e = sunSky()[1], tw = sm(-4, 2, e) * (1 - sm(4, 16, e)) * wxSunF(LT.wxv), wc = clamp(LT.wxv / 2, 0, 1) * sm(0.1, 0.5, sd); return [Math.min(1, v * (0.95 + 0.05 * d + 0.05 * tw - 0.04 * wc)), Math.min(1, v * (0.97 + 0.03 * d - 0.02 * tw - 0.01 * wc)), Math.min(1, v * (1 - 0.1 * tw + 0.03 * wc))]; }      // 390번 · 393번: 창밖 밝기(맑음 1.00 · 구름 0.89 · 흐림 0.74) + 노을 + 흐린 날 톤
   function ltAlpha(a) { return a + Math.max(0, 0.92 - a) * (1 - sm(0, 0.5, LT.out)); }      // 바깥이 어두워질수록 속커튼이 더 막아 보인다(밤 = 예전 값 0.92)
   function ltDefHr() { return SUNT0[(A.dir && A.dir[0]) || '남'] || 16; }      // 390번: 창 향별 대표 낮 시간(동향 오전 9시 · 나머지 오후 4시)
   function ltDayHr() { var h = LT.dayHr != null ? LT.dayHr : ltDefHr(); return isNightAt(moNow(), h) ? ltDefHr() : h; }      // 390번: 밤에서 낮으로 돌아올 시간(직전 낮 시간 기억 · 해당 달에 밤이면 대표 낮 시간)
@@ -699,13 +701,14 @@
     } else {
       segs.push({ h0: h0, h1: h, w: 1 });
     }
-    var dh = Math.abs(h - h0), dm = Math.abs(m - m0);
-    var dur = (nt0 && nt1 && dm < 0.01) ? 350 : clamp(650 + Math.min(dh, 12) * 70 + dm * 45, 700, 1550);
+    var dh = 0, dm = Math.abs(m - m0), si;
+    for (si = 0; si < segs.length; si++) dh += Math.abs(segs[si].h1 - segs[si].h0) * (segs[si].w >= 0.5 ? 1 : 0.25);      // 393번: 실 낮·황혼 이동량 기준
+    var dur = (nt0 && nt1 && dm < 0.01) ? 1050 : clamp(2200 + Math.min(dh, 14) * 215 + dm * 150, 2400, 5200);      // 393번: 기존(0.7~1.55초) 대비 3배 이상 여유로운 2.4~5.2초 변환
     LT.flow = { t0: null, dur: dur, m0: m0, m1: m, segs: segs, lastB: 0 };
     LT.sig = ''; ltPaint(); ltKick();
   }
   function tmFlowEval(fl, u) {
-    var e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    var e = 0.5 - 0.5 * Math.cos(Math.PI * clamp(u, 0, 1));      // 393번: 사인·코사인 이징으로 출발·도착과 중간 흐름이 모두 여유롭고 부드럽게
     var acc = 0, i, s, h = fl.segs[fl.segs.length - 1].h1;
     for (i = 0; i < fl.segs.length; i++) {
       s = fl.segs[i];
@@ -717,14 +720,15 @@
     }
     return { m: fl.m0 + (fl.m1 - fl.m0) * e, h: ((h % 24) + 24) % 24 };
   }
-  // 움직임 — 값이 뚝뚝 바뀌지 않고 미끄러지듯 따라간다(날씨 · 조명 · 방 밝기 0.15초 · 시간 흐름 0.7~1.5초). 움직임 줄이기 · 멈춘 그림은 바로
+  // 움직임 — 값이 뚝뚝 바뀌지 않고 미끄러지듯 따라간다(날씨 0.24초 · 조명 0.15초 · 커튼 빛 0.055초 · 시간 흐름 2.4~5.2초). 움직임 줄이기 · 멈춘 그림은 바로
   function ltGo() { if (QUICK || CALM) ltSnap(); else ltKick(); }
   function ltSnap() { LT.snap = true; LT.flow = null; LT.mov = moNow(); LT.hrv = tmNow(); LT.wxv = LT.wx; LT.out = LT.tg = ltOutAt(LT.mov, LT.hrv, LT.wxv); LT.kv = LT.k; LT.brv = LT.br; LT.onv = ltOnW(); LT.covev = LT.cove ? 1 : 0; SUN.mv = false; render(false); LT.snap = false; }
   function ltKick() { if (LT.raf || !ALIVE) return; LT.t = performance.now(); LT.raf = requestAnimationFrame(ltTick); }
-  function ltEase(v, to, a) { return Math.abs(to - v) < 0.002 ? to : v + (to - v) * a; }
+  function ltEase(v, to, a) { return Math.abs(to - v) < 0.0015 ? to : v + (to - v) * a; }
   function ltTick(now) {
     LT.raf = 0; if (!ALIVE) return;
-    var dt = clamp(now - LT.t, 1, 64), o0 = LT.out, pt = LT.pt == null ? LT.pv : LT.pt, covT = LT.cove ? 1 : 0, b = 1 - Math.exp(-dt / 150), bw = 1 - Math.exp(-dt / 110); LT.t = now;
+    var dt = clamp(now - LT.t, 1, 64), o0 = LT.out, w0 = LT.wxv, pt = LT.pt == null ? LT.pv : LT.pt, covT = LT.cove ? 1 : 0; LT.t = now;
+    var b = 1 - Math.exp(-dt / 150), bp = 1 - Math.exp(-dt / 55), bw = 1 - Math.exp(-dt / 240);
     var flDone = false, flowing = !!LT.flow;
     if (LT.flow) {
       if (LT.flow.t0 == null) LT.flow.t0 = now;
@@ -735,20 +739,20 @@
     } else {
       LT.wxv = ltEase(LT.wxv, LT.wx, bw);
       LT.tg = ltOutAt(moNow(), tmNow(), LT.wx);
-      LT.out = ltEase(LT.out, LT.tg, 1 - Math.exp(-dt / 90));
+      LT.out = ltEase(LT.out, LT.tg, 1 - Math.exp(-dt / 150));
     }
-    var onT = ltOnW();
-    LT.kv = ltEase(LT.kv, LT.k, b); LT.brv = ltEase(LT.brv, LT.br, b); LT.onv = ltEase(LT.onv, onT, b); LT.covev = ltEase(LT.covev, covT, b); LT.pv = ltEase(LT.pv, pt, b);
+    var onT = ltOnW(), bon = flowing ? 1 - Math.exp(-dt / 260) : b;
+    LT.kv = ltEase(LT.kv, LT.k, b); LT.brv = ltEase(LT.brv, LT.br, b); LT.onv = ltEase(LT.onv, onT, bon); LT.covev = ltEase(LT.covev, covT, b); LT.pv = ltEase(LT.pv, pt, bp);
     if (flowing && !flDone) {
-      // 390번 태블릿 최적화: 흐르는 동안은 전체 UI/패널 재빌드 없이 3D 빛 · 창밖 · 시간 단추 글자만 가볍게 갱신, 해 지도는 SUN.mv로 간격 제한
-      SUN.mv = true; paintSheer();
-      if (kindNow() === 'blind' && now - (LT.flow.lastB || 0) >= 85) { LT.flow.lastB = now; blindsGeo(); }
+      // 393번(갤럭시 탭 S10 울트라 기준): 흐르는 동안 매 프레임 촘촘하게 3D 해 지도 · 창밖 · 빛 갱신(60fps · 콤비 블라인드만 16ms 재빌드)
+      SUN.mv = false; paintSheer();
+      if (kindNow() === 'blind' && BK[bkNow()] && BK[bkNow()].band && now - (LT.flow.lastB || 0) >= 16) { LT.flow.lastB = now; blindsGeo(); }
       else ltAll();
       if (!SUN.ok) patchSet();
       tmLabelOnly();
     } else if (flDone) {
       SUN.mv = false; if (kindNow() === 'blind') blindsGeo(); LT.sig = ''; render(false);
-    } else if (LT.out !== o0) {
+    } else if (LT.out !== o0 || LT.wxv !== w0) {
       render(false);
     } else {
       ltAll();
@@ -758,7 +762,7 @@
   function lvOf(gi) { return lvNow(); }      // 속커튼 비침 단계(벌마다 따로 두게 되면 여기서)
   function ltDT(gi) { var k = (LAYER.drape && LAYER.drape.blackout) || 'mid'; return 1 - ltRate(k, LAYER.drape && LAYER.drape.hex); }      // 천을 지나는 빛 = 1 − 암막률
   function ltWins(wall) { var l = []; WINS.forEach(function (w) { if (w.wall === wall) l.push([w.x - w.w / 2, w.x + w.w / 2, w.sill, w.sill + (w.top - w.sill) * GLS.k, sashN(w)]); }); return l; }
-  // 창으로 든 빛이 커튼(블라인드)을 지나 방에 닿는 몫 — 유리를 가로로 스물넷으로 나눠, 가린 천이 없으면 1 · 속커튼이면 그 비침 · 겉커튼이면 그 빛 가림(둘 다면 곱) · 블라인드는 걷어 올린 만큼 + 내린 자리의 빛 조절
+  // 393번: 창으로 든 빛이 커튼(블라인드)을 지나 방에 닿는 몫 — 커튼 경계점 기준 연속 구간 적분(24칸 계단 끊김 제거)
   // 300번: 방 밝기는 '같은 커튼을 다 걷었을 때'에 견준다 — 다 걷으면 늘 1(걷어 모인 천이 유리 가장자리를 조금 덮어도 방은 그대로 밝다). 블라인드는 지금 그대로
   function ltPassT(k) {
     if (!k) return 1;
@@ -768,21 +772,27 @@
     try { q = ltPassC(k); } finally { C.open = o; C.sopen = so; }
     return q > 0.001 ? clamp(p / q, 0, 1) : p;
   }
-  function ltPassC(k) {      // 300번: 커튼이 지금 걸린 대로 창으로 든 빛이 방에 닿는 몫(예전 ltPassT의 커튼 부분 그대로)
+  function ltPassC(k) {      // 300번 · 393번: 커튼 경계점 기준 연속 구간 적분 — 커튼을 1 mm만 움직여도 방 밝기가 계단 없이 매끄럽게 변함
     var tot = 0, sum = 0, lk = 0;
     var hasS = k === 'double' || k === 'sheer', hasD = k === 'double' || k === 'drape';
     groups().forEach(function (gr, gi) {
-      var c = CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), x0 = c.cx - vw / 2, x1 = c.cx + vw / 2, sd = Math.min(c.sdw, vw / 2), part = C.sopen > 0.001;
-      var Ts = Math.pow(LTST[lvOf(gi)], Math.min(3, (vw / 2) / Math.max(0.01, sd))), Td = Math.pow(ltDT(gi), Math.min(3, (vw / 2) / Math.max(0.01, c.dw)));      // 걷혀서 모이면 천이 겹쳐 덜 지난다
+      var c = CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), x0 = c.cx - vw / 2, x1 = c.cx + vw / 2, sd = Math.min(c.sdw, vw / 2), dw = Math.min(c.dw, vw / 2), part = C.sopen > 0.001;
+      var Ts = Math.pow(LTST[lvOf(gi)], Math.min(3, (vw / 2) / Math.max(0.01, sd))), Td = Math.pow(ltDT(gi), Math.min(3, (vw / 2) / Math.max(0.01, dw)));      // 걷혀서 모이면 천이 겹쳐 덜 지난다
+      var cuts = [x0, x1];
+      if (hasS && part) cuts.push(x0 + sd, x1 - sd);
+      if (hasD) cuts.push(x0 + dw, x1 - dw);
       gr.js.forEach(function (j) {
-        var w = WINS[j], a = w.x - w.w / 2, area = w.w * (w.top - w.sill), i, x, p, q = 0;
-        for (i = 0; i < 24; i++) {
-          x = a + w.w * (i + 0.5) / 24; p = 1;
-          if (hasS && x > x0 && x < x1 && (!part || x < x0 + sd || x > x1 - sd)) p *= Ts;
-          if (hasD && ((x > x0 && x < x0 + c.dw) || (x < x1 && x > x1 - c.dw))) p *= Td;
-          q += p;
+        var w = WINS[j], a = w.x - w.w / 2, b = w.x + w.w / 2, area = w.w * (w.top - w.sill), pts = [a, b], i, q = 0;
+        for (i = 0; i < cuts.length; i++) if (cuts[i] > a && cuts[i] < b) pts.push(cuts[i]);
+        pts.sort(function (u, v) { return u - v; });
+        for (i = 0; i < pts.length - 1; i++) {
+          var len = pts[i + 1] - pts[i]; if (len <= 1e-6) continue;
+          var xm = (pts[i] + pts[i + 1]) * 0.5, p = 1;
+          if (hasS && xm > x0 && xm < x1 && (!part || xm < x0 + sd || xm > x1 - sd)) p *= Ts;
+          if (hasD && ((xm > x0 && xm < x0 + dw) || (xm < x1 && xm > x1 - dw))) p *= Td;
+          q += p * len;
         }
-        sum += area * q / 24; tot += area;
+        sum += area * (w.w > 1e-6 ? q / w.w : 1); tot += area;
         lk = Math.max(lk, 0.01 + 0.035 * sm(0.005, 0.15, c.botY < 0.3 ? c.botY : 0.05) + 0.01 * (2 - sm(0.03, 0.45, c.ml || 0) - sm(0.03, 0.45, c.mr || 0)));      // 새는 빛 — 밑단을 띄울수록 · 창 옆으로 덜 덮을수록 더
       });
     });
@@ -1084,7 +1094,7 @@
     sink:    { name: '싱크대',  w: 2.4,  d: 0.6,  h: 0.85, at: [0, -9], def: [2, 1], win: true,      // 344번: 아래장(높이 = 상판 높이) · 위장은 둘째 줄. win: 처음에 고른 창 밑에 놓임
                sizes: [[{ n: '길이 1.2 m', w: 1.2 }, { n: '길이 1.8 m', w: 1.8 }, { n: '길이 2.4 m', w: 2.4 }, { n: '길이 3.0 m', w: 3.0 }],
                        [{ n: '위장 없음' }, { n: '위장 있음' }]] },
-    aircon:  { name: '에어컨',  w: 0.36, d: 0.36, h: 1.85, at: [9, -9], round: true },
+    aircon:  { name: '에어컨',  w: 0.38, d: 0.30, h: 1.92, at: [9, -9] },
     // 352번(결정 #562 · 화면 확인 #50 시안): 새 종류 — 모양 · 규격은 SHAPES(모양마다 규격). w · d · h는 첫 모양의 첫 규격. front: 처음 놓을 때 그 가구 앞에 · on: 처음 놓을 때 그 가구 자리에
     ctable:  { name: '소파 테이블', w: 1.05, d: 0.7, h: 0.435, at: [0, 0], front: 'sofa' },
     tv:      { name: 'TV',      w: 1.446, d: 0.03, h: 0.829, at: [-9, 0], on: 'cab' },
@@ -1214,11 +1224,11 @@
   // part: 고르기에서 지금 고르는 것(drape 겉커튼 · sheer 속커튼) · cmp: 속커튼 비침 넷을 나란히 견주는 중 · dtex: 겉커튼 결 줄 · stex: 속커튼 느낌 줄
   var S = { step: 'measure', q: null, wall: null, floor: null, items: [], seq: 0, cand: null, candName: null, fabric: null, settled: false, sel: null, view: 'top', eyeh: 1 /* 388번: 눈높이 3단(0 앉음 · 1 중간 · 2 서 있음) */, hideFur: false, lock: false /* 391번: 창문 · 가구 잠금 */, night: false, wsel: 0, csel: 0, part: 'drape', cmp: true, dtex: null, stex: null, fv: null, kopen: false };      // kopen: 장 머리의 '구성 바꾸기'가 펼쳐져 있는지      // fv: 열려 있는 원단 화면({ kind 겉지 · 속지, view sheet 비침 네 폭 · open 원단 사진, lv 비침 단계, i 보는 원단 })      // wsel: 고른 창(블라인드면 고른 블라인드) · csel: 고른 커튼 한 벌
   var EYE_H = [{ k: 'sit', n: '앉음', y: 1.08 }, { k: 'mid', n: '중간', y: 1.30 }, { k: 'stand', n: '서 있음', y: 1.58 }];      // 388번(결정 #630): 눈높이 높이 3단
-  // 391번(결정 #639): 눈높이 3단 그림 아이콘(왼쪽 3단 눈금 점 + 앉은 사람 / 중간 눈높이 / 키 크게 선 사람)
+  // 393번: 눈높이 3단 픽토그램(왼쪽 점 3개 제거 — 0 의자에 앉은 사람 · 1 중간 기호 '—' · 2 서 있는 사람)
   var EYE_I = [
-    '<circle cx="4" cy="6.5" r="0.8" fill="currentColor" stroke="none" opacity="0.32"/><circle cx="4" cy="12" r="0.8" fill="currentColor" stroke="none" opacity="0.32"/><circle cx="4" cy="17.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="13.2" cy="9.2" r="2"/><path d="M12.6 11.4v4.4h4.6l1.3 4.2M10.4 12.8v5h5.2M10.4 17.8v2.4M15.4 17.8v2.4"/>',
-    '<circle cx="4" cy="6.5" r="0.8" fill="currentColor" stroke="none" opacity="0.32"/><circle cx="4" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="4" cy="17.5" r="0.8" fill="currentColor" stroke="none" opacity="0.32"/><path d="M6.8 12h2.8"/><circle cx="14.6" cy="7.6" r="2"/><path d="M14.6 9.8v5.4M11.9 12.2h5.4M14.6 15.2l-2 4.8M14.6 15.2l2 4.8"/>',
-    '<circle cx="4" cy="6.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="0.8" fill="currentColor" stroke="none" opacity="0.32"/><circle cx="4" cy="17.5" r="0.8" fill="currentColor" stroke="none" opacity="0.32"/><path d="M6.8 6.5h2.8"/><circle cx="14.6" cy="5.4" r="2"/><path d="M14.6 7.6v6.2M11.8 10.2h5.6M14.6 13.8l-1.5 6.4M14.6 13.8l1.5 6.4"/>'
+    '<circle cx="10.2" cy="5.5" r="2" fill="currentColor" stroke="none"/><path d="M9.6 8.8l.4 5.4h5.4l1.2 4.8" stroke-width="2.5"/><path d="M9.8 10.6l3.4 1.6" stroke-width="1.9"/><path d="M6.2 10.4v6.2h7.6M6.8 16.6v3.2M13.2 16.6v3.2" stroke-width="1.4"/>',
+    '<rect x="5" y="10.8" width="14" height="2.4" rx="1.2" fill="currentColor" stroke="none"/>',
+    '<circle cx="12" cy="4.6" r="2.1" fill="currentColor" stroke="none"/><path d="M7.8 9.4C7.8 8.3 8.7 7.4 9.8 7.4H14.2C15.3 7.4 16.2 8.3 16.2 9.4V13.6A0.8 0.8 0 0 1 14.6 13.6V10.2H14.2V19.6A0.95 0.95 0 0 1 12.3 19.6V14.6H11.7V19.6A0.95 0.95 0 0 1 9.8 19.6V10.2H9.4V13.6A0.8 0.8 0 0 1 7.8 13.6Z" fill="currentColor" stroke="none"/>'
   ];
   var LOCK_GRIPS = { rw: 1, rd: 1, wl: 1, wr: 1, wt: 1, wb: 1, fh: 1, bx: 1 }, LOCK_CHIPS = { type: 1, shape: 1, size: 1, turn: 1 }, LOCK_T = 0;      // 391번: 잠금 시 막는 구조 손잡이 · 가구 편집 칩
   function lockHint() {      // 391번: 잠긴 창문 · 가구를 건드리면 자물쇠 단추를 잠깐 강조
@@ -1636,7 +1646,7 @@
     SUN.on = k > 0.002;
     var tn = nite ? null : sunTone(), sc = nite ? NLC : tn[0], sg = nite ? NLG * nlS() /* 378번 */ : SUNG * tn[1];      // 366번: 밤빛은 차갑고 옅게      // 380번: 햇빛 색 · 세기는 해 높이에 따라(sunTone)
     SUNU.uSunC.value.set(sc[0] * sg * k, sc[1] * sg * k, sc[2] * sg * k);
-    var h = Math.cos(q.el), sig = [q.wall, q.yaw.toFixed(3), q.el.toFixed(3), RISE.k.toFixed(3), GLS.k.toFixed(3), FL.w, FL.d, roomReady() ? 1 : 0 /* 391번 */, kindNow(), lvNow(), bkNow(), S.hideFur, furRoot.visible].join('|');      // 방향 · 벽이 서는 중 · 커튼 걸림 여부 · 구성 · 비침이 바뀌면 다시
+    var h = Math.cos(q.el), sig = [q.wall, q.yaw.toFixed(4), q.el.toFixed(4), RISE.k.toFixed(3), GLS.k.toFixed(3), FL.w, FL.d, roomReady() ? 1 : 0 /* 391번 */, kindNow(), lvNow(), bkNow(), S.hideFur, furRoot.visible].join('|');      // 393번: 0.0001 rad 정밀도로 부드러운 시간 흐름 추적
     if (sig !== SUN.sig) { SUN.sig = sig; SUN.dirty = true; SUN.d.copy(nw).multiplyScalar(h * Math.cos(q.yaw)).addScaledVector(rt, h * Math.sin(q.yaw)).setY(-Math.sin(q.el)).normalize(); SUNU.uSunL.value.copy(SUN.d).negate(); }
     SUNU.uSunM.value.set(LAMPV[0], LAMPV[1], LAMPV[2]);
     lmSync();      // 362번
@@ -1821,91 +1831,90 @@
     var DN = new THREE.Vector3(0, -1, 0), UP0 = new THREE.Vector3(0, 1, 0);
     var pScale = (H * H + 0.3) / 6.06 * clamp(W * D / 16, 0.8, 1.4);
 
-    if (cf === 0) {      // ① 둥근 모서리 사각 슬림 LED 방등(천장 밀착 그림자 틈 + 슬림 화이트 베젤 + 둥근 발광 확산판)
-      var mSpan = winAlongZ ? cd : cw, mDep = winAlongZ ? cw : cd;
-      var mw0 = Math.min(clamp(mSpan * 0.18, 0.48, 0.74), Math.max(0.32, mSpan * 0.48));
-      var md0 = Math.min(clamp(mDep * 0.16, 0.44, 0.62), Math.max(0.30, mDep * 0.48));
-      var mw = winAlongZ ? md0 : mw0, md = winAlongZ ? mw0 : md0, mr = Math.min(mw, md) * 0.16, mh = 0.032, bz = 0.022;
-      var colG = new THREE.ExtrudeGeometry(rrShape(mw - 0.05, md - 0.05, Math.max(0.02, mr - 0.02)), { depth: 0.007, bevelEnabled: false, curveSegments: 10 });
-      var colM = put(new THREE.Mesh(colG, LMP.trim), cx, H - 0.001, cz); colM.rotation.x = Math.PI / 2;
-      var bodyG = new THREE.ExtrudeGeometry(rrShape(mw, md, mr), { depth: mh, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 12 });
-      var bodyM = solid(bodyG, LMP.body, cx, H - 0.006, cz, 28); bodyM.rotation.x = Math.PI / 2;
-      glow(new THREE.ShapeGeometry(rrShape(mw - bz * 2, md - bz * 2, Math.max(0.02, mr - bz)), 12), cx, H - 0.006 - mh - 0.005, cz);
-      var pm0 = q.main * pScale;
-      em(cx, H - 0.06, cz, pm0, DN, 1); em(cx, H - 0.09, cz, pm0 * 0.11, UP0, 1);
-    } else if (cf === 1) {      // ② 엣지등(초슬림 직사각 LED) + 벽면 포인트 매입등(2~4구)
+    if (cf === 0) {      // ① 둥근 모서리 사각 슬림 LED 방등 — 393번: 대형 공간(4.8 m↑ 2등 · 7.5 m↑ 3등) 자동 확장
+      var alongX0 = cw >= cd, long0 = alongX0 ? cw : cd, short0 = alongX0 ? cd : cw;
+      var nMain = long0 >= 7.5 ? 3 : long0 >= 4.8 ? 2 : 1;
+      var cell0 = long0 / nMain;
+      var mw0 = Math.min(clamp(cell0 * 0.22, 0.46, 0.72), Math.max(0.32, cell0 * 0.46));
+      var md0 = Math.min(clamp(short0 * 0.17, 0.44, 0.62), Math.max(0.30, short0 * 0.46));
+      var mw = alongX0 ? mw0 : md0, md = alongX0 ? md0 : mw0, mr = Math.min(mw, md) * 0.16, mh = 0.032, bz = 0.022;
+      var pm0 = q.main * pScale * (1 + 0.14 * (nMain - 1)) / nMain;
+      for (i = 0; i < nMain; i++) {
+        var frac0 = nMain === 1 ? 0 : ((i + 0.5) / nMain - 0.5) * long0 * 0.86;
+        var mx0 = cx + (alongX0 ? frac0 : 0), mz0 = cz + (alongX0 ? 0 : frac0);
+        var colG = new THREE.ExtrudeGeometry(rrShape(mw - 0.05, md - 0.05, Math.max(0.02, mr - 0.02)), { depth: 0.007, bevelEnabled: false, curveSegments: 10 });
+        var colM = put(new THREE.Mesh(colG, LMP.trim), mx0, H - 0.001, mz0); colM.rotation.x = Math.PI / 2;
+        var bodyG = new THREE.ExtrudeGeometry(rrShape(mw, md, mr), { depth: mh, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 12 });
+        var bodyM = solid(bodyG, LMP.body, mx0, H - 0.006, mz0, 28); bodyM.rotation.x = Math.PI / 2;
+        glow(new THREE.ShapeGeometry(rrShape(mw - bz * 2, md - bz * 2, Math.max(0.02, mr - bz)), 12), mx0, H - 0.006 - mh - 0.005, mz0);
+        em(mx0, H - 0.06, mz0, pm0, DN, 1); em(mx0, H - 0.09, mz0, pm0 * 0.11, UP0, 1);
+      }
+    } else if (cf === 1) {      // ② 엣지등(초슬림 직사각 LED, 대형 공간 2등) + 벽면 포인트 매입등(공간 길이 비례 2~12구)
       var cross1 = winAlongZ ? cd : cw, span1 = winAlongZ ? cw : cd;
-      var off1 = Math.min(clamp(mn * 0.13, 0.36, 0.50), Math.max(0.16, cross1 * 0.20));
-      var ew = Math.min(clamp(cross1 * 0.27, 0.68, 1.14), Math.max(0.32, cross1 - 2 * off1 - 0.24));
-      var ed = Math.min(clamp(span1 * 0.10, 0.28, 0.40), Math.max(0.22, span1 * 0.26));
+      var off1 = Math.min(clamp(mn * 0.13, 0.36, 0.52), Math.max(0.16, cross1 * 0.20));
+      var nEdge = span1 >= 5.6 ? 2 : 1, edgeStep = nEdge === 2 ? Math.min(span1 * 0.24, 1.55) : 0;
+      var ew = Math.min(clamp(cross1 * 0.28, 0.68, 1.24), Math.max(0.32, cross1 - 2 * off1 - 0.24));
+      var ed = Math.min(clamp(span1 / nEdge * 0.11, 0.28, 0.42), Math.max(0.22, span1 / nEdge * 0.26));
       var er = 0.022, eh = 0.020, ebz = 0.014, bxw = winAlongZ ? ed : ew, bzd = winAlongZ ? ew : ed;
-      var ebG = new THREE.ExtrudeGeometry(rrShape(bxw, bzd, er), { depth: eh, bevelEnabled: false, curveSegments: 8 });
-      var ebM = solid(ebG, LMP.body, cx, H - 0.001, cz, 28); ebM.rotation.x = Math.PI / 2;
-      glow(new THREE.ShapeGeometry(rrShape(bxw - ebz * 2, bzd - ebz * 2, Math.max(0.01, er - ebz)), 8), cx, H - eh - 0.003, cz);
-      var pm1 = q.main * pScale, hl = Math.max(0.14, ew * 0.42);
-      if (!winAlongZ) emL(new THREE.Vector3(cx - hl, H - 0.04, cz), new THREE.Vector3(cx + hl, H - 0.04, cz), pm1 / (2 * hl), DN, 1.1);
-      else emL(new THREE.Vector3(cx, H - 0.04, cz - hl), new THREE.Vector3(cx, H - 0.04, cz + hl), pm1 / (2 * hl), DN, 1.1);
-      em(cx, H - 0.08, cz, pm1 * 0.08, UP0, 1);
-      var nPt = span1 >= 2.6 ? 2 : 1;      // 양쪽 벽 각 1~2구(총 2~4구)
-      sideRows(nPt, off1, H, q.down * (nPt === 1 ? 1.25 : 1), 2.8, clamp(span1 * 0.24, 0.45, 1.15));
-    } else if (cf === 2) {      // ③ 무메인등 평천장 + 양쪽 벽 2줄 월워싱 매입등(6~8구)
-      var span2 = winAlongZ ? cw : cd, nRow = span2 >= 4.0 ? 4 : span2 >= 2.2 ? 3 : 2;      // 3×2=6구 또는 4×2=8구(아주 작은 방 2×2=4구)
-      sideRows(nRow, clamp(mn * 0.14, 0.38, 0.52), H, q.down * (4 / nRow * 0.82 + 0.18), 2.3, clamp(span2 * 0.14, 0.45, 0.68));
-    } else if (cf === 3) {      // ④ 우물천장 4면 간접등 + 다듬은 3엽 실링팬 + 우물 바깥 절제된 매입등(4~6구)
-      var bw = clamp(mn * 0.16, 0.46, 0.78), c = LMDROP, ix0 = x0 + bw, ix1 = x1 - bw, iz0 = z0 + bw, iz1 = z1 - bw;
+      var pm1 = q.main * pScale * (nEdge === 2 ? 1.15 / 2 : 1), hl = Math.max(0.14, ew * 0.42);
+      for (i = 0; i < nEdge; i++) {
+        var eo = nEdge === 2 ? (i === 0 ? -edgeStep : edgeStep) : 0;
+        var ex1 = cx + (winAlongZ ? eo : 0), ez1 = cz + (winAlongZ ? 0 : eo);
+        var ebG = new THREE.ExtrudeGeometry(rrShape(bxw, bzd, er), { depth: eh, bevelEnabled: false, curveSegments: 8 });
+        var ebM = solid(ebG, LMP.body, ex1, H - 0.001, ez1, 28); ebM.rotation.x = Math.PI / 2;
+        glow(new THREE.ShapeGeometry(rrShape(bxw - ebz * 2, bzd - ebz * 2, Math.max(0.01, er - ebz)), 8), ex1, H - eh - 0.003, ez1);
+        if (!winAlongZ) emL(new THREE.Vector3(ex1 - hl, H - 0.04, ez1), new THREE.Vector3(ex1 + hl, H - 0.04, ez1), pm1 / (2 * hl), DN, 1.1);
+        else emL(new THREE.Vector3(ex1, H - 0.04, ez1 - hl), new THREE.Vector3(ex1, H - 0.04, ez1 + hl), pm1 / (2 * hl), DN, 1.1);
+        em(ex1, H - 0.08, ez1, pm1 * 0.08, UP0, 1);
+      }
+      var nPt = clamp(Math.round(span1 / 1.4), 1, 6);      // 393번: 약 1.4 m 간격(2.8 m 2쌍=4구 · 4.5 m 3쌍=6구 · 6 m+ 4~5쌍=8~10구 · 8 m+ 6쌍=12구)
+      sideRows(nPt, off1, H, q.down * (nPt === 1 ? 1.25 : clamp(2.6 / nPt, 0.62, 1.05)), 2.8, clamp(span1 * 0.16, 0.45, 0.85));
+    } else if (cf === 2) {      // ③ 무메인등 평천장 + 양쪽 벽 2줄 월워싱 매입등(393번: 공간 길이 비례 4~14구)
+      var span2 = winAlongZ ? cw : cd, nRow = clamp(Math.round(span2 / 1.12), 2, 7);      // 약 1.1 m 간격(3 m 3×2=6구 · 4.5 m 4×2=8구 · 6 m 5×2=10구 · 7.5 m+ 7×2=14구)
+      sideRows(nRow, clamp(mn * 0.14, 0.38, 0.56), H, q.down * clamp(4 / nRow * 0.78 + 0.24, 0.64, 1.3), 2.3, clamp(span2 * 0.12, 0.42, 0.66));
+    } else if (cf === 3) {      // ④ 393번: 우물천장 4면 간접등 + 우물 바깥 공간 비례 매입등(실링팬 제거 · 간접등 강화)
+      var bw = clamp(mn * 0.16, 0.46, 0.80), c = LMDROP, ix0 = x0 + bw, ix1 = x1 - bw, iz0 = z0 + bw, iz1 = z1 - bw;
       if (ix1 - ix0 > 0.90 && iz1 - iz0 > 0.90) {
         solid(new THREE.BoxGeometry(cw, c, bw), ceilP.mat, cx, H - c / 2, z0 + bw / 2); solid(new THREE.BoxGeometry(cw, c, bw), ceilP.mat, cx, H - c / 2, z1 - bw / 2);
         solid(new THREE.BoxGeometry(bw, c, iz1 - iz0), ceilP.mat, x0 + bw / 2, H - c / 2, cz); solid(new THREE.BoxGeometry(bw, c, iz1 - iz0), ceilP.mat, x1 - bw / 2, H - c / 2, cz);
-        var span3 = winAlongZ ? cw : cd, nWell = span3 >= 4.0 ? 3 : 2;      // 우물 바깥 절제된 매입등 4~6구(양쪽 2~3구)
-        sideRows(nWell, bw / 2, H - c, q.down * (nWell === 2 ? 1.2 : 1), 2.5, Math.max(bw * 0.85, clamp(span3 * 0.15, 0.50, 0.72)));
+        var span3 = winAlongZ ? cw : cd, nWell = clamp(Math.round(span3 / 1.25), 2, 6);      // 393번: 공간 길이 비례 매입등(3.5 m 3쌍=6구 · 5 m 4쌍=8구 · 6.2 m 5쌍=10구 · 7.5 m+ 6쌍=12구)
+        sideRows(nWell, bw / 2, H - c, q.down * clamp(3.2 / nWell * 0.78 + 0.24, 0.68, 1.25), 2.5, Math.max(bw * 0.82, clamp(span3 * 0.13, 0.48, 0.72)));
         var wg = new THREE.Group(); g.add(wg); LMP.wellG = wg;
-        [[ix0, iz0, ix1, iz0, 0, 1], [ix0, iz1, ix1, iz1, 0, -1], [ix0, iz0, ix0, iz1, 1, 0], [ix1, iz0, ix1, iz1, -1, 0]].forEach(function (t) {      // 우물 안쪽 4면 간접등 줄 광원 + 얇은 발광 띠
-          var len = Math.hypot(t[2] - t[0], t[3] - t[1]), ax = new THREE.Vector3(t[4] * 0.8, 1, t[5] * 0.8).normalize();
-          emL(new THREE.Vector3(t[0] + t[4] * 0.04, H - c + 0.02, t[1] + t[5] * 0.04), new THREE.Vector3(t[2] + t[4] * 0.04, H - c + 0.02, t[3] + t[5] * 0.04), q.cove, ax, 1);
-          var sg = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.1, len - 0.04), 0.022), LMP.glow);
-          sg.position.set((t[0] + t[2]) / 2 + t[4] * 0.004, H - c + 0.022, (t[1] + t[3]) / 2 + t[5] * 0.004);
+        [[ix0, iz0, ix1, iz0, 0, 1], [ix0, iz1, ix1, iz1, 0, -1], [ix0, iz0, ix0, iz1, 1, 0], [ix1, iz0, ix1, iz1, -1, 0]].forEach(function (t) {      // 우물 안쪽 4면 간접등 줄 광원 + 선명한 간접 발광 띠
+          var len = Math.hypot(t[2] - t[0], t[3] - t[1]), ax = new THREE.Vector3(t[4] * 0.75, 1, t[5] * 0.75).normalize();
+          emL(new THREE.Vector3(t[0] + t[4] * 0.04, H - c + 0.02, t[1] + t[5] * 0.04), new THREE.Vector3(t[2] + t[4] * 0.04, H - c + 0.02, t[3] + t[5] * 0.04), q.cove * 1.28, ax, 1);
+          var sg = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.1, len - 0.03), 0.028), LMP.glow);
+          sg.position.set((t[0] + t[2]) / 2 + t[4] * 0.004, H - c + 0.024, (t[1] + t[3]) / 2 + t[5] * 0.004);
           sg.rotation.y = t[4] ? (t[4] > 0 ? Math.PI / 2 : -Math.PI / 2) : (t[5] > 0 ? 0 : Math.PI);
           sg.raycast = function () {}; sg.userData.noSun = true; sg.layers.set(4); wg.add(sg);
         });
-        em(cx, H - 0.02, cz, q.bounce * clamp((ix1 - ix0) * (iz1 - iz0) / 6, 0.65, 1.65), DN, 0.85);
-        // 다듬은 유선형 3엽 실링팬(천장 캐노피 · 슬림 봉 · 곡면 모터 허브 · 120° 에어포일 3엽 날개)
-        var fy = H - 0.28, fr = clamp(Math.min(ix1 - ix0, iz1 - iz0) * 0.23, 0.34, 0.62);
-        solid(new THREE.CylinderGeometry(0.068, 0.076, 0.04, 24), LMP.fan, cx, H - 0.02, cz, 35);
-        solid(new THREE.CylinderGeometry(0.011, 0.011, 0.21, 14), LMP.fan, cx, H - 0.145, cz, 40);
-        solid(new THREE.CylinderGeometry(0.066, 0.094, 0.052, 24), LMP.fan, cx, fy + 0.018, cz, 35);
-        solid(new THREE.CylinderGeometry(0.094, 0.068, 0.032, 24), LMP.fan, cx, fy - 0.024, cz, 35);
-        var cap = put(new THREE.Mesh(new THREE.SphereGeometry(0.068, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), LMP.fan), cx, fy - 0.04, cz); cap.scale.y = 0.28;
-        var bsh = new THREE.Shape();
-        bsh.moveTo(0.06, -0.022); bsh.bezierCurveTo(fr * 0.34, -0.044, fr * 0.74, -0.078, fr * 0.94, -0.052);
-        bsh.quadraticCurveTo(fr, -0.02, fr, 0.008); bsh.quadraticCurveTo(fr * 0.98, 0.058, fr * 0.84, 0.068);
-        bsh.bezierCurveTo(fr * 0.58, 0.082, fr * 0.28, 0.052, 0.06, 0.024); bsh.closePath();
-        var blG = new THREE.ExtrudeGeometry(bsh, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1, curveSegments: 10 });
-        for (i = 0; i < 3; i++) {
-          var piv = new THREE.Group(); piv.position.set(cx, fy - 0.006, cz); piv.rotation.y = i * Math.PI * 2 / 3 + 0.35; g.add(piv);
-          var bl = solid(blG, LMP.fan, 0, 0, 0, 38, lineMat, piv); bl.rotation.x = Math.PI / 2 + 0.11;
-        }
+        var wellArea = (ix1 - ix0) * (iz1 - iz0);
+        em(cx, H - 0.02, cz, q.bounce * 1.18 * clamp(wellArea / 6, 0.72, 1.95), DN, 0.8);      // 실링팬 없이 넓게 되비추는 우물천장 간접 반사광
       } else sideRows(2, Math.min(0.50, mn / 4), H, q.down * 1.3, 2.4, clamp(mn * 0.22, 0.30, 0.65));      // 방이 아주 작아 우물이 안 나오면 절제된 매입등 4구
-    } else if (cf === 4) {      // ⑤ 2줄 매립 블랙 마그네틱 레일등(블랙 트랙 + 라인 확산 바 모듈 + 실린더 스팟 모듈)
+    } else if (cf === 4) {      // ⑤ 2줄 매립 블랙 마그네틱 레일등 — 393번: 대형 공간 길이에 맞춰 라인바(2~3) · 스팟(2~4) 확장
       var span4 = winAlongZ ? cw : cd, cross4 = winAlongZ ? cd : cw;
-      var rx = Math.min(clamp(cross4 * 0.25, 0.54, 1.12), Math.max(0.18, cross4 / 2 - 0.14));
-      var rl = Math.min(Math.max(0.45, span4 - 0.24), Math.max(0.45, span4 - clamp(span4 * 0.22, 0.85, 1.15)));
-      var nSpot = rl >= 2.8 ? 3 : 2, barLen = Math.min(clamp(rl * 0.22, 0.42, 0.72), rl * 0.26), barOff = rl * 0.22;
+      var rx = Math.min(clamp(cross4 * 0.25, 0.54, 1.18), Math.max(0.18, cross4 / 2 - 0.14));
+      var rl = Math.min(Math.max(0.45, span4 - 0.24), Math.max(0.45, span4 - clamp(span4 * 0.18, 0.80, 1.15)));
+      var nBar = rl >= 4.2 ? 3 : 2;
+      var barLen = nBar === 3 ? Math.min(clamp(rl * 0.16, 0.38, 0.68), rl * 0.18) : Math.min(clamp(rl * 0.22, 0.40, 0.72), rl * 0.24);
+      var sRatios = nBar === 3 ? [-0.45, -0.15, 0.15, 0.45] : (rl >= 2.6 ? [-0.43, 0, 0.43] : [-0.42, 0.42]);
+      var nSpot = sRatios.length;
       [-1, 1].forEach(function (side) {
         var trPos = (winAlongZ ? cz : cx) + side * rx, trCtr = winAlongZ ? cx : cz;
         // 매립형 블랙 레일 트랙
         var trGeo = winAlongZ ? new THREE.BoxGeometry(rl, 0.014, 0.044) : new THREE.BoxGeometry(0.044, 0.014, rl);
         solid(trGeo, LMP.dark, winAlongZ ? trCtr : trPos, H - 0.007, winAlongZ ? trPos : trCtr, 35, LMP.darkE);
-        // 라인 확산 바 모듈 2개(레일 안쪽 flush 발광 바 + 줄 광원)
-        [-1, 1].forEach(function (bs) {
-          var bc = trCtr + bs * barOff;
+        // 라인 확산 바 모듈 2~3개(레일 안쪽 flush 발광 바 + 줄 광원)
+        for (i = 0; i < nBar; i++) {
+          var bo = nBar === 3 ? (i - 1) * rl * 0.30 : (i === 0 ? -rl * 0.22 : rl * 0.22), bc = trCtr + bo;
           var bg = winAlongZ ? new THREE.PlaneGeometry(barLen, 0.022) : new THREE.PlaneGeometry(0.022, barLen);
           glow(bg, winAlongZ ? bc : trPos, H - 0.0155, winAlongZ ? trPos : bc);
-          if (!winAlongZ) emL(new THREE.Vector3(trPos, H - 0.028, bc - barLen / 2), new THREE.Vector3(trPos, H - 0.028, bc + barLen / 2), q.line, DN, 1.35);
-          else emL(new THREE.Vector3(bc - barLen / 2, H - 0.028, trPos), new THREE.Vector3(bc + barLen / 2, H - 0.028, trPos), q.line, DN, 1.35);
-        });
-        // 실린더 스팟 모듈 2~3개(블랙 원통 헤드 + 바깥쪽 벽면으로 살짝 기울인 스팟 빛)
-        var sPos = nSpot === 3 ? [-rl * 0.43, 0, rl * 0.43] : [-rl * 0.42, rl * 0.42];
-        sPos.forEach(function (so) {
+          if (!winAlongZ) emL(new THREE.Vector3(trPos, H - 0.028, bc - barLen / 2), new THREE.Vector3(trPos, H - 0.028, bc + barLen / 2), q.line * (2 / nBar * 0.7 + 0.3), DN, 1.35);
+          else emL(new THREE.Vector3(bc - barLen / 2, H - 0.028, trPos), new THREE.Vector3(bc + barLen / 2, H - 0.028, trPos), q.line * (2 / nBar * 0.7 + 0.3), DN, 1.35);
+        }
+        // 실린더 스팟 모듈 2~4개(라인 바와 절대 겹치지 않는 사이·바깥 간격에 배치)
+        for (i = 0; i < nSpot; i++) {
+          var so = sRatios[i] * rl;
           var sc = trCtr + so, sx = winAlongZ ? sc : trPos, sz = winAlongZ ? trPos : sc;
           var piv = new THREE.Group(); piv.position.set(sx, H - 0.014, sz); g.add(piv);
           var tilt = side * 0.28;
@@ -1914,8 +1923,8 @@
           solid(new THREE.CylinderGeometry(0.021, 0.022, 0.076, 14), LMP.dark, 0, -0.056, 0, 40, LMP.darkE, piv);
           glow(new THREE.CircleGeometry(0.016, 12), 0, -0.0955, 0, LMP.glow, piv);
           var ax = (!winAlongZ ? new THREE.Vector3(side * 0.42, -1, 0) : new THREE.Vector3(0, -1, side * 0.42)).normalize();
-          em(sx, H - 0.09, sz, q.spot * (nSpot === 2 ? 1.25 : 1), ax, 2.6);
-        });
+          em(sx, H - 0.09, sz, q.spot * clamp(2.8 / nSpot, 0.68, 1.25), ax, 2.6);
+        }
       });
     }
 
@@ -2031,7 +2040,7 @@
   // 유리마다 그림을 다시 그리지 않는다 — 사진 한 장(뒤집어 이은 두 장 폭)과 비침 단계마다 흐려 둔 한 장을 모든 창이 함께 쓰고, 창은 제 자리의 조각만 가리킨다(sceneSync). 아래 값은 모두 시안 값
   // PX: 눈이 E0(m) 떨어져 있을 때 유리 1 m에 드는 사진 칸 · D: 풍경까지의 거리(m) · EZ: 다가가고 물러설 때 크기가 따라 바뀌는 거리의 범위 · LX · LY: 옆 · 위로 옮겨 갈 때 풍경이 밀리는 한계
   // EY · HZ: 눈높이(m)와 그 높이가 놓이는 사진 줄 · YAW: 눈높이에서 옆으로 돌려 볼 때 한 걸음 옮겨 선 것처럼(m) · HAZE: 먼 풍경의 뿌연 정도 · KB: 비침 흐림(px)을 사진 칸으로 · OFF: 다른 벽의 창이 보는 자리(사진 칸)
-  var SCN = { key: 'apt', side: 'a', tier: 'mid', ck: 'apt|a|mid', img: flatScene(), ready: false, tile: null, tex: null, btex: {}, ntile: null, ntex: null, nbtex: {}, nmean: 0.16, TH: 1, PX: 460, E0: 6, D: 40, EZ: [2.2, 10], LX: 0.3, LY: 0.12, EY: 1.3, HZ: 270, YAW: 1.2, HAZE: 0.18, KB: 2.3, OFF: [0, 632, 1264, -632], TOP: 520, BOT: 320, W: 1264, H: 848 };
+  var SCN = { key: 'apt', side: 'a', tier: 'mid', ck: 'apt|a|mid', img: flatScene(), ready: false, tile: null, tex: null, btex: {}, ntile: null, ntex: null, nbtex: {}, nmean: 0.16, TH: 1, PX: 330, E0: 5, D: 22, EZ: [2.5, 10], LX: 0.3, LY: 0.10, EY: 1.3, HZ: 270, YAW: 1.2, HAZE: 0.18, KB: 2.3, OFF: [0, 632, 1264, -632], TOP: 520, BOT: 320, W: 1264, H: 848 };      // 393번: 화각 비율(PX 330 · D 22) 조정으로 큰 창에서도 실제 사진 하단 밖 가짜 블러 띠 노출 방지
   var SCNC = {}, FLAT_ENTRY = null, SCNC_MAX = 4, SCN_TICK = 0;      // 384번 · 386번: 창밖 60장 온디맨드 LRU 텍스처 캐시
   // 383번(결정 #620): window_apt.jpg의 아파트 유리창 자리(가로 · 세로, 큰 거실창은 난간 아래까지 포함해 88px) — 밤 불빛을 창 안쪽에만 그린다
   var APT_COLS = [[0, 74, 49], [112, 97, 88], [240, 76, 49], [372, 118, 88], [515, 90, 48], [663, 90, 48], [775, 119, 88], [963, 82, 49], [1071, 101, 88], [1205, 59, 49]];
@@ -2039,7 +2048,7 @@
   var APT_LIT_L = [[0, 1, 2700, 0.85], [0, 3, 3200, 0.72], [0, 5, 2700, 0.78], [0, 7, 4000, 0.65], [0, 8, 2700, 0.88], [1, 0, 3200, 0.74], [1, 2, 2700, 0.84], [1, 4, 4000, 0.68], [1, 6, 2700, 0.9], [1, 9, 3200, 0.75], [2, 1, 3200, 0.68], [2, 3, 2700, 0.82], [2, 5, 3200, 0.76], [2, 8, 2700, 0.8]];
   var APT_LIT_R = [[0, 2, 3200, 0.8], [0, 4, 2700, 0.76], [0, 6, 2700, 0.86], [0, 9, 4000, 0.68], [1, 1, 2700, 0.88], [1, 3, 4000, 0.7], [1, 5, 2700, 0.82], [1, 7, 3200, 0.74], [1, 8, 2700, 0.84], [2, 0, 2700, 0.72], [2, 4, 2700, 0.86], [2, 6, 3200, 0.74], [2, 7, 2700, 0.78]];
   var NLGLASS = 0.22;      // 383번: 가로등을 켰을 때 창 유리에 차가운 밤빛이 비치는 세기
-  var GLSU = { uGlDay: { value: new THREE.Vector3(1, 1, 1) }, uGlN: { value: 0 }, uGlNl: { value: new THREE.Vector3() }, uGlNlD: { value: new THREE.Vector2() } };
+  var GLSU = { uGlDay: { value: new THREE.Vector3(1, 1, 1) }, uGlN: { value: 0 }, uGlWx: { value: 0 }, uGlNl: { value: new THREE.Vector3() }, uGlNlD: { value: new THREE.Vector2() } };
   function scnTex(c) { var t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); return t; }
   function sceneNight(dayTile, W, th, lit) {      // 383번: 낮 사진 타일(2W × th) → 반 크기 밤 타일(W × th/2) — 아파트 윤곽 + 건너편 창 불빛
     var w = W, h = th >> 1, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), id, d, i, x, y, r, gv, b, lum, skyK, ty, skyTop = [22, 30, 48], skyBot = [36, 48, 72];
@@ -2094,8 +2103,8 @@
     g.save(); g.translate(0, 2 * yb); g.scale(1, -1); g.drawImage(im, 0, SCN.H - 200, W, 200, 0, yb - 200, W, 200); g.restore();
     g.drawImage(im, 0, SCN.TOP);
     var f = document.createElement('canvas'), fg, gr; f.width = W; f.height = SCN.BOT; fg = f.getContext('2d');
-    fg.filter = 'blur(18px)'; fg.save(); fg.translate(0, SCN.BOT + 40); fg.scale(1, -1); fg.drawImage(im, 0, SCN.H - 200, W, 200, -40, 0, W + 80, SCN.BOT + 80); fg.restore(); fg.filter = 'none';
-    gr = fg.createLinearGradient(0, 0, 0, 60); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); fg.globalCompositeOperation = 'destination-in'; fg.fillStyle = gr; fg.fillRect(0, 0, W, SCN.BOT);
+    fg.filter = 'blur(5px)'; fg.save(); fg.translate(0, SCN.BOT + 20); fg.scale(1, -1); fg.drawImage(im, 0, SCN.H - 200, W, 200, -20, 0, W + 40, SCN.BOT + 40); fg.restore(); fg.filter = 'none';
+    gr = fg.createLinearGradient(0, 0, 0, 48); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); fg.globalCompositeOperation = 'destination-in'; fg.fillStyle = gr; fg.fillRect(0, 0, W, SCN.BOT);
     g.drawImage(f, 0, yb);
     c.width = 2 * W; c.height = th; g = c.getContext('2d'); g.drawImage(t1, 0, 0); g.save(); g.translate(2 * W, 0); g.scale(-1, 1); g.drawImage(t1, 0, 0); g.restore();
     if (haze > 0) { g.fillStyle = 'rgba(233,238,241,' + haze + ')'; g.fillRect(0, 0, 2 * W, th); }
@@ -2222,23 +2231,24 @@
     if (SCN.nbtex[lv]) return SCN.nbtex[lv];
     var T = SCN.ntile; return (SCN.nbtex[lv] = sceneBlurTile(T, T.width, T.height, LVB[lv] * SCN.KB / 2));
   }
-  function glassMat() {      // 383번: 창 유리 재료 — 낮 실제 사진 ↔ 밤 사진(불빛) · 가로등 창 밝기/방향을 한 셰이더에서 섞는다
+  function glassMat() {      // 383번 · 393번: 창 유리 재료 — 낮 실제 사진(날씨 3단계 하늘/구름/안개) ↔ 밤 사진(불빛) · 가로등 창 밝기/방향
     var m = flat('#ffffff', { map: SCN.tex }), U = m.userData.gl = { night: { value: SCN.ntex }, half: { value: new THREE.Vector2(1, 1) } };
     m.onBeforeCompile = function (sh) {
       for (var k in GLSU) sh.uniforms[k] = GLSU[k];
       sh.uniforms.uGlNight = U.night; sh.uniforms.uGlHalf = U.half;
       sh.vertexShader = 'varying vec2 vGlUv;\nvarying vec2 vGlP;\nuniform vec2 uGlHalf;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvGlUv = uv;\n\tvGlP = clamp(position.xy / max(uGlHalf, vec2(0.01)), -1.0, 1.0);');
-      sh.fragmentShader = 'varying vec2 vGlUv;\nvarying vec2 vGlP;\nuniform sampler2D uGlNight;\nuniform vec3 uGlDay;\nuniform float uGlN;\nuniform vec3 uGlNl;\nuniform vec2 uGlNlD;\n'
+      sh.fragmentShader = 'varying vec2 vGlUv;\nvarying vec2 vGlP;\nuniform sampler2D uGlNight;\nuniform vec3 uGlDay;\nuniform float uGlN;\nuniform float uGlWx;\nuniform vec3 uGlNl;\nuniform vec2 uGlNlD;\n'
         + 'vec3 glTone(vec3 x) { return mix(x, 0.85 + 0.15 * (1.0 - exp(-(x - 0.85) / 0.15)), step(vec3(0.85), x)); }\n'
-        + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tvec3 glD = diffuseColor.rgb * uGlDay;\n\tvec3 glNt = texture2D(uGlNight, vGlUv).rgb;\n\tvec3 glMix = mix(glD, glNt, uGlN);\n\tfloat glDir = clamp(0.68 + 0.32 * (vGlP.x * uGlNlD.x + vGlP.y * uGlNlD.y), 0.25, 1.15);\n\tdiffuseColor.rgb = glTone(glMix + uGlNl * glDir);');
+        + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tvec3 c0 = diffuseColor.rgb;\n\tvec3 glD = c0 * uGlDay;\n\tif (uGlWx > 0.005) {\n\t\tfloat wx1 = clamp(uGlWx, 0.0, 1.0), wx2 = clamp(uGlWx - 1.0, 0.0, 1.0);\n\t\tfloat lum0 = dot(c0, vec3(0.2126, 0.7152, 0.0722));\n\t\tfloat isSky = smoothstep(0.56, 0.80, lum0) * smoothstep(-0.08, 0.03, c0.b - c0.r) * smoothstep(-0.30, 0.35, vGlP.y);\n\t\tfloat cx = vGlUv.x * 18.849556, cy = vGlP.y * 3.2;\n\t\tfloat cld = smoothstep(0.20, 0.84, 0.5 + 0.28 * sin(cx + 0.9 * sin(cy * 1.4)) + 0.14 * cos(cx * 2.1 - cy * 1.8) + 0.08 * sin(cx * 3.5 + cy * 2.6));\n\t\tfloat lumD = dot(glD, vec3(0.2126, 0.7152, 0.0722));\n\t\tglD = mix(glD, vec3(lumD), 0.14 * wx1 + 0.30 * wx2);\n\t\tvec3 cldCol = mix(vec3(0.88, 0.90, 0.92), vec3(0.68, 0.72, 0.76) + vec3(0.08) * cld, wx2) * uGlDay;\n\t\tglD = mix(glD, cldCol, clamp(isSky * (wx1 * (0.28 + 0.36 * cld) * (1.0 - 0.4 * wx2) + wx2 * 0.78), 0.0, 0.92));\n\t\tglD = mix(glD, vec3(0.71, 0.74, 0.77) * uGlDay, (1.0 - isSky) * 0.16 * wx2);\n\t}\n\tvec3 glNt = texture2D(uGlNight, vGlUv).rgb;\n\tvec3 glMix = mix(glD, glNt, uGlN);\n\tfloat glDir = clamp(0.68 + 0.32 * (vGlP.x * uGlNlD.x + vGlP.y * uGlNlD.y), 0.25, 1.15);\n\tdiffuseColor.rgb = glTone(glMix + uGlNl * glDir);');
     };
     return m;
   }
   function glassSync() {
-    var gc = QUICK ? [1, 1, 1] : ltGlass(), uN = QUICK ? 0 : 1 - sm(NIGHT, 0.42, LT.out);
+    var sd = skyDayK(sunSky()[1]), gc = QUICK ? [1, 1, 1] : ltGlass(), uN = QUICK ? 0 : 1 - sm(NIGHT, 0.42, sd);
     var nk = QUICK ? 0 : nlK() * nlS() * GLS.k * SUNK.k * NLGLASS;
     GLSU.uGlDay.value.set(gc[0], gc[1], gc[2]);
     GLSU.uGlN.value = uN;
+    GLSU.uGlWx.value = QUICK ? 0 : LT.wxv;
     GLSU.uGlNl.value.set(NLC[0] * nk, NLC[1] * nk, NLC[2] * nk);
     GLSU.uGlNlD.value.set(Math.sin(nlY() * Math.PI / 180), Math.sin(nlA() * Math.PI / 180));
   }
@@ -2276,6 +2286,12 @@
       E = g.worldToLocal(EYEL.set(cam.position.x - yv, cam.position.y, cam.position.z));      // 벽 기준의 눈 자리 — 눈높이에서 옆으로 돌려 보면 그쪽으로 조금 옮겨 선 것처럼
       ez = Math.max(0.5, E.z - zG); M = 1 + SCN.D / clamp(ez, SCN.EZ[0], SCN.EZ[1]);      // 다가가면 창은 커지는데 먼 풍경은 그대로 — 창에 풍경이 더 많이 든다
       sx = SCN.D * damp(-E.x / ez, SCN.LX); sy = SCN.D * damp((SCN.EY - E.y) / ez, SCN.LY); off = SCN.W / 2 + SCN.OFF[w.wall] + doff;
+      var wgh = Math.max(0.1, (w.top - w.sill) * Math.max(0.001, GLS.k)), ybLim = SCN.TOP + SCN.H - 4, ytLim = SCN.TOP * 0.22;
+      if (wgh * M * s > ybLim - ytLim) M = (ybLim - ytLim) / (wgh * s);      // 393번: 세로·가로 균일 축척으로 큰 창도 실제 사진 안에 수용(찌그러짐 없음)
+      var pyBot = SCN.TOP + hz - ((w.sill - SCN.EY) * M + sy) * s;
+      if (pyBot > ybLim) sy += (pyBot - ybLim) / s;      // 393번: 창 하단이 실제 사진 끝(ybLim)을 넘어 블러 연장 띠로 빠지지 않도록 보정
+      var pyTop = SCN.TOP + hz - ((w.sill + wgh - SCN.EY) * M + sy) * s;
+      if (pyTop < ytLim) sy -= (ytLim - pyTop) / s;
       pa = o.m.geometry.attributes.position; ua = o.m.geometry.attributes.uv; if (!pa || !ua) continue;
       cx = o.m.position.x; cy = o.m.position.y;
       for (i = 0; i < pa.count; i++) ua.setXY(i, U(cx + pa.getX(i)), Vv(cy + pa.getY(i)));
@@ -3128,7 +3144,7 @@
   function shBgSet(mat, M) {      // 376번(AI 할 일 #215): 속지 뒤 배경의 밝기(화면 숫자) — x 벽 앞 · y 유리 앞 · z 켬. 셰이더가 빛 기준으로 섞이게 덮개를 고친다. 비치는 정도(덮개)는 비침 네 단계 그대로(결정 #361)
     var U = mat.userData.sh; if (!U || !U.b) return;
     function L(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
-    var uN = QUICK ? 0 : 1 - sm(NIGHT, 0.42, LT.out), gd = !SCN.tex ? L(rgb01('#dde5ea')) : L(QUICK ? [1, 1, 1] : ltGlass()) * (SCN.mean != null ? SCN.mean : 0.7), gn = (SCN.nmean != null ? SCN.nmean : 0.16) + L(NLC) * (QUICK ? 0 : nlK() * nlS() * GLS.k * SUNK.k * NLGLASS), g = gd * (1 - uN) + gn * uN;      // 383번: 낮↔밤 창밖 밝기 + 가로등 창 밝기
+    var uN = QUICK ? 0 : 1 - sm(NIGHT, 0.42, skyDayK(sunSky()[1])), gd = !SCN.tex ? L(rgb01('#dde5ea')) : L(QUICK ? [1, 1, 1] : ltGlass()) * (SCN.mean != null ? SCN.mean : 0.7), gn = (SCN.nmean != null ? SCN.nmean : 0.16) + L(NLC) * (QUICK ? 0 : nlK() * nlS() * GLS.k * SUNK.k * NLGLASS), g = gd * (1 - uN) + gn * uN;      // 383번 · 393번: 낮↔밤 창밖 밝기 + 날씨 반영
     U.b.value.set(clamp(L(rgb01(surfHex('wall') || '#EEEAE4')) * L(M || [1, 1, 1]), 0, 1), clamp(g, 0, 1), 1, 0);      // 벽 = 벽 색 × 방 밝기
   }
   function glowDim() {      // ltMul: 낮에 속지가 유리를 가린 만큼 방에 든 빛을 조금 덜(등이 꺼져 있으면 방이 천보다 어둡다 · 켜면 등빛이 채운다)
@@ -3136,18 +3152,25 @@
     var k = kindNow(); if (k !== 'double' && k !== 'sheer') return 1;
     return 1 - (GLW.dim[lvNow()] || 0) * shCov().p * sm(NIGHT, 0.5, LT.out);      // 결정 #583: 걷은 정도(C.sopen)가 아니라 유리를 가린 몫
   }
-  function shCovRaw(k) {      // 유리를 가로 스물넷으로 나눠(앱 ltPassC와 같은 셈) 속지가 가린 몫 s · 그 빛이 방까지 오는 몫 p(겉지가 앞을 가리면 그 빛 가림만큼 덜)
+  function shCovRaw(k) {      // 393번: 창 넓이 중 속지가 가린 몫(s) · 겉지 투과 반영 몫(p) — ltPassC와 같은 연속 구간 적분
     var hasD = k === 'double', tot = 0, s = 0, p = 0;
     groups().forEach(function (gr, gi) {
-      var c = CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), x0 = c.cx - vw / 2, x1 = c.cx + vw / 2, sd = Math.min(c.sdw, vw / 2), part = C.sopen > 0.001;
-      var Td = Math.pow(ltDT(gi), Math.min(3, (vw / 2) / Math.max(0.01, c.dw)));
+      var c = CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), x0 = c.cx - vw / 2, x1 = c.cx + vw / 2, sd = Math.min(c.sdw, vw / 2), dw = Math.min(c.dw, vw / 2), part = C.sopen > 0.001;
+      var Td = Math.pow(ltDT(gi), Math.min(3, (vw / 2) / Math.max(0.01, dw)));
+      var cuts = [x0, x1];
+      if (part) cuts.push(x0 + sd, x1 - sd);
+      if (hasD) cuts.push(x0 + dw, x1 - dw);
       gr.js.forEach(function (j) {
-        var w = WINS[j], a = w.x - w.w / 2, area = w.w * (w.top - w.sill), i, x, cs = 0, cp = 0;
-        for (i = 0; i < 24; i++) {
-          x = a + w.w * (i + 0.5) / 24;
-          if (x > x0 && x < x1 && (!part || x < x0 + sd || x > x1 - sd)) { cs++; cp += hasD && ((x > x0 && x < x0 + c.dw) || (x < x1 && x > x1 - c.dw)) ? Td : 1; }
+        var w = WINS[j], a = w.x - w.w / 2, b = w.x + w.w / 2, area = w.w * (w.top - w.sill), pts = [a, b], i, cs = 0, cp = 0;
+        for (i = 0; i < cuts.length; i++) if (cuts[i] > a && cuts[i] < b) pts.push(cuts[i]);
+        pts.sort(function (u, v) { return u - v; });
+        for (i = 0; i < pts.length - 1; i++) {
+          var len = pts[i + 1] - pts[i]; if (len <= 1e-6) continue;
+          var xm = (pts[i] + pts[i + 1]) * 0.5;
+          if (xm > x0 && xm < x1 && (!part || xm < x0 + sd || xm > x1 - sd)) { cs += len; cp += (hasD && ((xm > x0 && xm < x0 + dw) || (xm < x1 && xm > x1 - dw)) ? Td : 1) * len; }
         }
-        s += area * cs / 24; p += area * cp / 24; tot += area;
+        if (w.w > 1e-6) { s += area * cs / w.w; p += area * cp / w.w; }
+        tot += area;
       });
     });
     return tot ? { s: s / tot, p: p / tot } : { s: 0, p: 0 };
@@ -3804,7 +3827,7 @@
   function legs4(A, w, d, inX, inZ, h, r, o) { [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) { A.leg(s[0] * (w / 2 - inX), s[1] * (d / 2 - inZ), h, r, o); }); }
   function doorLines(A, w, y0, y1, z, n) { for (var i = 1; i < n; i++) { var x = -w / 2 + w / n * i; A.seam(x, y0, z, x, y1, z); } }
   // 부분 색 — 잰 색(it.hex)에서 다리는 먹색 쪽으로 50% · 방석은 흰색 쪽으로 12% · 받침은 먹색 쪽으로 12% · 테 10%(시안 값). 이불 · 화면 · 거울은 늘 제 색(색을 안 잰 가구에서도), 갓은 잰 색이 있어도 갓 색
-  var FURFIX = { linen: '#F3F0EA', screen: '#4A4741', mirror: '#DCE1E1' };
+  var FURFIX = { linen: '#F3F0EA', screen: '#4A4741', mirror: '#DCE1E1', vent: '#242321', grill: '#C8C4BC', led: '#FFFFFF' };
   function furMix(a, b, t) { return '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString(); }
   function furCol(hex, c) {
     if (FURFIX[c]) return FURFIX[c];
@@ -3905,13 +3928,14 @@
     for (i = 1; i <= n; i++) A.box(w - 2 * t, t, d - 0.01, 0, 0.06 + (h - t - 0.06) * i / (n + 1), 0.005);
     if (w > 1.0) A.box(t, h - t - 0.06, d - 0.01, 0, 0.06 + (h - t - 0.06) / 2, 0.005);
   }
-  // 에어컨 · 원통 스탠드 — 둥근 기둥 · 받침 · 위아래 둥근 나눔선 · 앞 세로선 (시안 acRound — 지금 앱의 둥근 에어컨 그대로의 크기)
-  function acRound(A, it) {
-    var r = it.w / 2, h = it.h;
-    A.cyl(r, r, h - 0.03, 0, 0.03 + (h - 0.03) / 2, 0, { seg: 36 });
-    A.cyl(r * 0.92, r * 0.92, 0.03, 0, 0.015, 0, { c: 'leg', seg: 36 });
-    A.ring(0, h - 0.42, 0, r + 0.001, 'xz').ring(0, 0.3, 0, r + 0.001, 'xz');
-    A.seam(0, 0.32, r + 0.002, 0, h - 0.44, r + 0.002);
+  // 393번: 에어컨용 둥근 모서리 평면 도형(XY 중심 0)
+  function acRR(w, h, r) {
+    var s = new THREE.Shape(), hw = w / 2, hh = h / 2, rr = Math.min(r, hw * 0.46, hh * 0.46);
+    s.moveTo(-hw + rr, -hh); s.lineTo(hw - rr, -hh); s.quadraticCurveTo(hw, -hh, hw, -hh + rr);
+    s.lineTo(hw, hh - rr); s.quadraticCurveTo(hw, hh, hw - rr, hh);
+    s.lineTo(-hw + rr, hh); s.quadraticCurveTo(-hw, hh, -hw, hh - rr);
+    s.lineTo(-hw, -hh + rr); s.quadraticCurveTo(-hw, -hh, -hw + rr, -hh);
+    return s;
   }
   // ───── 352번(결정 #562 · 화면 확인 #50 시안): 새 모양 — 시안 index.html의 '모양 만들기'를 그대로 옮김(치수 · 다리 굵기 · 나눔선 자리 모두 시안 값). 폰에서 잰 치수로 지어도 무너지지 않게 높이로 줄이는 곳만 더함 ─────
   function furOpt(it) { var r = sizesOf(it)[0]; return r ? (r[(it.si || [])[0]] || r[0]) : {}; }      // 고른 규격 칸(카우치 방향 · TV 종류 · 갓 모양을 읽음)
@@ -4099,20 +4123,56 @@
     for (i = 1; i < cols; i++) A.box(t, h - 2 * o, d - 0.004, -w / 2 + o + (w - 2 * o) * i / cols, h / 2, 0);
     for (i = 1; i < rows; i++) A.box(w - 2 * o, t, d - 0.004, 0, o + (h - 2 * o) * i / rows, 0);
   }
-  // 에어컨 · 네모 스탠드(위쪽 둥근 바람 구멍) · 천장형(천장에 붙음, 바닥 음영 없음)
+  // 393번: 에어컨 3종 — ① 타워형(LG 오브제 타워: 둥근 모서리 슬림 바디 + 상부 양쪽 세로 토출구 슬릿 + LED 표시부 + 상하 분할) ② 벽걸이형(84×20×31 cm, 벽 상단 장착) ③ 천장형(LG 1-Way 148×50 / 120×50 cm)
   function acTower(A, it) {
-    var w = it.w, d = it.d, h = it.h, z = d / 2 + 0.001;
-    A.box(w - 0.02, 0.03, d - 0.02, 0, 0.015, 0, { c: 'leg' });
-    A.box(w, h - 0.03, d, 0, 0.03 + (h - 0.03) / 2, 0);
-    A.ring(0, h - 0.3, z, w * 0.3, 'xy');
-    A.seam(-w / 2 + 0.01, h * 0.62, z, w / 2 - 0.01, h * 0.62, z);
-    A.seam(-w / 2 + 0.05, 0.22, z, w / 2 - 0.05, 0.22, z);
+    var w = it.w, d = it.d, h = Math.max(0.25, it.h), baseH = Math.min(0.022, h * 0.12), bodyH = Math.max(0.12, h - baseH - 0.008), r = Math.min(w, d) * 0.15, z = d / 2 + 0.002;
+    A.box(w - 0.024, baseH, d - 0.024, 0, baseH / 2, 0, { c: 'leg' });
+    A.add(new THREE.ExtrudeGeometry(acRR(Math.max(0.06, w - 0.006), Math.max(0.06, d - 0.006), r), { depth: bodyH, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 1, curveSegments: 8 }), 0, h - 0.004, 0, { rx: Math.PI / 2 });
+    var yDiv = Math.max(baseH + 0.06, h * 0.36);
+    var slitH = Math.max(0.10, h * 0.52), slitW = clamp(w * 0.072, 0.020, 0.036), slitX = w / 2 - Math.max(0.038, w * 0.125), slitY = yDiv + (h - yDiv) * 0.50;
+    [-1, 1].forEach(function (s) {
+      A.box(slitW, slitH, 0.008, s * slitX, slitY, d / 2 + 0.001, { c: 'vent' });
+      A.seam(s * slitX, slitY - slitH * 0.45, d / 2 + 0.006, s * slitX, slitY + slitH * 0.45, d / 2 + 0.006);
+    });
+    // 상단 중앙 디지털 온도 표시부
+    A.box(Math.min(0.052, w * 0.15), 0.020, 0.003, 0, yDiv + (h - yDiv) * 0.72, z + 0.001, { c: 'led' });
+    // 상·하단 패널 분할선(앞면 + 양쪽 측면 · 베벨 포함 외면 바깥 2mm)
+    A.seam(-w / 2 + r * 0.5, yDiv, z, w / 2 - r * 0.5, yDiv, z);
+    A.seam(-w / 2 - 0.002, yDiv, -d / 2 + r, -w / 2 - 0.002, yDiv, d / 2 - r);
+    A.seam(w / 2 + 0.002, yDiv, -d / 2 + r, w / 2 + 0.002, yDiv, d / 2 - r);
+  }
+  function acWall(A, it) {
+    var w = it.w, d = it.d, h = Math.min(Math.max(0.18, it.h), Math.min(0.45, Math.max(0.20, R.H - 0.50)));      // 393번: 스탠드 실측 치수(1.9m)에서 전환해도 천장 관통 방지
+    var yTop = Math.min(R.H - 0.16, 2.26), y0 = Math.max(0.45, yTop - h);
+    var uh = h * 0.76, lh = h - uh;
+    A.box(w, uh, d, 0, y0 + lh + uh / 2, 0);
+    A.box(w - 0.010, lh, d * 0.84, 0, y0 + lh / 2, -d * 0.08, { c: 'soft' });
+    // 전면 하단 가로 토출구(어두운 홈) + 열린 풍향 날개(베인)
+    A.box(w * 0.88, Math.max(0.032, h * 0.14), 0.016, 0, y0 + lh * 0.62, d * 0.41, { c: 'vent' });
+    A.box(w * 0.85, 0.013, 0.034, 0, y0 + lh * 0.36, d * 0.44, { rx: 0.36, c: 'soft' });
+    // 상단 흡입 그릴 + 전면 우측 표시창 + 전면 수평 분할선
+    A.box(w * 0.84, 0.006, d * 0.42, 0, y0 + h + 0.001, -d * 0.12, { c: 'grill' });
+    A.box(0.056, 0.022, 0.004, w * 0.32, y0 + h * 0.50, d / 2 + 0.002, { c: 'vent' });
+    A.seam(-w / 2 + 0.012, y0 + lh + 0.008, d / 2 + 0.002, w / 2 - 0.012, y0 + lh + 0.008, d / 2 + 0.002);
+    A.nosh = true;
   }
   function acCeil(A, it) {
-    var w = it.w, d = it.d, t = 0.035, y = R.H - t / 2, yb = R.H - t - 0.001;
-    A.box(w, t, d, 0, y, 0);
-    A.seam(-w / 2 + 0.04, yb, d / 2 - 0.11, w / 2 - 0.04, yb, d / 2 - 0.11).seam(-w / 2 + 0.04, yb, d / 2 - 0.05, w / 2 - 0.04, yb, d / 2 - 0.05);
-    A.seam(-w / 2 + 0.04, yb, -d / 2 + 0.05, w / 2 - 0.04, yb, -d / 2 + 0.05);
+    var w = it.w, d = it.d, t = Math.max(0.024, Math.min(0.045, it.h || 0.032)), yb = R.H - t, r = Math.min(w, d) * 0.11;
+    // 천장 밀착 둥근 모서리 1-Way 판넬(LG 휘센 스타일)
+    A.add(new THREE.ExtrudeGeometry(acRR(w, d, r), { depth: t, bevelEnabled: false, curveSegments: 8 }), 0, R.H, 0, { rx: Math.PI / 2 });
+    // 앞쪽 긴 1-Way 어두운 토출구 홈 + 중앙 흰색 풍향 날개(베인)
+    var vz = d * 0.25;
+    A.box(w * 0.84, 0.005, d * 0.20, 0, yb - 0.0015, vz, { c: 'vent' });
+    A.box(w * 0.80, 0.007, d * 0.11, 0, yb - 0.0055, vz, { rx: 0.20, c: 'soft' });
+    // 뒤쪽 가로 흡입 그릴 + 촘촘한 그릴 줄 + 중앙 분할선 + 우측 상태 표시등
+    var gz = -d * 0.21, gw = w * 0.82, gd = d * 0.28;
+    A.box(gw, 0.004, gd, 0, yb - 0.001, gz, { c: 'grill' });
+    for (var gi = -2; gi <= 2; gi++) {
+      var lz = gz + gi * (gd * 0.18);
+      A.seam(-gw * 0.48, yb - 0.004, lz, gw * 0.48, yb - 0.004, lz);
+    }
+    A.seam(-w * 0.44, yb - 0.002, 0.01, w * 0.44, yb - 0.002, 0.01);
+    A.box(0.020, 0.004, 0.012, w * 0.41, yb - 0.002, d * 0.12, { c: 'vent' });
     A.nosh = true;
   }
   // TV · 벽걸이(두께 2.8, 바닥에서 62 — 밑에 수납장이 있으면 그 위 12 cm) · 받침 스탠드(거실장 위 · 가운데 받침) · 이동식(둥근 받침 27인치 · 네 발 이젤 55인치). 화면은 늘 짙은 회색
@@ -4245,9 +4305,9 @@
     display: [{ n: '높은 책장', b: dispShelf },
       { n: '네모 칸 책장', b: shelfCube, sizes: [[{ n: '4 × 4', sub: '1.47 m', w: 1.47, d: 0.39, h: 1.47 }, { n: '2 × 4', sub: '0.77 m', w: 0.77, d: 0.39, h: 1.47 }]] },
       { n: '낮은 책장', b: dispShelf, sizes: [[{ n: '80', sub: '0.8 m', w: 0.8, d: 0.285, h: 1.14 }, { n: '118', sub: '1.18 m', w: 1.18, d: 0.285, h: 1.14 }]] }],
-    aircon: [{ n: '원통 스탠드', b: acRound },
-      { n: '네모 스탠드', b: acTower, round: false, sizes: [[{ n: '기본', w: 0.39, d: 0.3, h: 1.91 }]] },
-      { n: '천장형', b: acCeil, round: false, ceil: true, sizes: [[{ n: '거실 145', sub: '1.45 m', w: 1.45, d: 0.5, h: 0.035 }, { n: '안방 120', sub: '1.2 m', w: 1.2, d: 0.5, h: 0.035 }]] }],
+    aircon: [{ n: '타워형', b: acTower, round: false, sizes: [[{ n: '기본', sub: '38 × 30 × 192 cm', w: 0.38, d: 0.30, h: 1.92 }]] },
+      { n: '벽걸이형', b: acWall, round: false, wallHi: true, lift: 1.85, sizes: [[{ n: '6평형 84', sub: '84 × 20 × 31 cm', w: 0.84, d: 0.20, h: 0.31 }, { n: '7평형 80', sub: '80 × 24 × 31 cm', w: 0.80, d: 0.24, h: 0.31 }]] },
+      { n: '천장형', b: acCeil, round: false, ceil: true, sizes: [[{ n: '거실 대형 148', sub: '148 × 50 cm', w: 1.48, d: 0.50, h: 0.032 }, { n: '방 중형 120', sub: '120 × 50 cm', w: 1.20, d: 0.50, h: 0.032 }]] }],
     tv: [{ n: '벽걸이', b: tvWall, lift: 0.62, sizes: [[{ n: '65인치', sub: '1.45 m', w: 1.446, d: 0.03, h: 0.829 }, { n: '75인치', sub: '1.67 m', w: 1.67, d: 0.03, h: 0.957 }, { n: '85인치', sub: '1.89 m', w: 1.892, d: 0.03, h: 1.082 }]] },
       { n: '받침 스탠드', b: tvStand, sizes: [[{ n: '65인치', sub: '1.45 m', w: 1.446, d: 0.3, h: 0.829 }, { n: '75인치', sub: '1.67 m', w: 1.67, d: 0.3, h: 0.957 }, { n: '85인치', sub: '1.89 m', w: 1.892, d: 0.3, h: 1.082 }]] },
       { n: '이동식', b: tvMove, sizes: [[{ n: '이동식 27인치', sub: '높이 1.18 m', w: 0.621, d: 0.397, h: 1.18, k: 'sbm' }, { n: '이젤 55인치', sub: '높이 1.24 m', w: 1.255, d: 0.483, h: 1.237, k: 'easel' }]] }],
@@ -4434,7 +4494,7 @@
   }
   // 307번(결정 #502): 가구끼리 겹치지 않게 — 바닥에서 차지하는 네모로 셈. 의자는 식탁 · 책상 밑에 들어가므로 셈에서 뺌
   function furBox(o) { var al = o.wall === 0 || o.wall === 2, hx = (al ? o.w : o.d) / 2, hz = (al ? o.d : o.w) / 2; return [o.x - hx, o.x + hx, o.z - hz, o.z + hz]; }
-  function furFree(o) { return o.type === 'chair' || o.type === 'tv' || !!shapeOf(o).ceil; }      // 352번: 의자(식탁 밑) · TV(거실장 위 · 벽) · 천장형 에어컨은 바닥 겹침 셈에서 빠짐
+  function furFree(o) { return o.type === 'chair' || o.type === 'tv' || !!shapeOf(o).ceil || !!shapeOf(o).wallHi; }      // 352번 · 393번: 의자 · TV · 천장형/벽걸이 에어컨은 바닥 겹침 셈에서 빠짐
   function furHits(it) {
     if (furFree(it)) return false;
     var a = furBox(it), k = 0.005;
@@ -5143,7 +5203,7 @@
     var sw = WINS[S.wsel] || WINS[0], wv = S.step === 'measure' && still && A.win && GLS.k > 0.999, w = wv && !S.lock, wy = (sw.sill + sw.top) / 2;      // 고른 창의 손잡이(391번: 잠금 시 손잡이만 숨기고 치수 글자 유지)
     putL(OV.wl, sw.wall, sw.x - sw.w / 2, wy, e, w); putL(OV.wr, sw.wall, sw.x + sw.w / 2, wy, e, w); putL(OV.wt, sw.wall, sw.x, sw.top, e, w); putL(OV.wb, sw.wall, sw.x, sw.sill, e, w);
     OV.dn.textContent = cm(sw.w) + ' × ' + cm(sw.top - sw.sill) + ' cm'; putL(OV.dn, sw.wall, sw.x, sw.top - sw.sill < 1 ? (sw.sill > 0.5 ? sw.sill - 0.22 : sw.top + 0.22) : wy, e, wv);      // 작은 창은 글자가 창을 가리지 않게 창 아래(바닥에 가까우면 위)에
-    var fi = S.step === 'measure' && still && !S.lock ? selItem() : null, fo = !!fi && !fi.ghost && fi.grow == null;      // 고른 가구의 높이 손잡이(391번: 잠금 시 숨김)
+    var fi = S.step === 'measure' && still && !S.lock ? selItem() : null, fsp = fi ? shapeOf(fi) : null, fo = !!fi && !fi.ghost && fi.grow == null && !(fsp && (fsp.ceil || fsp.wallHi));      // 고른 가구의 높이 손잡이(391번 잠금 · 393번 천장형/벽걸이 숨김)
     if (fi) OV.df.textContent = cm(fi.h) + ' cm';
     put(OV.fh, fi ? fi.x : 0, fi ? fi.h : 0, fi ? fi.z : 0, fo); put(OV.df, fi ? fi.x : 0, fi ? fi.h + 0.24 : 0, fi ? fi.z : 0, fo);
     var kd = kindNow(), c = S.step === 'cur' && still && roomReady() && !!kd, b = CB(), pw = b.wall, bl = kd === 'blind', bb = BB();
@@ -5191,7 +5251,7 @@
       t.fn(ease(k)); if (k >= 1) { tweens.splice(i, 1); if (t.done) t.done(); }
     }
     scene.scale.set(FL.w, 1, FL.d);      // 263번: 점 → 선(가로) → 바닥(세로) — 짓기 밖에서는 늘 1
-    updateCam(); updateOver(); sunSync(); if (SUN.on && SUN.dirty) { var smGap = LT.flow ? 65 : 100; if (SUN.mv && now - (SUN.t || 0) < smGap) { if (!SUN.later) SUN.later = setTimeout(function () { SUN.later = 0; invalidate(); }, smGap + 10); } else { SUN.mv = false; SUN.t = now; sunMaps(); } } renderer.render(scene, cam);      // 381번 · 390번: 여닫기(0.1초) · 시간 흐름(65ms) 태블릿 최적화
+    updateCam(); updateOver(); sunSync(); if (SUN.on && SUN.dirty) { var smGap = LT.flow ? 0 : 16; if (SUN.mv && smGap > 0 && now - (SUN.t || 0) < smGap) { if (!SUN.later) SUN.later = setTimeout(function () { SUN.later = 0; invalidate(); }, smGap + 2); } else { SUN.mv = false; SUN.t = now; sunMaps(); } } renderer.render(scene, cam);      // 393번(갤럭시 탭 S10 울트라 기준): 시간 흐름 매 프레임 · 커튼 여닫기 60fps(16ms) 촘촘한 해 지도 갱신
     renderer.autoClear = false;      // 293번: 방 → 방 안 밝기 · 조명 색을 곱함 → 그 위에 창밖 · 커튼 · 블라인드(4번 층)
     if (LAMPV[0] < 0.999 || LAMPV[1] < 0.999 || LAMPV[2] < 0.999) renderer.render(lampScene, lampCam);
     if (SUN.on || LMP.on) sunPass();      // 362번: 천장 등빛도 같은 판      // 360번: 해가 닿는 자리에 햇빛을 더한다 — 방 밝기를 곱한 뒤라 어두운 방에서도 빛줄기는 밝다
