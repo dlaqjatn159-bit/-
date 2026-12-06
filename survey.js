@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261413';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261414';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // survey.js — 직원 화면 상담란(설문, 115~116번): 우리 집 취향·공간별 생활 답·견적란 자동 채움·세 방향 바꾸기 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -6,7 +6,7 @@
 // ==============================================================
 
 // 우리 집 취향 (집에 한 번). 답하기 전에는 비어 있음(null) — 쌓이는 자료에서 "안 물음"과 "고름"을 가르기 위해 (115번 고침)
-function emptyHouseTaste() { return { pres: null, tex: null, sheer: null }; }
+function emptyHouseTaste() { return { pres: null, tex: null, sheer: null, floor: null, view: null, dirView: null, sash: null }; }      // 384번: 집 층수 · 대표 창밖 · 향별 창밖 · 샷시 기억
 var houseTaste = emptyHouseTaste();
 //  pres: 'calm' (조용히 스며들게) | 'weight' (차분히 무게감 있게) | 'point' (포인트가 되게)
 //  tex: 'smooth' (매끈한) | 'texture' (결이 살아 있는) | 'fluffy' (도톰한 — 318번, 옛 화면 글자 보송한)
@@ -529,14 +529,16 @@ function renderSurvey() {
         // 벽·바닥·가구 색 묶음 (벽 바닥 하나로 묶기)
         const hasWall = mc.wall && mc.wall.hex;
         const hasFloor = mc.floor && mc.floor.hex;
+        const hasSash = mc.sash && mc.sash.hex;
         let colorBundleHtml = '';
 
-        if (hasWall || hasFloor) {
+        if (hasWall || hasFloor || hasSash) {
             const wName = hasWall ? ((RC.colorName && (RC.colorName('wall', mc.wall) || {}).name) || '벽지') : '';
             const matText = (part, c) => { const m = c && c.mat; const nm = m && m.k && RC.matLabel ? RC.matLabel(part, m.k) : ''; return nm ? ` · ${nm}${m.gl ? ' · ' + m.gl : (m.g === 1 ? ' · 광택' : '')}` : ''; };      // 재료·광택 (113번, 잰 색 안의 mat) · 349번: 바닥은 무광 · 반광 · 유광
             const wMat = hasWall ? matText('wall', mc.wall) : '';
             const fName = hasFloor ? ((RC.colorName && (RC.colorName('floor', mc.floor) || {}).name) || '바닥') : '';
             const fMat = hasFloor ? matText('floor', mc.floor) : '';
+            const sName = hasSash ? ((RC.colorName && (RC.colorName('wall', mc.sash) || {}).name) || '샷시') : '';
 
             let furChips = '';
             if (Array.isArray(mc.furniture) && mc.furniture.length > 0) {
@@ -552,6 +554,7 @@ function renderSurvey() {
                 <div class="survey-colors-bundle" onclick="RoomColor.open(${room.id})" title="방 색 수정하기 (벽·바닥·가구)">
                     ${hasWall ? `<span class="survey-chip"><b style="background:${mc.wall.hex}"></b>벽: ${esc(wName)}${esc(wMat)}</span>` : ''}
                     ${hasFloor ? `<span class="survey-chip"><b style="background:${mc.floor.hex}"></b>바닥: ${esc(fName)}${esc(fMat)}</span>` : ''}
+                    ${hasSash ? `<span class="survey-chip"><b style="background:${mc.sash.hex}"></b>샷시: ${esc(sName)}</span>` : ''}
                     ${furChips}
                     ${furAddBtn}
                 </div>

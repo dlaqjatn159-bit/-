@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261413';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261414';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -351,7 +351,7 @@
     // 수정하기에서 카드로 벽·바닥을 고른 뒤: 그 부분의 잰 색은 카드로 바뀌므로 지우고, 수정하기 화면으로 돌아감
     function pickInEdit(part) {
         const ed = state.editingRoom, mc = ed.measuredColor;
-        if (mc) { mc[part] = null; mc.bridge = null; if (!mc.wall && !mc.floor && !hasFurniture(mc)) ed.measuredColor = null; }      // 가구 색(37번)은 남김
+        if (mc) { mc[part] = null; mc.bridge = null; if (!mc.wall && !mc.floor && !mc.sash && !hasFurniture(mc)) ed.measuredColor = null; }      // 가구 · 샷시 색은 남김
         ed.cardParts = Object.assign({}, ed.cardParts, { [part]: true });      // 카드로 고른 부분 (벽·바닥 따로)
         ed.colorSrc = null;           // 잰 색과 카드가 섞이면 "벽은 잰 색 · 바닥은 카드로"처럼 따로 적음
         pageDir = 'back';      // 247번
@@ -364,7 +364,7 @@
         if (mc && mc[part]) {
             if (mc[part].tone === tone) return;
             mc[part] = null; mc.bridge = null;
-            if (!mc.wall && !mc.floor && !hasFurniture(mc)) ed.measuredColor = null;
+            if (!mc.wall && !mc.floor && !mc.sash && !hasFurniture(mc)) ed.measuredColor = null;
             ed.colorSrc = null;
         }
         ed.cardParts = Object.assign({}, ed.cardParts, { [part]: true });
@@ -935,6 +935,7 @@
     // 집 기본 색으로 둘 모양: 벽·바닥 + 이어주는 색 비율(bridgeK, 30번 — "같아요"면 이어받음)
     function houseOf(mc, roomId) {
         const h = { wall: mc.wall || null, floor: mc.floor || null };
+        if (mc.sash) h.sash = mc.sash;
         if (roomId != null) h.roomId = roomId;
         if (typeof mc.bridgeK === 'number') h.bridgeK = mc.bridgeK;
         return h;
@@ -944,7 +945,7 @@
     function newRoomId() { lastRoomId = Math.max(Date.now(), lastRoomId + 1); return lastRoomId; }
     // 잰 색(measuredColor)을 공간에 넣고 바닥·벽 톤도 맞춤 (원단 추천은 톤 값을 읽음)
     function setRoomColor(room, mc) {
-        room.measuredColor = mc && (mc.wall || mc.floor || hasFurniture(mc)) ? mc : null;
+        room.measuredColor = mc && (mc.wall || mc.floor || mc.sash || hasFurniture(mc)) ? mc : null;
         if (mc && mc.wall) room.wallTone = mc.wall.tone;
         if (mc && mc.floor) room.floorTone = mc.floor.tone;
     }
@@ -952,13 +953,14 @@
     function hasFurniture(mc) { return !!(mc && mc.furniture && mc.furniture.length); }
     function furCount(r) { return (r && r.measuredColor && Array.isArray(r.measuredColor.furniture)) ? r.measuredColor.furniture.length : 0; }
     function furLabelOf(n) { return (window.RoomColor && RoomColor.furLabel) ? RoomColor.furLabel(n) : (n || '가구'); }      // 예전 이름(수납장·식탁)도 새 이름으로 (66번)
-    // k: 이어주는 색 비율(벽 쪽 무게). 없으면 기본. furniture: 그 공간의 가구 색 (있으면 그대로 붙임)
-    function withBridge(wall, floor, k, furniture) {
+    // k: 이어주는 색 비율(벽 쪽 무게). 없으면 기본. furniture: 그 공간의 가구 색 · sash: 창틀 색 (있으면 그대로 붙임)
+    function withBridge(wall, floor, k, furniture, sash) {
         const mc = { wall: wall || null, floor: floor || null, at: Date.now() };
         if (typeof k === 'number') mc.bridgeK = k;
         mc.bridge = null;
         if (mc.wall && mc.floor && window.RoomColor && window.RoomColor.bridgeOf) mc.bridge = window.RoomColor.bridgeOf(mc.wall, mc.floor, mc.bridgeK);
         if (furniture && furniture.length) mc.furniture = furniture;
+        if (sash) mc.sash = sash;
         return mc;
     }
     // 색 재기 화면(고객 화면 모양, room-color.js)을 띄움
@@ -1126,17 +1128,17 @@
         if (COMP_KINDS[m.구성]) d.phoneComp = m.구성;      // 공간을 만들 때 정한 구성으로(구성 화면에 회색 칸, 손님이 한 번 눌러 확정)
         const dirs = windowDirOf(String([].concat(m.방향 || []).join('')).split('').map(c => PHONE_DIR[c]));
         if (dirs.length && !windowDirOf(d.windowDir).length && !d.dirUnknown) d.windowDir = dirs;      // 색 단계의 방향 단추가 켜진 채로 (눌러서 끄고 바꿀 수 있음)
-        const c = m.색 || {}, wall = phoneHex(c.벽), raw = phoneHex(c.바닥), tilted = ['무광', '반광', '유광'].includes(c.바닥광) && phoneHex(c.바닥추천), floor = (raw && tilted) || raw;      // 349번: 폰에서 광을 골랐으면 바닥은 추천 색(밝은 · 어두운 묶음 쪽으로 기울인 색, AI 할 일 #174). 광을 안 골랐으면 태블릿처럼 평균 그대로
-        if (wall || floor) d.phoneColor = { wall, floor, floorInfo: floor ? phoneFloorInfo(c, raw) : null };
+        const c = m.색 || {}, wall = phoneHex(c.벽), raw = phoneHex(c.바닥), tilted = ['무광', '반광', '유광'].includes(c.바닥광) && phoneHex(c.바닥추천), floor = (raw && tilted) || raw, sash = phoneHex(c.샷시);      // 349번 · 384번
+        if (wall || floor || sash) d.phoneColor = { wall, floor, sash: sash || null, floorInfo: floor ? phoneFloorInfo(c, raw) : null };
     }
-    function seedPhoneColor(room, pc) {      // 259번: 공간을 만든 뒤 — 태블릿에서 재지 않은(비어 있는) 벽·바닥만 폰 색으로
+    function seedPhoneColor(room, pc) {      // 259번: 공간을 만든 뒤 — 태블릿에서 재지 않은(비어 있는) 벽·바닥·샷시만 폰 색으로
         const make = window.RoomColor && window.RoomColor.fromHex;
         if (!pc || !make) return;
         const mc = room.measuredColor || {};
-        const wall = mc.wall ? null : make(pc.wall), floor = mc.floor ? null : make(pc.floor);
+        const wall = mc.wall ? null : make(pc.wall), floor = mc.floor ? null : make(pc.floor), sash = mc.sash ? null : make(pc.sash);
         if (floor && pc.floorInfo) floor.phone = pc.floorInfo;      // 349번: 폰이 잰 바닥의 원래 평균 · 세 묶음 · 광 · 밝기 자(추천 색은 floor.hex · L · a · b)
-        if (!wall && !floor) return;
-        setRoomColor(room, withBridge(mc.wall || wall, mc.floor || floor, mc.bridgeK, mc.furniture));
+        if (!wall && !floor && !sash) return;
+        setRoomColor(room, withBridge(mc.wall || wall, mc.floor || floor, mc.bridgeK, mc.furniture, mc.sash || sash));
         if (wall && floor) room.colorSrc = 'phone';      // 둘 다 폰 색. colorSrc를 읽는 곳은 'house'·벽/바닥 비교뿐이라 새 값이어도 그대로 지나감
     }
     // 263번: 공간 추가를 입체 방에서 짓기(결정 #410 · 시안 2판, 화면 확인 #34) — 폰에서 잰 공간도 · 안 잰 공간도 측정만 하는 입체 방으로 열고,
@@ -1189,13 +1191,14 @@
         const keep = (v, ph, cap) => ph > 0 && Math.abs(v - Math.min(ph, cap)) <= 1 ? ph : v;      // 입체 방이 그리느라 줄인 값(창이 천장에 닿지 않게 3 cm 등)만이면 폰 값 그대로 — 손으로 고친 값만 견적으로
         const bx = (b.box || []).find(x => x && x.on !== false);
         const both = !!(b.wall && b.floor);      // 입체 방에서 폰 색을 둘 다 확인함
+        const sashHex = b.sash || (pm && pm.색 && pm.색.샷시) || null;
         const m = {
             이름: d.name, 종류: d.roomType, 구성: pm ? pm.구성 : null,
             창: (b.wins || []).map((w, i) => ({ w: keep(w.w, Number(pw[i] && pw[i].w), 1470), h: keep(w.h, Number(pw[i] && pw[i].h), b.room.h - 3 - (w.sill || 0)), sill: w.sill, side: side(i) })),
             전체: pm && pm.전체 ? pm.전체 : null,      // 커튼 전체 크기는 입체 방이 모르는 값 — 폰 값 그대로
             공간: b.room, 박스: bx ? { top: bx.top, d: bx.d, len: bx.len } : false, 방향: b.dir || [],
             커튼벽: builtWall(b, pm),      // 265번: 커튼 기본 크기(벽에서 벽 × 다는 높이)는 이것으로
-            색: both ? { 벽: b.wall, 바닥: b.floor } : (pm && pm.색) || null
+            색: both ? { 벽: b.wall, 바닥: b.floor, 샷시: sashHex } : (sashHex ? Object.assign({}, (pm && pm.색) || {}, { 샷시: sashHex }) : ((pm && pm.색) || null))
         };
         Object.assign(d, { sizeMode: 'full', spaceWidth: 0, spaceHeight: 0, partWidth: 0, partHeight: 0, width: 0, height: 0, paneBase: 0, windowDir: [], dirUnknown: false, panes: null, phoneColor: null, room3d: res.pack });
         applyPhoneSize(d, m); applyPhoneExtras(d, m);
@@ -2183,12 +2186,12 @@
                 windowDir: windowDirOf(d.windowDir)      // 색 단계에서 고른 창 방향 (35번, "같아요"여도 이어받지 않음)
             };
             if (src === 'first' || src === 'measured') setRoomColor(room, mc);
-            else if (src === 'room') setRoomColor(room, withBridge(ref.measuredColor.wall, ref.measuredColor.floor, ref.measuredColor.bridgeK));      // 146번: "○○과 같아요"
-            else if (src === 'house' && house) setRoomColor(room, withBridge(house.wall, house.floor, house.bridgeK));      // "같아요": 비율도 첫 공간 것
-            else if (src === 'wall' && mc) setRoomColor(room, withBridge(mc.wall, house && house.floor, house && house.bridgeK, mc.furniture));
-            else if (src === 'floor' && mc) setRoomColor(room, withBridge(house && house.wall, mc.floor, house && house.bridgeK, mc.furniture));
-            if (src === 'first' && mc && (mc.wall || mc.floor)) state.house = houseOf(mc, room.id);
-            seedPhoneColor(room, d.phoneColor);      // 259번: 태블릿에서 못 잰(비어 있는) 벽·바닥은 폰에서 잰 색으로
+            else if (src === 'room') setRoomColor(room, withBridge(ref.measuredColor.wall, ref.measuredColor.floor, ref.measuredColor.bridgeK, null, ref.measuredColor.sash));      // 146번: "○○과 같아요"
+            else if (src === 'house' && house) setRoomColor(room, withBridge(house.wall, house.floor, house.bridgeK, null, house.sash));      // "같아요": 비율 · 샷시도 첫 공간 것
+            else if (src === 'wall' && mc) setRoomColor(room, withBridge(mc.wall, house && house.floor, house && house.bridgeK, mc.furniture, mc.sash || (house && house.sash)));
+            else if (src === 'floor' && mc) setRoomColor(room, withBridge(house && house.wall, mc.floor, house && house.bridgeK, mc.furniture, mc.sash || (house && house.sash)));
+            seedPhoneColor(room, d.phoneColor);      // 259번: 태블릿에서 못 잰(비어 있는) 벽·바닥·샷시는 폰에서 잰 색으로
+            if (src === 'first' && room.measuredColor && (room.measuredColor.wall || room.measuredColor.floor || room.measuredColor.sash)) state.house = houseOf(room.measuredColor, room.id);
             if (d.phoneSizes) room.phoneSizes = d.phoneSizes;      // 265번: 커튼 · 블라인드 두 기본 크기(구성을 바꾸면 phoneSizeSwap)
             if (d.phoneComp && !room.planComp) { room.planComp = d.phoneComp; room.planPicked = true; room.compOk = false; }      // 259번: 폰에서 들은 구성 — 상품을 다 뺀 공간(215번)처럼 구성 화면에 회색 칸으로 미리, 누르면 확정 · 다른 칸도 그대로
             if (d.room3d) { room.room3d = d.room3d; if (window.RedamRoom3D && window.RedamRoom3D.resign) window.RedamRoom3D.resign(room.room3d, room, []); }      // 263번: 지은 입체 방 — 공간 화면의 '입체 방' 단추가 이어서 엶
@@ -2252,7 +2255,7 @@
                 const own = state.editingRoom.measuredColor && state.editingRoom.measuredColor.furniture;
                 const mc = src.measuredColor ? JSON.parse(JSON.stringify(src.measuredColor)) : null;
                 if (mc) { delete mc.furniture; if (own && own.length) mc.furniture = own; }
-                state.editingRoom.measuredColor = mc && (mc.wall || mc.floor || hasFurniture(mc)) ? mc : (own && own.length ? { wall: null, floor: null, bridge: null, furniture: own } : null);
+                state.editingRoom.measuredColor = mc && (mc.wall || mc.floor || mc.sash || hasFurniture(mc)) ? mc : (own && own.length ? { wall: null, floor: null, bridge: null, furniture: own } : null);
                 goToStep("2-Base-Block");      // 117번: 빛 질문이 없어져 빛 가림부터
             } else {
                 goToStep("2-Base-Floor");
@@ -2323,7 +2326,7 @@
             openMeasure(ed.name, part, '이 색으로', '', function(mc) {
                 const old = ed.measuredColor || {};
                 const next = withBridge(part === 'wall' ? mc.wall : old.wall, part === 'floor' ? mc.floor : old.floor, old.bridgeK,
-                    hasFurniture(mc) ? mc.furniture : old.furniture);
+                    hasFurniture(mc) ? mc.furniture : old.furniture, mc.sash || old.sash);
                 setRoomColor(ed, next);
                 if (ed.cardParts) delete ed.cardParts[part];
                 ed.colorSrc = next.wall && next.floor ? 'measured' : part;
@@ -2337,7 +2340,7 @@
             openMeasure(ed.name, part, '이 색으로', '', function(mc) {
                 const old = ed.measuredColor || {};
                 const next = withBridge(part === 'wall' ? mc.wall : old.wall, part === 'floor' ? mc.floor : old.floor, old.bridgeK,
-                    hasFurniture(mc) ? mc.furniture : old.furniture);      // 한쪽만 다시 재도 비율은 그대로 · 가구는 새로 찍었으면 새것, 아니면 그대로 (37번)
+                    hasFurniture(mc) ? mc.furniture : old.furniture, mc.sash || old.sash);      // 한쪽만 다시 재도 비율은 그대로 · 가구 · 샷시는 새것, 아니면 그대로 (37번 · 384번)
                 setRoomColor(ed, next);
                 if (ed.cardParts) delete ed.cardParts[part];      // 이제 그 부분은 잰 색
                 // 집 기본 색에서 한쪽만 다시 쟀으면 "벽만/바닥만 따로 잰 색", 아니면 "이 공간에서 잰 색"
@@ -2374,7 +2377,7 @@
         editRoomUseHouse: function() {
             const ed = state.editingRoom, house = houseColor();
             if (!ed || !house) return;
-            setRoomColor(ed, withBridge(house.wall, house.floor, house.bridgeK, ed.measuredColor && ed.measuredColor.furniture));      // 벽·바닥만 집 기본 색으로, 이 공간 가구는 그대로
+            setRoomColor(ed, withBridge(house.wall, house.floor, house.bridgeK, ed.measuredColor && ed.measuredColor.furniture, (ed.measuredColor && ed.measuredColor.sash) || house.sash));      // 벽·바닥만 집 기본 색으로, 이 공간 가구 · 샷시는 그대로
             ed.colorSrc = 'house';
             ed.cardParts = null;
             render();

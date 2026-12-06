@@ -4,7 +4,7 @@
    - 외부 도구(Tailwind·아이콘·글꼴 등): 처음 한 번 받아 저장해 두고 이후엔 저장본 사용
    ========================================================================== */
 // 앱 버전: 바꾸면 탭이 새 서비스 워커를 받아 앱 파일을 다시 받아 둠 (CACHE 이름은 그대로 — 바꾸면 미리 받아 둔 사진까지 지워짐)
-const BUILD = '20261413';
+const BUILD = '20261414';
 const CACHE = 'redam-app-v1';
 const SCOPE = self.registration.scope;
 
@@ -52,6 +52,8 @@ async function precache() {
     ['blind_combi', 'blind_roll', 'blind_wood', 'blind_alu']
         .forEach(n => urls.add(new URL('photos/blind/' + n + '.jpg', SCOPE).href));
     urls.add(new URL('photos/scene/window_apt.jpg', SCOPE).href);      // 189번: 속지 빛 한 장의 창밖 사진 · 256번: 새 사진
+    ['window_apt_2d', 'window_apt_2d_n', 'window_alley', 'window_alley_n', 'window_city', 'window_city_n', 'window_hangang', 'window_hangang_n', 'window_bukhansan', 'window_bukhansan_n']
+        .forEach(n => urls.add(new URL('photos/scene/' + n + '.jpg', SCOPE).href));      // 384번(결정 #624 · #625): 입체 방 2D 창밖 5종 낮 · 밤
     urls.add(new URL('photos/texture/floor_std_oak.png', SCOPE).href);      // 368번: 입체 방 바닥 무늬(마루 · 장판)
     urls.add(new URL('photos/texture/drape_bake_v4.png', SCOPE).href);      // 368번: 입체 방 구운 겉커튼 표 · 371번: v4(실제 나비주름 · 속지 · 형상기억 표)
     urls.add('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js');      // 258번: 입체 방 그림 엔진(열 때 불러옴) · 367번: r187 모듈

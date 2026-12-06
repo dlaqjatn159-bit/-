@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-color.js']='20261413';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-color.js']='20261414';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 방 벽·바닥 색 재기 (작업목록 15번, 직원 화면 전용)
 //  - 걸레받이에 회색·흰 카드를 기대어 놓고 찍은 사진 한 장(필요하면 벽 사진 한 장 더)
@@ -37,9 +37,10 @@
         { key: 'gray',  label: '① 회색 카드', sub: '카드 가운데', color: '#595959' },
         { key: 'white', label: '② 흰 카드',   sub: '카드 가운데', color: '#b0a89e' },
         { key: 'floor', label: '③ 바닥',      sub: '마루·타일',   color: '#66615b' },
-        { key: 'wall',  label: '④ 벽',        sub: '벽지·도장',   color: '#2a2723' }
+        { key: 'wall',  label: '④ 벽',        sub: '벽지·도장',   color: '#2a2723' },
+        { key: 'sash',  label: '⑤ 샷시',      sub: '창틀 (선택)', color: '#6b5d50' }
     ];
-    const PIN_WORD = { gray: '회색', white: '흰', floor: '바닥', wall: '벽', fur: '가구' };      // 사진 위 점에 쓰는 말
+    const PIN_WORD = { gray: '회색', white: '흰', floor: '바닥', wall: '벽', sash: '샷시', fur: '가구' };      // 사진 위 점에 쓰는 말
     // 재료·광택 (113번): 사장님이 버튼으로 고름. 잰 색 알갱이(mc.wall·mc.floor)에 mat = { k: 재료, g: 광택 1/0, s: 무늬 세기 }로 함께 저장
     const MAT_KINDS = {
         floor: [['wood', '원목·마루'], ['tile', '타일·석재'], ['vinyl', '장판'], ['carpet', '카펫']],
@@ -300,7 +301,7 @@
             const lin = [0, 1, 2].map(k => parts.reduce((t, p) => t + p.lin[k], 0) / parts.length);
             s[key] = { lin, lab: linToLab(lin[0], lin[1], lin[2]), diff: 0, n: parts.length, sd: parts.reduce((t, p) => t + p.sd, 0) / parts.length };
         });
-        const res = { raw: s, wall: null, floor: null, fur: null, cardsSwapped: false, shadow: 0 };
+        const res = { raw: s, wall: null, floor: null, sash: null, fur: null, cardsSwapped: false, shadow: 0 };
         if (!s.gray || !s.white) return res;
         res.cardsSwapped = s.white.lab.L < s.gray.lab.L;
         res.shadow = Math.max(s.gray.diff, s.white.diff);
@@ -321,6 +322,7 @@
         };
         if (s.wall) { res.wall = fix(s.wall); res.wall.grain = s.wall.sd; }
         if (s.floor) { res.floor = fix(s.floor); res.floor.grain = s.floor.sd; floorTilt(res.floor, floorBands(fixLin, floorPts)); }      // 349번
+        if (s.sash) res.sash = fix(s.sash);
         if (s.fur) res.fur = fix(s.fur);
         return res;
     }
@@ -378,13 +380,14 @@
 
     // kind: 'wall' | 'floor'. c: 계산한 색(또는 저장된 색 — cls가 없으면 다시 판정)
     function resultCard(kind, c, emptyText) {
-        const title = kind === 'wall' ? '④ 벽' : '③ 바닥', sub = kind === 'wall' ? '벽지·도장' : '마루·타일';
+        const title = kind === 'sash' ? '⑤ 샷시' : (kind === 'wall' ? '④ 벽' : '③ 바닥'), sub = kind === 'sash' ? '창틀 (선택)' : (kind === 'wall' ? '벽지·도장' : '마루·타일');
+        const nameKind = kind === 'floor' ? 'floor' : 'wall';
         let h = `<div class="rc-res"><div class="rc-res-head"><b>${title}</b><span class="staff-chip">${sub}</span></div>`;
         if (!c) return h + `<p class="rc-res-empty">${emptyText || '사진에서 이 자리를 눌러 주세요'}</p></div>`;
         const cls = c.cls || classifyLab(c);
         h += `<div class="rc-res-row"><i class="rc-swatch" style="background:${c.hex}"></i><div class="rc-res-info">`;
-        h += `<div class="rc-res-tone font-serif-kr">${esc(colorName(kind, c).name)} <small>(${cls.text})</small></div>`;
-        h += `<div class="rc-res-match">→ ${kind === 'wall' ? '벽' : '바닥'} 카드: ${esc(cardName(kind, cls.tone))}</div>`;
+        h += `<div class="rc-res-tone font-serif-kr">${esc(colorName(nameKind, c).name)} <small>(${cls.text})</small></div>`;
+        if (kind !== 'sash') h += `<div class="rc-res-match">→ ${kind === 'wall' ? '벽' : '바닥'} 카드: ${esc(cardName(kind, cls.tone))}</div>`;
         h += `<div class="rc-res-lab">밝기 L ${c.L.toFixed(1)} · a ${fmt(c.a)} · b ${fmt(c.b)}</div>`;
         return h + '</div></div></div>';
     }
@@ -425,7 +428,7 @@
     function withFurniture(mc, list) {
         const out = Object.assign({ wall: null, floor: null, bridge: null }, mc || {});
         if (list && list.length) out.furniture = list; else delete out.furniture;
-        return (out.wall || out.floor || out.furniture) ? out : null;
+        return (out.wall || out.floor || out.sash || out.furniture) ? out : null;
     }
 
     // 벽과 바닥을 이어주는 색: 커튼은 벽에 걸리니 벽 쪽에 더 가깝게 (밝기와 색기 무게를 따로 — 현장 시험 대상)
@@ -512,7 +515,7 @@
 
     function apply(goFinder) {
         const res = compute(), room = findRoom(st.roomId);
-        if (!room || !(res.wall || res.floor) || !matReady(res)) return;
+        if (!room || !(res.wall || res.floor || res.sash) || !matReady(res)) return;
         const old = room.measuredColor || {};
         const mc = {
             wall: res.wall ? packColor(res.wall, 'wall') : (old.wall || null),
@@ -520,6 +523,8 @@
             shadow: Math.round(res.shadow * 10) / 10,
             at: Date.now()
         };
+        if (res.sash) mc.sash = packColor(res.sash, null);
+        else if (old.sash) mc.sash = old.sash;
         if (typeof old.bridgeK === 'number') mc.bridgeK = old.bridgeK;      // 다시 재도 밀기 막대로 정한 비율은 그대로
         mc.bridge = mc.wall && mc.floor ? bridgeOf(mc.wall, mc.floor, mc.bridgeK) : null;
         if (old.furniture && old.furniture.length) mc.furniture = old.furniture;      // 가구는 따로 찍으니(66번) 벽·바닥을 다시 재도 그대로
@@ -620,6 +625,7 @@
             h += `<p class="rc-note">지난번에 측정한 값이에요${saved.at ? ` (${new Date(saved.at).toLocaleDateString('ko-KR')})` : ''}. 다시 측정하려면 사진을 불러와 주세요.</p>`;
             h += resultCard('wall', saved.wall, '측정하지 않았어요');
             h += resultCard('floor', saved.floor, '측정하지 않았어요');
+            if (saved.sash) h += resultCard('sash', saved.sash);
             if (saved.furniture && saved.furniture.length) h += '<div class="fur-box rc-fur"><span class="fur-lbl">가구 <small>(공간 카드에서 따로 고쳐요)</small></span>' + saved.furniture.map(furRowHtml).join('') + '</div>';
         } else {
             if (st.photos[0] && (!res.raw.gray || !res.raw.white)) {
@@ -629,6 +635,7 @@
             if (res.wall) h += matHtml('wall');
             h += resultCard('floor', res.floor);
             if (res.floor) h += matHtml('floor');
+            h += resultCard('sash', res.sash, '창틀을 한 곳 누르면 함께 저장돼요 (건너뛰기 가능)');
             if (res.wall && res.floor) {
                 const k = (saved && typeof saved.bridgeK === 'number') ? saved.bridgeK : BRIDGE_WALL_WEIGHT;
                 const br = bridgeOf(res.wall, res.floor, k);
@@ -644,7 +651,7 @@
         h += '</div></div>';
 
         // 아래: 반영
-        const canApply = !!(res.wall || res.floor) && matReady(res);
+        const canApply = !!(res.wall || res.floor || res.sash) && matReady(res);
         h += '<div class="rc-foot"><span>고객 화면에는 숫자 없이 "밝은 웜" 같은 말과 바닥·벽 카드만 쓰여요.</span>';
         h += `<div class="rc-foot-btns"><button type="button" class="staff-btn" onclick="RoomColor.apply()"${canApply ? '' : ' disabled'}>이 공간에 반영</button>`;
         h += `<button type="button" class="staff-btn rc-apply" onclick="RoomColor.apply(true)"${canApply ? '' : ' disabled'}>${res.wall && res.floor ? '반영 후 조화로운 원단 찾기 →' : '반영 후 원단 찾기 →'}</button></div></div>`; // 41번
@@ -713,12 +720,14 @@
     //  opts: { name, parts: 'both' | 'wall' | 'floor', doneLabel, onDone(mc), onSkip?(), onCancel(), bridgeK?(막대 처음 값) }
     //  바닥·벽을 둘 다 찍으면 결과 아래에 이어주는 색 막대 → mc.bridgeK (30번)
     // ==============================================================
-    const CUST_LABEL = { gray: '회색 카드', white: '흰 카드', floor: '바닥', wall: '벽', fur: '가구' };
+    const CUST_LABEL = { gray: '회색 카드', white: '흰 카드', floor: '바닥', wall: '벽', sash: '샷시 (선택)', fur: '가구' };
     const CUST_ASK = { gray: '<b>회색 카드</b> 가운데를 눌러 주세요', white: '<b>흰 카드</b> 가운데를 눌러 주세요',
                        floor: `<b>바닥</b>을 ${AREA_POINTS}곳 눌러 주세요`, wall: `<b>벽</b>을 ${AREA_POINTS}곳 눌러 주세요`,
+                       sash: '<b>샷시(창틀)</b>를 한 곳 눌러 주세요 (건너뛰기 가능)',
                        fur: `<b>가구</b>의 넓은 면을 ${AREA_POINTS}곳 눌러 주세요` };
     function packResult(res, k) {
         const mc = { wall: res.wall ? packColor(res.wall, 'wall') : null, floor: res.floor ? packColor(res.floor, 'floor') : null, shadow: Math.round(res.shadow * 10) / 10, at: Date.now() };
+        if (res.sash) mc.sash = packColor(res.sash, null);
         if (typeof k === 'number') mc.bridgeK = k;
         mc.bridge = mc.wall && mc.floor ? bridgeOf(mc.wall, mc.floor, mc.bridgeK) : null;
         if (st && st.fileIds && st.fileIds[0]) mc.photoFileId = st.fileIds[0];      // 245번: 이 색을 잰 카드 사진(서버가 그 집 · 공간 · 잰 색과 이어 둠)
@@ -750,7 +759,7 @@
         const ov = document.getElementById('roomColorCust');
         if (!ov || !st || !st.cust) return;
         const o = st.cust, keys = stepKeys(), res = compute(), cv = st.photos[0];
-        const done = keys.every(isFull), furOnly = !!o.furOnly;      // furOnly: 가구 따로 찍기 (66번)
+        const furOnly = !!o.furOnly, reqKeys = (furOnly || o.parts === 'sash') ? keys : keys.filter(k => k !== 'sash'), done = reqKeys.every(isFull);      // furOnly: 가구 따로 찍기 (66번) · 384번: 샷시는 선택
         let h = `<button type="button" class="cm-back" onclick="RoomColor.cancelCustomer()">← ${esc(o.name)}</button>`;      // 133번(재검토 A6): 뒤로 가기는 다른 화면과 같은 "← 공간 이름" 글자 하나
         h += '<div class="cm-stage">';
         // 왼쪽: 사진 (없으면 찍기·불러오기)
@@ -781,9 +790,9 @@
         h += `<ul class="cm-steps${done ? ' is-done' : ''}">`;      // 295번: 다 찍은 뒤엔 목록을 낮게
         keys.forEach((k, i) => {
             const n = pinsOf(k).length, full = isFull(k), on = cv && i === st.active;
-            const c = full && MULTI[k] ? res[k] : null;
+            const c = full && (MULTI[k] || k === 'sash') ? res[k] : null;
             h += `<li class="${on ? 'on' : (full ? 'done' : '')}" onclick="RoomColor.custStep(${i})"><span class="cm-n">${full && !on ? '✓' : i + 1}</span>${CUST_LABEL[k]}`
-                + (on ? `<small>${MULTI[k] ? `${n} / ${AREA_POINTS}곳` : '카드 가운데 한 번'}</small>` : (full && cv ? '<small class="cm-redo">다시 찍기</small>' : ''))
+                + (on ? `<small>${MULTI[k] ? `${n} / ${AREA_POINTS}곳` : (k === 'sash' ? '창틀 한 곳 (선택)' : '카드 가운데 한 번')}</small>` : (full && cv ? '<small class="cm-redo">다시 찍기</small>' : ''))
                 + (c ? `<i style="background:${c.hex}"></i>` : '') + '</li>';
         });
         h += '</ul>';
@@ -800,11 +809,12 @@
                 + FUR_NAMES.map(n => `<button type="button" class="${st.furKind === n ? 'on' : ''}" onclick="RoomColor.furKindPick('${n}')">${n}</button>`).join('') + '</div></div>';
         } else if (done && !res.cardsSwapped) {
             h += '<div class="cm-res">';
-            ['floor', 'wall'].forEach(k => {
+            ['floor', 'wall', 'sash'].forEach(k => {
                 const c = res[k];
                 if (!c) return;
-                const nm = colorName(k, c);
-                h += `<div><i style="background:${c.hex}"></i><span><b class="font-serif-kr">${esc(nm.name)}<em class="hex-code">${esc(String(c.hex).toUpperCase())}</em></b><small>${k === 'wall' ? '벽' : '바닥'} · ${esc(nm.note)}</small></span></div>`;
+                const nm = colorName(k === 'floor' ? 'floor' : 'wall', c);
+                const lbl = k === 'wall' ? '벽' : (k === 'floor' ? '바닥' : '샷시');
+                h += `<div><i style="background:${c.hex}"></i><span><b class="font-serif-kr">${esc(nm.name)}<em class="hex-code">${esc(String(c.hex).toUpperCase())}</em></b><small>${lbl} · ${esc(nm.note)}</small></span></div>`;
             });
             h += '</div>';
             ['floor', 'wall'].forEach(k => { if (res[k]) h += matHtml(k); });
@@ -1073,7 +1083,7 @@
             // 가구 (66번): 공간마다 따로 찍어 더하고 빼기. 종류 바꾸기도 여기서
             const openI = staffFurOpen && staffFurOpen.id === room.id ? staffFurOpen.i : -1;
             const furLine = `<div class="rc-summary rc-fur-line"><span class="rc-sum-lbl">가구</span>${furEditorHtml(mc && mc.furniture, `RoomColor.staffFur(${room.id}, `, openI, 'rc-fur-edit')}</div>`;
-            if (!mc || !(mc.wall || mc.floor)) return furLine;
+            if (!mc || !(mc.wall || mc.floor || mc.sash)) return furLine;
             const part = (kind, c) => {
                 if (!c) return '';
                 const cur = kind === 'wall' ? room.wallTone : room.floorTone;
@@ -1081,7 +1091,8 @@
                 return `<span class="rc-sum-part">${label} <i class="rc-dot" style="background:${c.hex}"></i> <b>${esc(colorName(kind, c).name)}</b> ${classifyLab(c).text} → ${esc(cardName(kind, c.tone))}`
                     + (cur && cur !== c.tone ? ` <em>(지금 카드: ${esc(cardName(kind, cur))})</em>` : '') + '</span>';
             };
-            return `<div class="rc-summary"><span class="rc-sum-lbl">측정한 색</span>${part('wall', mc.wall)}${part('floor', mc.floor)}`
+            const sashPart = mc.sash ? `<span class="rc-sum-part">샷시 <i class="rc-dot" style="background:${mc.sash.hex}"></i> <b>${esc(colorName('wall', mc.sash).name)}</b></span>` : '';
+            return `<div class="rc-summary"><span class="rc-sum-lbl">측정한 색</span>${part('wall', mc.wall)}${part('floor', mc.floor)}${sashPart}`
                 + `<span class="rc-sum-btns"><button type="button" onclick="openRoomColorFinder(${room.id})">${mc.wall && mc.floor ? '조화로운 원단 보기' : '원단 찾기'}</button>` // 41번
                 + `<button type="button" onclick="RoomColor.open(${room.id})">다시 측정</button></span></div>`
                 + (mc.wall && mc.floor ? (() => {
@@ -1097,7 +1108,7 @@
         setBridge,
         // ---- 고객 화면 모양 (20번) ----
         openCustomer(opts) {
-            const parts = opts.parts === 'wall' ? ['wall'] : (opts.parts === 'floor' ? ['floor'] : ['floor', 'wall']);
+            const parts = opts.parts === 'wall' ? ['wall'] : (opts.parts === 'floor' ? ['floor'] : (opts.parts === 'sash' ? ['sash'] : ['floor', 'wall', 'sash']));
             st = { roomId: null, photos: [null, null], view: 0, active: 0, pins: {}, seq: 0, cust: opts, keys: ['gray', 'white'].concat(parts),
                    custK: typeof opts.bridgeK === 'number' ? opts.bridgeK : null };      // 막대 처음 값 (없으면 기본)
             if (window.redamVisit) window.redamVisit.ask();      // 245번
@@ -1136,7 +1147,7 @@
                 o.onDone(f);
                 return;
             }
-            if (!(res.wall || res.floor) || res.cardsSwapped || !matReady(res)) return;
+            if (!(res.wall || res.floor || res.sash) || res.cardsSwapped || !matReady(res)) return;
             const mc = packResult(res, (res.wall && res.floor) ? custK() : undefined);
             closeCustomer();
             o.onDone(mc);
