@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261419';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261420';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -363,12 +363,11 @@
 .r3d .lt .lti.dim { opacity: 0.4; }      /* 364번: 해 시간 — 밤이거나 그 시간에 곧바로 드는 해가 없으면 옅게(눌리기는 함) */
 .r3d .lt .lti[hidden] { display: none; }
 .r3d .ltx { position: relative; height: 56px; flex: none; cursor: pointer; touch-action: none; outline: none; --p: 1; --c: #f0c35a; }
-.r3d .ltx[data-ltx="out"] { width: 210px; }
 .r3d .ltx[data-ltx="k"] { width: 176px; }
 .r3d .ltx[data-ltx="sl"] { width: 200px; --c: #e9e2d6; }      /* 297번: 날개 각도 · 콤비 겹침 — 닫힘(어둠) ↔ 열림(밝음) */
 .r3d .ltx[data-ltx="sl"] .tr { background: linear-gradient(90deg, #5d5852 0%, #efe9df 50%, #3f3b36 100%); }
 .r3d .ltx[data-ltx="sl"].band .tr { background: linear-gradient(90deg, #5d5852 0%, #efe9df 50%, #fbfaf7 100%); }      /* 365번: 콤비 줄 하나 — 왼쪽 반은 띠가 엇갈리며 닫힘 → 열림, 가운데 눈금을 넘으면 말려 올라감(오른쪽 끝 = 다 올림) */
-.r3d .lt.sl3 .ltx[data-ltx="out"] { width: 124px; } .r3d .lt.sl3 .ltx[data-ltx="k"] { width: 112px; } .r3d .lt.sl3 .ltx[data-ltx="sl"] { width: 126px; }      /* 364번 · 389번: 커튼박스 간접등 단추 추가에 맞춰 일반 줄 · 블라인드 줄 폭 여유 확보(탭 가로 1280에서 방 칸 안) */
+.r3d .lt.sl3 .ltx[data-ltx="k"] { width: 132px; } .r3d .lt.sl3 .ltx[data-ltx="sl"] { width: 146px; }      /* 390번: 바깥 빛 막대 제거로 일반 줄 · 블라인드 줄 폭 여유 확대(탭 가로 1280에서 방 칸 안) */
 .r3d .lt [data-slg][hidden] { display: none !important; }
 .r3d .lt .sli { pointer-events: none; color: var(--muted); }
 .r3d .lt .sli .sl-b, .r3d .lt .sli.band .sl-a { display: none; }
@@ -385,17 +384,30 @@
 .r3d .ltx.off .tr { opacity: 0.38; }
 .r3d .ltx.off .th { opacity: 0.5; }
 @media (prefers-reduced-motion: reduce) { .r3d .ltx .th { transition: none; } }
-.r3d .lt.sl3 .ltx[data-ltx="out"] { width: 124px; }      /* 378번 · 380번: 해 단추 글자가 들어온 만큼 블라인드 줄의 바깥 빛 막대를 조금 더 좁게(탭 가로 화면 1280에서 가장 긴 글자 '10월 오전 10시 반'이어도 방 그림 칸 안) */
-.r3d .lt .lti.lss { width: auto; min-width: 44px; padding: 0 8px; border-radius: 22px; font-size: 14px; letter-spacing: -0.2px; white-space: nowrap; }      /* 378번 · 380번: 해 단추 — 글자로('12월 오후 3시') */
-.r3d .lt .ltmw { position: relative; display: inline-flex; flex: none; }      /* 380번(결정 #619): 해 단추를 누르면 위로 작은 창 — 막대 둘(달 · 시간). 창은 단추 왼쪽 끝에 맞춤(막대를 끄는 동안 단추 글자 폭이 바뀌어도 창이 움직이지 않게) */
-.r3d .lt .ltmp { position: absolute; left: 0; bottom: 54px; z-index: 4; display: flex; flex-direction: column; padding: 2px 12px; background: rgba(247, 245, 241, 0.96); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 0 0.5px var(--ink14), 0 12px 28px -14px rgba(42, 39, 35, 0.32); }
+.r3d .lt .ltdn { position: relative; display: inline-flex; align-items: center; padding: 2px; border-radius: 22px; background: rgba(42, 39, 35, 0.06); box-shadow: inset 0 0 0 0.5px var(--ink14); touch-action: none; flex: none; margin-right: 2px; }      /* 390번(결정 #637): 달 · 해 캡슐 — 누르면 즉시, 잡고 옆으로 밀면 스르르 흐름 */
+.r3d .lt .ltdn .lti { width: 38px; height: 38px; border-radius: 19px; transition: color 0.2s, background 0.22s, box-shadow 0.22s, transform 0.16s; }
+.r3d .lt .ltdn .lti.on { background: #fdfcfa; color: var(--text); box-shadow: 0 1px 3px rgba(42, 39, 35, 0.16), 0 0 0 0.5px rgba(42, 39, 35, 0.12); }
+.r3d .lt .ltdn.drag .lti.hint { background: rgba(253, 252, 250, 0.78); color: var(--text); transform: scale(1.06); }
+.r3d .lt .lti.lss { width: auto; min-width: 44px; padding: 0 10px; border-radius: 22px; font-size: 14px; letter-spacing: -0.2px; white-space: nowrap; color: var(--text); }      /* 380번 · 390번: 시간 단추('12월 오후 4시') */
+.r3d .lt .lti.ltwx { width: auto; min-width: 44px; padding: 0 9px; gap: 4px; border-radius: 22px; font-size: 13px; letter-spacing: -0.2px; white-space: nowrap; color: var(--text); }      /* 390번: 날씨 3단계 단추(맑음 · 구름 · 흐림) */
+.r3d .lt .lti.ltwx svg { width: 20px; height: 20px; }
+.r3d .lt .lti.ltwx .wxl { line-height: 1; }
+.r3d .lt .ltmw { position: relative; display: inline-flex; flex: none; }      /* 390번(결정 #637): 시간 단추를 누르면 위로 작은 휠 팝업(달 · 시간 돌리기 + 확인) */
+.r3d .lt .ltmp { position: absolute; left: 0; bottom: 54px; z-index: 4; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 10px; width: 228px; background: rgba(247, 245, 241, 0.97); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 0 0.5px var(--ink14), 0 14px 30px -12px rgba(42, 39, 35, 0.34); touch-action: auto; }
 .r3d .lt .ltmp[hidden] { display: none; }
-.r3d .lt .ltmp .tmr { display: flex; align-items: center; }
-.r3d .lt .ltmp .tmt { width: 60px; flex: none; font-size: 14px; color: var(--muted); white-space: nowrap; }
-.r3d .lt .ltmp .tmt.r { text-align: right; }
-.r3d .ltx[data-ltx="mo"], .r3d .ltx[data-ltx="hr"] { width: 240px; }
-.r3d .ltx[data-ltx="mo"] .tr { background: linear-gradient(90deg, #a9b7cc 0%, #e9e4d6 27%, #f2d79a 55%, #e9e4d6 82%, #a9b7cc 100%); }      /* 달 — 겨울(차갑게) ↔ 여름(따뜻하게) ↔ 겨울 */
-.r3d .ltx[data-ltx="hr"] .tr { background: linear-gradient(90deg, #eea56a 0%, #f6ecd2 30%, #fbf8ef 50%, #f6ecd2 70%, #eea56a 100%); }      /* 시간 — 해 뜰 때 · 해 질 때 붉게, 한낮 희게 */
+.r3d .lt .ltmp .tmwhs { position: relative; display: flex; gap: 6px; height: 156px; overflow: hidden; }
+.r3d .lt .ltmp .tmwhs::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 36px; margin-top: -18px; border-top: 1px solid var(--ink14); border-bottom: 1px solid var(--ink14); background: rgba(42, 39, 35, 0.045); pointer-events: none; z-index: 1; }
+.r3d .lt .ltmp .tmwhs::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(247, 245, 241, 0.92) 0%, rgba(247, 245, 241, 0) 32%, rgba(247, 245, 241, 0) 68%, rgba(247, 245, 241, 0.92) 100%); pointer-events: none; z-index: 2; }
+.r3d .lt .ltmp .tmwh { flex: 1; height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 60px 0; box-sizing: border-box; cursor: grab; touch-action: pan-y; user-select: none; outline: none; }
+.r3d .lt .ltmp .tmwh::-webkit-scrollbar { display: none; }
+.r3d .lt .ltmp .tmwh.hr { flex: 1.55; }
+.r3d .lt .ltmp .tmwh.drag { cursor: grabbing; scroll-snap-type: none; }
+.r3d .lt .ltmp .tmwi { height: 36px; display: flex; align-items: center; justify-content: center; gap: 5px; scroll-snap-align: center; font-size: 14px; color: var(--muted); white-space: nowrap; cursor: pointer; transition: color 0.14s, font-weight 0.14s; }
+.r3d .lt .ltmp .tmwi.on { color: var(--text); font-weight: 600; font-size: 15px; }
+.r3d .lt .ltmp .tmwi .dot { width: 5px; height: 5px; border-radius: 50%; flex: none; background: #cbd2df; }
+.r3d .lt .ltmp .tmwi.day .dot { background: #e8b85a; }
+.r3d .lt .ltmp .tmok { width: 100%; height: 38px; border: 0; border-radius: 6px; background: var(--text); color: #fdfcfa; font-size: 14px; font-weight: 500; letter-spacing: -0.2px; text-align: center; cursor: pointer; }
+.r3d .lt .ltmp .tmok:active { opacity: 0.85; }
 .r3d .nlp { position: absolute; top: 12px; left: 8px; z-index: 4; display: flex; flex-direction: column; padding: 2px 12px; background: rgba(247, 245, 241, 0.96); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 0 0.5px var(--ink14), 0 12px 28px -14px rgba(42, 39, 35, 0.32); touch-action: none; }      /* 378번: 가로등 작은 창 — 방 그림 맨 위, 단추 아래 */
 .r3d .nlp[hidden] { display: none; }
 .r3d .nlp .nlr { display: flex; align-items: center; }
@@ -452,14 +464,23 @@
   var LM_UI = '<span class="lcfw"><button type="button" class="lti" id="r3d-ltcf" data-ltb="cf" aria-label="조명 구성" aria-expanded="false">' + lmSvg(0) + '</button><span class="lcfs" id="r3d-ltcfs" hidden>'
     + LMI.map(function (s, i) { return '<button type="button" class="lti" data-ltcf="' + i + '" aria-label="' + LMN[i] + '">' + lmSvg(i) + '</button>'; }).join('') + '</span></span>'
     + '<button type="button" class="lti" id="r3d-ltcove" data-ltb="cove" aria-label="커튼박스 간접등" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="glow" d="M6.2 8.2h11.6l1.7 8.4H4.5z" stroke="none"/><path d="M3.5 5.5h17v3.2h-2.2V7.2H5.7v1.5H3.5z"/><path d="M8 11.4l-0.9 4.8M12 11.4v5.2M16 11.4l0.9 4.8"/><path d="M4.5 19.2c2.5-1.2 5 1.2 7.5 0s5 1.2 7.5 0"/></svg></button>';
+  // 390번(결정 #637): 날씨 3단계 — 0 맑음 · 1 구름 조금 · 2 흐림
+  var WXI = [
+    '<circle class="glow" cx="12" cy="12" r="3.75" fill="#F4D2A0"/><path d="M12 2.75v2M12 19.25v2M2.75 12h2M19.25 12h2M5.46 5.46l1.42 1.42M17.12 17.12l1.42 1.42M5.46 18.54l1.42-1.42M17.12 6.88l1.42-1.42"/>',
+    '<circle cx="9.2" cy="9.2" r="2.6" fill="#F4D2A0"/><path d="M9.2 4.2v1.2M4.2 9.2h1.2M5.7 5.7l.9.9M12.7 5.7l-.9.9"/><path d="M8.5 18.5h8.2a3.3 3.3 0 0 0 .5-6.56 4.4 4.4 0 0 0-8.44-1.08A3 3 0 0 0 8.5 18.5z" fill="rgba(247,245,241,0.92)"/>',
+    '<path d="M6.8 18.2h10.4a3.6 3.6 0 0 0 .5-7.16 4.8 4.8 0 0 0-9.18-1.26A3.4 3.4 0 0 0 6.8 18.2z" fill="rgba(182,190,200,0.45)"/>'
+  ];
+  var WXN = ['맑음', '구름', '흐림'], WXL = ['맑은 날', '구름 조금', '흐린 날'];
   var LT_UI = '<div class="lt" id="r3d-lt" hidden>'
-    + '<button type="button" class="lti" data-ltb="min" aria-label="밤"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button>'
-    + '<div class="ltx" id="r3d-ltout" data-ltx="out" role="slider" tabindex="0" aria-label="바깥 빛" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i class="tr"></i><i class="tk"></i><i class="th"></i></div>'
-    + '<button type="button" class="lti" data-ltb="max" aria-label="맑은 날"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.75"/><path d="M12 2.75v2M12 19.25v2M2.75 12h2M19.25 12h2M5.46 5.46l1.42 1.42M17.12 17.12l1.42 1.42M5.46 18.54l1.42-1.42M17.12 6.88l1.42-1.42"/></svg></button>'
-    + '<span class="ltmw"><button type="button" class="lti lss" id="r3d-lttm" data-ltb="tm" aria-label="해" aria-expanded="false"></button><span class="ltmp" id="r3d-ltmp" role="group" aria-label="해" hidden>'      // 380번(결정 #619): 해 단추 — 글자가 곧 이름('12월 오후 3시'), 누르면 위로 작은 창(막대 둘: 달 1 ~ 12월 · 시간 해 뜰 때 ~ 해 질 때 30분씩)
-    + '<span class="tmr"><span class="tmt">1월</span><div class="ltx" id="r3d-ltmo" data-ltx="mo" role="slider" tabindex="0" aria-label="달" aria-valuemin="1" aria-valuemax="12" aria-valuenow="12"><i class="tr"></i><i class="th"></i></div><span class="tmt r">12월</span></span>'
-    + '<span class="tmr"><span class="tmt">해 뜰 때</span><div class="ltx" id="r3d-lthr" data-ltx="hr" role="slider" tabindex="0" aria-label="시간" aria-valuemin="0" aria-valuemax="24" aria-valuenow="16"><i class="tr"></i><i class="th"></i></div><span class="tmt r">해 질 때</span></span>'
+    + '<span class="ltdn" id="r3d-ltdn" role="group" aria-label="밤과 낮">'
+    + '<button type="button" class="lti" id="r3d-ltng" data-ltb="min" aria-label="밤" title="누르면 바로 밤 · 옆으로 밀면 스르르"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button>'
+    + '<button type="button" class="lti" id="r3d-ltdy" data-ltb="max" aria-label="낮" title="누르면 바로 낮 · 옆으로 밀면 스르르"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.75"/><path d="M12 2.75v2M12 19.25v2M2.75 12h2M19.25 12h2M5.46 5.46l1.42 1.42M17.12 17.12l1.42 1.42M5.46 18.54l1.42-1.42M17.12 6.88l1.42-1.42"/></svg></button>'
+    + '</span>'
+    + '<span class="ltmw"><button type="button" class="lti lss" id="r3d-lttm" data-ltb="tm" aria-label="시간" aria-expanded="false"></button><span class="ltmp" id="r3d-ltmp" role="group" aria-label="달과 시간 선택" hidden>'      // 390번(결정 #637): 시간 단추 누르면 휠 팝업(달 · 00~23:30) + 확인 시 스르르 흐름
+    + '<div class="tmwhs"><div class="tmwh mo" id="r3d-whmo" role="listbox" tabindex="0" aria-label="달"></div><div class="tmwh hr" id="r3d-whhr" role="listbox" tabindex="0" aria-label="시간"></div></div>'
+    + '<button type="button" class="tmok" id="r3d-tmok" data-ltb="tmok">확인</button>'
     + '</span></span>'
+    + '<button type="button" class="lti ltwx" id="r3d-ltwx" data-ltb="wx" aria-label="날씨 · 맑은 날"><svg viewBox="0 0 24 24" aria-hidden="true">' + WXI[0] + '</svg><span class="wxl">맑음</span></button>'
     + '<i class="ltsep"></i>'
     + '<button type="button" class="lti" id="r3d-lton" data-ltb="on" aria-label="방 조명" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="glow" d="M12 3.5a6 6 0 0 0-3.7 10.7c.7.6 1.1 1.4 1.2 2.3h5c.1-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3.5z"/><path d="M9.75 19h4.5M10.75 21.25h2.5"/></svg></button>'
     + LM_UI      // 362번: 조명 구성(전구 옆)
@@ -526,11 +547,10 @@
   // ───── 293번: 빛 둘 — 바깥 빛은 뒤에서(창 쪽에서) 비춰 창 모양으로 천을 밝히고, 커튼을 지나 방에 든 만큼 방 안을 밝힌다. 방 조명은 앞에서 비춰 방 전체의 색을 기울인다. 아래 값은 모두 시안 값 ─────
   // LT.tg: 막대가 가리키는 바깥 빛(0 밤 → 0.5 흐린 날 → 1 맑은 날) · out: 지금 그려진 값(tg로 부드럽게 따라간다) · out0: 처음 자리(창 방향으로)
   // on: 방 조명(손으로 누른 값) · onv: 지금 켜진 정도 · k: 빛 색 칸 · kv: 지금 그려진 칸 · pt: 창으로 든 빛이 커튼을 지나 방에 닿는 몫(0 ~ 1) · pv: 지금 그려진 몫 · touched: 조명을 손으로 켜고 껐는지
-  var LT = { out: 1, tg: 1, out0: 1, on: false, onv: 0, cove: false, covev: 0 /* 389번: 커튼박스 간접등 별도 스위치 */, k: 5, kv: 5, pt: null, pv: 1, touched: false, dirty: false, raf: 0, t: 0, sig: '', snap: false }, NIGHT = 0.04, LTH = null;
+  var LT = { out: 1, tg: 1, out0: 1, on: false, onv: 0, cove: false, covev: 0 /* 389번: 커튼박스 간접등 별도 스위치 */, k: 5, kv: 5, pt: null, pv: 1, wx: 0, wxv: 0, mo: null, mov: null, hr: null, hrv: null, dayHr: null, flow: null /* 390번: 달·시간·날씨3단계·부드러운 흐름 */, touched: false, dirty: false, raf: 0, t: 0, sig: '', snap: false }, NIGHT = 0.04, LTH = null, LTN_HR = 21;
   var LTK = [2700, 3000, 4000, 5000, 5700, 6500];      // 천장 방등 — 실제 제품 값 여섯(전구색 2700 · 3000 / 주백색 4000 / 5000 / 주광색 5700 · 6500). 처음은 6500
   var LTC = [[1, 0.925, 0.8], [1, 0.94, 0.83], [1, 0.97, 0.915], [0.99, 0.98, 0.955], [0.98, 0.983, 0.985], [0.97, 0.985, 1]];      // 방 그림에 곱하는 색 — 3000 · 4000 · 6500은 19판의 전구색 · 주백색 · 주광색 그대로, 나머지는 그 사이
   var LTCH = ['#F6C98A', '#F4D2A0', '#F7E6CB', '#F7F0E2', '#F2F4F5', '#E4EDFB'];      // 빛 색 칸의 색
-  var LTSKY = [[0, [43, 48, 64]], [0.25, [124, 133, 151]], [0.5, [207, 211, 214]], [0.78, [242, 230, 196]], [1, [240, 195, 90]]];      // 바깥 빛 막대의 하늘빛 띠
   var LTST = [0.93, 0.85, 0.75, 0.5];      // 300번: 속커튼 비침 넷(많이 비침 → 중지)마다 천을 지나 방에 드는 빛의 양 — 바깥이 보이는 정도(비침)와 따로 센다. 쉬폰은 바깥을 가려도 빛을 거의 먹지 않고 퍼뜨린다. 중지는 닫았을 때 방이 생활 암막(밝은 색)을 닫았을 때와 비슷하게(11-29 사장님). 시안 값
   var LTSG = [0.9, 0.88, 0.85, 0.8];      // 300번: 바깥이 밝을 때 속커튼 천이 빛나는 정도 — 촘촘해도 줄지 않는다(11-29 사장님: 쉬폰은 닫아 두면 집이 어두워지기보다 천이 밝게 빛나 보인다). 시안 값
   var LTKN = 0.85;      // 300번: 눈이 밝기에 익숙해지는 몫 — 커튼을 다 걷었을 때 드는 빛의 이만큼이 들면 방은 그대로 밝아 보인다. 시안 값
@@ -545,9 +565,15 @@
   function ltDark() { var t = sm(NIGHT, 0.5, LT.out); return [0, 1, 2].map(function (i) { return LTNITE[i] + (LTDARK[i] - LTNITE[i]) * t; }); }
   function sm(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
   function rgb01(h) { return hex2rgb(h).map(function (v) { return v / 255; }); }
-  function ltSun() { return LT.out <= NIGHT ? 0 : sm(0.4, 1, LT.out); }      // 해가 곧바로 드는 정도(바닥의 빛 · 블라인드 날개의 빛) — 흐린 날엔 거의 없다
-  function ltBack() { return LT.out <= NIGHT ? 0 : Math.pow(LT.out, 0.8); }      // 뒤에서 비추는 세기
-  function ltSunCol() { var k = ltSun(); return [0.93 + 0.07 * k, 0.95 + 0.025 * k, 0.97 - 0.07 * k]; }      // 받은 빛의 색 — 흐린 날은 흰빛, 맑은 날은 따뜻한 햇빛
+  function wxOutF(w) { w = clamp(w, 0, 2); return w <= 1 ? 1 - 0.22 * w : 0.78 - 0.28 * (w - 1); }      // 390번: 날씨 바깥 밝기 배수(0 맑음 1.00 · 1 구름 조금 0.78 · 2 흐림 0.50)
+  function wxSunF(w) { w = clamp(w, 0, 2); return w <= 1 ? 1 - 0.52 * w : 0.48 * (2 - w); }      // 390번: 날씨 직사광선 배수(0 맑음 1.00 · 1 구름 조금 0.48 · 2 흐림 0.00)
+  function skyDayK(el) { return sm(-6, 10, el); }      // 390번: 서울 태양 고도(°) → 자연 하늘 밝기(−6° 밤 0 → 0° 어스름 0.32 → +10° 완전 낮 1)
+  function isNightAt(m, h) { return skyDayK(sunSkyAt(m, h)[1]) <= NIGHT; }      // 390번: 밤 판정 단일화(날씨가 흐려도 낮이 밤으로 뒤집히지 않음)
+  function isNightNow() { return isNightAt(moNow(), tmNow()); }
+  function ltOutAt(m, h, w) { return skyDayK(sunSkyAt(m, h)[1]) * wxOutF(w); }      // 390번: 달 · 시간 · 날씨 → 바깥 밝기(0 ~ 1)
+  function ltSun() { var e = sunSky()[1]; return skyDayK(e) <= NIGHT ? 0 : sm(0, 8, e) * wxSunF(LT.wxv); }      // 390번: 해가 곧바로 드는 정도 — 해 높이 + 날씨 3단계
+  function ltBack() { return LT.out <= 0.01 ? 0 : Math.pow(LT.out, 0.8); }      // 뒤에서 비추는 세기
+  function ltSunCol() { var k = ltSun(), e = sunSky()[1], tw = (1 - sm(4, 18, e)) * k; return [0.93 + 0.07 * k, 0.95 + 0.025 * k - 0.05 * tw, 0.97 - 0.07 * k - 0.12 * tw]; }      // 390번: 받은 빛 색 — 흐린 날 흰빛 · 맑은 날 따뜻한 햇빛 · 낮은 해는 살짝 노을 기운
   function ltIn() { return sm(0, 0.45, LT.out) * Math.pow(clamp(LT.pv / LTKN, 0, 1), 0.5); }      // 300번: pv는 다 걷었을 때에 견준 몫 — LTKN을 넘으면 제 밝기
   function ltLampCol() { var i = clamp(Math.floor(LT.kv), 0, 4), f = clamp(LT.kv - i, 0, 1); return [0, 1, 2].map(function (j) { return LTC[i][j] + (LTC[i + 1][j] - LTC[i][j]) * f; }); }
   function ltMul() {      // 방 그림에 곱하는 색 — 조명을 끄면 방에 든 바깥 빛만큼만 밝고(없으면 어둑하고 푸르스름), 켜면 등 색으로 기운다(바깥 빛이 많이 들수록 덜)
@@ -556,42 +582,155 @@
     var wt = clamp(w + wc * 0.45, 0, 1);
     return [0, 1, 2].map(function (i) { var off = LTDARK[i] + (1 - LTDARK[i]) * d, onc = (d + wl * Lc[i]) / (d + wl); return off + (onc - off) * wt; });
   }
-  function ltOnW() { return LT.touched ? (LT.on ? 1 : 0) : 1 - sm(NIGHT, 0.3, LT.tg); }      // 조명이 켜질 정도 — 손대기 전에는 바깥이 어두워지는 만큼 저절로 켜진다. 전구를 한 번 누르면 그 뒤로는 누른 대로
+  function ltOnW() { return LT.touched ? (LT.on ? 1 : 0) : 1 - sm(NIGHT, 0.3, LT.flow ? LT.out : LT.tg); }      // 390번: 흐름 중엔 지금 그려지는 바깥 밝기(LT.out)를 따라 해가 질 때 조명이 스르르 켜짐
   function ltIsOn() { return ltOnW() > 0.5; }
-  function ltGlass() { var o = LT.out, v = 0.17 + 0.76 * sm(0, 0.5, o) + 0.07 * sm(0.5, 1, o), d = ltSun(); return [v * (0.95 + 0.05 * d), v * (0.97 + 0.03 * d), v]; }      // 창밖 그림의 밝기 — 흐린 날에도 창밖은 방 안보다 훨씬 밝다(창밖은 방 조명과 따로 그린다 — 방이 어두워도 창은 밝다)
+  function ltGlass() { var o = LT.out, v = 0.17 + 0.76 * sm(0, 0.5, o) + 0.07 * sm(0.5, 1, o), d = ltSun(), e = sunSky()[1], tw = sm(-4, 2, e) * (1 - sm(4, 16, e)) * wxSunF(LT.wxv); return [Math.min(1, v * (0.95 + 0.05 * d + 0.05 * tw)), v * (0.97 + 0.03 * d - 0.02 * tw), v * (1 - 0.1 * tw)]; }      // 390번: 창밖 밝기 + 해 뜰 때 · 해 질 녘 은은한 노을빛
   function ltAlpha(a) { return a + Math.max(0, 0.92 - a) * (1 - sm(0, 0.5, LT.out)); }      // 바깥이 어두워질수록 속커튼이 더 막아 보인다(밤 = 예전 값 0.92)
-  function ltDir() { return Math.round(clamp(0.6 + 0.4 * (sun().p - 0.4) / 0.6, 0.5, 1) * 100) / 100; }      // 처음 자리 — 남향 맑은 날 끝, 동 · 서향 조금 덜, 북향은 흐린 날 가까이
-  function ltSky(v) { var i = 0, a, b, f; while (i < LTSKY.length - 2 && v > LTSKY[i + 1][0]) i++; a = LTSKY[i]; b = LTSKY[i + 1]; f = clamp((v - a[0]) / (b[0] - a[0]), 0, 1); return 'rgb(' + [0, 1, 2].map(function (j) { return Math.round(a[1][j] + (b[1][j] - a[1][j]) * f); }).join(',') + ')'; }
+  function ltDefHr() { return SUNT0[(A.dir && A.dir[0]) || '남'] || 16; }      // 390번: 창 향별 대표 낮 시간(동향 오전 9시 · 나머지 오후 4시)
+  function ltDayHr() { var h = LT.dayHr != null ? LT.dayHr : ltDefHr(); return isNightAt(moNow(), h) ? ltDefHr() : h; }      // 390번: 밤에서 낮으로 돌아올 시간(직전 낮 시간 기억 · 해당 달에 밤이면 대표 낮 시간)
   function ltReset(o) {
-    LT.out0 = LT.out = LT.tg = ltDir(); LT.on = false; LT.k = LT.kv = 5; LT.touched = false; LT.pt = null; LT.pv = 1; LT.sig = ''; LT.dirty = !!o;
-    if (o && o.out != null) LT.out = LT.tg = clamp(+o.out, 0, 1);
+    LT.on = false; LT.k = LT.kv = 5; LT.touched = false; LT.pt = null; LT.pv = 1; LT.sig = ''; LT.dirty = !!o; LT.flow = null; LT.dayHr = null;
     if (o && o.k != null) LT.k = LT.kv = clamp(Math.round(+o.k), 0, 5);
     if (o && o.on != null) { LT.on = !!o.on; LT.touched = true; }
-    LT.mo = o && o.mo != null && isFinite(o.mo) ? clamp(Math.round(+o.mo), 1, 12) : null;      // 380번(결정 #619): 달 — 고른 적 없으면 null(상담하는 달). 옛 해 시간 넷(tm) · 계절 셋(ss) 값은 읽지 않는다
-    LT.hr = o && o.hr != null && isFinite(o.hr) ? clamp(Math.round(+o.hr * 2) / 2, 0, 24) : null; if (NLP) nlOpen(false); if (TMP) tmOpen(false);      // 380번: 시계 시간(30분씩) — 고른 적 없으면 null(향마다 처음 시간) · 가로등 · 해 작은 창은 닫고 연다
+    LT.mo = o && o.mo != null && isFinite(o.mo) ? clamp(Math.round(+o.mo), 1, 12) : null;
+    LT.hr = o && o.hr != null && isFinite(o.hr) ? clamp(Math.round(+o.hr * 2) / 2, 0, 23.5) : null;
+    LT.wx = o && o.wx != null && isFinite(o.wx) ? clamp(Math.round(+o.wx), 0, 2) : 0;      // 390번: 날씨 3단계(0 맑음 · 1 구름 조금 · 2 흐림)
+    if (o && o.wx == null && o.out != null && isFinite(o.out)) {      // 390번: 390번 이전 저장(out만 있음) 호환 — 옛 동·서·북향 기본값 오분류 방지를 위해 보수적으로 매핑
+      var ov = clamp(+o.out, 0, 1);
+      if (ov <= NIGHT) LT.hr = LTN_HR;
+      else if (ov <= 0.52) LT.wx = 2;
+    }
+    LT.wxv = LT.wx; LT.mov = moNow(); LT.hrv = tmNow();
+    if (!isNightAt(LT.mov, LT.hrv)) LT.dayHr = LT.hrv;
+    LT.out0 = LT.out = LT.tg = ltOutAt(LT.mov, LT.hrv, LT.wxv);
+    if (NLP) nlOpen(false); if (TMP) tmOpen(false);
     LT.cf = o && o.cf != null && isFinite(o.cf) ? clamp(Math.round(+o.cf), 0, 4) : null; if (LMP.open) lmOpen(false);      // 389번: 조명 구성 5종(0 ~ 4) — 고른 적 없으면 null(거실 1 · 나머지 0)
     LT.cove = LMP.ok && !!(o && o.cove); LT.covev = LT.cove ? 1 : 0;      // 389번: 커튼박스 간접등 별도 스위치(기본 꺼짐 · WebGL2에서만)
-    LT.onv = ltOnW(); S.night = LT.tg <= NIGHT;
+    LT.onv = ltOnW(); S.night = isNightNow();
   }
-  function ltFollow() { if (LT.dirty || LTH) return; var d = ltDir(); if (d === LT.out0) return; var at0 = Math.abs(LT.tg - LT.out0) < 0.0005; LT.out0 = d; if (at0 && !S.night) { LT.tg = d; LT.sig = ''; ltGo(); } }      // 빛을 손대기 전에는 창 방향을 바꾸면(측정 · 짓기) 처음 자리가 따라간다
-  function ltSync() { ltFollow(); if (S.night !== (LT.tg <= NIGHT)) { LT.tg = S.night ? 0 : LT.out0; ltGo(); } }      // 다른 곳에서 낮 · 밤을 바꿨으면(속커튼은 낮에 본다) 막대가 따라간다
-  function ltOut(v, held) {      // 막대가 가리키는 값 — 손을 떼면 끝 · 가운데(흐린 날)에 살짝 붙는다
-    v = clamp(v, 0, 1); if (!held) { if (Math.abs(v - 0.5) < 0.03) v = 0.5; else if (v < 0.03) v = 0; else if (v > 0.97) v = 1; }
-    LT.tg = v; LT.dirty = true; var nt = v <= NIGHT;
-    if (nt && GUEST && S.part === 'sheer' && kindNow() === 'double') S.part = 'drape';      // 밤은 겉지의 몫(예전 밤 단추와 같게)
-    S.night = nt; ltPaint(); ltGo();
+  function ltFollow() {
+    if (LT.dirty || LT.flow) return;
+    var h = ltDefHr(), m = moNow(), d = ltOutAt(m, h, LT.wx);
+    if (LT.hrv === h && Math.abs(LT.out0 - d) < 0.0005) return;
+    LT.out0 = d;
+    if (!S.night) { LT.mov = m; LT.hrv = h; LT.dayHr = h; LT.out = LT.tg = d; LT.sig = ''; ltPaint(); }
   }
-  // 움직임 — 값이 뚝뚝 바뀌지 않고 미끄러지듯 따라간다(바깥 빛 0.09초 · 조명 색과 켜짐 · 방 밝기 0.15초 남짓). 움직임 줄이기 · 멈춘 그림은 바로
+  var LT_SYNCING = false;
+  function ltSync() {
+    if (LT_SYNCING) return;
+    ltFollow();
+    if (!LT.flow && S.night !== isNightNow()) {
+      LT_SYNCING = true;
+      try { tmGoTo(moNow(), S.night ? LTN_HR : ltDayHr(), true, true, true); } finally { LT_SYNCING = false; }
+    }
+  }
+  function ltWxNext() { LT.wx = (LT.wx + 1) % 3; LT.dirty = true; LT.tg = ltOutAt(moNow(), tmNow(), LT.wx); LT.sig = ''; ltPaint(); ltGo(); }      // 390번: 날씨 3단계 순환
+  // 390번(결정 #637): 달 · 시간 이동 — instant면 즉시, 아니면 방금 시간에서 고른 시간으로 스르르 흘러 도착(태블릿 성능 최적화)
+  function tmGoTo(m, h, instant, keepDirty, fromSync) {
+    m = clamp(Math.round(m), 1, 12); h = ((Math.round(h * 2) / 2) % 24 + 24) % 24;
+    var m0 = moDraw(), h0 = hrDraw(), nt1 = isNightAt(m, h);
+    LT.mo = m; LT.hr = h;
+    if (!nt1) LT.dayHr = h;
+    if (!keepDirty) LT.dirty = true;
+    LT.tg = ltOutAt(m, h, LT.wx);
+    if (nt1 && GUEST && S.part === 'sheer' && kindNow() === 'double') S.part = 'drape';
+    S.night = nt1;
+    if (instant || QUICK || CALM || (Math.abs(m - m0) < 0.01 && Math.abs(h - h0) < 0.01)) {
+      LT.flow = null; LT.mov = m; LT.hrv = h; LT.out = LT.tg; LT.wxv = LT.wx;
+      SUN.mv = false; LT.sig = ''; if (kindNow() === 'blind') blindsGeo();
+      ltPaint();
+      if (!fromSync) {
+        if (QUICK || CALM) ltSnap();
+        else { render(false); if (Math.abs(LT.onv - ltOnW()) > 0.002) ltKick(); }
+      } else if (!QUICK && !CALM && Math.abs(LT.onv - ltOnW()) > 0.002) {
+        ltKick();
+      }
+      return;
+    }
+    // 흐름 경로 계산 — 밤→밤은 자정 최단 경로(정오 관통 방지), 밤→낮은 새벽 일출 정방향, 낮→밤은 노을 일몰 정방향(심야 압축)
+    var nt0 = isNightAt(m0, h0), segs = [], sp = hrSpan(m);
+    var dawn = clamp(sp[0] - 0.7, 0.5, 11), dusk = clamp(sp[1] + 0.8, 13, 23.5);
+    if (nt0 && nt1) {
+      var dhn = ((h - h0 + 12) % 24 + 24) % 24 - 12;
+      segs.push({ h0: h0, h1: h0 + dhn, w: 1 });
+    } else if (nt0 && !nt1) {
+      var startD = Math.min(dawn, h);
+      if (h0 < 12 && h0 >= startD - 0.5) {
+        segs.push({ h0: h0, h1: h, w: 1 });
+      } else {
+        segs.push({ h0: h0, h1: startD < h0 ? startD + 24 : startD, w: 0.14 });
+        segs.push({ h0: startD, h1: h, w: 0.86 });
+      }
+    } else if (!nt0 && nt1) {
+      if (h >= dusk || h0 >= dusk) {
+        segs.push({ h0: h0, h1: h, w: 1 });
+      } else {
+        var endD = Math.max(dusk, h0), hWrap = h < h0 ? h + 24 : h;
+        if (hWrap > endD + 0.5) {
+          segs.push({ h0: h0, h1: endD, w: 0.86 });
+          segs.push({ h0: endD, h1: hWrap, w: 0.14 });
+        } else {
+          segs.push({ h0: h0, h1: hWrap, w: 1 });
+        }
+      }
+    } else {
+      segs.push({ h0: h0, h1: h, w: 1 });
+    }
+    var dh = Math.abs(h - h0), dm = Math.abs(m - m0);
+    var dur = (nt0 && nt1 && dm < 0.01) ? 350 : clamp(650 + Math.min(dh, 12) * 70 + dm * 45, 700, 1550);
+    LT.flow = { t0: null, dur: dur, m0: m0, m1: m, segs: segs, lastB: 0 };
+    LT.sig = ''; ltPaint(); ltKick();
+  }
+  function tmFlowEval(fl, u) {
+    var e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    var acc = 0, i, s, h = fl.segs[fl.segs.length - 1].h1;
+    for (i = 0; i < fl.segs.length; i++) {
+      s = fl.segs[i];
+      if (e <= acc + s.w || i === fl.segs.length - 1) {
+        var k = s.w > 0.0001 ? clamp((e - acc) / s.w, 0, 1) : 1;
+        h = s.h0 + (s.h1 - s.h0) * k; break;
+      }
+      acc += s.w;
+    }
+    return { m: fl.m0 + (fl.m1 - fl.m0) * e, h: ((h % 24) + 24) % 24 };
+  }
+  // 움직임 — 값이 뚝뚝 바뀌지 않고 미끄러지듯 따라간다(날씨 · 조명 · 방 밝기 0.15초 · 시간 흐름 0.7~1.5초). 움직임 줄이기 · 멈춘 그림은 바로
   function ltGo() { if (QUICK || CALM) ltSnap(); else ltKick(); }
-  function ltSnap() { LT.snap = true; LT.out = LT.tg; LT.kv = LT.k; LT.onv = ltOnW(); LT.covev = LT.cove ? 1 : 0; render(false); LT.snap = false; }
+  function ltSnap() { LT.snap = true; LT.flow = null; LT.mov = moNow(); LT.hrv = tmNow(); LT.wxv = LT.wx; LT.out = LT.tg = ltOutAt(LT.mov, LT.hrv, LT.wxv); LT.kv = LT.k; LT.onv = ltOnW(); LT.covev = LT.cove ? 1 : 0; SUN.mv = false; render(false); LT.snap = false; }
   function ltKick() { if (LT.raf || !ALIVE) return; LT.t = performance.now(); LT.raf = requestAnimationFrame(ltTick); }
   function ltEase(v, to, a) { return Math.abs(to - v) < 0.002 ? to : v + (to - v) * a; }
   function ltTick(now) {
     LT.raf = 0; if (!ALIVE) return;
-    var dt = clamp(now - LT.t, 1, 64), o0 = LT.out, pt = LT.pt == null ? LT.pv : LT.pt, covT = LT.cove ? 1 : 0, b = 1 - Math.exp(-dt / 150); LT.t = now;
-    LT.out = ltEase(LT.out, LT.tg, 1 - Math.exp(-dt / 90)); LT.kv = ltEase(LT.kv, LT.k, b); LT.onv = ltEase(LT.onv, ltOnW(), b); LT.covev = ltEase(LT.covev, covT, b); LT.pv = ltEase(LT.pv, pt, b);
-    if (LT.out !== o0) render(false); else ltAll();
-    if (LT.out !== LT.tg || LT.kv !== LT.k || LT.onv !== ltOnW() || LT.covev !== covT || (LT.pt != null && LT.pv !== LT.pt)) ltKick();
+    var dt = clamp(now - LT.t, 1, 64), o0 = LT.out, pt = LT.pt == null ? LT.pv : LT.pt, covT = LT.cove ? 1 : 0, b = 1 - Math.exp(-dt / 150), bw = 1 - Math.exp(-dt / 110); LT.t = now;
+    var flDone = false, flowing = !!LT.flow;
+    if (LT.flow) {
+      if (LT.flow.t0 == null) LT.flow.t0 = now;
+      var u = clamp((now - LT.flow.t0) / LT.flow.dur, 0, 1), q = tmFlowEval(LT.flow, u);
+      LT.mov = q.m; LT.hrv = q.h; LT.wxv = ltEase(LT.wxv, LT.wx, bw);
+      LT.out = ltOutAt(LT.mov, LT.hrv, LT.wxv);
+      if (u >= 1) { LT.flow = null; LT.mov = moNow(); LT.hrv = tmNow(); LT.out = LT.tg = ltOutAt(LT.mov, LT.hrv, LT.wxv); flDone = true; }
+    } else {
+      LT.wxv = ltEase(LT.wxv, LT.wx, bw);
+      LT.tg = ltOutAt(moNow(), tmNow(), LT.wx);
+      LT.out = ltEase(LT.out, LT.tg, 1 - Math.exp(-dt / 90));
+    }
+    var onT = ltOnW();
+    LT.kv = ltEase(LT.kv, LT.k, b); LT.onv = ltEase(LT.onv, onT, b); LT.covev = ltEase(LT.covev, covT, b); LT.pv = ltEase(LT.pv, pt, b);
+    if (flowing && !flDone) {
+      // 390번 태블릿 최적화: 흐르는 동안은 전체 UI/패널 재빌드 없이 3D 빛 · 창밖 · 시간 단추 글자만 가볍게 갱신, 해 지도는 SUN.mv로 간격 제한
+      SUN.mv = true; paintSheer();
+      if (kindNow() === 'blind' && now - (LT.flow.lastB || 0) >= 85) { LT.flow.lastB = now; blindsGeo(); }
+      else ltAll();
+      if (!SUN.ok) patchSet();
+      tmLabelOnly();
+    } else if (flDone) {
+      SUN.mv = false; if (kindNow() === 'blind') blindsGeo(); LT.sig = ''; render(false);
+    } else if (LT.out !== o0) {
+      render(false);
+    } else {
+      ltAll();
+    }
+    if (LT.flow || LT.out !== LT.tg || LT.wxv !== LT.wx || LT.kv !== LT.k || LT.onv !== ltOnW() || LT.covev !== covT || (LT.pt != null && LT.pv !== LT.pt)) ltKick();
   }
   function lvOf(gi) { return lvNow(); }      // 속커튼 비침 단계(벌마다 따로 두게 되면 여기서)
   function ltDT(gi) { var k = (LAYER.drape && LAYER.drape.blackout) || 'mid'; return 1 - ltRate(k, LAYER.drape && LAYER.drape.hex); }      // 천을 지나는 빛 = 1 − 암막률
@@ -801,15 +940,17 @@
     var el = $('lt'); if (!el) return;
     var show = GUEST ? !GUEST.still : (S.step === 'measure' || S.step === 'cur') && !!A.room && !!A.win && SUNK.k > 0.999;      // 361번: 벽 · 바닥 색을 안 재도(나중에 측정) · 공간 짓기에서도 방향을 확인해 빛이 들면(짓기 밖은 늘 1)
     if (el.hidden !== !show) el.hidden = !show; if (!show) { if (TMP) tmOpen(false); return; }      // 380번: 빛 줄이 숨으면 해 작은 창도 닫는다
-    var o = $('ltout'), kq = $('ltk'), b = $('lton'), cb = $('ltcove'), lon = ltIsOn(), cov = !!LT.cove, sk = slPaintKind(), sig = [LT.tg.toFixed(3), LT.k, lon, cov, sk, sk ? C.slit.toFixed(3) + '|' + C.open.toFixed(3) : '', lmCf(), moNow(), tmNow(), (A.dir || []).join()].join('|');      // 364번 · 389번: 조명 구성 · 커튼박스 간접등
+    var ng = $('ltng'), dy = $('ltdy'), wx = $('ltwx'), kq = $('ltk'), b = $('lton'), cb = $('ltcove'), lon = ltIsOn(), cov = !!LT.cove, nt = isNightNow(), sk = slPaintKind(), sig = [nt ? 1 : 0, LT.wx, LT.k, lon, cov, sk, sk ? C.slit.toFixed(3) + '|' + C.open.toFixed(3) : '', lmCf(), moNow(), tmNow(), (A.dir || []).join()].join('|');      // 389번 · 390번: 달·해 캡슐 · 날씨 3단계 · 조명 구성 · 커튼박스 간접등
     if (sig === LT.sig) return; LT.sig = sig;
     slPaint(sk);      // 297번
-    o.style.setProperty('--p', LT.tg.toFixed(4)); o.style.setProperty('--c', ltSky(LT.tg)); o.setAttribute('aria-valuenow', Math.round(LT.tg * 100));
+    if (ng) { ng.classList.toggle('on', nt); ng.setAttribute('aria-pressed', String(nt)); }
+    if (dy) { dy.classList.toggle('on', !nt); dy.setAttribute('aria-pressed', String(!nt)); }
+    if (wx) { wx.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + WXI[LT.wx] + '</svg><span class="wxl">' + WXN[LT.wx] + '</span>'; wx.setAttribute('aria-label', '날씨 · ' + WXL[LT.wx]); wx.classList.toggle('on', LT.wx > 0); }
     kq.style.setProperty('--p', ((LT.k + 0.5) / 6).toFixed(4)); kq.style.setProperty('--c', LTCH[LT.k]); kq.setAttribute('aria-valuenow', LTK[LT.k]); kq.classList.toggle('off', !lon && !cov);
     b.classList.toggle('on', lon); b.setAttribute('aria-pressed', String(lon));
     if (cb) { cb.hidden = !LMP.ok; cb.classList.toggle('on', cov); cb.setAttribute('aria-pressed', String(cov)); }      // 389번: 커튼박스 간접등 스위치
     lmPaint();      // 362번
-    tmPaint();      // 364번 · 380번
+    tmPaint();      // 380번 · 390번
   }
   // 297번: 날개 각도(우드 · 알루미늄 0 아래로 닫힘 → 1 수평 → 2 위로 닫힘) · 콤비 겹침(0 닫힘 → 1 열림)을 손으로 — 장의 칩과 같은 값(C.slit)을 움직인다
   function slPaintKind() { return kindNow() === 'blind' && !QUICK ? slitKind() : null; }
@@ -829,10 +970,8 @@
   }
   function ltGrab(el, e, held) {      // 막대를 잡은 손가락의 자리 → 값
     var r = el.getBoundingClientRect(), v = clamp((e.clientX - r.left - 14) / Math.max(1, r.width - 28), 0, 1);
-    if (el.dataset.ltx === 'out') { ltOut(v, held); return; }
     if (el.dataset.ltx === 'sl') { slSet(v * 2, held); return; }      // 365번: 콤비도 0 ~ 2
     if (el.dataset.ltx === 'nla' || el.dataset.ltx === 'nlg' || el.dataset.ltx === 'nly') { nlSet(el.dataset.ltx, v, held); return; }      // 378번 · 383번: 가로등 높이 · 세기 · 좌우
-    if (el.dataset.ltx === 'mo' || el.dataset.ltx === 'hr') { tmSet(el.dataset.ltx, v); return; }      // 380번: 달 · 시간
     LT.k = clamp(Math.floor(v * 6), 0, 5); LT.dirty = true; if (!ltIsOn() && !LT.cove) { LT.on = true; LT.touched = true; }      // 389번: 둘 다 꺼져 있을 때만 메인등 켜기(커튼박스 간접등 단독 무드등 유지)
     ltPaint(); ltGo();
   }
@@ -1112,24 +1251,28 @@
   //  MOD: 달마다 15일이 한 해의 몇째 날인지 · WAZ: 창이 보는 방위(남 0, 서 +90)
   var MOD = [15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349], WAZ = { '남': 0, '서': 90, '북': 180, '동': -90 };
   function moNow() { return LT.mo != null ? LT.mo : new Date().getMonth() + 1; }      // 달 — 고른 적 없으면 상담하는 달
-  function sunDay(m) {      // 그 달 15일의 [해의 기울기(°), 시계 시간 − 태양시(시간), 한낮부터 해 질 때까지(시간)]
-    var n = MOD[m - 1], R = Math.PI / 180, de = 23.44 * Math.sin(2 * Math.PI * (284 + n) / 365), B = 2 * Math.PI * (n - 81) / 364, eq = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);      // eq: 균시차(분)
+  function moDraw() { return LT.mov != null ? LT.mov : moNow(); }      // 390번: 흐름 중 지금 그려지는 달(실수)
+  function hrDraw() { return LT.hrv != null ? LT.hrv : tmNow(); }      // 390번: 흐름 중 지금 그려지는 시간(실수 0 ~ 24)
+  function sunDay(m) {      // 그 달 15일의 [해의 기울기(°), 시계 시간 − 태양시(시간), 한낮부터 해 질 때까지(시간)] (실수 달 보간 지원)
+    var mc = clamp(m, 1, 12), i = Math.min(10, Math.floor(mc) - 1), f = mc - (i + 1), n = MOD[i] + (MOD[i + 1] - MOD[i]) * f;
+    var R = Math.PI / 180, de = 23.44 * Math.sin(2 * Math.PI * (284 + n) / 365), B = 2 * Math.PI * (n - 81) / 364, eq = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);      // eq: 균시차(분)
     return [de, (135 - 126.98) / 15 - eq / 60, Math.acos(clamp(-Math.tan(37.5 * R) * Math.tan(de * R), -1, 1)) / R / 15];
   }
-  function hrSpan(m) { var d = sunDay(m); return [Math.ceil((12 - d[2] + d[1]) * 2) / 2, Math.floor((12 + d[2] + d[1]) * 2) / 2]; }      // 시간 막대 양 끝 — 해 뜬 뒤 첫 30분 ~ 해 지기 전 마지막 30분(시계 시간. 12월 8시 ~ 5시 · 6월 5시 반 ~ 7시 반)
-  function sunSky() {      // 하늘의 해 [방위(°, 남 0 · 서 +), 높이(°)]
-    var R = Math.PI / 180, la = 37.5 * R, d = sunDay(moNow()), de = d[0] * R, H = (tmNow() - d[1] - 12) * 15 * R;      // H: 태양시로 한낮부터 지난 각
+  function hrSpan(m) { var d = sunDay(m); return [Math.ceil((12 - d[2] + d[1]) * 2) / 2, Math.floor((12 + d[2] + d[1]) * 2) / 2]; }      // 그 달 해 뜬 뒤 첫 30분 ~ 해 지기 전 마지막 30분
+  function sunSkyAt(m, h) {      // 390번: 달 m · 시계 시간 h의 서울 하늘 해 [방위(°, 남 0 · 서 +), 높이(°)]
+    var R = Math.PI / 180, la = 37.5 * R, d = sunDay(m), de = d[0] * R, H = (h - d[1] - 12) * 15 * R;      // H: 태양시로 한낮부터 지난 각
     var el = Math.asin(Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(H)), az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(la) - Math.tan(de) * Math.cos(la));
     return [az / R, el / R];
   }
+  function sunSky() { return sunSkyAt(moDraw(), hrDraw()); }      // 지금 그려지는 하늘의 해
   function sunWin(x) {      // 향 x의 창에 드는 해
     if (WAZ[x] == null) return null;
     var s = sunSky(), r = ((s[0] - WAZ[x]) % 360 + 540) % 360 - 180, c = Math.cos(r * Math.PI / 180);      // r: 창이 보는 쪽에서 해가 서쪽(+)으로 비낀 각
     return [clamp(-r, -70, 70), clamp(s[1], 2, 80), sm(0.05, 0.35, c) * sm(0, 4, s[1])];      // 아주 비스듬하거나 아주 높은 해는 그리는 각만 막음(곧바로 드는 몫은 그대로 줄어듦)
   }
   var SUNTC = [[1, 0.9, 0.76], [1, 0.97, 0.9], [1, 0.82, 0.6], [1, 0.66, 0.4]];      // 햇빛 색 — 아침 · 한낮 · 늦은 오후 · 해 질 녘(364번 값)
-  function sunTone() {      // 380번: 햇빛 [색, 세기 배] — 해 높이에 따라 이어지게. 낮은 해는 붉고 조금 약하게(해 질 녘 · 해 뜰 때), 높은 해는 희게(한낮), 그 사이는 오전이면 아침 색 · 오후면 늦은 오후 색(364번 넷을 잇는다, 11 ~ 14시에 천천히 넘어감 — 겨울 한낮에 툭 바뀌지 않게)
-    var e = sunSky()[1], w = sm(11, 14, tmNow()), a = sm(20, 45, e), b = 1 - sm(3, 14, e);
+  function sunTone() {      // 380번 · 390번: 햇빛 [색, 세기 배] — 해 높이와 지금 그려지는 시간(hrDraw)에 따라 이어지게
+    var e = sunSky()[1], w = sm(11, 14, hrDraw()), a = sm(20, 45, e), b = 1 - sm(3, 14, e);
     return [[0, 1, 2].map(function (i) { var lo = SUNTC[0][i] + (SUNTC[2][i] - SUNTC[0][i]) * w, x = lo + (SUNTC[1][i] - lo) * a; return x + (SUNTC[3][i] - x) * b; }), 0.95 + 0.05 * w - 0.2 * b];
   }
   var SUNT0 = { '남': 16, '서': 16, '동': 9, '북': 16 }, TMP = false;      // 고르기 전 처음 시계 시간(364번 처음 모습 — 늦은 오후 · 동향은 아침) · TMP: 해 작은 창이 열렸는지
@@ -1261,27 +1404,120 @@
     invalidate();
   }
   function nlK() { return C.nl ? 1 - sm(NIGHT, 0.35, LT.out) : 0; }      // 바깥이 어두워질수록(흐린 날 눈금 아래부터) 드러난다
-  function tmNow() { var s = hrSpan(moNow()), h = LT.hr != null ? LT.hr : SUNT0[(A.dir && A.dir[0]) || '남'] || 16; return clamp(h, s[0], s[1]); }      // 380번: 시계 시간 — 고른 시간이 그 달 해 뜨기 전 · 해 진 뒤면 막대 끝으로(고른 값은 그대로 두어 달을 되돌리면 돌아온다)
-  function tmName(o) { var h = tmNow(), hh = Math.floor(h), t = (hh < 12 ? '오전 ' + hh : hh === 12 ? '낮 12' : '오후 ' + (hh - 12)) + '시' + (h - hh > 0.25 ? ' 반' : ''); return o ? t : moNow() + '월 ' + t; }      // '12월 오후 3시' · '6월 오전 9시 반'(o면 시간만)
-  function tmPaint() {      // 380번(결정 #619): 빛 조절 줄의 해 단추 — 글자가 곧 이름(달 · 시간). 밤이거나 곧바로 드는 해가 없는 때면 옅게(눌리기는 함)
-    var b = $('lttm'); if (!b) return; var n = tmName();
-    if (b.textContent !== n) { b.textContent = n; b.setAttribute('aria-label', '해 · ' + n); }
-    b.hidden = !SUN.ok; b.classList.toggle('dim', LT.tg <= NIGHT || sunPlan().p < 0.01); if (b.hidden && TMP) tmOpen(false); if (TMP) tmBar();
+  var TMWH_H = 36, TM_PICK = { mo: 12, hr: 16, built: false }, TM_DRAG = null, DN_DRAG = null, DN_SKIP = 0;      // 390번: 휠 팝업 선택값 · 휠 마우스 드래그 · 달·해 스와이프 상태
+  function tmNow() { return LT.hr != null ? LT.hr : ltDefHr(); }      // 390번: 00:00 ~ 23:30 전체 시계 시간
+  function tmFmt(m, h, onlyTime) {
+    h = ((Math.round(h * 2) / 2) % 24 + 24) % 24;
+    var hh = Math.floor(h), half = h - hh > 0.25 ? ' 반' : '', t;
+    if (hh === 0) t = '밤 12시' + half;
+    else if (hh < 12) t = '오전 ' + hh + '시' + half;
+    else if (hh === 12) t = '낮 12시' + half;
+    else t = '오후 ' + (hh - 12) + '시' + half;
+    return onlyTime ? t : Math.round(m) + '월 ' + t;
   }
-  function tmBar() {      // 작은 창 막대 둘의 손잡이 자리 — 시간 막대 양 끝은 그 달 해 뜰 때 · 해 질 때
-    var m = moNow(), s = hrSpan(m), h = tmNow(), a = $('ltmo'), c = $('lthr'); if (!a || !c) return;
-    a.style.setProperty('--p', ((m - 1) / 11).toFixed(4)); a.setAttribute('aria-valuenow', m); a.setAttribute('aria-valuetext', m + '월');
-    c.style.setProperty('--p', (s[1] > s[0] ? (h - s[0]) / (s[1] - s[0]) : 0.5).toFixed(4)); c.setAttribute('aria-valuemin', s[0]); c.setAttribute('aria-valuemax', s[1]); c.setAttribute('aria-valuenow', h); c.setAttribute('aria-valuetext', tmName(true));
+  function tmName(o) { return tmFmt(moNow(), tmNow(), o); }
+  function tmLabelOnly() {      // 390번: 흐름 애니메이션 중 시간 단추 글자만 실시간 갱신
+    var b = $('lttm'); if (!b) return;
+    var n = tmFmt(moDraw(), hrDraw(), false);
+    if (b.textContent !== n) b.textContent = n;
   }
-  function tmOpen(b) { TMP = !!b; if (TMP) scnOpen(false); var p = $('ltmp'), t = $('lttm'); if (t) t.setAttribute('aria-expanded', String(TMP)); if (!p) return; p.hidden = !TMP; if (TMP) tmBar(); }      // 380번 · 384번: 해 작은 창 — 단추 바로 위
-  function tmTap() { tmOpen(!TMP); if (TMP && LT.tg <= NIGHT) ltOut(1, false); }      // 해 단추 — 작은 창을 열고 닫음. 밤에 열면 맑은 날로(해가 보이게 — 364번 그대로)
-  function tmSet(k, v) {      // 막대 자리(0 ~ 1) → 달은 한 칸씩 · 시간은 30분씩 붙는다. 바뀌면 햇빛이 바로 따라온다
-    v = clamp(v, 0, 1); var m = moNow(), s = hrSpan(m), h = tmNow(), x = k === 'mo' ? Math.round(1 + v * 11) : Math.round((s[0] + (s[1] - s[0]) * v) * 2) / 2;
-    if (x === (k === 'mo' ? m : h)) { tmBar(); return; }
-    if (k === 'mo') LT.mo = x; else LT.hr = x;
-    LT.dirty = true; LT.sig = ''; ltPaint(); blindsGeo(); render(false);      // 365번: 콤비 띠 그림자 자리가 해 높이를 따라감
+  function tmPaint() {      // 390번: 시간 단추 — 항상 또렷하게 표시('12월 오후 4시')
+    var b = $('lttm'); if (!b) return; var n = tmFmt(LT.flow ? moDraw() : moNow(), LT.flow ? hrDraw() : tmNow(), false);
+    if (b.textContent !== n) { b.textContent = n; b.setAttribute('aria-label', '시간 · ' + n); }
+    b.hidden = false; b.classList.remove('dim');
   }
-  function tmStep(k, d) { var m = moNow(), s = hrSpan(m); if (k === 'mo') tmSet(k, (clamp(m + d, 1, 12) - 1) / 11); else tmSet(k, s[1] > s[0] ? (tmNow() + d * 0.5 - s[0]) / (s[1] - s[0]) : 0.5); }      // 자판 화살표 — 한 달 · 30분씩
+  function tmWheelStopDrag() {
+    if (TM_DRAG) { if (TM_DRAG.el) TM_DRAG.el.classList.remove('drag'); TM_DRAG = null; }
+  }
+  function tmWheelBuild() {      // 390번: 달(1~12월) · 시간(00:00~23:30 48칸) 휠 항목 생성
+    var wm = $('whmo'), wh = $('whhr'), i, h; if (!wm || !wh) return;
+    if (!TM_PICK.built) {
+      TM_PICK.built = true;
+      var mh = '', hh = '';
+      for (i = 1; i <= 12; i++) mh += '<div class="tmwi" role="option" aria-selected="false" data-wmo="' + i + '">' + i + '월</div>';
+      for (i = 0; i < 48; i++) { h = i * 0.5; hh += '<div class="tmwi" role="option" aria-selected="false" data-whr="' + h + '"><i class="dot" aria-hidden="true"></i><span>' + tmFmt(12, h, true) + '</span></div>'; }
+      wm.innerHTML = mh; wh.innerHTML = hh;
+      var bindWheel = function (el, isMo) {
+        var skipClickUntil = 0, lockUntil = 0;
+        el.addEventListener('scroll', function () {
+          if (performance.now() < lockUntil) return;      // 항목 클릭 smooth 스크롤 중엔 목표값 유지
+          var idx = clamp(Math.round(el.scrollTop / TMWH_H), 0, isMo ? 11 : 47);
+          if (isMo) { if (TM_PICK.mo !== idx + 1) { TM_PICK.mo = idx + 1; tmWheelMark(); } }
+          else { var hv = idx * 0.5; if (TM_PICK.hr !== hv) { TM_PICK.hr = hv; tmWheelMark(); } }
+        }, { passive: true });
+        el.addEventListener('pointerdown', function (e) {
+          if (e.pointerType === 'touch' || (e.pointerType === 'mouse' && e.button !== 0)) return;      // 터치는 네이티브 관성 스크롤, 우클릭 무시
+          tmWheelStopDrag();
+          TM_DRAG = { el: el, pid: e.pointerId, y0: e.clientY, s0: el.scrollTop, moved: false };
+        });
+        el.addEventListener('pointermove', function (e) {
+          if (!TM_DRAG || TM_DRAG.pid !== e.pointerId || TM_DRAG.el !== el) return;
+          var dy = e.clientY - TM_DRAG.y0;
+          if (!TM_DRAG.moved && Math.abs(dy) > 4) {
+            TM_DRAG.moved = true; el.classList.add('drag');
+            try { el.setPointerCapture(e.pointerId); } catch (err) {}
+          }
+          if (TM_DRAG.moved) el.scrollTop = TM_DRAG.s0 - dy;
+        });
+        var endW = function (e) {
+          if (!TM_DRAG || TM_DRAG.pid !== e.pointerId || TM_DRAG.el !== el) return;
+          var moved = TM_DRAG.moved; tmWheelStopDrag();
+          if (moved) {
+            skipClickUntil = performance.now() + 260;
+            var idx = clamp(Math.round(el.scrollTop / TMWH_H), 0, isMo ? 11 : 47);
+            if (isMo) TM_PICK.mo = idx + 1; else TM_PICK.hr = idx * 0.5;
+            tmWheelMark(); lockUntil = performance.now() + 260;
+            el.scrollTo({ top: idx * TMWH_H, behavior: 'smooth' });
+          }
+        };
+        el.addEventListener('pointerup', endW); el.addEventListener('pointercancel', endW);
+        el.addEventListener('click', function (e) {
+          if (performance.now() < skipClickUntil) { skipClickUntil = 0; return; }
+          var it = e.target.closest('.tmwi'); if (!it) return;
+          var idx = isMo ? (+it.dataset.wmo - 1) : Math.round(+it.dataset.whr * 2);
+          if (isMo) TM_PICK.mo = idx + 1; else TM_PICK.hr = idx * 0.5;
+          tmWheelMark(); lockUntil = performance.now() + 340;
+          el.scrollTo({ top: idx * TMWH_H, behavior: 'smooth' });
+        });
+        el.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') { e.preventDefault(); tmOpen(false); return; }
+          if (e.key === 'Enter') { e.preventDefault(); tmConfirm(); return; }
+          var d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+          e.preventDefault();
+          var cur = isMo ? (TM_PICK.mo - 1) : Math.round(TM_PICK.hr * 2), nx = clamp(cur + d, 0, isMo ? 11 : 47);
+          if (isMo) TM_PICK.mo = nx + 1; else TM_PICK.hr = nx * 0.5;
+          tmWheelMark(); el.scrollTop = nx * TMWH_H;
+        });
+      };
+      bindWheel(wm, true); bindWheel(wh, false);
+    }
+  }
+  function tmWheelMark() {      // 선택된 항목 강조(aria-selected 포함) + 그 달의 낮 시간대에 해 점 표시
+    var wm = $('whmo'), wh = $('whhr'), sp = hrSpan(TM_PICK.mo); if (!wm || !wh) return;
+    [].forEach.call(wm.children, function (el, i) {
+      var on = i + 1 === TM_PICK.mo; el.classList.toggle('on', on); el.setAttribute('aria-selected', String(on));
+    });
+    [].forEach.call(wh.children, function (el, i) {
+      var h = i * 0.5, on = Math.abs(h - TM_PICK.hr) < 0.01;
+      el.classList.toggle('on', on); el.setAttribute('aria-selected', String(on));
+      el.classList.toggle('day', h >= sp[0] && h <= sp[1]);
+    });
+  }
+  function tmOpen(b) {
+    TMP = !!b; if (TMP) scnOpen(false); else tmWheelStopDrag();
+    var p = $('ltmp'), t = $('lttm'); if (t) t.setAttribute('aria-expanded', String(TMP));
+    if (!p) return; p.hidden = !TMP;
+    if (TMP) {
+      tmWheelBuild();
+      TM_PICK.mo = moNow(); TM_PICK.hr = tmNow();
+      var wm = $('whmo'), wh = $('whhr');
+      if (wm) wm.scrollTop = (TM_PICK.mo - 1) * TMWH_H;
+      if (wh) wh.scrollTop = Math.round(TM_PICK.hr * 2) * TMWH_H;
+      tmWheelMark();
+    }
+  }
+  function tmTap() { tmOpen(!TMP); }
+  function tmConfirm() { var m = TM_PICK.mo, h = TM_PICK.hr; tmOpen(false); tmGoTo(m, h, false); }      // 390번: 확인 시 팝업 닫고 스르르 흐름
   var SUNC = [1, 0.82, 0.6], SUNG = 1.3, SUNDF = 0.6;      // 햇빛 색(늦은 오후의 따뜻한 빛) · 세기 · 천이 퍼뜨린 빛의 몫 — '과하다 · 약하다'는 SUNG 하나로. 시안 값
   var SUN = { ok: renderer.capabilities.isWebGL2 !== false /* 367번: r163부터 이 칸이 없음(늘 WebGL2) */, on: false, dirty: true, sig: '', n: Math.min(2048, renderer.capabilities.maxTextureSize), d: new THREE.Vector3(0, -0.44, 0.9), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60), lit: [false, false, false, false], tm: {} };
   SUN.D = new THREE.WebGLRenderTarget(SUN.n, SUN.n, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
@@ -1334,13 +1570,13 @@
     if (n) { yaw /= n; el /= n; } else el = 24;
     WINS.forEach(function (w) { wa[w.wall] += w.w * (w.top - w.sill); });
     for (i = 1; i < 4; i++) if (wa[i] > wa[wall] + 0.0001) wall = i;
-    if (nlK() > 0.001 && sm(0.5, 1, LT.out) < 0.001) { yaw = C.nly != null ? -nlY() : NLD[0]; el = nlA(); p = d.length; /* 378번 · 383번: 가로등 좌우(왼쪽 = 오른쪽으로 비춤) · 높이 */ }
-    return { yaw: yaw * Math.PI / 180, el: el * Math.PI / 180, p: p / d.length, wall: wall };
+    return { yaw: yaw * Math.PI / 180, el: el * Math.PI / 180, p: p / d.length, wall: wall };      // 390번: 순수 태양 결과만 반환(가로등은 sunSync에서 nite 판정 후 적용)
   }
   function sunSync() {      // 해의 세기 · 방향 — 그리기 전마다(가볍다). 방향이 바뀌면 해 지도를 다시
     var q = sunPlan(), live = SUN.ok && ALIVE && !QUICK && LIVE >= 0 && STEPS.indexOf(S.step) >= 0 && WINS.length > 0;
-    var k = live ? sm(0.5, 1, LT.out) * q.p * SUNK.k * GLS.k * RISE.k : 0, nw = WALLS[q.wall].n, rt = new THREE.Vector3(nw.z, 0, -nw.x);      // rt: 방 안에서 창을 볼 때 오른쪽 · 361번: 햇빛 세기 = 바깥 빛 막대의 오른쪽 반(흐린 날 눈금 0 → 맑은 날 끝 1 — 끝은 360번 세기 그대로)
-    var nk = live ? nlK() * SUNK.k * GLS.k * RISE.k : 0, nite = nk > k; if (nite) k = nk;      // 366번: 바깥 밤빛
+    var k = live ? wxSunF(LT.wxv) * sm(NIGHT, 0.22, LT.out) * q.p * SUNK.k * GLS.k * RISE.k : 0, nw = WALLS[q.wall].n, rt = new THREE.Vector3(nw.z, 0, -nw.x);      // 390번: 날씨 3단계 × 낮 기운 × 순수 태양(q.p)
+    var nk = live ? nlK() * SUNK.k * GLS.k * RISE.k : 0, nite = nk > k;
+    if (nite) { k = nk; q = { yaw: (C.nly != null ? -nlY() : NLD[0]) * Math.PI / 180, el: nlA() * Math.PI / 180, p: 1, wall: q.wall }; }      // 366번 · 378번 · 383번 · 390번: 가로등 밤빛이 우세할 때만 가로등 각도 채택
     SUN.on = k > 0.002;
     var tn = nite ? null : sunTone(), sc = nite ? NLC : tn[0], sg = nite ? NLG * nlS() /* 378번 */ : SUNG * tn[1];      // 366번: 밤빛은 차갑고 옅게      // 380번: 햇빛 색 · 세기는 해 높이에 따라(sunTone)
     SUNU.uSunC.value.set(sc[0] * sg * k, sc[1] * sg * k, sc[2] * sg * k);
@@ -2872,7 +3108,7 @@
     var lv = lvOf(gi); return [(GLW.sd[lv] || 0) * ts, ((GLW.sd[lv] || 0) + (GLW.sf[lv] || 0)) * ts];
   }
   function shPool(sh) {      // 해가 들 때 바닥의 옅은 빛(앱의 창 앞 빛 판 patchMat을 다시 씀) — 속지를 지난 빛이 창 앞에 넓게 퍼진 것. 가린 몫만큼
-    if (!GLW.on || !sh || S.night) return 0;
+    if (!GLW.on || !sh || (LT.flow ? LT.out <= NIGHT : S.night)) return 0;
     return (GLW.pool[lvNow()] || 0) * shCov().p * ltSun() * GLS.k;
   }
   function shPatch() {      // ltAll 끝 — 속지를 걷고 칠 때마다 바닥의 옅은 빛을 따라 바꾼다(paintRoom만 기다리지 않게)
@@ -4657,7 +4893,7 @@
   }
   // ───── 담기 · 되돌리기 · 공간 바꾸기 ─────
   function pack(full) {
-    if (LT.dirty && !GUEST && !QUICK) C.lt = { out: Math.round(LT.tg * 1000) / 1000, k: LT.k, on: LT.touched ? LT.on : null, cf: LT.cf != null ? LT.cf : null, cove: LT.cove ? 1 : 0 /* 389번 */, mo: LT.mo != null ? LT.mo : null, hr: LT.hr != null ? LT.hr : null /* 380번 */ };      // 364번 · 389번: 해 시간 · 커튼박스 간접등
+    if (LT.dirty && !GUEST && !QUICK) C.lt = { out: Math.round(LT.tg * 1000) / 1000, k: LT.k, on: LT.touched ? LT.on : null, cf: LT.cf != null ? LT.cf : null, cove: LT.cove ? 1 : 0 /* 389번 */, mo: LT.mo != null ? LT.mo : null, hr: LT.hr != null ? LT.hr : null, wx: LT.wx /* 390번 */ };      // 364번 · 389번 · 390번: 달 · 시간 · 날씨 3단계 · 커튼박스 간접등
     var g = GT, o = { R: g ? { W: g[0], D: g[1], H: g[2], T: R.T } : R, WINS: winsNow(), C: C, boxes: BOXES.map(function (b, i) { return { on: b.on, h: g ? g[3 + i * 2] : b.h, d: g ? g[4 + i * 2] : b.d, len: b.len, at: b.at }; }), A: A, P: P, wall: S.wall, floor: S.floor, seq: S.seq, DELTA: DELTA,
       items: S.items.map(function (i) { return { id: i.id, type: i.type, w: i.w, h: i.h, d: i.d, si: i.si, hc: i.hc, x: i.x, z: i.z, wall: i.wall, rot: i.rot, hex: i.hex, cn: i.cn, m: i.m, m0: i.m0, gap: i.gap, face: i.face, sh: i.sh }; }) };      // 344번: face 돌린 방향
     if (full) { o.step = S.step; o.q = S.q; o.view = S.view; o.part = S.part; o.cmp = S.cmp; }
@@ -4890,7 +5126,7 @@
       t.fn(ease(k)); if (k >= 1) { tweens.splice(i, 1); if (t.done) t.done(); }
     }
     scene.scale.set(FL.w, 1, FL.d);      // 263번: 점 → 선(가로) → 바닥(세로) — 짓기 밖에서는 늘 1
-    updateCam(); updateOver(); sunSync(); if (SUN.on && SUN.dirty) { if (SUN.mv && now - (SUN.t || 0) < 100) { if (!SUN.later) SUN.later = setTimeout(function () { SUN.later = 0; invalidate(); }, 110); } else { SUN.mv = false; SUN.t = now; sunMaps(); } } renderer.render(scene, cam);      // 381번: SUN.mv — 여닫는 동안(커튼 틈 햇빛)은 0.1초에 한 번      // 360번: 해 지도는 방이 바뀐 뒤 처음 그릴 때만
+    updateCam(); updateOver(); sunSync(); if (SUN.on && SUN.dirty) { var smGap = LT.flow ? 65 : 100; if (SUN.mv && now - (SUN.t || 0) < smGap) { if (!SUN.later) SUN.later = setTimeout(function () { SUN.later = 0; invalidate(); }, smGap + 10); } else { SUN.mv = false; SUN.t = now; sunMaps(); } } renderer.render(scene, cam);      // 381번 · 390번: 여닫기(0.1초) · 시간 흐름(65ms) 태블릿 최적화
     renderer.autoClear = false;      // 293번: 방 → 방 안 밝기 · 조명 색을 곱함 → 그 위에 창밖 · 커튼 · 블라인드(4번 층)
     if (LAMPV[0] < 0.999 || LAMPV[1] < 0.999 || LAMPV[2] < 0.999) renderer.render(lampScene, lampCam);
     if (SUN.on || LMP.on) sunPass();      // 362번: 천장 등빛도 같은 판      // 360번: 해가 닿는 자리에 햇빛을 더한다 — 방 밝기를 곱한 뒤라 어두운 방에서도 빛줄기는 밝다
@@ -5328,14 +5564,62 @@
   });
   on('pointercancel', function (e) { if (PINCH.has(e.pointerId)) { PINCH.delete(e.pointerId); if (PINCH.size < 2) pinch0 = null; } nudgeStop(); if (drag && e.pointerId === drag.pid) { var d = drag; endDrag(); if (d.type === 'fur') { d.it.ghost = false; d.it.gx = d.it.gz = null; buildFurs(); } render(); } });
   on('wheel', function (e) { if (!ALIVE || e.target !== canvas || V.t <= 0.5 || V.h >= 0.5) return; e.preventDefault(); V.ed = clamp(V.ed * Math.exp(clamp(e.deltaY, -120, 120) * 0.0014), EDMIN, EDMAX); invalidate(); }, { passive: false });      // 383번: 마우스 휠로 눈높이 앞뒤 거리
-  // 293번: 빛 조절 — 막대는 손가락을 그대로 따라오고(빛은 그 뒤를 미끄러지듯), 빛 색은 칸에 붙는다. 자판 화살표로도
-  on('pointerdown', function (e) { var el = e.target.closest('[data-ltx]'); if (!el || !ALIVE) return; if (el.dataset.ltx === 'sl') keep(); if (LTH) LTH.el.classList.remove('hold'); e.preventDefault(); LTH = { el: el, pid: e.pointerId }; el.classList.add('hold'); over.classList.remove('hgw'); try { el.setPointerCapture(e.pointerId); } catch (err) {} ltGrab(el, e, true); });
-  on('pointermove', function (e) { if (LTH && e.pointerId === LTH.pid) ltGrab(LTH.el, e, true); });
-  function ltDrop(e) { if (!LTH || e.pointerId !== LTH.pid) return; var el = LTH.el; LTH = null; el.classList.remove('hold'); if (el.dataset.ltx === 'out') ltOut(LT.tg, false); else if (el.dataset.ltx === 'sl') slSet(slNow(), false); else if (el.dataset.ltx === 'nla' || el.dataset.ltx === 'nlg' || el.dataset.ltx === 'nly') nlSet(el.dataset.ltx, nlV(el.dataset.ltx), false); /* 378번 · 383번 */ }      // 365번
+  // 293번 · 390번: 빛 조절 — 막대는 손가락을 그대로 따라오고, 달·해 캡슐은 누르면 즉시 · 잡고 옆으로 밀면 스르르 흐름
+  function dnTarget(dx, btnKey) {      // 미는 방향 우선(왼쪽=밤 · 오른쪽=낮), 이미 그 상태면 잡은 단추 쪽으로
+    var curN = isNightNow(), wantN = dx < 0;
+    if (wantN === curN) wantN = (btnKey === 'min');
+    return wantN;
+  }
+  function dnClear() {
+    var dn = $('ltdn'); if (dn) { dn.classList.remove('drag'); var ng = $('ltng'), dy = $('ltdy'); if (ng) ng.classList.remove('hint'); if (dy) dy.classList.remove('hint'); }
+  }
+  on('pointerdown', function (e) {
+    if (!ALIVE) return;
+    var dnb = e.target.closest('#r3d-ltdn [data-ltb]');
+    if (dnb) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (DN_DRAG) dnClear();
+      DN_SKIP = 0;
+      DN_DRAG = { pid: e.pointerId, x0: e.clientX, key: dnb.dataset.ltb, moved: false, el: dnb };
+      try { dnb.setPointerCapture(e.pointerId); } catch (err) {}
+      return;
+    }
+    var el = e.target.closest('[data-ltx]'); if (!el) return; if (el.dataset.ltx === 'sl') keep(); if (LTH) LTH.el.classList.remove('hold'); e.preventDefault(); LTH = { el: el, pid: e.pointerId }; el.classList.add('hold'); over.classList.remove('hgw'); try { el.setPointerCapture(e.pointerId); } catch (err) {} ltGrab(el, e, true);
+  });
+  on('pointermove', function (e) {
+    if (DN_DRAG && e.pointerId === DN_DRAG.pid) {
+      var dx = e.clientX - DN_DRAG.x0;
+      if (Math.abs(dx) >= 16) {
+        DN_DRAG.moved = true;
+        var dn = $('ltdn'), wantN = dnTarget(dx, DN_DRAG.key);
+        if (dn) dn.classList.add('drag');
+        var ng = $('ltng'), dy = $('ltdy');
+        if (ng) ng.classList.toggle('hint', wantN);
+        if (dy) dy.classList.toggle('hint', !wantN);
+      } else if (DN_DRAG.moved) {
+        DN_DRAG.moved = false; dnClear();      // 원래 자리로 되돌리면 취소
+      }
+      return;
+    }
+    if (LTH && e.pointerId === LTH.pid) ltGrab(LTH.el, e, true);
+  });
+  function ltDrop(e) {
+    if (DN_DRAG && e.pointerId === DN_DRAG.pid) {
+      var dg = DN_DRAG; DN_DRAG = null; dnClear();
+      if (dg.moved && e.type !== 'pointercancel') {
+        var dx = e.clientX - dg.x0, wantN = dnTarget(dx, dg.key);
+        DN_SKIP = performance.now() + 350;
+        if (TMP) tmOpen(false); if (LMP.open) lmOpen(false); if (NLP) nlOpen(false); if (SCNP) scnOpen(false);
+        tmGoTo(moNow(), wantN ? LTN_HR : ltDayHr(), false);
+      }
+      return;
+    }
+    if (!LTH || e.pointerId !== LTH.pid) return; var el = LTH.el; LTH = null; el.classList.remove('hold'); if (el.dataset.ltx === 'sl') slSet(slNow(), false); else if (el.dataset.ltx === 'nla' || el.dataset.ltx === 'nlg' || el.dataset.ltx === 'nly') nlSet(el.dataset.ltx, nlV(el.dataset.ltx), false); /* 378번 · 383번 */
+  }
   on('pointerup', ltDrop); on('pointercancel', ltDrop);
   on('keydown', function (e) {
     var el = e.target.closest ? e.target.closest('[data-ltx]') : null, d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0; if (!el || !d || !ALIVE) return;
-    e.preventDefault(); if (el.dataset.ltx === 'out') ltOut(LT.tg + d * 0.05, true); else if (el.dataset.ltx === 'sl') { keep(); slSet(slNow() + d * 0.25, false); } else if (el.dataset.ltx === 'nla' || el.dataset.ltx === 'nlg' || el.dataset.ltx === 'nly') nlSet(el.dataset.ltx, nlV(el.dataset.ltx) + d * 0.05, false); /* 378번 · 383번 */ else if (el.dataset.ltx === 'mo' || el.dataset.ltx === 'hr') tmStep(el.dataset.ltx, d); /* 380번 */ else { LT.k = clamp(LT.k + d, 0, 5); LT.dirty = true; if (!ltIsOn() && !LT.cove) { LT.on = true; LT.touched = true; } ltPaint(); ltGo(); }      // 365번 · 389번: 단독 무드등 유지
+    e.preventDefault(); if (el.dataset.ltx === 'sl') { keep(); slSet(slNow() + d * 0.25, false); } else if (el.dataset.ltx === 'nla' || el.dataset.ltx === 'nlg' || el.dataset.ltx === 'nly') nlSet(el.dataset.ltx, nlV(el.dataset.ltx) + d * 0.05, false); /* 378번 · 383번 */ else { LT.k = clamp(LT.k + d, 0, 5); LT.dirty = true; if (!ltIsOn() && !LT.cove) { LT.on = true; LT.touched = true; } ltPaint(); ltGo(); }      // 365번 · 389번 · 390번
   });
   on('click', function (e) {
     if (!ALIVE) return;
@@ -5343,9 +5627,21 @@
     if (LMP.open && !e.target.closest('.lcfw')) lmOpen(false);      // 362번: 펼친 조명 구성은 다른 곳을 누르면 닫힘
     if (NLP && !e.target.closest('#r3d-nlp, #r3d-nl')) nlOpen(false);      // 378번: 가로등 작은 창도 다른 곳을 누르면 닫힘(빛은 켜진 채)
     if (SCNP && !e.target.closest('#r3d-scnp, #r3d-scn')) scnOpen(false);      // 384번: 창밖 · 층수 작은 창도 다른 곳을 누르면 닫힘
-    if (TMP && !e.target.closest('.ltmw')) tmOpen(false);      // 380번: 해 작은 창도 다른 곳을 누르면 닫힘(고른 달 · 시간은 그대로)
+    if (TMP && !e.target.closest('.ltmw')) tmOpen(false);      // 390번: 시간 작은 창도 다른 곳을 누르면 닫힘(확인 안 누르면 그대로)
     if (lcf) { lmPick(+lcf.dataset.ltcf); return; }
-    if (ltb) { if (ltb.dataset.ltb === 'on') { LT.on = !ltIsOn(); LT.touched = true; LT.dirty = true; ltPaint(); ltGo(); } else if (ltb.dataset.ltb === 'cove') { LT.cove = !LT.cove; LT.dirty = true; ltPaint(); ltGo(); } else if (ltb.dataset.ltb === 'cf') lmOpen(!LMP.open); else if (ltb.dataset.ltb === 'tm') tmTap(); /* 380번 · 389번 */ else ltOut(ltb.dataset.ltb === 'max' ? 1 : 0, false); return; }      // 전구 = 메인등 / 간접등 = 커튼박스 / 달 · 해 = 막대 끝으로
+    if (ltb) {
+      var k = ltb.dataset.ltb;
+      if ((k === 'min' || k === 'max') && performance.now() < DN_SKIP) { DN_SKIP = 0; return; }
+      if (k === 'on') { LT.on = !ltIsOn(); LT.touched = true; LT.dirty = true; ltPaint(); ltGo(); }
+      else if (k === 'cove') { LT.cove = !LT.cove; LT.dirty = true; ltPaint(); ltGo(); }
+      else if (k === 'cf') lmOpen(!LMP.open);
+      else if (k === 'tm') tmTap();
+      else if (k === 'tmok') tmConfirm();
+      else if (k === 'wx') ltWxNext();
+      else if (k === 'min') tmGoTo(moNow(), LTN_HR, true);
+      else if (k === 'max') tmGoTo(moNow(), ltDayHr(), true);
+      return;
+    }
     if (e.target.closest('[data-ltx]')) return;
     if (GUEST) { var gt = e.target.closest('[data-g], [data-gk]'); if (gt) guestTap(gt); return; }      // 260번: 손님용
     var t = e.target, kn = t.closest('[data-nudge]'), v = t.closest('[data-view]'), st = t.closest('.steps [data-step]'), pk = t.closest('[data-pok]'), op = t.closest('[data-opt]'), ky = t.closest('[data-key]'), fl = t.closest('[data-fld]'), rc = t.closest('[data-rec]'), gf = t.closest('[data-gofab]');
@@ -5372,7 +5668,7 @@
     var fpk = t.closest('[data-flrpick]'); if (fpk) { keep(); setFloor(fpk.dataset.flrpick); return; }
     var dpk = t.closest('[data-sidepick]'); if (dpk) { keep(); setSide(dpk.dataset.sidepick); return; }
     var shk = t.closest('[data-sashpick]'); if (shk) { keep(); setSash(shk.dataset.sashpick); return; }
-    if (t.closest('#r3d-nl')) { C.nl = !C.nl; nlOpen(C.nl); LT.sig = '';      /* 378번: 켜면 작은 창이 뜨고, 한 번 더 누르면 끔 */ if (C.nl && LT.tg > NIGHT) ltOut(0, false); else { ltAll(); render(false); } return; }      // 366번(결정 #570): 켜고 끔 — 낮에 켜면 빛 막대가 밤으로 옮겨 감
+    if (t.closest('#r3d-nl')) { C.nl = !C.nl; nlOpen(C.nl); LT.sig = '';      /* 378번 · 390번: 켜면 작은 창이 뜨고, 낮에 켜면 밤(21시)으로 */ if (C.nl && !isNightNow()) tmGoTo(moNow(), LTN_HR, true); else { ltAll(); render(false); } return; }
     if (t.closest('#r3d-furs')) { S.hideFur = ((+S.hideFur || 0) + 1) % 3; if (S.hideFur === 2 && S.sel && S.sel.fur != null) S.sel = null; buildFurs(); paintUI(); invalidate(); return; }      // 342번: 누를 때마다 보임 → 선만 → 안 보임 → 보임
     var ngt = t.closest('[data-night]'); if (ngt) { var wantN = ngt.dataset.night === '1'; if (S.night !== wantN) { S.night = wantN; render(); } return; }
     if (t.closest('#r3d-remove')) { var it = selItem(); if (it) { keep(); S.items.splice(S.items.indexOf(it), 1); S.sel = null; buildFurs(); sharesDirty = true; render(); } }
@@ -5624,7 +5920,7 @@
   }
   function stop() {
     scnOpen(false);
-    if (LT.raf) { cancelAnimationFrame(LT.raf); LT.raf = 0; } if (LTH) { LTH.el.classList.remove('hold'); LTH = null; }      // 닫기 — 그리기를 멈추고 기다리던 일을 모두 푼다(그리는 판은 다음에 다시 쓴다)
+    LT.flow = null; SUN.mv = false; DN_DRAG = null; DN_SKIP = 0; dnClear(); tmWheelStopDrag(); if (TMP) tmOpen(false); if (LT.raf) { cancelAnimationFrame(LT.raf); LT.raf = 0; } if (LTH) { LTH.el.classList.remove('hold'); LTH = null; }      // 390번: 흐름 · 스와이프 · 휠 상태까지 모두 정리
     SESSION++; ALIVE = false; LIVE = -1; ONFIN = null; GUEST = null; QUICK = false; FIN = null;
     if (raf) { cancelAnimationFrame(raf); raf = 0; } OPDUE = false; if (SUN.later) { clearTimeout(SUN.later); SUN.later = 0; }      // 381번: 기다리던 여닫기 · 해 지도도 푼다
     tweens.length = 0; clearTimeout(advT); if (NUDGE) { clearTimeout(NUDGE.t); NUDGE = null; } if (drag) endDrag(); PINCH.clear(); pinch0 = null; glideId++; GT = null; BEAT = false;
@@ -5757,13 +6053,13 @@
       scn: function () { var ks = Object.keys(SCNC).filter(function (k) { return SCNC[k] && SCNC[k].ready; }); return { ready: SCN.ready, key: SCN.key, side: SCN.side, tier: SCN.tier, ck: SCN.ck, bay: bayIdxNow(), bayOff: baySceneOff(), cacheSize: ks.length, mean: SCN.mean, nmean: SCN.nmean }; },
       sash: function () { return { hex: sashHexNow(), lineHex: '#' + sashLineMat.color.getHexString(), lineOp: sashLineMat.opacity }; },
       ltB: function () { if (kindNow() !== 'blind') return null; var fb = ltFaceB(), bb = BB(), lk = ltLeaks(WINS[bb.j], bb), q = fb.slat ? ltSlat(ltSlatPh(), fb.kn) : null; return { kn: fb.kn, dark: fb.dark, face: fb.face, low: fb.low, pass: ltPassB(), leak: [lk.l, lk.r, lk.b], zo: bb.zo, inBox: bb.inBox, el: LT.el, slat: q }; },
-      lt: function () { return { out: LT.out, tg: LT.tg, on: ltIsOn(), onv: LT.onv, cf: lmCf(), cove: !!LT.cove, covev: LT.covev, lmpOn: LMP.on, lmpN: LMPU.uLmN.value, mainN: LMP.mainE.length, coveN: LMP.coveE.length, touched: LT.touched, rate: LAYER.drape && LAYER.drape.hex && (kindNow() === 'double' || kindNow() === 'drape') ? 1 - ltDT(0) : null, k: LTK[LT.k], mul: ltMul(), pass: LT.pv, room: ltIn(), back: ltBack(), sun: ltSun() }; }, ltSet: function (o) { if (o.el != null) { LT.el = clamp(+o.el, 5, 80); blindsGeo(); } if (o.on != null) { LT.on = !!o.on; LT.touched = true; } if (o.cf != null) { LT.cf = clamp(Math.round(+o.cf), 0, 4); LT.dirty = true; } if (o.cove != null) { LT.cove = !!o.cove; LT.dirty = true; } if (o.k != null) LT.k = clamp(o.k, 0, 5); if (o.out != null) { LT.tg = clamp(o.out, 0, 1); S.night = LT.tg <= NIGHT; } LT.sig = ''; ltSnap(); ltPaint(); }, slit: function (v) { C.slit = v; slitGo(); }, snap: function () { return snapShot(); }, openTo: function (v, sv) { C.open = clamp(v, 0, 1); if (sv != null) C.sopen = clamp(sv, 0, 1); LT.snap = true; openGeo(); syncOpen(); paintUI(); LT.snap = false; },
+      lt: function () { return { out: LT.out, tg: LT.tg, mo: moNow(), mov: moDraw(), hr: tmNow(), hrv: hrDraw(), wx: LT.wx, wxv: LT.wxv, flowing: !!LT.flow, night: isNightNow(), on: ltIsOn(), onv: LT.onv, cf: lmCf(), cove: !!LT.cove, covev: LT.covev, lmpOn: LMP.on, lmpN: LMPU.uLmN.value, mainN: LMP.mainE.length, coveN: LMP.coveE.length, touched: LT.touched, rate: LAYER.drape && LAYER.drape.hex && (kindNow() === 'double' || kindNow() === 'drape') ? 1 - ltDT(0) : null, k: LTK[LT.k], mul: ltMul(), pass: LT.pv, room: ltIn(), back: ltBack(), sun: ltSun(), skyEl: sunSky()[1], sunC: [SUNU.uSunC.value.x, SUNU.uSunC.value.y, SUNU.uSunC.value.z] }; }, ltSet: function (o) { if (o.el != null) { LT.el = clamp(+o.el, 5, 80); blindsGeo(); } if (o.on != null) { LT.on = !!o.on; LT.touched = true; } if (o.cf != null) { LT.cf = clamp(Math.round(+o.cf), 0, 4); LT.dirty = true; } if (o.cove != null) { LT.cove = !!o.cove; LT.dirty = true; } if (o.k != null) LT.k = clamp(o.k, 0, 5); if (o.wx != null) { LT.wx = LT.wxv = clamp(Math.round(+o.wx), 0, 2); LT.dirty = true; } if (o.mo != null) { LT.mo = clamp(Math.round(+o.mo), 1, 12); LT.dirty = true; } if (o.hr != null) { LT.hr = clamp(Math.round(+o.hr * 2) / 2, 0, 23.5); LT.dirty = true; if (!isNightAt(moNow(), LT.hr)) LT.dayHr = LT.hr; } if (o.flow) { tmGoTo(moNow(), tmNow(), false); return; } if (o.out != null && o.hr == null && o.wx == null) { LT.flow = null; LT.tg = LT.out = clamp(o.out, 0, 1); S.night = LT.tg <= NIGHT; LT.sig = ''; render(false); ltPaint(); return; } LT.tg = ltOutAt(moNow(), tmNow(), LT.wx); S.night = isNightNow(); LT.sig = ''; ltSnap(); ltPaint(); }, slit: function (v) { C.slit = v; slitGo(); }, snap: function () { return snapShot(); }, openTo: function (v, sv) { C.open = clamp(v, 0, 1); if (sv != null) C.sopen = clamp(sv, 0, 1); LT.snap = true; openGeo(); syncOpen(); paintUI(); LT.snap = false; },
       slv: function () { return SLV; }, hemv: function () { return [HEMV, DHEMV]; }, lampv: function () { return LAMPV.slice(); }, undo: undo, undoN: function () { return UNDO.length; }, surfs: SURFS,
       camY: function () { return cam.position.y; }, setEyeH: setEyeH, runners: function (gi) { var st = POOL['c' + (gi || 0)]; return st ? { d: st.dr && st.dr.u ? Array.from(st.dr.u) : null, s: st.sr && st.sr.u ? Array.from(st.sr.u) : null } : null; },
       l2s: function (wall, x, y, z) { WG[wall].updateMatrixWorld(); var q = L2W(wall, x, y, z).clone().project(cam), r = stage.getBoundingClientRect(); return { x: r.left + (q.x * 0.5 + 0.5) * r.width, y: r.top + (-q.y * 0.5 + 0.5) * r.height }; } };
   }
   DEF = pack(true);
-  return { settled: settled, snap: snapShot, start: start, stop: stop, back: goBack, finish: finish, key: onKey, blur: function () { nudgeStop(); PINCH.clear(); pinch0 = null; }, alive: function () { return ALIVE; }, info: info, peek: peek };
+  return { settled: settled, snap: snapShot, start: start, stop: stop, back: goBack, finish: finish, key: onKey, blur: function () { nudgeStop(); PINCH.clear(); pinch0 = null; DN_DRAG = null; dnClear(); tmWheelStopDrag(); if (LTH) { LTH.el.classList.remove('hold'); LTH = null; } }, alive: function () { return ALIVE; }, info: info, peek: peek };
   }      // makeEngine 끝
 
   // ───────── 앱 → 입체 방: 받은 값 읽기(258번) — 크기는 폰 실측 → 앱의 크기 → 기본값(측정에서 확인) 순 ─────────
