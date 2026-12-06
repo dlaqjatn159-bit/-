@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261416';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261417';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -970,7 +970,7 @@
     });
     g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
   }
-  var MTL = { pearl: [0.1, 0.34], hair: [0.15, 0.26] };      // 385번: 알루미늄 광택 — [세기, 폭(날개 폭의 몫)] 시안 값(화면 확인에서 사장님 느낌으로 맞춤)
+  var MTL = { pearl: [0.22, 0.30], hair: [0.28, 0.22] };      // 387번: 알루미늄 광택 보강 — 펄(넓고 은은한 진주빛) · 헤어라인(선명한 금속 반사)
   function metalK(kn, ph) {      // 날개 면의 빛나는 띠(꼭짓점 밝기 곱) — 금속 면이 창 · 천장 빛을 눈 쪽으로 되비추는 자리. 날개가 설수록(닫힘) 창 쪽 끝으로 옮겨 감. 금속이 아니면 늘 1
     var p = kn === 'alu' && LAYER.blind && LAYER.blind.pat, q = p && p.k === 'metal' ? MTL[p.m] : null, c;
     if (!q) { var one = function () { return 1; }; one.seg = one; return one; }
@@ -2926,7 +2926,7 @@
         a0 = Math.max(0, y + b0); a1 = Math.min(bb.h, y + per); if (a1 - a0 > 0.0005) thin2.push([a0, a1]);
       }
       setGeo(b.m, ltBandGeo(vbw, bb.h, opq, 0, b0, true)); setGeo(b.m2, bandGeo(vbw, bb.h, thin)); setGeo(b.sm, ltBandGeo(vbw, bb.h, opq2, BACKK, b0, false)); setGeo(b.m4, bandGeo(vbw, bb.h, thin2));
-      var bp = bandPat(); if (bp) { bandUv(b.m.geometry, opq, vbw, b0, false, bp.k === 'band2'); bandUv(b.sm.geometry, opq2, vbw, b0, true, bp.k === 'band2'); }      // 385번: 콤비 무늬 — 솔리드 띠마다 한 장
+      var bp = bandPat(); if (bp) { var isTwo = bp.k === 'band2' || bp.k === 'jacq'; bandUv(b.m.geometry, opq, vbw, b0, false, isTwo); bandUv(b.sm.geometry, opq2, vbw, b0, true, isTwo); }      // 387번: 콤비 무늬 — 두 색(band2) · 자카드 교대(jacq)는 홀·짝 띠 번갈아
       b.sm.position.z = b.m4.position.z = QUICK ? -0.012 : -CGAP;      // 두 겹 사이 — 365번: 실제처럼 밑대 두께만큼 띄움(비스듬히 보면 띠가 어긋나 보인다). 멈춘 그림은 그대로
       b.shd = [by, per, b0, 0];      // 365번: 뒷장이 받는 등빛을 앞장 솔리드 띠가 가린다(위에서부터 띠 차례)
       var sq = sunPlan(), shf = QUICK || !SUN.ok ? 0 : CGAP * Math.tan(sq.el) / Math.max(0.3, Math.cos(sq.yaw)); if (shf > 0.0005) opq2 = opq2.map(function (r) { return [r[0] + shf, r[1] + shf]; });      // 365번: 해가 위에서 비스듬히 오므로 뒷장 띠의 그림자는 앞장에서 간격 × tan(해 높이)만큼 아래에 진다(띠 그림은 이미 그렸음 — 그림자 자리만)
@@ -5589,12 +5589,15 @@
   //  band2 { c: [첫 띠, 둘째 띠] } 솔리드 띠가 번갈아(바이오 엘리스) · grad { c: [위 연한 끝, 아래 진한 끝] } 띠마다 위 → 아래(레인보우) · grain { c: [바탕, 결 줄], q 결 몫, t 맨 위 밝은 띠 mm } 결 줄이 아래로 갈수록 빽빽(알로스우드)
   //  stripe { s: [[색, mm] 위 → 아래], g: { c 반짝이 색, p 반짝이 줄 간격 mm, a 면적 몫 } } 여러 색 가는 줄 + 금색 반짝이 실(돌체) · metal { m: pearl 펄 | hair 헤어라인 } · perf { z: [막힘, 타공, …] mm | null 전체 타공 }
   //  콤비 넷은 솔리드 띠 한 장 = 무늬 한 장(띠마다 되풀이, 멀리 볼수록 띠의 평균 색으로 모임). 알루미늄 둘은 입체 방에서 광택 · 구멍으로 드는 빛만, 작은 결 · 구멍은 견본 칩에서(결정 #628 ①)
-  var PAT_BAND = { band2: 1, grad: 1, grain: 1, stripe: 1 };
+  var PAT_BAND = { band2: 1, grad: 1, grain: 1, stripe: 1, jacq: 1 };      // 387번: jacq(오리온 · 헤라 자카드 ↔ 가로 줄무늬 교대) 추가
   function patN(v, a, b, d) { v = +v; return isFinite(v) && v >= a && v <= b ? v : d; }
   function patOf(p) {      // 받은 pat → 그릴 모양 · 못 그리면 null(지금처럼 한 색 · 실 무늬)
     if (!p || typeof p !== 'object') return null;
     var k = p.k, c = Array.isArray(p.c) ? p.c.map(hexOk) : [], s, g, z;
-    if ((k === 'band2' || k === 'grad' || k === 'grain') && c.length === 2 && c[0] && c[1]) return k === 'grain' ? { k: k, c: c, q: patN(p.q, 0.1, 0.9, 0.4), t: patN(p.t, 0, 40, 8) } : { k: k, c: c };      // grain q: 결 줄이 덮는 몫(없으면 0.4) · t: 맨 위 밝은 띠 mm(없으면 8 — 사장님 12-06 자로 잼: AW-201 · 204 · 206은 14, 205는 0)
+    if (k === 'band2' && c.length === 2 && c[0] && c[1]) return { k: k, c: c };
+    if (k === 'grad' && c.length >= 2 && c.length <= 6 && c.every(Boolean)) return { k: k, c: c };      // 387번: 레인보우 3색(위 → 가운데 → 아래) 등 다색 그라데이션 지원
+    if (k === 'grain' && (c.length === 2 || c.length === 3) && c.every(Boolean)) return { k: k, c: c, q: patN(p.q, 0.1, 0.9, 0.45), t: patN(p.t, 0, 40, 14) };      // 387번: 알로스우드 3실 직조 · 맨 위 밝은 띠 t mm(AW-205는 0)
+    if (k === 'jacq' && (p.m === 'orion' || p.m === 'hera') && c.length === 2 && c[0] && c[1]) return { k: k, m: p.m, c: c, st: Math.round(patN(p.st, 5, 25, 15)) };      // 387번: 오리온 · 헤라 교대 2띠(홀수 띠 자카드 · 짝수 띠 가로 줄무늬)
     if (k === 'stripe' && Array.isArray(p.s)) {
       s = p.s.filter(function (q) { return Array.isArray(q) && hexOk(q[0]) && +q[1] > 0; }).map(function (q) { return [q[0], +q[1]]; }); g = p.g && typeof p.g === 'object' ? p.g : {};
       return s.length >= 2 && s.length <= 300 ? { k: k, s: s, g: { c: hexOk(g.c) || '#E9D29A', p: patN(g.p, 1, 20, 2.5), a: patN(g.a, 0, 0.1, 0.02) } } : null;
@@ -5607,56 +5610,167 @@
   function patLin(h) { return [1, 3, 5].map(function (j) { var v = parseInt(h.slice(j, j + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); }
   function patEnc(v) { v = v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(Math.max(0, v), 1 / 2.4) - 0.055; return Math.round(Math.max(0, Math.min(1, v)) * 255); }
   function patY(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
-  function bandCanvas(p, n, seed, mm) {      // 솔리드 띠 한 장(위 → 아래)을 n × n 칸에(band2는 위 반 · 아래 반에 두 장). mm: 띠 높이. 색은 빛 기준(선형)으로 칠함
+  function patJacqMask(m, w, h) {      // 387번: 오리온(물결 지브라) · 헤라(꽃·나뭇잎 덩굴) 자카드 무늬 마스크(좌우 이음매 없음 · 1:1 비율)
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var g = cv.getContext('2d');
+    if (m === 'orion') {
+      var im = g.createImageData(w, h), d = im.data, x, y, u, v, idx;
+      for (y = 0; y < h; y++) {
+        v = y / h;
+        for (x = 0; x < w; x++) {
+          u = x / w;
+          var ph1 = u * 2.0 + v * 3.6 + 0.30 * Math.sin(u * 6.2832 + v * 4.4) + 0.14 * Math.sin(u * 12.5664 - v * 6.8 + 1.1) + 0.10 * Math.cos(u * 6.2832 - v * 9.0);
+          var th1 = 0.06 + 0.26 * (0.5 + 0.5 * Math.sin(u * 6.2832 + v * 7.8 + 0.6));
+          var e1 = lim((Math.sin(ph1 * 6.2832) - th1) * 9.0 + 0.5, 0, 1);
+          var ph2 = u * 1.0 - v * 2.4 + 0.22 * Math.cos(u * 6.2832 + v * 5.2);
+          var e2 = lim((Math.sin(ph2 * 6.2832) - 0.62) * 9.5 + 0.5, 0, 1);
+          var val = Math.max(e1, e2 * 0.94);
+          idx = (y * w + x) * 4; d[idx] = d[idx + 1] = d[idx + 2] = Math.round(val * 255); d[idx + 3] = 255;
+        }
+      }
+      g.putImageData(im, 0, 0); return cv;
+    }
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    g.save(); g.scale(1, h / w);      // 3D(75×75mm)에서 왜곡 없도록 정사각형 좌표계로 그림
+    g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
+    function leaf(cx, cy, ang, len, wid) {
+      g.save(); g.translate(cx, cy); g.rotate(ang);
+      g.beginPath(); g.moveTo(0, 0);
+      g.bezierCurveTo(len * 0.28, -wid, len * 0.72, -wid * 0.72, len, 0);
+      g.bezierCurveTo(len * 0.72, wid * 0.72, len * 0.28, wid, 0, 0);
+      g.fill(); g.restore();
+    }
+    function blossom(cx, cy, ang, sz) {
+      g.save(); g.translate(cx, cy); g.rotate(ang);
+      leaf(0, 0, -0.52, sz * 0.92, sz * 0.30); leaf(0, 0, 0.0, sz * 1.15, sz * 0.34); leaf(0, 0, 0.52, sz * 0.92, sz * 0.30);
+      g.restore();
+    }
+    for (var ox = -1; ox <= 1; ox++) {
+      g.save(); g.translate(ox * w, 0);
+      g.lineWidth = Math.max(1.8, w * 0.022);
+      g.beginPath(); g.moveTo(0, w * 0.80); g.bezierCurveTo(w * 0.22, w * 0.82, w * 0.26, w * 0.20, w * 0.50, w * 0.20); g.bezierCurveTo(w * 0.74, w * 0.20, w * 0.78, w * 0.82, w, w * 0.80); g.stroke();
+      g.lineWidth = Math.max(1.3, w * 0.015);
+      g.beginPath(); g.moveTo(w * 0.22, w * 0.54); g.quadraticCurveTo(w * 0.08, w * 0.36, w * 0.16, w * 0.14); g.stroke();
+      g.beginPath(); g.moveTo(w * 0.74, w * 0.44); g.quadraticCurveTo(w * 0.90, w * 0.58, w * 0.82, w * 0.86); g.stroke();
+      g.beginPath(); g.moveTo(w * 0.46, w * 0.22); g.quadraticCurveTo(w * 0.56, w * 0.52, w * 0.44, w * 0.76); g.stroke();
+      blossom(w * 0.16, w * 0.18, -1.25, w * 0.23); blossom(w * 0.44, w * 0.74, 1.35, w * 0.22); blossom(w * 0.82, w * 0.82, 0.95, w * 0.21); blossom(w * 0.86, w * 0.22, -0.55, w * 0.19);
+      leaf(w * 0.06, w * 0.76, -0.65, w * 0.22, w * 0.075); leaf(w * 0.24, w * 0.54, 0.30, w * 0.24, w * 0.08); leaf(w * 0.31, w * 0.34, -0.90, w * 0.23, w * 0.075); leaf(w * 0.48, w * 0.22, -0.18, w * 0.24, w * 0.08);
+      leaf(w * 0.54, w * 0.36, 0.55, w * 0.21, w * 0.07); leaf(w * 0.66, w * 0.28, -0.75, w * 0.22, w * 0.075); leaf(w * 0.74, w * 0.46, -0.35, w * 0.23, w * 0.075); leaf(w * 0.65, w * 0.66, 2.35, w * 0.21, w * 0.07);
+      leaf(w * 0.24, w * 0.86, -2.55, w * 0.20, w * 0.07); leaf(w * 0.04, w * 0.36, 0.35, w * 0.19, w * 0.065);
+      g.restore();
+    }
+    g.restore(); return cv;
+  }
+  function bandCanvas(p, n, seed, mm) {      // 솔리드 띠 한 장(위 → 아래)을 n × n 칸에(band2 · jacq는 위 반 · 아래 반에 두 장). mm: 띠 높이. 색은 빛 기준(선형)으로 칠함
     var cv = document.createElement('canvas'), g, im, d, F = new Float32Array(n * n * 3), R = patRand(seed), px = mm / n, x, y, i, j;
     function put(x, y, c) { var q = (y * n + x) * 3; F[q] = c[0]; F[q + 1] = c[1]; F[q + 2] = c[2]; }
     function row(y, c) { for (var x = 0; x < n; x++) put(x, y, c); }
     function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
-    if (p.k === 'band2') { var A = patLin(p.c[0]), B = patLin(p.c[1]); for (y = 0; y < n; y++) row(y, y < n / 2 ? A : B); }
-    else if (p.k === 'grad') { var T = patLin(p.c[0]), D = patLin(p.c[1]); for (y = 0; y < n; y++) row(y, mix(T, D, (y + 0.5) / n)); }
-    else if (p.k === 'grain') {
-      var Bs = patLin(p.c[0]), Ln = patLin(p.c[1]), q = p.q, ts = Math.min(n - 1, Math.round(p.t / px)), Bt = mix(Bs, Ln, 0.05), Bd = mix(Bs, Ln, 0.14);      // q: 결 줄이 덮는 몫 · ts: 맨 위 밝은 띠(결 없음, 사장님 12-06 '흰색 띠에 가깝다 · 완전한 흰색은 아니고 가장 진한 색을 아주 살짝') · Bd: 그 아래 바탕(조금 더 가라앉음)
-      for (y = 0; y < n; y++) row(y, y < ts ? Bt : Bd);
-      y = ts;
-      while (y < n) {      // 결 줄 하나씩 — 굵기 0.3 ~ 2 mm(가는 것이 많게) · 아래로 갈수록 빽빽(t^1.6, 평균이 q) · 줄마다 군데군데 끊김(0.6 ~ 1, 가로로 이어 깔리게 한 장에 1 ~ 3번)
-        var th = Math.max(1, Math.round((0.3 + 1.7 * R() * R()) / px)), t = Math.min(1, (y - ts + th / 2) / (n - ts)), dn = lim(q / 0.8 * Math.pow(t, 1.6) / 0.385, 0, 0.97);
-        if (R() < dn) { var kk = 1 + Math.floor(R() * 3), ph = R(), du = 0.6 + 0.4 * R(), lc = mix(Ln, Bs, 0.25 * R()); for (j = 0; j < th && y + j < n; j++) for (x = 0; x < n; x++) if ((x / n * kk + ph) % 1 < du) put(x, y + j, lc); }
-        y += th;
+    function mul(c, m) { return [c[0] * m, c[1] * m, c[2] * m]; }
+    if (p.k === 'band2') {      // 387번: 바이오 엘리스 두 색 띠 + 미세 직물 가로결
+      var A = patLin(p.c[0]), B = patLin(p.c[1]);
+      for (y = 0; y < n; y++) {
+        var b0 = y < n / 2 ? A : B, rj0 = 1 + (R() - 0.5) * 0.032;
+        for (x = 0; x < n; x++) put(x, y, mul(b0, rj0 * (1 + 0.014 * Math.sin(x / n * 100.53 + y * 1.7))));
       }
-    } else if (p.k === 'stripe') {
+    } else if (p.k === 'grad') {      // 387번: 레인보우 다색(3색) 그라데이션 — 위(연함) → 가운데 → 아래(진함)
+      var stp = p.c.map(patLin), lst = stp.length - 1;
+      for (y = 0; y < n; y++) { var u = (y + 0.5) / n * lst, ix = Math.min(lst - 1, Math.floor(u)); row(y, mix(stp[ix], stp[ix + 1], u - ix)); }
+    } else if (p.k === 'grain') {      // 387번: 알로스우드 3색 실 가로 직조 + 세로 날실 교차 + 상단 t mm(하얀색 + 진한색 아주 살짝, AW-205는 0)
+      var C0 = patLin(p.c[0]), C2 = patLin(p.c[p.c.length - 1]), C1 = p.c.length >= 3 ? patLin(p.c[1]) : mix(C0, C2, 0.45);
+      var ts = Math.min(n - 1, Math.round(p.t / px)), warpCols = Math.max(10, Math.round(mm / 2.2)), warpPer = n / warpCols;
+      var Wcrisp = patLin('#F9F8F6'), Wtop = mix(mix(Wcrisp, C0, 0.14), C2, 0.025), Wfleck = mix(Wcrisp, C2, 0.11);
+      var warpCol = ts > 0 ? mix(Wcrisp, C0, 0.30) : mix(C0, C1, 0.52);
+      y = 0; var yi = 0;
+      while (y < ts) {
+        var th0 = Math.max(1, Math.round((0.55 + 0.50 * R()) / px)), yc0 = R() < 0.06 ? Wfleck : Wtop, sb0 = 1 + (R() - 0.5) * 0.03, ph0 = R() * 6.2832;
+        for (j = 0; j < th0 && y + j < ts; j++) {
+          var es0 = (th0 >= 2 && j === th0 - 1) ? 0.965 : 1.01;
+          for (x = 0; x < n; x++) {
+            var wp0 = ((x + (yi % 2) * warpPer * 0.5) % warpPer) / warpPer, wm0 = wp0 < 0.20 ? 1.02 : (wp0 < 0.34 ? 0.965 : 1.0);
+            put(x, y + j, mul(yc0, sb0 * (1 + 0.015 * Math.sin(x / n * 12.5664 + ph0)) * es0 * wm0));
+          }
+        }
+        y += th0; yi++;
+      }
+      while (y < n) {
+        var th = Math.max(1, Math.round((0.50 + 0.72 * R()) / px)), u2 = Math.min(1, (y - ts + th * 0.5) / Math.max(1, n - ts));
+        var w0 = Math.pow(1 - u2, 2.05) * 0.92 + 0.02, w1 = Math.sin(3.1416 * Math.pow(u2, 0.88)) * 0.86 + 0.10, w2 = Math.pow(u2, 1.48) * 1.05 + 0.035;
+        var rr = R() * (w0 + w1 + w2), yc = rr < w0 ? C0 : (rr < w0 + w1 ? C1 : C2), sb = 1 + (R() - 0.5) * 0.075, ph = R() * 6.2832, fq = 2 + Math.floor(R() * 4);
+        for (j = 0; j < th && y + j < n; j++) {
+          var es = (th >= 2 && j === th - 1) ? 0.915 : (j === 0 ? 1.035 : 1.0);
+          for (x = 0; x < n; x++) {
+            var sl = 1 + 0.035 * Math.sin(x / n * 6.2832 * fq + ph), wp = ((x + (yi % 2) * warpPer * 0.5) % warpPer) / warpPer, col = mul(yc, sb * sl * es);
+            if (wp < 0.22) col = mix(col, warpCol, ts > 0 ? 0.28 : 0.19);
+            else if (wp < 0.36) col = mul(col, 0.905);
+            put(x, y + j, col);
+          }
+        }
+        y += th; yi++;
+      }
+    } else if (p.k === 'stripe') {      // 387번: 돌체 세밀 가로줄 + 꼬인 금사 셔머
       var S = 0, yy = 0, at = 0; p.s.forEach(function (s) { S += s[1]; });
-      p.s.forEach(function (s) { var c = patLin(s[0]), e; at += s[1]; e = Math.round(at / S * n); for (; yy < e && yy < n; yy++) row(yy, c); });
-      var G = patLin(p.g.c), pr = Math.max(1, p.g.p / px), seg = Math.max(1, Math.round(1 / px)), du2 = lim(p.g.a * p.g.p / px, 0.1, 0.9), per = Math.max(seg + 1, Math.round(seg / du2));      // 반짝이: p mm마다 가로 한 줄 · 꼬인 실이라 1 mm쯤 점선 · 면적 몫 a
-      per = n / Math.max(1, Math.round(n / per));      // 가로로 이어 깔리게
-      for (var gy = pr / 2; gy < n; gy += pr) { var r0 = Math.floor(gy), off = Math.floor(R() * per); for (x = 0; x < n; x++) if ((x + off) % per < seg) put(x, r0, G); }
+      p.s.forEach(function (s) { var c = patLin(s[0]), e; at += s[1]; e = Math.round(at / S * n); for (; yy < e && yy < n; yy++) { var rj = 1 + (R() - 0.5) * 0.03; for (x = 0; x < n; x++) put(x, yy, mul(c, rj)); } });
+      var G = patLin(p.g.c), pr = Math.max(1.5, p.g.p / px), dPer = n / Math.max(4, Math.round(n / Math.max(4, Math.round(2.3 / px))));
+      for (var gy = pr * 0.5; gy < n; gy += pr) {
+        var r0 = Math.floor(gy), phg = R() * 6.2832, off = R() * dPer;
+        for (x = 0; x < n; x++) {
+          var q = (r0 * n + x) * 3, cur = [F[q], F[q + 1], F[q + 2]], tw = 0.5 + 0.5 * Math.sin((x + off) / dPer * 6.2832);
+          var bl = lim(0.14 + 0.64 * Math.pow(tw, 3.6) * (0.72 + 0.28 * Math.sin(x / n * 18.85 + phg)), 0, 0.82);
+          put(x, r0, mix(cur, G, bl));
+        }
+      }
+    } else if (p.k === 'jacq') {      // 387번: 오리온 · 헤라 교대 2띠 — 위 절반(홀수 띠) 자카드 무늬 · 아래 절반(짝수 띠) 가로 줄무늬
+      var CL = patLin(p.c[0]), CD = patLin(p.c[1]), half = n >> 1, maskCv = patJacqMask(p.m, n, half), md = maskCv.getContext('2d').getImageData(0, 0, n, half).data, stCount = p.st || 15;
+      for (y = 0; y < half; y++) {
+        var rw1 = 1 + 0.024 * Math.sin(y * 3.4) + (R() - 0.5) * 0.02;
+        for (x = 0; x < n; x++) { var mv = md[(y * n + x) * 4] / 255, col1 = p.m === 'orion' ? mix(CL, CD, mv) : mix(CD, CL, mv); put(x, y, mul(col1, rw1 * (1 + 0.022 * Math.sin(x * 1.6 + (y % 2) * 3.1416)))); }
+      }
+      for (y = half; y < n; y++) {
+        var si = Math.min(stCount - 1, Math.floor((y - half) / half * stCount)), stCol = (si % 2 === 0) ? CD : CL, rw2 = 1 + 0.022 * Math.sin(y * 3.4) + (R() - 0.5) * 0.02;
+        for (x = 0; x < n; x++) put(x, y, mul(stCol, rw2 * (1 + 0.02 * Math.sin(x * 1.6 + (y % 2) * 3.1416))));
+      }
     }
     cv.width = cv.height = n; g = cv.getContext('2d'); im = g.createImageData(n, n); d = im.data;
     for (i = 0; i < n * n; i++) { d[i * 4] = patEnc(F[i * 3]); d[i * 4 + 1] = patEnc(F[i * 3 + 1]); d[i * 4 + 2] = patEnc(F[i * 3 + 2]); d[i * 4 + 3] = 255; }
     g.putImageData(im, 0, 0); return cv;
   }
-  function slatCanvas(p, hex) {      // 견본 칩 — 알루미늄 금속 결(헤어라인) · 펄 반짝이 / 타공 구멍(1 mm = 3 칸, 지름 1 · 간격 1 · 줄마다 어긋남, T 01 ~ 04는 살 폭 24 mm 안 막힘 · 타공 차례를 세로로)
+  function slatCanvas(p, hex) {      // 387번: 견본 칩 — 128px 미세 알루미늄 펄 · 브러시드 헤어라인 / 진한 색 대비 보강 타공
     var b = patLin(hex), cv = document.createElement('canvas'), g, R = patRand(weaveSeed(hex + p.k + (p.m || ''))), x, y, i;
     function css(c) { return 'rgb(' + patEnc(c[0]) + ',' + patEnc(c[1]) + ',' + patEnc(c[2]) + ')'; }
     function k(m) { return [b[0] * m, b[1] * m, b[2] * m]; }
+    function mix(a, c2, t) { return [a[0] + (c2[0] - a[0]) * t, a[1] + (c2[1] - a[1]) * t, a[2] + (c2[2] - a[2]) * t]; }
     if (p.k === 'metal') {
-      cv.width = cv.height = 48; g = cv.getContext('2d'); g.fillStyle = css(b); g.fillRect(0, 0, 48, 48);
-      if (p.m === 'hair') for (y = 0; y < 48; y++) { g.globalAlpha = 0.6; g.fillStyle = css(k(0.9 + 0.2 * R())); g.fillRect(0, y, 48, 1); }
-      else for (i = 0; i < 90; i++) { g.globalAlpha = 0.5 + 0.5 * R(); g.fillStyle = css(k(1.3 + 0.4 * R())); g.fillRect(Math.floor(R() * 48), Math.floor(R() * 48), 1, 1); }
+      var N = 128; cv.width = cv.height = N; g = cv.getContext('2d'); g.fillStyle = css(b); g.fillRect(0, 0, N, N);
+      if (p.m === 'hair') {
+        for (y = 0; y < N; y++) { g.globalAlpha = 0.35; g.fillStyle = css(k(0.92 + 0.16 * R())); g.fillRect(0, y, N, 1); }
+        for (i = 0; i < 240; i++) { var sx = Math.floor(R() * N), sy = Math.floor(R() * N), slen = 12 + Math.floor(R() * 44); g.globalAlpha = 0.18 + 0.24 * R(); g.fillStyle = css(k(R() < 0.5 ? 1.18 : 0.84)); g.fillRect(sx, sy, slen, 1); if (sx + slen > N) g.fillRect(0, sy, sx + slen - N, 1); }
+      } else {
+        for (i = 0; i < 2400; i++) { var px = Math.floor(R() * N), py = Math.floor(R() * N), pw = R() < 0.25 ? 2 : 1, br = R() < 0.58; g.globalAlpha = 0.14 + 0.32 * R() * R(); g.fillStyle = css(br ? mix(b, [1, 1, 1], 0.30 + 0.30 * R()) : k(0.76 + 0.12 * R())); g.fillRect(px, py, pw, 1); }
+      }
       g.globalAlpha = 1; return cv;
     }
-    var W = 24, H = p.z ? 72 : 10, at = 0; cv.width = W; cv.height = H; g = cv.getContext('2d'); g.fillStyle = css(b); g.fillRect(0, 0, W, H); g.fillStyle = css(k(0.4));
+    var W = 24, H = p.z ? 72 : 10, at = 0; cv.width = W; cv.height = H; g = cv.getContext('2d'); g.fillStyle = css(b); g.fillRect(0, 0, W, H);
+    var isDark = patY(b) < 0.08, holeFill = isDark ? 'rgb(16,16,18)' : css(k(0.36)), rimFill = isDark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.12)';
     (p.z || [0, H / 3]).forEach(function (z, zi) {
       var y0 = at * 3, y1 = (at + z) * 3; at += z; if (zi % 2 === 0) return;
-      for (var r = 0, yy = y0 + 2.5; yy < y1 - 1; r++, yy += 5) for (var xx = r % 2 ? 4.5 : 1.5; xx < W; xx += 6) { g.beginPath(); g.arc(xx, yy, 1.5, 0, 6.2832); g.fill(); }
+      for (var r = 0, yy = y0 + 2.5; yy < y1 - 1; r++, yy += 5) for (var xx = r % 2 ? 4.5 : 1.5; xx < W; xx += 6) {
+        g.fillStyle = rimFill; g.beginPath(); g.arc(xx, yy + 0.4, 1.65, 0, 6.2832); g.fill();
+        g.fillStyle = holeFill; g.beginPath(); g.arc(xx, yy, 1.45, 0, 6.2832); g.fill();
+      }
     });
     return cv;
   }
-  function patCss(p, c, key) {      // 견본 칩 · 카드 바탕 CSS — 콤비는 솔리드 띠 한 장(두 색은 반반), 알루미늄은 광택 줄 + 결 · 구멍
+  function patCss(p, c, key) {      // 견본 칩 · 카드 바탕 CSS — 콤비는 솔리드 띠 한 장(두 색 · 자카드 교대는 위아래 반반), 알루미늄은 광택 줄 + 미세 펄 · 결 · 구멍
     var hex = hexOk(c.hex) || (p.c ? p.c[0] : p.s ? p.s[0][0] : '#cccccc'), k = key + '|' + hex + '|' + JSON.stringify(p), u;
-    if (!WEAVE_CSS.has(k)) { try { WEAVE_CSS.set(k, (PAT_BAND[p.k] ? bandCanvas(p, 128, weaveSeed(key), 100) : slatCanvas(p, hex)).toDataURL('image/png')); } catch (e) { WEAVE_CSS.set(k, null); } }
+    var mm = p.k === 'jacq' ? 75 : (p.k === 'grad' ? 140 : (p.k === 'stripe' ? 90 : 100));
+    if (!WEAVE_CSS.has(k)) { try { WEAVE_CSS.set(k, (PAT_BAND[p.k] ? bandCanvas(p, 256, weaveSeed(key), mm) : slatCanvas(p, hex)).toDataURL('image/png')); } catch (e) { WEAVE_CSS.set(k, null); } }
     u = WEAVE_CSS.get(k); if (!u) return null;
     if (PAT_BAND[p.k]) return 'url(' + u + ') 0 0 / 100% 100% no-repeat, ' + hex;
-    if (p.k === 'metal') return 'linear-gradient(160deg, rgba(255,255,255,0) 22%, rgba(255,255,255,' + (p.m === 'hair' ? 0.38 : 0.24) + ') 46%, rgba(255,255,255,0) 68%), url(' + u + ') 0 0 / 48px 48px repeat, ' + hex;
+    if (p.k === 'metal') {
+      if (p.m === 'hair') return 'linear-gradient(155deg, rgba(255,255,255,0) 18%, rgba(255,255,255,0.42) 45%, rgba(255,255,255,0.12) 55%, rgba(255,255,255,0) 74%), url(' + u + ') 0 0 / 128px 128px repeat, ' + hex;
+      return 'linear-gradient(150deg, rgba(255,255,255,0.06) 15%, rgba(255,255,255,0.34) 46%, rgba(255,255,255,0.04) 72%), url(' + u + ') 0 0 / 128px 128px repeat, ' + hex;
+    }
     return 'url(' + u + ') 0 0 / ' + (p.z ? '24px 72px' : '24px 10px') + ' repeat, ' + hex;
   }
   function weaveSeed(s) { var h = 2166136261, i; s = String(s); for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
