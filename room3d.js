@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261421';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261422';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -367,17 +367,17 @@
 .r3d .ltx[data-ltx="sl"] { width: 200px; --c: #e9e2d6; }      /* 297번: 날개 각도 · 콤비 겹침 — 닫힘(어둠) ↔ 열림(밝음) */
 .r3d .ltx[data-ltx="sl"] .tr { background: linear-gradient(90deg, #5d5852 0%, #efe9df 50%, #3f3b36 100%); }
 .r3d .ltx[data-ltx="sl"].band .tr { background: linear-gradient(90deg, #5d5852 0%, #efe9df 50%, #fbfaf7 100%); }      /* 365번: 콤비 줄 하나 — 왼쪽 반은 띠가 엇갈리며 닫힘 → 열림, 가운데 눈금을 넘으면 말려 올라감(오른쪽 끝 = 다 올림) */
-.r3d .lt.sl3 .ltx[data-ltx="k"] { width: 122px; } .r3d .lt.sl3 .ltx[data-ltx="sl"] { width: 134px; }      /* 390번 · 391번: 밝기 배터리 토글 추가에 맞춰 블라인드 줄 폭 여유 유지(탭 가로 1280에서 방 칸 안) */
-.r3d .lt .lti.ltbm { width: 44px; height: 44px; border-radius: 10px; color: var(--muted); transition: color 0.2s, background 0.2s, opacity 0.2s; }      /* 391번(결정 #639): 배터리 창 모양 밝기 숫자 토글(색온도 ↔ 밝기 막대 공유) */
+.r3d .lt.sl3 .ltx[data-ltx="k"] { width: 124px; } .r3d .lt.sl3 .ltx[data-ltx="sl"] { width: 136px; }      /* 390번 · 392번: 밝기 원형 다이얼 토글 폭에 맞춰 블라인드 줄 폭 여유 확대(탭 가로 1280에서 방 칸 안) */
+.r3d .lt .lti.ltbm { position: relative; width: 40px; height: 40px; border-radius: 50%; color: var(--muted); transition: color 0.2s, background 0.2s, opacity 0.2s; }      /* 392번(결정 #641): 원형 다이얼 링 숫자 토글(색온도 ↔ 밝기 막대 공유) */
 .r3d .lt .lti.ltbm.off { opacity: 0.55; }
 .r3d .lt .lti.ltbm.on { color: var(--text); background: rgba(42, 39, 35, 0.08); }
 .r3d .lt .lti.ltbm.on:active { background: var(--ink14); }
-.r3d .lt .lti.ltbm .bat { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 20px; border-radius: 5px; border: 1.4px solid currentColor; background: rgba(42, 39, 35, 0.11); box-sizing: border-box; }
-.r3d .lt .lti.ltbm .bat::after { content: ''; position: absolute; right: -3.5px; top: 50%; width: 2.2px; height: 8px; margin-top: -4px; border-radius: 0 1.5px 1.5px 0; background: currentColor; }
-.r3d .lt .lti.ltbm .bf { position: absolute; left: 1.5px; top: 1.5px; bottom: 1.5px; width: calc((100% - 3px) * var(--bf, 1)); border-radius: 2.5px; background: var(--bc, #EDBC76); box-shadow: inset 0 0 0 0.5px rgba(42, 39, 35, 0.16); transition: width 0.14s, background 0.2s, opacity 0.2s; }
-.r3d .lt .lti.ltbm.off .bf { opacity: 0.38; }
-.r3d .lt .lti.ltbm.hi .bat { box-shadow: 0 0 0 1.5px rgba(240, 195, 90, 0.45); }
-.r3d .lt .lti.ltbm .bn { position: relative; z-index: 1; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.4px; color: var(--text); text-shadow: 0 0 2px rgba(253, 252, 250, 0.9); }
+.r3d .lt .lti.ltbm svg { position: absolute; width: 32px; height: 32px; transform: rotate(-90deg); fill: none; }
+.r3d .lt .lti.ltbm .rg-bg { stroke: rgba(42, 39, 35, 0.14); stroke-width: 2.2; }
+.r3d .lt .lti.ltbm .rg-fg { stroke: var(--bc, #EDBC76); stroke-width: 2.4; stroke-linecap: round; transition: stroke-dasharray 0.14s, stroke 0.2s, stroke-width 0.18s; }
+.r3d .lt .lti.ltbm.on .rg-fg { stroke: var(--text); stroke-width: 2.6; }
+.r3d .lt .lti.ltbm.hi .rg-bg { stroke: rgba(240, 195, 90, 0.32); }
+.r3d .lt .lti.ltbm .bn { position: relative; z-index: 1; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.4px; color: var(--text); }
 .r3d .ltx[data-ltx="k"].brm .tr { display: block; background: linear-gradient(90deg, #433f3a 0%, var(--lc, #E4EDFB) 71.43%, #ffffff 100%); box-shadow: inset 0 0 0 0.5px rgba(42, 39, 35, 0.3); }
 .r3d .ltx[data-ltx="k"].brm .sg { display: none; }
 .r3d .ltx[data-ltx="k"].brm .tk { left: calc(14px + (100% - 28px) * 0.7143); }
@@ -390,10 +390,9 @@
 .r3d .ltx[data-ltx="k"] .tr { display: flex; gap: 3px; background: none; box-shadow: none; }
 .r3d .ltx .sg { flex: 1; height: 6px; border-radius: 3px; box-shadow: inset 0 0 0 0.5px rgba(42, 39, 35, 0.3); }
 .r3d .ltx .tk { position: absolute; left: 50%; top: 50%; width: 1px; height: 5px; margin: 9px 0 0 -0.5px; background: var(--ink45); }
-.r3d .ltx .th { position: absolute; top: 50%; left: calc(14px + (100% - 28px) * var(--p)); width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: #fdfcfa; box-shadow: 0 0 0 0.5px rgba(42, 39, 35, 0.38), 0 1px 2px rgba(42, 39, 35, 0.18), 0 5px 10px -3px rgba(42, 39, 35, 0.3); transition: left 0.34s cubic-bezier(0.2, 0.9, 0.25, 1), transform 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s, opacity 0.25s; }
-.r3d .ltx .th::after { content: ''; position: absolute; left: 8px; top: 8px; right: 8px; bottom: 8px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 0.5px rgba(42, 39, 35, 0.28); }
-.r3d .ltx.hold .th { transform: scale(1.16); box-shadow: 0 0 0 0.5px rgba(42, 39, 35, 0.38), 0 2px 4px rgba(42, 39, 35, 0.2), 0 10px 18px -4px rgba(42, 39, 35, 0.36); transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s; }
-.r3d .ltx:focus-visible .th { box-shadow: 0 0 0 1.5px var(--text), 0 5px 10px -3px rgba(42, 39, 35, 0.3); }
+.r3d .ltx .th { position: absolute; top: 50%; left: calc(14px + (100% - 28px) * var(--p)); width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px rgba(253, 252, 250, 0.95), 0 0 0 2px rgba(42, 39, 35, 0.26), 0 2px 6px rgba(42, 39, 35, 0.24); transition: left 0.34s cubic-bezier(0.2, 0.9, 0.25, 1), transform 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s, opacity 0.25s; }      /* 392번(결정 #641): 동심원 바깥 큰 원 제거 → 단일 원 16px 통일 */
+.r3d .ltx.hold .th { transform: scale(1.22); box-shadow: 0 0 0 1.5px rgba(253, 252, 250, 0.98), 0 0 0 2px rgba(42, 39, 35, 0.36), 0 4px 10px rgba(42, 39, 35, 0.3); transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s; }
+.r3d .ltx:focus-visible .th { box-shadow: 0 0 0 2px rgba(253, 252, 250, 0.98), 0 0 0 3.5px var(--text), 0 2px 6px rgba(42, 39, 35, 0.24); }
 .r3d .ltx.off .tr { opacity: 0.38; }
 .r3d .ltx.off .th { opacity: 0.5; }
 @media (prefers-reduced-motion: reduce) { .r3d .ltx .th { transition: none; } }
@@ -497,7 +496,7 @@
     + '<i class="ltsep"></i>'
     + '<button type="button" class="lti" id="r3d-lton" data-ltb="on" aria-label="방 조명" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="glow" d="M12 3.5a6 6 0 0 0-3.7 10.7c.7.6 1.1 1.4 1.2 2.3h5c.1-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3.5z"/><path d="M9.75 19h4.5M10.75 21.25h2.5"/></svg></button>'
     + LM_UI      // 362번: 조명 구성(전구 옆)
-    + '<button type="button" class="lti ltbm off" id="r3d-ltbm" data-ltb="bm" aria-label="조명 밝기 100%" aria-pressed="false" title="색온도 ↔ 밝기 전환"><span class="bat"><i class="bf"></i><span class="bn">100</span></span></button>'      // 391번(결정 #639): 배터리형 숫자 토글 1개로 색온도·밝기 막대 공유
+    + '<button type="button" class="lti ltbm off" id="r3d-ltbm" data-ltb="bm" aria-label="조명 밝기 100%" aria-pressed="false" title="색온도 ↔ 밝기 전환"><svg viewBox="0 0 32 32" aria-hidden="true"><circle class="rg-bg" cx="16" cy="16" r="13.5"/><circle class="rg-fg" cx="16" cy="16" r="13.5" stroke-dasharray="84.8 84.8"/></svg><span class="bn">100</span></button>'      // 392번(결정 #641): 원형 다이얼 링 숫자 토글 1개로 색온도·밝기 막대 공유
     + '<div class="ltx off" id="r3d-ltk" data-ltx="k" role="slider" tabindex="0" aria-label="방 조명 빛 색" aria-valuemin="2700" aria-valuemax="6500" aria-valuenow="6500"><i class="tr"><i class="sg" style="background:#F6C98A"></i><i class="sg" style="background:#F4D2A0"></i><i class="sg" style="background:#F7E6CB"></i><i class="sg" style="background:#F7F0E2"></i><i class="sg" style="background:#F2F4F5"></i><i class="sg" style="background:#E4EDFB"></i></i><i class="tk" hidden></i><i class="th"></i></div>'
     + SL_UI + '</div>';
   // 378번(결정 #617) · 383번: 가로등 작은 창 — 막대 셋: 좌우 방향(왼쪽에서 ↔ 오른쪽에서) · 빛 높이(아래에서 ↔ 위에서) · 빛 세기(약하게 ↔ 세게)
@@ -973,7 +972,8 @@
     if (bm) {
       bm.classList.toggle('on', brM); bm.classList.toggle('off', !lon && !cov); bm.classList.toggle('hi', brPct > 100 && (lon || cov));
       bm.setAttribute('aria-pressed', String(brM)); bm.setAttribute('aria-label', '조명 밝기 ' + brPct + '% · ' + (brM ? '색온도 조절로 전환' : '밝기 조절로 전환'));
-      bm.style.setProperty('--bf', clamp(LT.br, 0.2, 1).toFixed(3)); bm.style.setProperty('--bc', LTBH[LT.k] || LTCH[LT.k]);
+      bm.style.setProperty('--bc', LTBH[LT.k] || LTCH[LT.k]);
+      var rg = bm.querySelector('.rg-fg'), rgC = 84.823; if (rg) rg.setAttribute('stroke-dasharray', (rgC * clamp(LT.br, 0.15, 1)).toFixed(1) + ' ' + rgC.toFixed(1));
       var bn = bm.querySelector('.bn'); if (bn) bn.textContent = String(brPct);
     }
     kq.classList.toggle('brm', brM); kq.classList.toggle('off', !lon && !cov);
