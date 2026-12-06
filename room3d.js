@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261408';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261409';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -528,14 +528,15 @@
   }
   // 천(겉커튼 · 속커튼 · 블라인드)의 재료에 '받은 빛'을 더한다 — 화면의 점 하나하나에서 그 자리가 유리 앞인지 따져(창 모양 그대로, 가장자리만 조금 번지게 · 창짝이 만나는 자리는 창살 그림자로 덜 밝게) 햇빛 색 쪽으로 섞는다
   //  uLtM: 방 안 밝기(천의 앞면은 방의 빛을 받는다) · uLtK: 섞는 정도(천을 지나는 빛 × 바깥 빛) · uLtSun: 받은 빛의 색 · uLtOff: 그 천의 원점(벽 기준) · uLtWin: 그 벽의 유리들 [왼쪽, 오른쪽, 아래, 위] 여섯까지 · uLtN: 창짝 수. 주름의 밝기는 그대로 남긴다
-  function ltMat(mat) {
+  function ltMat(mat, cl) {      // 379번 cl: 커튼 천(겉지 · 속지) — 천장 등빛을 매끈한 면 방향으로
     var U = mat.userData.lt = { r: { value: 0 }, sk: { value: 0 }, sh: { value: new THREE.Vector4() }, sm: { value: new THREE.Matrix4() }, k: { value: 0 }, e: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(1, 1, 1) }, m: { value: new THREE.Vector3(1, 1, 1) }, off: { value: new THREE.Vector2() }, win: { value: [0, 1, 2, 3, 4, 5].map(function () { return new THREE.Vector4(9, 9, 9, 9); }) }, n: { value: [1, 1, 1, 1, 1, 1] } };
-    mat.index0AttributeName = 'position';      // 294번: aLt가 없는 천에서도 첫 자리는 늘 꼭짓점 자리
+    mat.index0AttributeName = 'position'; if (cl) mat.defines = Object.assign({}, mat.defines, { LTCLN: '' });      // 294번: aLt가 없는 천에서도 첫 자리는 늘 꼭짓점 자리
     mat.onBeforeCompile = function (sh) {
       sh.uniforms.uLtK = U.k; sh.uniforms.uLtE = U.e; sh.uniforms.uLtSun = U.sun; sh.uniforms.uLtM = U.m; sh.uniforms.uLtOff = U.off; sh.uniforms.uLtWin = U.win; sh.uniforms.uLtN = U.n;
       if (LMP.ok) { for (var k in SUNU) sh.uniforms[k] = SUNU[k]; for (k in LMPU) sh.uniforms[k] = LMPU[k]; sh.uniforms.uLtR = U.r; sh.uniforms.uLtSk = U.sk; sh.uniforms.uLtSh = U.sh; sh.uniforms.uLtSm = U.sm; }      // 365번      // 362번: 천(커튼 · 블라인드)도 등빛 · 햇빛을 받는다(WebGL2에서만)
-      sh.vertexShader = 'attribute vec2 aLt;\nvarying vec2 vLt;\nvarying vec2 vLtA;\nuniform vec2 uLtOff;\n' + (LMP.ok ? 'varying vec3 vSunW;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLt = position.xy + uLtOff;\n\tvLtA = aLt;' + (LMP.ok ? '\n\tvSunW = (modelMatrix * vec4(transformed, 1.0)).xyz;' : ''));
-      sh.fragmentShader = (LMP.ok ? sunGL() + 'uniform float uLtR;\n' + LTSHGL + 'vec3 ltLm(vec3 c, vec3 b) {\n\tif (uLmN < 0.5 && uSunC.r + uSunC.g + uSunC.b < 0.001) return c;\n\tvec3 a = b * (sunAt() * uLtR + lmAtS(vSunW, normalize(cross(dFdx(vSunW), dFdy(vSunW)))));\n\treturn c + sunF(c + a) - sunF(c);\n}\n' : '') + 'varying vec2 vLt;\nvarying vec2 vLtA;\nuniform float uLtK;\nuniform vec3 uLtE;\nuniform vec3 uLtSun;\nuniform vec3 uLtM;\nuniform vec4 uLtWin[6];\nuniform float uLtN[6];\n'
+      sh.vertexShader = 'attribute vec2 aLt;\nvarying vec2 vLt;\nvarying vec2 vLtA;\nuniform vec2 uLtOff;\n' + (LMP.ok ? 'varying vec3 vSunW;\nvarying vec3 vClN;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLt = position.xy + uLtOff;\n\tvLtA = aLt;' + (LMP.ok ? '\n\tvSunW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n\tvClN = mat3(modelMatrix) * normal;' : ''));      // 379번: 천의 매끈한 면 방향(꼭짓점 사이를 고르게 이음)
+      sh.fragmentShader = (LMP.ok ? sunGL() + 'uniform float uLtR;\n' + LTSHGL + 'varying vec3 vClN;\nvec3 ltNrm() {\n\tvec3 f = normalize(cross(dFdx(vSunW), dFdy(vSunW)));\n#ifdef LTCLN\n\tif (dot(vClN, vClN) > 0.04) return normalize(vClN) * (gl_FrontFacing ? 1.0 : -1.0);\n#endif\n\treturn f;\n}\n'      /* 379번: 겉지 · 속지 재료(LTCLN)만 매끈한 방향 — 블라인드는 전처럼 조각 방향 */
+        + 'vec3 ltLm(vec3 c, vec3 b) {\n\tif (uLmN < 0.5 && uSunC.r + uSunC.g + uSunC.b < 0.001) return c;\n\tvec3 a = b * (sunAt() * uLtR + lmAtS(vSunW, ltNrm()));\n\treturn c + sunF(c + a) - sunF(c);\n}\n' : '') + 'varying vec2 vLt;\nvarying vec2 vLtA;\nuniform float uLtK;\nuniform vec3 uLtE;\nuniform vec3 uLtSun;\nuniform vec3 uLtM;\nuniform vec4 uLtWin[6];\nuniform float uLtN[6];\n'
         + 'float ltEdge(float a, float b, float x) { return smoothstep(a - 0.045, a + 0.045, x) * (1.0 - smoothstep(b - 0.045, b + 0.045, x)); }\n'
         + 'float ltBars(vec4 q, float n, float x) { float w = max(q.y - q.x, 0.01), u = (x - q.x) / w * n, d = abs(u - floor(u + 0.5)) * w / n; return 1.0 - 0.5 * (1.0 - smoothstep(0.02, 0.08, d)); }\n'
         + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tvec3 ltB0 = diffuseColor.rgb;\n\tdiffuseColor.rgb *= uLtM;\n\tvec2 ltA = max(vLtA, 0.0);\n\tfloat ltG = uLtE.x * vLtA.x + uLtE.y * vLtA.y + uLtE.z * dot(ltA, ltA);\n\tif (uLtK > 0.001 || abs(ltG) > 0.001) {\n\t\tfloat ltW = 0.0;\n\t\tfor (int i = 0; i < 6; i++) { vec4 q = uLtWin[i]; ltW = max(ltW, ltEdge(q.x, q.y, vLt.x) * ltEdge(q.z, q.w, vLt.y) * ltBars(q, uLtN[i], vLt.x)); }\n\t\tvec3 ltS = uLtSun;\n\t\t#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n\t\tltS *= vColor.rgb;\n\t\t#endif\n\t\tdiffuseColor.rgb *= 1.0 + min(ltG, 0.0) * ltW;\n\t\tdiffuseColor.rgb = mix(diffuseColor.rgb, ltS, clamp((uLtK + max(ltG, 0.0)) * ltW, 0.0, 1.0));\n\t}' + (LMP.ok ? '\n\tdiffuseColor.rgb = ltLm(diffuseColor.rgb, ltB0);' : ''));      // 362번: 앞면에 닿은 등빛 · 햇빛(천 색 그대로 받은 만큼)
@@ -1449,6 +1450,7 @@
   function mesh(mat, layer) { var m = new THREE.Mesh(new THREE.BufferGeometry(), mat); if (layer) m.layers.set(layer); return m; }
   function lines(mat) { return new THREE.LineSegments(new THREE.BufferGeometry(), mat || lineMat); }
   function setGeo(m, g) { m.geometry.dispose(); m.geometry = g; }
+  function clothN(g) { if (g && g.index && g.attributes.position && !g.attributes.normal) g.computeVertexNormals(); return g; }      // 379번: 커튼 천(겉지 · 속지)에 매끈한 면 방향 — 밤 천장 등빛에 주름 조각마다 가는 줄이 생기지 않게
   function setEdges(l, g) { l.geometry.dispose(); l.geometry = new THREE.EdgesGeometry(g); }
   function setLines(l, pts) { l.geometry.dispose(); l.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); }
 
@@ -1498,14 +1500,14 @@
   function mkPatch() { var o = { kind: 'patch', m: mesh(patchMat) }; o.m.rotation.x = -Math.PI / 2; return o; }
   function mkDrape() {
     var d = { p: new Paint(true) };
-    d.p.mat.polygonOffset = false; d.p.mat.vertexColors = true; ltMat(d.p.mat);      // 비스듬히 볼수록 면을 뒤로 미는 밀어내기(polygonOffset)가 주름 옆면을 속커튼 · 창 뒤로 밀어, 뒤의 색이 주름 사이로 새어 나왔다 — 커튼은 끄고 선만 앞으로 띄운다
+    d.p.mat.polygonOffset = false; d.p.mat.vertexColors = true; ltMat(d.p.mat, true);      // 비스듬히 볼수록 면을 뒤로 미는 밀어내기(polygonOffset)가 주름 옆면을 속커튼 · 창 뒤로 밀어, 뒤의 색이 주름 사이로 새어 나왔다 — 커튼은 끄고 선만 앞으로 띄운다
     d.m = mesh(d.p.mat); d.f = lines(foldMat); d.e = lines(hemMat); d.pn = lines(pinMat); d.h = lines(stitchMat); d.id = mesh(idMat(3, true), 3);      // h: 밑단 시접 선
     d.m.add(d.f, d.e, d.pn, d.h, d.id); d.m.userData.hit = 'curtain'; return d;
   }
   function mkSet() {      // 한 벽의 커튼 한 벌 — 그 벽의 창들을 한데 덮는다. shH: 속지 시접 — 접혀서 두 겹이 된 자리(같은 천 한 겹을 더 그린다) · shHL: 박은 선(18판)
     var acv = document.createElement('canvas'); acv.width = 512; acv.height = 2;      // 속커튼 덮개 — 가로로 폭마다 비침(덮는 정도)을 칠한다
     var atex = new THREE.CanvasTexture(acv); atex.minFilter = atex.magFilter = THREE.LinearFilter; atex.generateMipmaps = false;
-    var shMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(SHEER0), transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, alphaMap: atex }); SHMATS.push(shMat); ltMat(shMat); shOver(shMat);      // 293번: 받은 빛
+    var shMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(SHEER0), transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, alphaMap: atex }); SHMATS.push(shMat); ltMat(shMat, true); shOver(shMat);      // 293번: 받은 빛
     var o = { kind: 'set', l: mkDrape(), r: mkDrape(), sh: mesh(shMat), shF: lines(foldMat), shE: lines(foldMat), shH: mesh(shMat), shHL: lines(stitchMat), shId: mesh(idMat(3, true), 3), rail: mesh(railMat), railE: lines(), rail2: mesh(railMat), rail2E: lines(), zone: mesh(idMat(3), 2), actx: acv.getContext('2d'), atex: atex, asig: '' };
     o.sh.add(o.shF, o.shE, o.shH, o.shHL, o.shId); o.sh.userData.hit = 'curtain'; o.rail.add(o.railE); o.rail2.add(o.rail2E);
     o.gl = gshAt(1, 1, 0, 0, 1.1); o.gr = gshAt(1, 1, 0, 0, 1.1); o.gs = gshAt(1, 1, 0, 0, 0.6); o.gs2 = gshAt(1, 1, 0, 0, 0.6);      // 351번: 바닥 접지 음영 — 겉커튼 두 자락(진하기 1.1) · 속커튼(0.6), 자리와 크기는 layout이
@@ -2514,12 +2516,12 @@
       var zg = Math.max(0.02, c.zd - c.zs - 0.006); SHZ = [Math.max(0.01, c.zs - 0.024), Math.max(0.01, c.zd - c.zs - 0.025), 0.35 * zg]; DZB = 0.65 * zg;      // #196 레일 사이(− 6 mm)를 속지 앞 35 % · 겉지 뒤 65 %로 나눔(사장님 12-04 밤 '둘 다 움직이는 동안 살짝씩 뚫림') · 아래: 구운 속지면 다 쳐도 걷을 때와 같은 두 자락(사장님 12-04 밤 '속지는 닫히는 순간 원단이 살짝 변함' — 다 쳤을 때만 가운데 이음 · 반 칸 없는 한 장으로 짓던 것)
       var sr = C.sopen < 0.001 && !(bakeOn() && !SHOFF && BAKE.tab) ? ribbon(vw, c.h, c.ns, 0.016, 'wave', 1, shem, true) : ribbon2(vw, c.h, Math.max(3, Math.round(c.ns / 2)), Math.min(0.016 + 0.012 * sgt, Math.max(0.016, c.zs - 0.006)), shem, sdw);      // 다 쳤을 때는 한 장 그대로, 걷으면 두 자락(모일수록 주름이 깊어진다)
       void 0;      // 속지 밑단 — 시접이면 접힌 자리가 두 겹, 리드밴드면 없다
-      setGeo(st.sh, sr.geo); st.shId.geometry = sr.geo; st.sh.position.set(c.cx - vw / 2, c.cy, c.zs); setLines(st.shF, sr.fold); setLines(st.shE, sr.edge);
+      clothN(sr.geo); clothN(sr.hemGeo); /* 379번 */ setGeo(st.sh, sr.geo); st.shId.geometry = sr.geo; st.sh.position.set(c.cx - vw / 2, c.cy, c.zs); setLines(st.shF, sr.fold); setLines(st.shE, sr.edge);
       setGeo(st.shH, sr.hemGeo || new THREE.BufferGeometry()); setLines(st.shHL, sr.hem);
       shSync(st, vw, c, sr);      // #196: 구운 속지면 겹침 값 · 결
       [[st.l, -1], [st.r, 1]].forEach(function (a) {
         var d = a[0], sg = a[1], r = ribbon(c.dw, c.h, c.n, c.A, C.pleat, -sg, DHEMV > 0.03 ? HEM * DHEMV : 0);      // 19판(결정 #405): 겉지 밑단도 시접 · 리드밴드 — 리드밴드면 박은 선이 없다
-        setGeo(d.m, r.geo); d.id.geometry = r.geo; d.m.position.set(c.cx + sg * vw / 2, c.cy, c.zd); d.p.size(c.dw, c.h, 11);
+        clothN(r.geo); /* 379번 */ setGeo(d.m, r.geo); d.id.geometry = r.geo; d.m.position.set(c.cx + sg * vw / 2, c.cy, c.zd); d.p.size(c.dw, c.h, 11);
         setLines(d.f, r.fold); setLines(d.e, r.edge); setLines(d.pn, r.pin); setLines(d.h, r.hem);
       });
       // 351번(결정 #562): 바닥 접지 음영 — 아랫단이 바닥에서 5 cm 안일 때만(창 아래 기장이면 없음). 겉커튼 자락마다 '자락 폭 × 20 cm' · 속커튼은 '그려진 가로 × 10 cm'(걷히면 두 자락마다) — 시안 값. 없을 때는 아주 작게 접어 둔다(보이기는 paintRoom이 겹마다)
