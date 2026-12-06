@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabric-pick.js']='20261414';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabric-pick.js']='20261415';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // fabric-pick.js — 고객 화면 원단 고르는 화면의 색상 덱·원단 카드·원단 사진 주소 기억·"찾는 중" 화면 (130-4②에서 concierge.js에서 떼어 냄). concierge.js 다음에 읽힘
 
 (function() {
@@ -43,7 +43,7 @@
     // 375번(결정 #595): 견본 칩 · 카드 바탕 — 실이 섞인 원단은 실 색 무늬(입체 방과 같은 셈, room3d.js RedamWeave), 아니면 지금처럼 한 색
     function swatchOf(fabricId, colorName) {
         const col = (colorName && typeof fabricColorOf === 'function') ? fabricColorOf(fabricId, colorName) : null;
-        const css = (col && col.weave && window.RedamWeave) ? window.RedamWeave.css(col, fabricId + '|' + colorName) : null;
+        const css = (col && (col.weave || col.pat) && window.RedamWeave) ? window.RedamWeave.css(col, fabricId + '|' + colorName) : null;      // 385번: 무늬 모양(콤비 띠 · 알루미늄)도
         return css || colorFillOf(fabricId, colorName);
     }
     // 고객에게 보여 줄 원단 이름: 괄호(암막률·가격 등), 가격, 앞의 책자 이름을 뺌. 색은 이름 옆에 따로 작게 (번호는 붙이지 않음)

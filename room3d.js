@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261414';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261415';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -725,7 +725,7 @@
   // 지금 걸린 블라인드가 빛을 지나게 하는 정도 — t1: 판 · 막힌 띠가 밝아지는 정도 · t2: 비치는 띠 · face: 판 자체를 지나는 빛 · low: 내린 자리 전체로 방에 드는 몫
   function ltFaceB() {
     var f = LAYER.blind, hx = f && f.hex, dark = !!(f && f.blackout === 'full'), kn = bkNow(), t = clamp(SLV, 0, 1), o = { kn: kn, hx: hx, dark: dark, slat: !!SLAT[kn], band: !!BK[kn].band, t1: 0, t2: 0 };
-    if (o.slat) o.face = o.low = ltSlatPass(kn, hx);
+    if (o.slat) { o.face = o.low = ltSlatPass(kn, hx); var po = dark ? 0 : perfOpen(); if (po) { o.t1 = po * 0.9; o.face = o.low = clamp(o.low + (1 - o.low) * po * 0.8, 0, 1); } }      // 385번: 타공 — 구멍으로 바깥 빛이 비치고(t1: 창 자리만 밝게) 방에도 그만큼 더 든다
     else if (o.band) {
       var bd = bandNow(), fr = bd[1] / (bd[0] + bd[1]), so = dark ? 0 : 1 - ltBRate('solid', hx), sh = 1 - ltBRate('sheer', hx);
       o.t1 = so; o.t2 = sh * (so + (1 - so) * t); o.face = so;      // 막힌 띠가 뒤를 가리면(닫힘) 비치는 띠도 덜 밝다
@@ -939,6 +939,32 @@
   // 콤비 띠 크기(19판, 결정 #405) — 실제로는 원단마다 막힌 띠(솔리드) · 비치는 띠(쉬어) 크기가 다르다. 책자 칩마다 제 값으로 그린다(아래 셋은 시안 예시 — 사장님 측정). 칩을 안 골랐으면 BK.combi.band
   var CBAND = [[0.1, 0.075], [0.05, 0.03], [0.125, 0.075]];
   function bandNow() { return (LAYER.blind && LAYER.blind.band) || BK.combi.band; }
+  function bandPat() { var p = LAYER.blind && LAYER.blind.pat; return p && PAT_BAND[p.k] && BK[bkNow()].band ? p : null; }      // 385번: 콤비 무늬 모양 — 콤비로 걸렸을 때만
+  function bandUv(g, list, w, b0, back, two) {      // 385번: 솔리드 띠마다 무늬 한 장을 맞춰 깐다 — list: [위, 아래, 잘리기 전 띠의 위, 띠 차례]. u: 띠 높이만큼마다 되풀이 · v: 띠 안 자리(위 0 → 아래 1). 뒤 겹은 거꾸로(원단이 밑대를 돌아 올라감)
+    var U = [], tw = w / b0;
+    list.forEach(function (q) {
+      function v(y) { var s = clamp((y - q[2]) / b0, 0, 1); if (back) s = 1 - s; return 1 - (two ? ((q[3] % 2) + 0.004 + s * 0.992) / 2 : s); }      // 두 색은 반 칸 안쪽으로(옆 색이 번지지 않게)
+      var vb = v(q[1]), vt = v(q[0]); U.push(0, vb, tw, vb, tw, vt, 0, vt);      // 꼭짓점 차례(bandGeo): 아래 둘 · 위 둘
+    });
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  }
+  var MTL = { pearl: [0.1, 0.34], hair: [0.15, 0.26] };      // 385번: 알루미늄 광택 — [세기, 폭(날개 폭의 몫)] 시안 값(화면 확인에서 사장님 느낌으로 맞춤)
+  function metalK(kn, ph) {      // 날개 면의 빛나는 띠(꼭짓점 밝기 곱) — 금속 면이 창 · 천장 빛을 눈 쪽으로 되비추는 자리. 날개가 설수록(닫힘) 창 쪽 끝으로 옮겨 감. 금속이 아니면 늘 1
+    var p = kn === 'alu' && LAYER.blind && LAYER.blind.pat, q = p && p.k === 'metal' ? MTL[p.m] : null, c;
+    if (!q) { var one = function () { return 1; }; one.seg = one; return one; }
+    c = clamp(0.25 + 0.55 * Math.abs(ph) / SLCLOSE, 0.1, 0.9);
+    function f(u) { var d = (u - c) / q[1]; return 1 + q[0] * Math.exp(-d * d); }
+    f.seg = function (a, b) { var s = 0, i; for (i = 0; i <= 8; i++) s += f(a + (b - a) * i / 8); return s / 9; };      // 구간 평균(멈춘 그림 — 띠가 굵어 꼭짓점 몇 개로는 광택이 빠짐)
+    return f;
+  }
+  var PERF_OPEN = 0.23;      // 385번: 타공 — 지름 1 mm 구멍이 1 mm 간격으로 줄마다 어긋나게(벌집처럼) 뚫린 자리의 구멍 몫
+  function perfOpen() {      // 날개 면 전체의 구멍 몫 — T 01 ~ 04는 살 폭 24 mm 가운데 타공 띠(z의 홀수 차례)만
+    var p = LAYER.blind && LAYER.blind.pat, t = 0, o = 0, i;
+    if (!p || p.k !== 'perf' || bkNow() !== 'alu') return 0;
+    if (!p.z) return PERF_OPEN;
+    for (i = 0; i < p.z.length; i++) { t += p.z[i]; if (i % 2) o += p.z[i]; }
+    return t ? PERF_OPEN * o / t : 0;
+  }
   // 297번: 날개 간격 — 원단에 날개 폭(mm)이 있으면 폭 ÷ SLAT.w(닫으면 조금씩 겹치는 몫, 시안 값 — 실제 간격은 사장님께 여쭘), 없으면 지금 그대로(BK의 살 간격)
   function slatP(kn) { var w = LAYER.blind && LAYER.blind.slat; return w && SLAT[kn] ? w / SLAT[kn].w : BK[kn].slat; }
   function slatMm(kn) { return Math.round((LAYER.blind && LAYER.blind.slat ? LAYER.blind.slat : BK[kn].slat * SLAT[kn].w) * 1000); }      // 장에 보이는 날개 폭(mm)      // 258번: 고른 콤비 원단의 띠 크기(원단 비고의 mm) — 없으면 시안 값
@@ -2791,17 +2817,19 @@
     b.m.position.set(bb.cx, bb.top - by, bb.zo); b.p.size(bb.w, bb.h, 11); b.ps.W = bb.w; b.ps.H = bb.h; b.ps.fit(); /* 375번: 뒤 겹의 무늬도 실제 크기로 */ b.band = !!K.band; b.m2.visible = b.m4.visible = b.band; b.ov.visible = b.band && !QUICK; b.sm.visible = !!(K.band || SL); b.sm.position.z = b.m4.position.z = 0;
     if (K.band) {      // 콤비 — 앞 겹은 제자리, 뒤 겹이 sft만큼 아래로(닫힘 = 반 칸)
       var bd = bandNow(), b0 = bd[0], per = b0 + bd[1], sft = (1 - t) * per / 2, opq = [], thin = [], opq2 = [], thin2 = [], a0, a1;
-      for (y = 0; y < bb.h - 0.0005; y += per) { opq.push([y, Math.min(bb.h, y + b0)]); if (y + b0 < bb.h - 0.0005) thin.push([y + b0, Math.min(bb.h, y + per)]); }
-      for (y = sft - per; y < bb.h - 0.0005; y += per) {
-        a0 = Math.max(0, y); a1 = Math.min(bb.h, y + b0); if (a1 - a0 > 0.0005) opq2.push([a0, a1]);
+      var ki = 0;      // 385번: 띠 차례(두 색 띠 번갈아)
+      for (y = 0; y < bb.h - 0.0005; y += per, ki++) { opq.push([y, Math.min(bb.h, y + b0), y, ki]); if (y + b0 < bb.h - 0.0005) thin.push([y + b0, Math.min(bb.h, y + per)]); }
+      for (y = sft - per, ki = 0; y < bb.h - 0.0005; y += per, ki++) {
+        a0 = Math.max(0, y); a1 = Math.min(bb.h, y + b0); if (a1 - a0 > 0.0005) opq2.push([a0, a1, y, ki]);
         a0 = Math.max(0, y + b0); a1 = Math.min(bb.h, y + per); if (a1 - a0 > 0.0005) thin2.push([a0, a1]);
       }
       setGeo(b.m, ltBandGeo(vbw, bb.h, opq, 0, b0, true)); setGeo(b.m2, bandGeo(vbw, bb.h, thin)); setGeo(b.sm, ltBandGeo(vbw, bb.h, opq2, BACKK, b0, false)); setGeo(b.m4, bandGeo(vbw, bb.h, thin2));
+      var bp = bandPat(); if (bp) { bandUv(b.m.geometry, opq, vbw, b0, false, bp.k === 'band2'); bandUv(b.sm.geometry, opq2, vbw, b0, true, bp.k === 'band2'); }      // 385번: 콤비 무늬 — 솔리드 띠마다 한 장
       b.sm.position.z = b.m4.position.z = QUICK ? -0.012 : -CGAP;      // 두 겹 사이 — 365번: 실제처럼 밑대 두께만큼 띄움(비스듬히 보면 띠가 어긋나 보인다). 멈춘 그림은 그대로
       b.shd = [by, per, b0, 0];      // 365번: 뒷장이 받는 등빛을 앞장 솔리드 띠가 가린다(위에서부터 띠 차례)
       var sq = sunPlan(), shf = QUICK || !SUN.ok ? 0 : CGAP * Math.tan(sq.el) / Math.max(0.3, Math.cos(sq.yaw)); if (shf > 0.0005) opq2 = opq2.map(function (r) { return [r[0] + shf, r[1] + shf]; });      // 365번: 해가 위에서 비스듬히 오므로 뒷장 띠의 그림자는 앞장에서 간격 × tan(해 높이)만큼 아래에 진다(띠 그림은 이미 그렸음 — 그림자 자리만)
       var ovl = []; opq.forEach(function (q) { opq2.forEach(function (r) { var y0 = Math.max(q[0], r[0]), y1 = Math.min(q[1], r[1]); if (y1 - y0 > 0.0005) ovl.push([y0, y1]); }); }); setGeo(b.ov, bandGeo(vbw, bb.h, ovl));      // 297번: 앞 솔리드 뒤에 뒤 솔리드가 겹친 자리 — 닫힘이면 (솔리드 − 쉬어) 폭만큼, 열림이면 솔리드 전체
-      opq.forEach(function (q) { q.forEach(function (yy) { if (yy > 0.001 && yy < bb.h - 0.001) sl.push(-hx, by - yy, e, hx, by - yy, e); }); });
+      opq.forEach(function (q) { [q[0], q[1]].forEach(function (yy) { /* 385번: 띠의 위 · 아래만(띠 목록의 셋째 · 넷째 칸은 선이 아님) */ if (yy > 0.001 && yy < bb.h - 0.001) sl.push(-hx, by - yy, e, hx, by - yy, e); }); });
       ed = [-hx, by, e, hx, by, e, hx, by, e, hx, -by, e, hx, -by, e, -hx, -by, e, -hx, -by, e, -hx, by, e, -hx, -by + 0.03, e, hx, -by + 0.03, e];
     } else if (SL) {      // 우드 · 알루미늄 — 살 한 장씩
       b.shd = null;      // 365번: 아래에서 날개 값이 정해지면 채움
@@ -2813,7 +2841,7 @@
       var GS = slatGlow(SL, t), GU = SLK[0] + (SL.soft ? 0.5 : 0.3) * SL.glow[0] * glowNow() * t;      // GS: 윗면의 밝기 띠 · GU: 아랫면의 창 쪽 끝(열리면 아랫살에서 되비친 빛을 받는다)
       // 294번: 날개 한 장을 폭을 따라 다섯 띠로 나눠 '번지는 모양'을 싣는다(윗면 · 아랫면). 방에서 보이는 면이 고른 색 그대로(1), 뒤로 간 면은 조금 가라앉는다
       b.shd = [by - rem, p, hw2, ph];      // 365번: 날개 한 장 = 가운데(by − rem − (i + 0.5)p)를 지나는 폭 2 × hw2의 판(기울기 ph) — 위 날개가 아래 날개의 등빛을 가린다
-      var LQ = ltSlat(ph, kn), US = [0, 0.2, 0.4, 0.6, 0.8, 1], wUp = sm(-0.17, 0.17, -ph), kT = 1 - (1 - SLK[0]) * wUp, kB = SLK[0] + (1 - SLK[0]) * wUp, ui;
+      var LQ = ltSlat(ph, kn), US = [0, 0.2, 0.4, 0.6, 0.8, 1], wUp = sm(-0.17, 0.17, -ph), kT = 1 - (1 - SLK[0]) * wUp, kB = SLK[0] + (1 - SLK[0]) * wUp, ui, mk = metalK(kn, ph);      // 385번: mk 알루미늄 광택(금속이 아니면 1)
       var GT = US.map(function (u) { return ltSlatG(LQ, SL.soft, u, true); }), GB = US.map(function (u) { return ltSlatG(LQ, SL.soft, u, false); });
       for (i = 0; i < m; i++) {
         y = rem + (i + 0.5) * p; if (y + hw2 * Math.abs(s) > stT + 0.004) break; yc = by - y;
@@ -2821,15 +2849,16 @@
         if (QUICK) {      // 멈춘 그림(최종 제안 · 마무리)은 지금 그대로 — 옛 셈
         GS.forEach(function (q) {      // 윗면 — 닫히면 방을 본다. 낮에는 창 쪽 끝에서 빛이 번져 들어온다(19판)
           var ya = Fy + (By - Fy) * q[0] + ny, za = Fz + (Bz - Fz) * q[0] + nz, yb = Fy + (By - Fy) * q[1] + ny, zb = Fz + (Bz - Fz) * q[1] + nz;
-          quadPush4(P, Cc, I, [-hx, ya, za], [hx, ya, za], [hx, yb, zb], [-hx, yb, zb], q[2], q[2], q[3], q[3]);
+          quadPush4(P, Cc, I, [-hx, ya, za], [hx, ya, za], [hx, yb, zb], [-hx, yb, zb], q[2] * mk.seg(q[0], q[1]), q[2] * mk.seg(q[0], q[1]), q[3] * mk.seg(q[0], q[1]), q[3] * mk.seg(q[0], q[1]));      // 385번: 광택(멈춘 그림은 띠 구간 평균)
         });
         quadPush4(P, Cc, I, [-hx, Fy - ny, Fz - nz], [-hx, By - ny, Bz - nz], [hx, By - ny, Bz - nz], [hx, Fy - ny, Fz - nz], SLK[0], GU, GU, SLK[0]);      // 아랫면
         } else
         for (ui = 0; ui < 5; ui++) {
           var ya = Fy + (By - Fy) * US[ui], za = Fz + (Bz - Fz) * US[ui], yb = Fy + (By - Fy) * US[ui + 1], zb = Fz + (Bz - Fz) * US[ui + 1], g0 = GT[ui], g1 = GT[ui + 1], h0 = GB[ui], h1 = GB[ui + 1];
           ltPad(LtA, P);
-          quadPush(P, Cc, I, [-hx, ya + ny, za + nz], [hx, ya + ny, za + nz], [hx, yb + ny, zb + nz], [-hx, yb + ny, zb + nz], kT); LtA.push(g0[0], g0[1], g0[0], g0[1], g1[0], g1[1], g1[0], g1[1]);      // 윗면
-          quadPush(P, Cc, I, [-hx, ya - ny, za - nz], [-hx, yb - ny, zb - nz], [hx, yb - ny, zb - nz], [hx, ya - ny, za - nz], kB); LtA.push(h0[0], h0[1], h1[0], h1[1], h1[0], h1[1], h0[0], h0[1]);      // 아랫면
+          var m0 = mk(US[ui]), m1 = mk(US[ui + 1]);      // 385번: 알루미늄 광택(날개 폭을 따라 밝기 곱)
+          quadPush4(P, Cc, I, [-hx, ya + ny, za + nz], [hx, ya + ny, za + nz], [hx, yb + ny, zb + nz], [-hx, yb + ny, zb + nz], kT * m0, kT * m0, kT * m1, kT * m1); LtA.push(g0[0], g0[1], g0[0], g0[1], g1[0], g1[1], g1[0], g1[1]);      // 윗면
+          quadPush4(P, Cc, I, [-hx, ya - ny, za - nz], [-hx, yb - ny, zb - nz], [hx, yb - ny, zb - nz], [hx, ya - ny, za - nz], kB * m0, kB * m1, kB * m1, kB * m0); LtA.push(h0[0], h0[1], h1[0], h1[1], h1[0], h1[1], h0[0], h0[1]);      // 아랫면
         }
         if (nt) {
           quadPush(P, Cc, I, [-hx, Fy - ny, Fz - nz], [hx, Fy - ny, Fz - nz], [hx, Fy + ny, Fz + nz], [-hx, Fy + ny, Fz + nz], SLK[1]);    // 앞 테두리(두께)
@@ -5406,8 +5435,19 @@
       if (!cache.has(k)) { cv = weaveCanvas(w, 256, weaveSeed(seed)); t = new THREE.CanvasTexture(cv); t.mipmaps = weaveMips(cv); t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); cache.set(k, { t: t, s: 256 * w.thread / 1000 }); }
       return cache.get(k);
     }
+    function patFor(p, seed, mm) {      // 385번: 콤비 무늬 판 — 솔리드 띠 한 장(두 색은 두 장). 띠 높이(mm)마다 따로(결 굵기 · 반짝이 간격이 mm라서), 멀리서 볼 판은 실 무늬와 같게 빛 기준으로
+      var k = seed + '|' + mm + '|' + JSON.stringify(p), cv, t;
+      if (!cache.has(k)) { cv = bandCanvas(p, 256, weaveSeed(seed), mm); t = new THREE.CanvasTexture(cv); t.mipmaps = weaveMips(cv); t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping /* 띠 위 끝에 아래 끝 색이 번지지 않게 */; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); cache.set(k, { t: t }); }
+      return cache.get(k);
+    }
     function dress(o, on) {      // 블라인드 한 장 — 무늬가 있는 원단이 걸렸으면 앞 판 · 뒤 겹에 무늬, 아니면 걷음(한 색)
-      var f = LAYER.blind, w = on && f ? f.weave : null, c, t1, t2;
+      var f = LAYER.blind, bp = on && f ? bandPat() : null, w = on && f && !bp ? f.weave : null, c, t1, t2;
+      if (bp) {      // 385번: 콤비 무늬 모양 — 띠마다 맞춘 자리(bandUv)에 한 장씩(판 반복은 자리가 정함)
+        c = patFor(bp, (f.name || '') + '|' + (f.hex || ''), Math.round(bandNow()[0] * 1000));
+        if (o.p.tx && o.p.tx.source === c.t.source) return;
+        t1 = c.t.clone(); t2 = c.t.clone(); t1.needsUpdate = t2.needsUpdate = true;
+        o.p.dress(t1, null); o.ps.dress(t2, null); return;
+      }
       if (!w) { if (o.p.tx) o.p.dress(null); if (o.ps.tx) o.ps.dress(null); return; }
       c = texFor(w, (f.name || '') + '|' + (f.hex || ''));
       if (o.p.tx && o.p.tx.source === c.t.source) return;      // 이미 그 무늬
@@ -5440,6 +5480,80 @@
     var lay = w.lay || 'h', mm = w.mm && typeof w.mm === 'object' ? w.mm : {};
     function n(v, a, b, d) { v = +v; return isFinite(v) && v >= a && v <= b ? v : d; }
     return th.length >= 2 && th.length <= 6 && WEAVE_DRAW[lay] === 1 ? { threads: th, lay: lay, thread: n(mm.thread, 0.1, 3, 0.4), run: n(mm.run, 2, 200, 16) } : null;
+  }
+  // ───── 385번(AI 할 일 #235 · 결정 #626 · #628): 한 색으로 못 담는 콤비 · 알루미늄 — 색의 pat(무늬 모양). 서버 팩의 색 칸, 책자 입력 넣기가 건드리지 않음 ─────
+  //  band2 { c: [첫 띠, 둘째 띠] } 솔리드 띠가 번갈아(바이오 엘리스) · grad { c: [위 연한 끝, 아래 진한 끝] } 띠마다 위 → 아래(레인보우) · grain { c: [바탕, 결 줄], q 결 몫, t 맨 위 밝은 띠 mm } 결 줄이 아래로 갈수록 빽빽(알로스우드)
+  //  stripe { s: [[색, mm] 위 → 아래], g: { c 반짝이 색, p 반짝이 줄 간격 mm, a 면적 몫 } } 여러 색 가는 줄 + 금색 반짝이 실(돌체) · metal { m: pearl 펄 | hair 헤어라인 } · perf { z: [막힘, 타공, …] mm | null 전체 타공 }
+  //  콤비 넷은 솔리드 띠 한 장 = 무늬 한 장(띠마다 되풀이, 멀리 볼수록 띠의 평균 색으로 모임). 알루미늄 둘은 입체 방에서 광택 · 구멍으로 드는 빛만, 작은 결 · 구멍은 견본 칩에서(결정 #628 ①)
+  var PAT_BAND = { band2: 1, grad: 1, grain: 1, stripe: 1 };
+  function patN(v, a, b, d) { v = +v; return isFinite(v) && v >= a && v <= b ? v : d; }
+  function patOf(p) {      // 받은 pat → 그릴 모양 · 못 그리면 null(지금처럼 한 색 · 실 무늬)
+    if (!p || typeof p !== 'object') return null;
+    var k = p.k, c = Array.isArray(p.c) ? p.c.map(hexOk) : [], s, g, z;
+    if ((k === 'band2' || k === 'grad' || k === 'grain') && c.length === 2 && c[0] && c[1]) return k === 'grain' ? { k: k, c: c, q: patN(p.q, 0.1, 0.9, 0.4), t: patN(p.t, 0, 40, 8) } : { k: k, c: c };      // grain q: 결 줄이 덮는 몫(없으면 0.4) · t: 맨 위 밝은 띠 mm(없으면 8 — 사장님 12-06 자로 잼: AW-201 · 204 · 206은 14, 205는 0)
+    if (k === 'stripe' && Array.isArray(p.s)) {
+      s = p.s.filter(function (q) { return Array.isArray(q) && hexOk(q[0]) && +q[1] > 0; }).map(function (q) { return [q[0], +q[1]]; }); g = p.g && typeof p.g === 'object' ? p.g : {};
+      return s.length >= 2 && s.length <= 300 ? { k: k, s: s, g: { c: hexOk(g.c) || '#E9D29A', p: patN(g.p, 1, 20, 2.5), a: patN(g.a, 0, 0.1, 0.02) } } : null;
+    }
+    if (k === 'metal' && (p.m === 'pearl' || p.m === 'hair')) return { k: k, m: p.m };
+    if (k === 'perf') { z = Array.isArray(p.z) ? p.z.map(Number) : null; if (z && (z.length < 2 || !z.every(function (v) { return v > 0 && v < 30; }))) return null; return { k: k, z: z }; }      // z가 틀리면 막힘 · 타공 차례가 밀리므로 그리지 않음
+    return null;
+  }
+  function patRand(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function patLin(h) { return [1, 3, 5].map(function (j) { var v = parseInt(h.slice(j, j + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); }
+  function patEnc(v) { v = v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(Math.max(0, v), 1 / 2.4) - 0.055; return Math.round(Math.max(0, Math.min(1, v)) * 255); }
+  function patY(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function bandCanvas(p, n, seed, mm) {      // 솔리드 띠 한 장(위 → 아래)을 n × n 칸에(band2는 위 반 · 아래 반에 두 장). mm: 띠 높이. 색은 빛 기준(선형)으로 칠함
+    var cv = document.createElement('canvas'), g, im, d, F = new Float32Array(n * n * 3), R = patRand(seed), px = mm / n, x, y, i, j;
+    function put(x, y, c) { var q = (y * n + x) * 3; F[q] = c[0]; F[q + 1] = c[1]; F[q + 2] = c[2]; }
+    function row(y, c) { for (var x = 0; x < n; x++) put(x, y, c); }
+    function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+    if (p.k === 'band2') { var A = patLin(p.c[0]), B = patLin(p.c[1]); for (y = 0; y < n; y++) row(y, y < n / 2 ? A : B); }
+    else if (p.k === 'grad') { var T = patLin(p.c[0]), D = patLin(p.c[1]); for (y = 0; y < n; y++) row(y, mix(T, D, (y + 0.5) / n)); }
+    else if (p.k === 'grain') {
+      var Bs = patLin(p.c[0]), Ln = patLin(p.c[1]), q = p.q, ts = Math.min(n - 1, Math.round(p.t / px)), Bt = mix(Bs, Ln, 0.05), Bd = mix(Bs, Ln, 0.14);      // q: 결 줄이 덮는 몫 · ts: 맨 위 밝은 띠(결 없음, 사장님 12-06 '흰색 띠에 가깝다 · 완전한 흰색은 아니고 가장 진한 색을 아주 살짝') · Bd: 그 아래 바탕(조금 더 가라앉음)
+      for (y = 0; y < n; y++) row(y, y < ts ? Bt : Bd);
+      y = ts;
+      while (y < n) {      // 결 줄 하나씩 — 굵기 0.3 ~ 2 mm(가는 것이 많게) · 아래로 갈수록 빽빽(t^1.6, 평균이 q) · 줄마다 군데군데 끊김(0.6 ~ 1, 가로로 이어 깔리게 한 장에 1 ~ 3번)
+        var th = Math.max(1, Math.round((0.3 + 1.7 * R() * R()) / px)), t = Math.min(1, (y - ts + th / 2) / (n - ts)), dn = lim(q / 0.8 * Math.pow(t, 1.6) / 0.385, 0, 0.97);
+        if (R() < dn) { var kk = 1 + Math.floor(R() * 3), ph = R(), du = 0.6 + 0.4 * R(), lc = mix(Ln, Bs, 0.25 * R()); for (j = 0; j < th && y + j < n; j++) for (x = 0; x < n; x++) if ((x / n * kk + ph) % 1 < du) put(x, y + j, lc); }
+        y += th;
+      }
+    } else if (p.k === 'stripe') {
+      var S = 0, yy = 0, at = 0; p.s.forEach(function (s) { S += s[1]; });
+      p.s.forEach(function (s) { var c = patLin(s[0]), e; at += s[1]; e = Math.round(at / S * n); for (; yy < e && yy < n; yy++) row(yy, c); });
+      var G = patLin(p.g.c), pr = Math.max(1, p.g.p / px), seg = Math.max(1, Math.round(1 / px)), du2 = lim(p.g.a * p.g.p / px, 0.1, 0.9), per = Math.max(seg + 1, Math.round(seg / du2));      // 반짝이: p mm마다 가로 한 줄 · 꼬인 실이라 1 mm쯤 점선 · 면적 몫 a
+      per = n / Math.max(1, Math.round(n / per));      // 가로로 이어 깔리게
+      for (var gy = pr / 2; gy < n; gy += pr) { var r0 = Math.floor(gy), off = Math.floor(R() * per); for (x = 0; x < n; x++) if ((x + off) % per < seg) put(x, r0, G); }
+    }
+    cv.width = cv.height = n; g = cv.getContext('2d'); im = g.createImageData(n, n); d = im.data;
+    for (i = 0; i < n * n; i++) { d[i * 4] = patEnc(F[i * 3]); d[i * 4 + 1] = patEnc(F[i * 3 + 1]); d[i * 4 + 2] = patEnc(F[i * 3 + 2]); d[i * 4 + 3] = 255; }
+    g.putImageData(im, 0, 0); return cv;
+  }
+  function slatCanvas(p, hex) {      // 견본 칩 — 알루미늄 금속 결(헤어라인) · 펄 반짝이 / 타공 구멍(1 mm = 3 칸, 지름 1 · 간격 1 · 줄마다 어긋남, T 01 ~ 04는 살 폭 24 mm 안 막힘 · 타공 차례를 세로로)
+    var b = patLin(hex), cv = document.createElement('canvas'), g, R = patRand(weaveSeed(hex + p.k + (p.m || ''))), x, y, i;
+    function css(c) { return 'rgb(' + patEnc(c[0]) + ',' + patEnc(c[1]) + ',' + patEnc(c[2]) + ')'; }
+    function k(m) { return [b[0] * m, b[1] * m, b[2] * m]; }
+    if (p.k === 'metal') {
+      cv.width = cv.height = 48; g = cv.getContext('2d'); g.fillStyle = css(b); g.fillRect(0, 0, 48, 48);
+      if (p.m === 'hair') for (y = 0; y < 48; y++) { g.globalAlpha = 0.6; g.fillStyle = css(k(0.9 + 0.2 * R())); g.fillRect(0, y, 48, 1); }
+      else for (i = 0; i < 90; i++) { g.globalAlpha = 0.5 + 0.5 * R(); g.fillStyle = css(k(1.3 + 0.4 * R())); g.fillRect(Math.floor(R() * 48), Math.floor(R() * 48), 1, 1); }
+      g.globalAlpha = 1; return cv;
+    }
+    var W = 24, H = p.z ? 72 : 10, at = 0; cv.width = W; cv.height = H; g = cv.getContext('2d'); g.fillStyle = css(b); g.fillRect(0, 0, W, H); g.fillStyle = css(k(0.4));
+    (p.z || [0, H / 3]).forEach(function (z, zi) {
+      var y0 = at * 3, y1 = (at + z) * 3; at += z; if (zi % 2 === 0) return;
+      for (var r = 0, yy = y0 + 2.5; yy < y1 - 1; r++, yy += 5) for (var xx = r % 2 ? 4.5 : 1.5; xx < W; xx += 6) { g.beginPath(); g.arc(xx, yy, 1.5, 0, 6.2832); g.fill(); }
+    });
+    return cv;
+  }
+  function patCss(p, c, key) {      // 견본 칩 · 카드 바탕 CSS — 콤비는 솔리드 띠 한 장(두 색은 반반), 알루미늄은 광택 줄 + 결 · 구멍
+    var hex = hexOk(c.hex) || (p.c ? p.c[0] : p.s ? p.s[0][0] : '#cccccc'), k = key + '|' + hex + '|' + JSON.stringify(p), u;
+    if (!WEAVE_CSS.has(k)) { try { WEAVE_CSS.set(k, (PAT_BAND[p.k] ? bandCanvas(p, 128, weaveSeed(key), 100) : slatCanvas(p, hex)).toDataURL('image/png')); } catch (e) { WEAVE_CSS.set(k, null); } }
+    u = WEAVE_CSS.get(k); if (!u) return null;
+    if (PAT_BAND[p.k]) return 'url(' + u + ') 0 0 / 100% 100% no-repeat, ' + hex;
+    if (p.k === 'metal') return 'linear-gradient(160deg, rgba(255,255,255,0) 22%, rgba(255,255,255,' + (p.m === 'hair' ? 0.38 : 0.24) + ') 46%, rgba(255,255,255,0) 68%), url(' + u + ') 0 0 / 48px 48px repeat, ' + hex;
+    return 'url(' + u + ') 0 0 / ' + (p.z ? '24px 72px' : '24px 10px') + ' repeat, ' + hex;
   }
   function weaveSeed(s) { var h = 2166136261, i; s = String(s); for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function weaveLum(n, seed, nx) {      // 가로결 모양(0 ~ 1, 가로 · 세로로 이어 깔림) — 두 가닥 굵기 결 · 한 가닥 결. nx: 한 장에 들어가는 결 길이 수
@@ -5475,7 +5589,9 @@
   }
   var WEAVE_CSS = new Map();
   function weaveCss(c, key) {      // 원단 고르기 견본 칩 · 카드 바탕 — CSS background 값(무늬를 못 그리면 null). 같은 원단 · 색은 한 번만 그림
-    var w = weaveOf(c && c.weave), k, u;
+    var p = patOf(c && c.pat), w, k, u;
+    if (p && typeof document !== 'undefined') return patCss(p, c, key);      // 385번: 무늬 모양(콤비 띠 · 알루미늄)
+    w = weaveOf(c && c.weave);
     if (!w || typeof document === 'undefined') return null;
     k = key + '|' + JSON.stringify(w);
     if (!WEAVE_CSS.has(k)) { try { WEAVE_CSS.set(k, weaveCanvas(w, 128, weaveSeed(key)).toDataURL('image/png')); } catch (e) { WEAVE_CSS.set(k, null); } }
@@ -5525,7 +5641,7 @@
       var c = by[k], f = null; if (!c) return null;
       try { f = fo(c); } catch (e) { f = null; }
       if (!f) return { name: '', hex: null, density: null, blindKind: null, band: null };
-      return { name: clean(f.name), hex: hexOk(f.hex), density: f.density || null, blackout: f.blackout || null, wide: f.wide != null ? !!f.wide : null /* 368번: 대폭이면 겉커튼 이음선 없음 */, blindKind: f.blindKind || null, weave: weaveOf(f.weave) /* 375번: 실이 섞인 원단의 무늬(그릴 수 있는 것만) */, band: Array.isArray(f.band) && f.band[0] > 0 && f.band[1] > 0 ? [f.band[0], f.band[1]] : null, slat: num(f.slat) && f.slat >= 0.01 && f.slat <= 0.1 ? +f.slat : null };      // 297번: 날개 폭(m) — 원단의 mm(10 ~ 100)
+      return { name: clean(f.name), hex: hexOk(f.hex), density: f.density || null, blackout: f.blackout || null, wide: f.wide != null ? !!f.wide : null /* 368번: 대폭이면 겉커튼 이음선 없음 */, blindKind: f.blindKind || null, weave: weaveOf(f.weave) /* 375번: 실이 섞인 원단의 무늬(그릴 수 있는 것만) */, pat: patOf(f.pat) /* 385번: 무늬 모양(콤비 띠 · 알루미늄) */, band: Array.isArray(f.band) && f.band[0] > 0 && f.band[1] > 0 ? [f.band[0], f.band[1]] : null, slat: num(f.slat) && f.slat >= 0.01 && f.slat <= 0.1 ? +f.slat : null };      // 297번: 날개 폭(m) — 원단의 mm(10 ~ 100)
     }
     var layers = { drape: fab('drape'), sheer: fab('sheer'), blind: fab('blind') };
     var PR = window.Pricing, SDB = typeof FABRIC_DB !== 'undefined' ? FABRIC_DB : null;
