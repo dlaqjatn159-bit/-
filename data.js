@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261428';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261429';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -369,12 +369,14 @@ function autoTagFabricAttributes(fabric) {
         }
     }
 
-    if (!fabric.tags || fabric.tags.length === 0) {
-        const tags = [];
-        if (fabric.categoryType === "속지") tags.push("#도톰차르르", "#사생활보호", "#부드러운빛산란");
-        else if (fabric.categoryType === "겉지") tags.push("#호텔식도톰핏", "#완벽암막", "#방한단열");
-        else tags.push("#모던클린", "#빛각도조절", "#간편관리");
-        fabric.tags = tags;
+    // 399번(결정 #657): 옛 일괄 자동 태그 9종은 채우지 않고, 남은 옛 자동 태그·빈 값도 정리
+    if (Array.isArray(fabric.tags)) {
+        const legacyTags = new Set(['#도톰차르르', '#사생활보호', '#부드러운빛산란', '#호텔식도톰핏', '#완벽암막', '#방한단열', '#모던클린', '#빛각도조절', '#간편관리']);
+        const rest = fabric.tags.filter(t => !legacyTags.has(t));
+        if (rest.length) fabric.tags = rest;
+        else delete fabric.tags;
+    } else if ('tags' in fabric) {
+        delete fabric.tags;
     }
 
     if (fabric.imageUrl === undefined) {
