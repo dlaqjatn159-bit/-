@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261429';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261430';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -1492,6 +1492,86 @@
         const done = state.roomsCart.filter(r => r.isConfigured && r.diagnosed && r.id !== cur.id);
         return done.length ? done[done.length - 1] : null;
     }
+    // 400번(결정 #658): 첫 공간 뒤 사장님만 보는 중간 예상 금액 힌트 — 평소 숫자 없음, 구석 점을 누르는 동안만 표시 후 손 떼면 즉시 숨김
+    let staffHintCleanup = null;
+    function clearStaffHintListeners() {
+        if (typeof staffHintCleanup === 'function') { try { staffHintCleanup(); } catch (e) {} }
+        staffHintCleanup = null;
+    }
+    function staffBudgetHintText() {
+        const doneRooms = (state.roomsCart || []).filter(r => r && r.isConfigured && Array.isArray(r.curtains) && r.curtains.length);
+        if (!doneRooms.length) return '';
+        let doneSum = 0, doneW = 0;
+        doneRooms.forEach(r => {
+            let rSum = 0;
+            (r.curtains || []).forEach(c => {
+                const pr = calculateV1ItemPrice(c);
+                rSum += (pr && pr.curtainSubtotal) || 0;
+            });
+            doneSum += rSum;
+            doneW += Number(r.width) || (r.curtains[0] && Number(r.curtains[0].width)) || 300;
+        });
+        if (!(doneSum > 0)) return '';
+        const seenNames = new Set((state.roomsCart || []).map(r => r && r.name).filter(Boolean));
+        const remWidths = [];
+        (state.roomsCart || []).forEach(r => {
+            if (r && !r.isConfigured) remWidths.push(Number(r.width) || 300);
+        });
+        (typeof phoneMeasures === 'function' ? phoneMeasures() : []).forEach(m => {
+            if (!m || !m.이름 || seenNames.has(m.이름)) return;
+            seenNames.add(m.이름);
+            const sz = (typeof phoneSizeOf === 'function') ? phoneSizeOf(m, (typeof phoneCompOf === 'function' ? phoneCompOf(m.이름) : null) || 'double_curtain') : null;
+            remWidths.push((sz && sz.width > 0) ? sz.width : 300);
+        });
+        const fee = (typeof globalInstallFee === 'number' && globalInstallFee > 0) ? globalInstallFee : 0;
+        const man = v => v < 10000 ? '1만 미만' : `${Math.round(v / 10000).toLocaleString()}만`;
+        if (remWidths.length && doneW > 0) {
+            const remW = remWidths.reduce((s, w) => s + w, 0);
+            const estTotal = doneSum + Math.round((doneSum / doneW) * remW) + fee;
+            return `${doneRooms.length}공간 약 ${man(doneSum)} · 총 ${doneRooms.length + remWidths.length}공간 예상 약 ${man(estTotal)}`;
+        }
+        return doneRooms.length === 1
+            ? `1공간 약 ${man(doneSum)}`
+            : `${doneRooms.length}공간 합계 약 ${man(doneSum + fee)}`;
+    }
+    function staffBudgetHintHtml() {
+        const hasDone = (state.roomsCart || []).some(r => r && r.isConfigured && Array.isArray(r.curtains) && r.curtains.length);
+        if (!hasDone) return '';
+        return '<button type="button" class="staff-hint-dot" id="staffHintDot" aria-label="예상 금액 힌트" oncontextmenu="return false"><i aria-hidden="true"></i></button><div class="staff-hint-pop" id="staffHintPop" hidden aria-live="off"></div>';
+    }
+    function bindStaffBudgetHint(root) {
+        clearStaffHintListeners();
+        const dot = root && root.querySelector('#staffHintDot');
+        const pop = root && root.querySelector('#staffHintPop');
+        if (!dot || !pop) return;
+        const hide = () => { pop.hidden = true; pop.textContent = ''; dot.classList.remove('is-held'); };
+        const show = ev => {
+            if (ev.button !== undefined && ev.button > 0) return;
+            ev.preventDefault(); ev.stopPropagation();
+            if (dot.setPointerCapture && ev.pointerId != null) { try { dot.setPointerCapture(ev.pointerId); } catch (e) {} }
+            const txt = staffBudgetHintText();
+            if (!txt) { hide(); return; }
+            pop.textContent = txt;
+            pop.hidden = false;
+            dot.classList.add('is-held');
+        };
+        const onVis = () => { if (document.hidden) hide(); };
+        dot.addEventListener('pointerdown', show);
+        dot.addEventListener('pointerup', hide);
+        dot.addEventListener('pointercancel', hide);
+        dot.addEventListener('lostpointercapture', hide);
+        window.addEventListener('pointerup', hide);
+        window.addEventListener('pointercancel', hide);
+        window.addEventListener('blur', hide);
+        document.addEventListener('visibilitychange', onVis);
+        staffHintCleanup = () => {
+            hide();
+            window.removeEventListener('pointerup', hide);
+            window.removeEventListener('pointercancel', hide);
+            window.removeEventListener('blur', hide);
+            document.removeEventListener('visibilitychange', onVis);
+        };
+    }
 
     function render() {
         const main = document.getElementById("v2Viewport");
@@ -1938,8 +2018,12 @@
             }
         }
 
+        clearStaffHintListeners();      // 400번: 화면 전환 시 이전 힌트 리스너 정리
+        const showStaffHint = (state.step === "1-Space" || state.step === "1.9-Next-Room");
+        if (showStaffHint) html += staffBudgetHintHtml();
         html += '</div>';
         main.innerHTML = html;
+        if (showStaffHint) bindStaffBudgetHint(main);
         // 247번: 앞뒤 방향 표시. 앱을 켠 첫 그림 · 사진 화면(143번) · 첫 화면 · 최종 제안은 지금처럼
         if (pageDir && lastRenderedStep !== null && !PHOTO_STEPS.includes(state.step) && !PAGE_TURN_SKIP.includes(state.step) && main.firstElementChild) main.firstElementChild.classList.add(pageDir === 'back' ? 'go-back' : 'go-next');
         pageDir = null;

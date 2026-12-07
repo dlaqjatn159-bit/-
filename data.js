@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261429';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261430';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -1802,7 +1802,8 @@ const SEAT_CFG = {
     pointDeepL: 25,         // 깊이 있는 짙은 색 최소 밝기 차 (394번)
     pointMid: [20, 36, 54], // 세기마다 띠 가운데
     grayCMin: 6.5,          // 포인트 최소 채도 (394번)
-    grayCMax: 38            // 포인트 최대 채도 (394번)
+    grayCMax: 38,           // 포인트 최대 채도 (394번)
+    sameColorDE: 3.0        // 400번(결정 #658): 눈으로 거의 같은 색 범위(CIEDE2000 3.0 이내) 내 주력 원단 우선 정렬
 };
 // 겉지 빛 가림 맞음 정도: calculateFabricMatchScore의 빛 차단 표와 같은 숫자 (3 이상 맞음 · 0~2 괜찮음 · 음수 맨 뒤)
 const SEAT_BLOCK = {
@@ -1855,7 +1856,79 @@ function seatRegion(p, cols, r) {
     const rep = list.filter(c => seatName(c) === name).sort((x, y) => x.d - y.d)[0];      // 자리 색 = 그 이름 색 중 가운데에 가장 가까운 것
     return { name, n: list.length, items: list, p, rep };
 }
-// 자리 안 순서: 빛 가림 맞음 → 손님 결 → (열어 두는 포인트는 가구 연결 우선) → 자리/가구 가까운 순 (395번)
+// 400번(결정 #658): 표준 창(가로 300 × 세로 235cm, 2배 주름, 기본 레일, 밑단 시접, 형상기억 끔) 실제 판매가
+function stdWindowPrice(fab) {
+    if (!fab || !(fab.price > 0) || fab.sampleOnly) return 0;
+    if (typeof Pricing !== 'undefined' && typeof Pricing.priceItem === 'function') {
+        const rates = (typeof optionRatesNow === 'function') ? optionRatesNow('rail') : null;
+        const stdItem = { width: 300, height: 235, pleat: 2, pleatType: '', installType: 'rail', floorGap: 0, hotelFit: false, leadBand: false, shapeFee: 0, hwPrice: (typeof hwPriceOf === 'function') ? hwPriceOf('rail') : 0, rates };
+        const unitFab = Object.assign({}, fab, { extra: null, noShapeAlways: true });
+        const pr = Pricing.priceItem(stdItem, unitFab);
+        if (pr && pr.curtainSubtotal > 0) return pr.curtainSubtotal;
+    }
+    return Number(fab.price) || 0;
+}
+// 400번(결정 #658): 표준 창 실제 판매가로 종류별 실속(하위 1/3 · prio 1) · 주력(중간 1/3 · prio 0) · 프리미엄(상위 1/3 · prio 2) 3구간 구분
+let _mainstreamCache = { key: '', map: {} };
+function fabricMainstreamMap(list) {
+    const src = list || (typeof FABRIC_DB !== 'undefined' ? FABRIC_DB : []);
+    if (!list) {
+        const ck = src.length + '|' + src.map(f => f.id + ':' + (f.price || 0) + ':' + (isCustomerHidden(f) ? 1 : 0)).join(',');
+        if (_mainstreamCache.key === ck) return _mainstreamCache.map;
+        const map = fabricMainstreamMap(src);
+        _mainstreamCache = { key: ck, map };
+        return map;
+    }
+    const groups = {}, out = {};
+    src.forEach(f => {
+        if (!f || isCustomerHidden(f) || f.sampleOnly) return;
+        const sp = stdWindowPrice(f);
+        if (!(sp > 0)) return;
+        const gk = f.categoryType === '블라인드' ? ('블라인드|' + (blindKind(f) || 'etc')) : (f.categoryType || '기타');
+        (groups[gk] = groups[gk] || []).push({ id: f.id, sp });
+    });
+    Object.keys(groups).forEach(k => {
+        const g = groups[k], prices = g.map(x => x.sp).sort((a, b) => a - b), n = prices.length;
+        if (n < 3) {
+            g.forEach(x => { out[x.id] = { tier: 'mid', prio: 0, stdPrice: x.sp }; });
+            return;
+        }
+        const t1 = prices[Math.ceil(n / 3) - 1], t2 = prices[Math.ceil(2 * n / 3) - 1];
+        g.forEach(x => {
+            const tier = x.sp <= t1 ? 'low' : (x.sp <= t2 ? 'mid' : 'high');
+            const prio = tier === 'mid' ? 0 : (tier === 'low' ? 1 : 2);
+            out[x.id] = { tier, prio, stdPrice: x.sp };
+        });
+    });
+    return out;
+}
+// 400번(결정 #658): 같은 색 범위(CIEDE2000 ≤ maxDE) 묶음 안에서만 주력(0) → 실속(1) → 프리미엄(2) → 기존 순서로 재정렬
+function orderMainstreamSameColor(list, maxDE, keepFirst) {
+    if (!list || list.length < 2) return list || [];
+    const lim = typeof maxDE === 'number' ? maxDE : SEAT_CFG.sameColorDE;
+    const tiers = fabricMainstreamMap();
+    const prioOf = x => { const t = tiers[x.id]; return t ? t.prio : 1; };
+    const indexed = list.map((item, idx) => ({ item, idx }));
+    const out = [];
+    if (keepFirst && indexed.length) out.push(indexed.shift().item);
+    let rest = indexed;
+    while (rest.length) {
+        const anchor = rest.shift();
+        const cluster = [anchor], next = [];
+        rest.forEach(entry => {
+            const de = (seatLabOk(anchor.item) && seatLabOk(entry.item)) ? seatDE(anchor.item, entry.item) : Infinity;
+            if (de <= lim) cluster.push(entry);
+            else next.push(entry);
+        });
+        if (cluster.length > 1) {
+            cluster.sort((a, b) => prioOf(a.item) - prioOf(b.item) || a.idx - b.idx);
+        }
+        cluster.forEach(e => out.push(e.item));
+        rest = next;
+    }
+    return out;
+}
+// 자리 안 순서: 빛 가림 맞음 → 손님 결 → (열어 두는 포인트는 가구 연결 우선) → 자리/가구 가까운 순 + 같은 색(ΔE ≤ 3.0) 내 주력 우선 (395·400번)
 function roomIsPointOpen(room) {
     if (!room || room.pointOpen !== 'open') return false;
     const pres = (room.ownTaste && room.ownPres) ? room.ownPres : ((typeof houseTaste === 'object' && houseTaste) ? houseTaste.pres : null);
@@ -1869,14 +1942,22 @@ function seatOrder(items, room) {
     const feelOf = f => { const v = feel && !isBlind(f) ? drapeFeelFit(f, feel) : null; return v == null ? 1 : (v >= 0.5 ? 0 : 1); };
     const mc = room && room.measuredColor;
     const openPt = roomIsPointOpen(room);
-    return items.map(c => {
+    const sorted = items.map(c => {
         const fi = mc ? pointFurInfo(mc, c) : null;
         const furRank = (openPt && !isBlind(c.f) && fi) ? (fi.linked ? 0 : 1) : 0;
         const furAdj = (!openPt && fi && fi.linked) ? -Math.min(2.5, Math.max(0.5, (18 - Math.min(fi.minDE, 18)) * 0.14)) : 0;
         return Object.assign({}, c, { fitRank: fitOf(c.f), feelRank: feelOf(c.f), furRank, ordD: (c.d || 0) + furAdj });
-    })
-        .sort((x, y) => x.fitRank - y.fitRank || x.feelRank - y.feelRank || x.furRank - y.furRank || x.ordD - y.ordD)
-        .map(c => ({ id: c.id, fabric: c.fabric, color: c.color, hex: c.hex, L: c.L, a: c.a, b: c.b, fit: ['맞음', '괜찮음', '뒤'][c.fitRank], tech: c.tech || null }));
+    }).sort((x, y) => x.fitRank - y.fitRank || x.feelRank - y.feelRank || x.furRank - y.furRank || x.ordD - y.ordD);
+    // 400번: 같은 (빛가림 · 결 · 가구연결) 조건 묶음 안에서만 같은 색 범위(ΔE ≤ 3.0) 주력 원단 우선 적용
+    const ordered = [];
+    for (let i = 0; i < sorted.length; ) {
+        const gKey = sorted[i].fitRank + '|' + sorted[i].feelRank + '|' + sorted[i].furRank;
+        let j = i + 1;
+        while (j < sorted.length && (sorted[j].fitRank + '|' + sorted[j].feelRank + '|' + sorted[j].furRank) === gKey) j++;
+        orderMainstreamSameColor(sorted.slice(i, j), SEAT_CFG.sameColorDE, false).forEach(c => ordered.push(c));
+        i = j;
+    }
+    return ordered.map(c => ({ id: c.id, fabric: c.fabric, color: c.color, hex: c.hex, L: c.L, a: c.a, b: c.b, fit: ['맞음', '괜찮음', '뒤'][c.fitRank], tech: c.tech || null }));
 }
 // 자리 한 칸으로 정리
 function seatOut(key, label, axis, reg, room) {
@@ -2095,8 +2176,9 @@ function colorFirstNear(room, kind, cf) {
     cols.forEach(c => { const d = techDE2000(c, cf); if (d <= CF_NEAR && (!best[c.id] || d < best[c.id].d)) best[c.id] = Object.assign({}, c, { d }); });
     const mine = cols.find(c => c.id === cf.fabricId && c.color === cf.colorName);
     if (mine) best[mine.id] = Object.assign({}, mine, { d: -1 });
-    return Object.keys(best).map(k => best[k]).sort((x, y) => x.d - y.d)
-        .map(c => ({ id: c.id, fabric: c.fabric, color: c.color, hex: c.hex, L: c.L, a: c.a, b: c.b, grain: kind === 'sheer' ? sheerGrain(c.f) : undefined }));
+    const cfSorted = Object.keys(best).map(k => best[k]).sort((x, y) => x.d - y.d);
+    const cfOrdered = orderMainstreamSameColor(cfSorted, SEAT_CFG.sameColorDE, !!(cfSorted[0] && cfSorted[0].d < 0));      // 400번: 고른 원단 첫 자리 유지 + 같은 색 주력 우선
+    return cfOrdered.map(c => ({ id: c.id, fabric: c.fabric, color: c.color, hex: c.hex, L: c.L, a: c.a, b: c.b, grain: kind === 'sheer' ? sheerGrain(c.f) : undefined }));
 }
 
 // 속지 빛 한 장의 네 장: 많이 비침 · 은은한 · 낮 가림 · 중지(거의 안 비침 원단). 장 이름은 안쪽 이름 — 손님 글은 189번
@@ -2115,14 +2197,22 @@ function seatSheer(room) {
     const all = SHEER_CARDS.map(([key, label]) => {
         let list = pool.filter(f => f.density === key);
         if (wantG === 'linen') list = list.filter(f => sheerGrain(f) === 'linen');      // 린넨을 고르면 린넨만
-        const fabrics = list.map(f => {
+        const rawFabs = list.map(f => {
             const cs = getFabricColors(f.id).filter(colorHasLab);
             const c = br ? cs.slice().sort((x, y) => seatDE(br, { L: x.light, a: x.a, b: x.b }) - seatDE(br, { L: y.light, a: y.a, b: y.b }))[0] : cs[0];
             if (!c) return null;
-            return { f, id: f.id, fabric: f.name, color: c.name, hex: c.hex || null, L: c.light, a: c.a, b: c.b, grain: sheerGrain(f), d: br ? seatDE(br, { L: c.light, a: c.a, b: c.b }) : 0 };
-        }).filter(Boolean)
-            .sort((x, y) => grainRank(x.f) - grainRank(y.f) || x.d - y.d)
-            .map(x => ({ id: x.id, fabric: x.fabric, color: x.color, hex: x.hex, L: x.L, a: x.a, b: x.b, grain: x.grain }));
+            return { f, id: f.id, fabric: f.name, color: c.name, hex: c.hex || null, L: c.light, a: c.a, b: c.b, grain: sheerGrain(f), gr: grainRank(f), d: br ? seatDE(br, { L: c.light, a: c.a, b: c.b }) : 0 };
+        }).filter(Boolean).sort((x, y) => x.gr - y.gr || x.d - y.d);
+        // 400번: 같은 결 순위 안에서 같은 색 범위(ΔE ≤ 3.0) 주력 원단 우선
+        const orderedFabs = [];
+        for (let i = 0; i < rawFabs.length; ) {
+            const gr = rawFabs[i].gr;
+            let j = i + 1;
+            while (j < rawFabs.length && rawFabs[j].gr === gr) j++;
+            orderMainstreamSameColor(rawFabs.slice(i, j), SEAT_CFG.sameColorDE, false).forEach(x => orderedFabs.push(x));
+            i = j;
+        }
+        const fabrics = orderedFabs.map(x => ({ id: x.id, fabric: x.fabric, color: x.color, hex: x.hex, L: x.L, a: x.a, b: x.b, grain: x.grain }));
         return { key, label, n: fabrics.length, fabrics };
     });
     // 첫 장 = 바깥 시선 답 (괜찮아요 → 많이 비침 · 조금 → 은은한 · 많이 → 낮 가림, 해가 덜 드는 창 + 많이 → 중지)
@@ -2342,6 +2432,88 @@ function fabricPriceTiers(list) {
         });
     });
     return out;
+}
+// 400번(결정 #658): 견적 단계 '같은 색 실속 원단 1초 교체' 후보 탐색 (직원 화면 전용)
+//  - 같은 종류(속지·겉지·같은 블라인드 종류, 숨김·실물샘플 제외)
+//  - 색 차이 CIEDE2000 ≤ 4.0 우선(없으면 6.0까지 완화 + relaxed: true)
+//  - 기능 유지 우선(겉지 암막 · 속지 비침 · 블라인드 빛가림 — 달라지면 funcTag 표시)
+//  - 현재 품목 실제 판매가(Pricing.priceItem)보다 10% 이상 저렴한 원단 최대 3건
+function findBudgetSwaps(c, opts) {
+    const o = Object.assign({ maxDE: 4.0, fallbackDE: 6.0, minSavePct: 0.10, limit: 3 }, opts || {});
+    if (!c || typeof Pricing === 'undefined') return { ok: false, reason: '품목 정보를 읽을 수 없어요.', curPrice: 0, list: [] };
+    const curFab = Pricing.pickFabric(FABRIC_DB, c.fabricId);
+    if (!curFab || curFab.sampleOnly) return { ok: false, reason: '실물 견본이거나 원단이 선택되지 않아 대안을 찾을 수 없어요.', curPrice: 0, list: [] };
+    const curCols = getFabricColors(curFab.id).filter(colorHasLab);
+    const curCol = (c.colorName ? fabricColorOf(curFab.id, c.colorName) : null) || (curCols.length === 1 ? curCols[0] : null);
+    if (!curCol || !colorHasLab(curCol)) return { ok: false, reason: '고른 색의 측정 값이 없어 같은 색 실속 대안을 찾을 수 없어요.', curPrice: 0, list: [] };
+    const curPr = Pricing.priceItem(c, curFab);
+    const curPrice = (curPr && curPr.curtainSubtotal) || 0;
+    if (!(curPrice > 0)) return { ok: false, reason: '현재 품목 금액을 계산할 수 없어요.', curPrice: 0, list: [] };
+    const curLab = { L: curCol.light, a: curCol.a, b: curCol.b };
+    const isBlind = curFab.categoryType === '블라인드';
+    const curBk = isBlind ? blindKind(curFab) : null;
+    const curBlk = curFab.categoryType === '겉지' ? blackoutLevel(curFab) : null;
+    const curDen = curFab.categoryType === '속지' ? (curFab.density || null) : null;
+    const curBl = isBlind ? (blindLight(curFab) || null) : null;
+    const basePool = fabricTwinDedupe(FABRIC_DB.filter(f =>
+        f && f.id !== curFab.id && !isCustomerHidden(f) && !f.sampleOnly && f.price > 0 &&
+        f.categoryType === curFab.categoryType && (!isBlind || blindKind(f) === curBk)
+    ));
+    const cands = [];
+    basePool.forEach(f => {
+        const testItem = Object.assign({}, c, { fabricId: f.id });
+        const pr = Pricing.priceItem(testItem, f);
+        const newPrice = (pr && pr.curtainSubtotal) || 0;
+        if (!(newPrice > 0) || newPrice >= curPrice) return;
+        const save = curPrice - newPrice;
+        if (save / curPrice < o.minSavePct) return;
+        const cols = getFabricColors(f.id).filter(colorHasLab);
+        if (!cols.length) return;
+        let bestCol = null, bestDE = Infinity;
+        cols.forEach(cl => {
+            const de = techDE2000(curLab, { L: cl.light, a: cl.a, b: cl.b });
+            if (de < bestDE) { bestDE = de; bestCol = cl; }
+        });
+        if (!bestCol || bestDE > o.fallbackDE) return;
+        let funcSame = true, funcTag = '';
+        if (curFab.categoryType === '겉지') {
+            const candBlk = blackoutLevel(f);
+            funcSame = !curBlk || curBlk === candBlk;
+            if (!funcSame && candBlk) funcTag = BLACKOUT_LABELS[candBlk] || candBlk;
+        } else if (curFab.categoryType === '속지') {
+            const candDen = f.density || null;
+            funcSame = !curDen || curDen === candDen;
+            if (!funcSame && candDen) funcTag = DENSITY_LABELS[candDen] || candDen;
+        } else if (isBlind) {
+            const candBl = blindLight(f) || null;
+            funcSame = !curBl || curBl === candBl;
+            if (!funcSame && candBl) funcTag = BLIND_LIGHT_LABELS[candBl] || candBl;
+        }
+        cands.push({
+            fabricId: f.id,
+            fabName: f.name || '',
+            fabBook: f.book || '',
+            colorName: bestCol.name,
+            colorLabel: (typeof custColorName === 'function') ? custColorName(f.id, bestCol.name) : (bestCol.label || ''),
+            curHex: curCol.hex || '',
+            hex: bestCol.hex || '',
+            redamCode: (typeof redamNo === 'function') ? redamNo(f.id, bestCol.name) : '',
+            de: Math.round(bestDE * 10) / 10,
+            relaxed: bestDE > o.maxDE,
+            funcSame,
+            funcRank: funcSame ? 0 : 1,
+            funcTag,
+            curPrice,
+            newPrice,
+            save,
+            savePct: Math.round((save / curPrice) * 100)
+        });
+    });
+    const strict = cands.filter(x => !x.relaxed);
+    const picked = (strict.length ? strict : cands)
+        .sort((a, b) => a.funcRank - b.funcRank || a.de - b.de || b.save - a.save)
+        .slice(0, o.limit);
+    return { ok: true, curPrice, curHex: curCol.hex || '', relaxed: !strict.length && picked.length > 0, list: picked };
 }
 // ---- 같은 원단 묶음 (58번): 같은 블라인드가 두 원단으로 들어 있을 때 화면에는 한 장만 (데이터는 합치지 않음) ----
 //  - 56번 합치기 전의 삼보텍스(영어 이름)·콤비(한글 이름) 짝 → 콤비 쪽이 대표, 삼보텍스 쪽은 콤비에 없는 색만

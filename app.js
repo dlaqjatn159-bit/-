@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261429';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261430';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261429';
+const REDAM_BUILD = '20261430';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js'];
     const reg = window.REDAM_FILES || {};
@@ -417,6 +417,7 @@ async function startNewConsultationConfirmed() {      // 253번
     const qv0 = document.getElementById('quoteValidOverrideInput'); if (qv0) qv0.value = '';
     initDefaultRooms();
     collapsedRooms.clear(); openCurtainDetails.clear();
+    clearBudgetSwapsState();      // 400번
     finderTarget = null; finderView = 'grid'; finderPicks = []; resetFinderFilters(true);
     jogakboSeed = newJogakboSeed();      // 새 상담은 새 조각보 (79번)
     globalInstallFee = loadDefaultInstallFee();
@@ -829,6 +830,7 @@ function archiveConsultation(snap, updatedAt) {
 function applySnapshot(snap) {
     roomIdCounter = 1; curtainIdCounter = 100;
     collapsedRooms.clear(); openCurtainDetails.clear();
+    clearBudgetSwapsState();      // 400번
     // 직원 화면 공간 목록에는 커튼이 있는 공간만. 공간 추가만 하고 아직 상담 전인 공간(커튼 없음)은 고객 화면에만 (견적서·발주서에 빈 공간이 나오지 않게)
     const ordered = snap.rooms.map(r => r.curtains.length ? Object.assign({}, r, {
         id: roomIdCounter++,
@@ -2107,6 +2109,7 @@ function updateCurtainData(roomId, curtainId, key, val) {
         renderRooms();
     }
     if (c.fabricId !== prevFabricId) {
+        delete budgetUndoMap[c.id];      // 400번: 수동으로 다른 원단을 고르면 이전 실속 되돌리기 기록 제거
         const selFab = FABRIC_DB.find(f => f.id === c.fabricId);
         const ranked = (selFab && typeof rankColorsFor === 'function') ? rankColorsFor(selFab, roomWithSurveyTaste(room), curtainCategoryOf(c)) : [];
         c.colorName = (ranked[0] && ranked[0].name) || '';
@@ -2409,7 +2412,10 @@ function renderRooms() {
                                 <div class="fabric-combo-list custom-scrollbar" hidden onmousedown="event.preventDefault()" onclick="pickFabricFromSearch(event, ${room.id}, ${c.id})"></div>
                             </div>
                             ${isBlind && !finderHasBlind ? '' : `<button type="button" onclick="openFabricFinder(${room.id}, ${c.id})" title="색으로 원단 찾기" class="staff-btn whitespace-nowrap flex-shrink-0">찾기</button>`}
+                            ${curFab && !curFab.sampleOnly ? `<button type="button" onclick="toggleBudgetSwap(${room.id}, ${c.id})" title="같은 색 실속 원단 1초 교체" class="staff-btn whitespace-nowrap flex-shrink-0${openBudgetSwapIds.has(c.id) ? ' is-active' : ''}">실속 교체</button>` : ''}
+                            ${budgetUndoMap[c.id] ? `<button type="button" onclick="undoBudgetSwap(${room.id}, ${c.id})" title="교체 전 원래 원단으로 되돌리기" class="staff-btn budget-undo-btn whitespace-nowrap flex-shrink-0">되돌리기</button>` : ''}
                         </div>
+                        ${openBudgetSwapIds.has(c.id) ? budgetSwapBoxHtml(room, c) : ''}
                         ${colorSelect}
                         ${isBlind && blindStripeMm(curFab) ? `<div class="text-[10px] text-slate-400 mt-0.5">줄 폭 참고: 솔리드 ${blindStripeMm(curFab).solid}mm · 쉬어 ${blindStripeMm(curFab).sheer}mm</div>` : ''}
                     </div>
@@ -2519,7 +2525,222 @@ function renderRooms() {
         `;
         container.appendChild(roomCard);
     });
+    refreshBudgetAllBar();      // 400번
     if (typeof renderSurvey === 'function') renderSurvey();
+}
+
+// 400번(결정 #658): 견적 단계 같은 색 실속 원단 1초 교체 + 전체 대안 보기 + 즉시 되돌리기 (직원 화면 전용)
+const budgetUndoMap = {};
+const openBudgetSwapIds = new Set();
+let budgetBulkUndo = null;
+let budgetAllOpen = false;
+function clearBudgetSwapsState() {
+    Object.keys(budgetUndoMap).forEach(k => delete budgetUndoMap[k]);
+    openBudgetSwapIds.clear();
+    budgetBulkUndo = null;
+    budgetAllOpen = false;
+    refreshBudgetAllBar();
+}
+function budgetEsc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+function budgetSwapBoxHtml(room, c) {
+    const res = (typeof findBudgetSwaps === 'function') ? findBudgetSwaps(c) : { ok: false, reason: '대안 탐색을 불러오지 못했어요.', list: [] };
+    if (!res.ok) return `<div class="budget-swap-box"><div class="budget-swap-empty">${budgetEsc(res.reason)}</div></div>`;
+    if (!res.list.length) return '<div class="budget-swap-box"><div class="budget-swap-empty">이미 실속 원단이거나 같은 색으로 10% 이상 저렴한 대안이 없어요.</div></div>';
+    const rows = res.list.map(it => {
+        const badges = [];
+        if (it.relaxed) badges.push('<span class="budget-badge is-warn">색 약간 다름</span>');
+        if (it.funcTag) badges.push(`<span class="budget-badge is-warn">${budgetEsc(it.funcTag)}</span>`);
+        if (!it.relaxed && it.funcSame) badges.push('<span class="budget-badge is-ok">같은 색 · 기능 동일</span>');
+        const colDisp = it.colorName + (/^\d+$/.test(it.colorName) ? '번' : '') + (it.colorLabel ? ' · ' + it.colorLabel : '');
+        const subDisp = [it.fabBook, it.redamCode].filter(Boolean).join(' · ');
+        const fidArg = JSON.stringify(it.fabricId).replace(/"/g, '&quot;');
+        const colArg = JSON.stringify(it.colorName).replace(/"/g, '&quot;');
+        return `<button type="button" class="budget-swap-row" onclick="applyBudgetSwap(${room.id}, ${c.id}, ${fidArg}, ${colArg})">
+            <span class="budget-chip-pair" title="왼쪽 지금 색 / 오른쪽 대안 색"><i style="background:${budgetEsc(it.curHex || '#e5e0d8')}"></i><i style="background:${budgetEsc(it.hex || '#e5e0d8')}"></i></span>
+            <span class="budget-swap-info">
+                <span class="budget-swap-name">${budgetEsc(it.fabName)} <small>${budgetEsc(colDisp)}</small></span>
+                <span class="budget-swap-meta">${subDisp ? budgetEsc(subDisp) + ' · ' : ''}ΔE ${it.de} ${badges.join(' ')}</span>
+            </span>
+            <span class="budget-swap-price"><strong>${it.newPrice.toLocaleString()}원</strong><small>-${it.save.toLocaleString()}원 (-${it.savePct}%)</small></span>
+        </button>`;
+    }).join('');
+    return `<div class="budget-swap-box"><div class="budget-swap-head"><span>같은 색 실속 대안 (누르면 즉시 교체)</span><button type="button" onclick="toggleBudgetSwap(${room.id}, ${c.id})">닫기</button></div>${rows}</div>`;
+}
+function toggleBudgetSwap(roomId, curtainId) {
+    if (openBudgetSwapIds.has(curtainId)) openBudgetSwapIds.delete(curtainId);
+    else openBudgetSwapIds.add(curtainId);
+    renderRooms();
+    calculateAll();
+}
+function _swapCurtainFabricDirect(room, c, fabricId, colorName) {
+    if (!c.aiPick && typeof bestForCurtain === 'function') {
+        const def = bestForCurtain(room, c);
+        if (def) c.aiPick = { fabricId: def.fabricId, colorName: def.colorName || '', dir: def.dir };
+    }
+    if (!budgetUndoMap[c.id]) {
+        budgetUndoMap[c.id] = {
+            fabricId: c.fabricId, colorName: c.colorName || '', bookFilter: c.bookFilter || 'ALL',
+            custPicked: !!c.custPicked, staffPicked: !!c.staffPicked,
+            staffPick: c.staffPick ? Object.assign({}, c.staffPick) : null,
+            changeReason: c.changeReason || null
+        };
+    }
+    const selFab = FABRIC_DB.find(f => f.id === fabricId);
+    c.fabricId = fabricId;
+    c.colorName = colorName || '';
+    if (selFab) {
+        if (selFab.calcType === 'hebe') { c.hotelFit = false; delete c.openDir; delete c.pok; delete c.pokW; }
+        if (c.bookFilter && c.bookFilter !== 'ALL' && selFab.book !== c.bookFilter) c.bookFilter = selFab.book;
+    }
+    delete c.toneStep; delete c.pickDir; delete c.baseFabricId; delete c.baseColorName;
+    c.custPicked = false;
+    c.staffPicked = true;
+    c.staffPick = { fabricId: c.fabricId, colorName: c.colorName };
+    c.changeReason = '가격';
+}
+function _restoreCurtainFromSnap(c, snap) {
+    if (!c || !snap) return;
+    c.fabricId = snap.fabricId;
+    c.colorName = snap.colorName || '';
+    c.bookFilter = snap.bookFilter || 'ALL';
+    c.custPicked = !!snap.custPicked;
+    c.staffPicked = !!snap.staffPicked;
+    c.staffPick = snap.staffPick ? Object.assign({}, snap.staffPick) : null;
+    c.changeReason = snap.changeReason || null;
+}
+function applyBudgetSwap(roomId, curtainId, fabricId, colorName) {
+    const room = rooms.find(r => r.id === roomId);
+    const c = room && room.curtains.find(x => x.id === curtainId);
+    if (!room || !c) return;
+    const beforeFab = Pricing.pickFabric(FABRIC_DB, c.fabricId);
+    const beforePrice = beforeFab ? ((Pricing.priceItem(c, beforeFab) || {}).curtainSubtotal || 0) : 0;
+    _swapCurtainFabricDirect(room, c, fabricId, colorName);
+    const afterFab = Pricing.pickFabric(FABRIC_DB, c.fabricId);
+    const afterPrice = afterFab ? ((Pricing.priceItem(c, afterFab) || {}).curtainSubtotal || 0) : 0;
+    const save = Math.max(0, beforePrice - afterPrice);
+    openBudgetSwapIds.delete(curtainId);
+    renderRooms();
+    calculateAll();
+    showToast(`${afterFab ? afterFab.name : '실속 원단'}으로 교체했어요${save > 0 ? ` (-${save.toLocaleString()}원)` : ''}. [되돌리기]로 복구할 수 있어요.`);
+}
+function undoBudgetSwap(roomId, curtainId) {
+    const room = rooms.find(r => r.id === roomId);
+    const c = room && room.curtains.find(x => x.id === curtainId);
+    const snap = budgetUndoMap[curtainId];
+    if (!room || !c || !snap) return;
+    _restoreCurtainFromSnap(c, snap);
+    delete budgetUndoMap[curtainId];
+    renderRooms();
+    calculateAll();
+    showToast('원래 원단으로 되돌렸어요.');
+}
+function refreshBudgetAllBar() {
+    const undoBtn = document.getElementById('budgetAllUndoBtn');
+    const panel = document.getElementById('budgetAllPanel');
+    if (undoBtn) undoBtn.hidden = !(Array.isArray(budgetBulkUndo) && budgetBulkUndo.length > 0);
+    if (!panel) return;
+    if (!budgetAllOpen) { panel.hidden = true; panel.innerHTML = ''; return; }
+    const hits = [];
+    rooms.forEach(r => {
+        (r.curtains || []).forEach(c => {
+            const res = (typeof findBudgetSwaps === 'function') ? findBudgetSwaps(c, { limit: 1 }) : null;
+            if (res && res.ok && res.list.length) {
+                const top = res.list[0];
+                const curFab = Pricing.pickFabric(FABRIC_DB, c.fabricId);
+                hits.push({ room: r, c, curName: curFab ? curFab.name : c.label, top });
+            }
+        });
+    });
+    panel.hidden = false;
+    if (!hits.length) {
+        panel.innerHTML = '<div class="budget-swap-empty">지금 견적은 이미 실속 구성이거나 같은 색으로 10% 이상 저렴한 대안이 없어요.</div>';
+        return;
+    }
+    const totalSave = hits.reduce((s, h) => s + h.top.save, 0);
+    const itemsHtml = hits.map((h, i) => {
+        const flags = [];
+        if (h.top.relaxed) flags.push('<span class="budget-badge is-warn">색 약간 다름</span>');
+        if (h.top.funcTag) flags.push(`<span class="budget-badge is-warn">${budgetEsc(h.top.funcTag)}</span>`);
+        return `<label class="budget-all-row">
+            <input type="checkbox" checked data-bs-idx="${i}" data-bs-room="${h.room.id}" data-bs-curtain="${h.c.id}" data-bs-fab="${budgetEsc(h.top.fabricId)}" data-bs-col="${budgetEsc(h.top.colorName)}" data-bs-save="${h.top.save}" onchange="updateBudgetAllSummary()">
+            <span class="budget-chip-pair"><i style="background:${budgetEsc(h.top.curHex || '#e5e0d8')}"></i><i style="background:${budgetEsc(h.top.hex || '#e5e0d8')}"></i></span>
+            <span class="budget-all-txt">
+                <strong>${budgetEsc(h.room.name)} · ${budgetEsc(h.c.label)}</strong>
+                <span>${budgetEsc(h.curName)} → ${budgetEsc(h.top.fabName)} ${flags.join(' ')}</span>
+            </span>
+            <span class="budget-all-save">-${h.top.save.toLocaleString()}원</span>
+        </label>`;
+    }).join('');
+    panel.innerHTML = `<div class="budget-swap-head">
+        <span>총 <strong id="budgetAllSaveAmt">-${totalSave.toLocaleString()}원</strong> 절감 가능 (<span id="budgetAllCount">${hits.length}</span>개)</span>
+        <button type="button" onclick="toggleBudgetAllPanel()">닫기</button>
+    </div>
+    <div class="budget-all-list">${itemsHtml}</div>
+    <button type="button" id="budgetAllApplyBtn" onclick="applyBudgetAllSwaps()" class="staff-btn budget-apply-btn w-full mt-2">선택한 ${hits.length}개 1초 교체</button>`;
+}
+function updateBudgetAllSummary() {
+    const panel = document.getElementById('budgetAllPanel');
+    if (!panel) return;
+    const checks = Array.from(panel.querySelectorAll('input[data-bs-curtain]:checked'));
+    const sum = checks.reduce((s, el) => s + (Number(el.dataset.bsSave) || 0), 0);
+    const amtEl = document.getElementById('budgetAllSaveAmt');
+    const cntEl = document.getElementById('budgetAllCount');
+    const btnEl = document.getElementById('budgetAllApplyBtn');
+    if (amtEl) amtEl.textContent = '-' + sum.toLocaleString() + '원';
+    if (cntEl) cntEl.textContent = String(checks.length);
+    if (btnEl) {
+        btnEl.disabled = checks.length === 0;
+        btnEl.textContent = checks.length ? `선택한 ${checks.length}개 1초 교체` : '교체할 품목을 선택하세요';
+    }
+}
+function toggleBudgetAllPanel() {
+    budgetAllOpen = !budgetAllOpen;
+    refreshBudgetAllBar();
+}
+function applyBudgetAllSwaps() {
+    const panel = document.getElementById('budgetAllPanel');
+    if (!panel) return;
+    const checks = Array.from(panel.querySelectorAll('input[data-bs-curtain]:checked'));
+    if (!checks.length) return;
+    const bulkSnap = [];
+    let totalSave = 0;
+    checks.forEach(el => {
+        const rId = Number(el.dataset.bsRoom), cId = Number(el.dataset.bsCurtain);
+        const room = rooms.find(r => r.id === rId);
+        const c = room && room.curtains.find(x => x.id === cId);
+        if (!room || !c) return;
+        bulkSnap.push({
+            roomId: rId, curtainId: cId,
+            snap: {
+                fabricId: c.fabricId, colorName: c.colorName || '', bookFilter: c.bookFilter || 'ALL',
+                custPicked: !!c.custPicked, staffPicked: !!c.staffPicked,
+                staffPick: c.staffPick ? Object.assign({}, c.staffPick) : null,
+                changeReason: c.changeReason || null
+            }
+        });
+        totalSave += Number(el.dataset.bsSave) || 0;
+        _swapCurtainFabricDirect(room, c, el.dataset.bsFab, el.dataset.bsCol);
+    });
+    if (bulkSnap.length) {
+        budgetBulkUndo = bulkSnap;
+        budgetAllOpen = false;
+        renderRooms();
+        calculateAll();
+        showToast(`${bulkSnap.length}개 품목을 실속 원단으로 교체했어요 (-${totalSave.toLocaleString()}원).`);
+    }
+}
+function undoBudgetAllSwaps() {
+    if (!Array.isArray(budgetBulkUndo) || !budgetBulkUndo.length) return;
+    budgetBulkUndo.forEach(entry => {
+        const room = rooms.find(r => r.id === entry.roomId);
+        const c = room && room.curtains.find(x => x.id === entry.curtainId);
+        if (c) _restoreCurtainFromSnap(c, entry.snap);
+        delete budgetUndoMap[entry.curtainId];
+    });
+    budgetBulkUndo = null;
+    renderRooms();
+    calculateAll();
+    showToast('전체 원래 원단으로 되돌렸어요.');
 }
 
 // 원단 목록 표·견적서 창·설정 칸(안내 문구·유효 기간·배수·판매가 곡선·가공 단가)은 settings.js로 옮김 (130-2)

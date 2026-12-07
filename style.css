@@ -3622,4 +3622,42 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .sample-spot b { font-weight: 700; }
 .sample-spot.is-name b { font-weight: 400; }
 
+/* 400번(결정 #658): 첫 공간 뒤 사장님만 보는 중간 예상 금액 힌트 — 구석의 아주 옅은 점, 누르는 동안만 표시 후 즉시 사라짐 */
+.staff-hint-dot { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 60; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.staff-hint-dot i { display: block; width: 6px; height: 6px; border-radius: 999px; background: rgba(111, 95, 79, 0.28); transition: background 0.12s ease, transform 0.12s ease; }
+.staff-hint-dot.is-held i { background: rgba(111, 95, 79, 0.72); transform: scale(1.35); }
+.staff-hint-pop { position: fixed; right: calc(max(10px, env(safe-area-inset-right)) + 44px); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 8px); z-index: 61; padding: 6px 11px; border-radius: 999px; background: rgba(42, 39, 35, 0.9); color: #f6f2eb; font-family: var(--sans); font-size: 12px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.staff-hint-pop[hidden] { display: none !important; }
+
+/* 400번(결정 #658): 직원 화면 견적란 같은 색 실속 원단 1초 교체 패널 */
+.staff-btn.is-active { background: #fef3c7; border-color: #d97706; color: #92400e; }
+.budget-undo-btn { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
+.budget-swap-box { margin-top: 8px; padding: 8px 10px; border: 1px solid #e7dfd3; border-radius: 10px; background: #faf7f2; display: flex; flex-direction: column; gap: 6px; }
+.budget-swap-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; color: #57534e; padding-bottom: 4px; border-bottom: 1px solid #ece5da; }
+.budget-swap-head button { border: 0; background: none; font-size: 11px; color: #78716c; cursor: pointer; padding: 2px 4px; }
+.budget-swap-empty { font-size: 11px; color: #78716c; padding: 4px 2px; }
+.budget-swap-row { width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid #e7e5e4; border-radius: 8px; background: #fff; text-align: left; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+.budget-swap-row:hover { border-color: #b45309; background: #fffbeb; }
+.budget-chip-pair { display: inline-flex; flex-shrink: 0; border-radius: 5px; overflow: hidden; border: 1px solid rgba(0, 0, 0, 0.12); }
+.budget-chip-pair i { display: block; width: 14px; height: 26px; }
+.budget-swap-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.budget-swap-name { font-size: 12px; font-weight: 700; color: #1e1b4b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.budget-swap-name small { font-weight: 500; color: #57534e; margin-left: 4px; }
+.budget-swap-meta { font-size: 10px; color: #78716c; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.budget-swap-price { flex-shrink: 0; text-align: right; display: flex; flex-direction: column; }
+.budget-swap-price strong { font-size: 12px; color: #1c1917; }
+.budget-swap-price small { font-size: 10px; font-weight: 700; color: #047857; }
+.budget-badge { display: inline-block; padding: 0 5px; border-radius: 999px; font-size: 10px; font-weight: 600; line-height: 1.5; }
+.budget-badge.is-ok { background: #ecfdf5; color: #065f46; }
+.budget-badge.is-warn { background: #fef3c7; color: #92400e; }
+.staff-budget-all { display: flex; gap: 6px; margin-top: 10px; }
+.staff-budget-panel { margin-top: 8px; padding: 10px; border: 1px solid #e7dfd3; border-radius: 12px; background: #faf7f2; }
+.budget-all-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; max-height: 240px; overflow-y: auto; }
+.budget-all-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #e7e5e4; border-radius: 8px; background: #fff; cursor: pointer; font-size: 11px; }
+.budget-all-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.budget-all-txt strong { color: #1c1917; font-size: 11px; }
+.budget-all-txt span { color: #57534e; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.budget-all-save { flex-shrink: 0; font-weight: 700; color: #047857; font-size: 11px; }
+.budget-apply-btn { background: #1e1b4b; color: #fff; border-color: #1e1b4b; font-weight: 700; }
+
 
