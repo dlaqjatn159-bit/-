@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261424';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261425';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -13,7 +13,7 @@
 function ticketItemReason(r, c) {
     if (!r || !r.diagnosed || !c || !c.fabricId) return '';
     const sf = typeof sampleBlindFabric === 'function' ? sampleBlindFabric(c.fabricId) : null;
-    if (sf) return '실물 샘플로 보여 드리겠습니다.';
+    if (sf) return '실물 샘플을 보시고 색과 질감을 최종 확정합니다.';      // 395번
     const f = FABRIC_DB.find(x => x.id === c.fabricId);
     if (!f) return '';
     const cat = c.presetType === 'blind' ? '블라인드' : (c.presetType === 'sheer' ? '속지' : '겉지');
@@ -25,7 +25,7 @@ function ticketItemReason(r, c) {
 function ticketKeepWord(r, c) {
     if (!r || !r.diagnosed || !c || !c.fabricId) return '';
     const sf = typeof sampleBlindFabric === 'function' ? sampleBlindFabric(c.fabricId) : null;
-    if (sf) return '실물 샘플로 보여 드리겠습니다.';
+    if (sf) return '실물 샘플을 보시고 색과 질감을 최종 확정합니다.';      // 395번
     const f = FABRIC_DB.find(x => x.id === c.fabricId);
     if (!f) return '';
     const cat = c.presetType === 'blind' ? '블라인드' : (c.presetType === 'sheer' ? '속지' : '겉지');
@@ -265,14 +265,20 @@ async function loadTicketStills(data) {
 }
 
 // 해당 품목에만 붙는 안내 (87번): 소폭 이음 제작 커튼이 있으면 이음선 안내, 완전 암막 겉지가 있으면 빛샘 안내 — 각 한 번씩
-const SEAM_NOTE = '원단 폭이 좁은 제품은 폭을 이어 제작하므로, 커튼에 세로 이음선이 있습니다. 만들 때 생기는 것으로 불량이 아닙니다.';
+const SEAM_NOTE = '원단 폭이 좁은 제품은 폭을 이어 제작하므로 커튼에 세로 이음선이 생깁니다. 제작 방식상 자연스러운 부분이며, 주름 사이에 가려져 눈에 크게 띄지 않습니다.';      // 395번
 const LIGHT_LEAK_NOTE = '완전 암막 원단도 커튼 옆과 위로는 빛이 새어 들어올 수 있습니다. 원단 자체의 문제가 아니라 커튼을 다는 방식 때문에 생깁니다.';
 const HOTEL_FIT_NOTE = '리담 핏은 원단을 한 폭 더 넣어 주름을 깊고 풍성하게 만드는 리담의 마감입니다.';      // 136번 · 230번: 호텔핏 → 리담 핏(11-10 결정)
+// 방문·실측 후 남은 진행 안내 3단계 (395번 · 결정 #647)
+const NEXT_STEP_NOTE = [
+    '1. 궁금한 점이나 공간별 구성(속커튼·겉커튼·옵션) 조정이 필요하시면 카톡으로 말씀해 주세요.',
+    '2. 실측이 완료되어 확정해 주시면 추가 방문 없이 바로 맞춤 제작에 들어갑니다.',
+    '3. 약속하신 날 방문해 시공해 드립니다.'
+].join('\n');
 // 리담의 약속 (159번, 11-08 사장님 결정 → 230번, 11-13 계약금 결정): 견적서 그림·최종 제안 견적·카톡 글이 ticketData()에서 같이 받음. 글을 바꾸려면 번호를 새로
 const PROMISE_LINE = {
     sample: '실물 샘플을 함께 보고 나서 주문합니다.',
     deposit: '계약금 50%를 받은 뒤 제작에 들어갑니다.',
-    cancel: '제작에 들어가기 전에는 계약금을 모두 돌려드립니다. 제작에 들어간 뒤에는 취소하셔도 계약금은 돌려드리지 않습니다.',      // 318번(결정 #516 ①): '제작비 뺀 금액 환불'을 뺌 — 아래 맞춤 제작 안내와 같은 말
+    cancel: '제작에 들어가기 전에는 계약금을 모두 돌려 드립니다. 제작에 들어간 뒤에는 취소하셔도 계약금은 돌려 드리지 않습니다.',      // 318·395번: 띄어쓰기 통일
     cancelSmall: '제작에 들어가기 전에는 취소할 수 있습니다. 제작에 들어간 뒤에는 취소하기 어렵습니다.',      // 318번(결정 #516 ③): 계약금 없는 작은 주문
     once: '금액은 시공하는 날 한 번에 받습니다.',
     days: '제작은 영업일 기준 2~5일 정도 걸립니다.',
@@ -340,6 +346,7 @@ function ticketData() {
     const moveShare = d.move ? Math.round(d.move.total * (globalVatOption === 'business' ? 1.1 : 1)) : 0;      // 241번: 이전설치 몫(부가세 포함)은 계약금에서 뺌
     const plan = ticketPayPlan(rooms, d.total, sampleNames.length > 0, moveShare);      // 230번: 견적에 맞는 약속 줄 + 계약금·잔금 한 줄
     d.promise = plan.promise.join('\n');
+    d.nextStep = plan.kind !== 'none' ? NEXT_STEP_NOTE : '';      // 395번(결정 #647): 방문 후 남은 진행 안내 3단계
     d.depositText = plan.depositText;
     // 244번(결정 #264): 받기로 한 금액이 합계보다 적으면(깎아 드린 날) 견적서 · 최종 제안 · 카톡 글의 계약금 · 잔금 줄을 뺌(약속 문장은 그대로). 계약 장 숫자는 d.contract
     d.contract = ticketContractOf(d, plan, sampleNames.length > 0, moveShare);
@@ -379,7 +386,7 @@ function ticketDataBase() {
                     photoKey: (c.fabricId || '') + '__' + (c.colorName || ''),
                     kindKey: c.presetType || '', colorDesc: custColorName(c.fabricId, c.colorName),      // 182번
                     keep: ticketKeepWord(r, c),      // 원단을 고른 이유 카드용
-                    pickDir: c.pickDir || null, toneStep: Number(c.toneStep) || 0      // 칸마다의 잇는 방향 · 한 톤 바꿈 (28번)
+                    pickDir: c.pickDir || null, toneStep: Number(c.toneStep) || 0, seatKey: c.seatKey || null      // 칸마다의 잇는 방향 · 한 톤 바꿈 (28·395번)
                 };
             });
             // 카드용 손님 답: 빛 양은 기본값이 들어 있으니 상담을 거친(diagnosed) 공간만 씀
@@ -534,6 +541,7 @@ function drawTicket(ctx, data, W, slim) {
         setFont(400, PAPER_F4, SANS);
         const rows = [
             { label: '리담의 약속', lines: paras(data.promise, INFO_W) },      // 159번: 합계 바로 아래 첫 줄
+            { label: '남은 진행 안내', lines: paras(data.nextStep, INFO_W) },      // 395번(결정 #647)
             { label: '안내', lines: paras(data.note, INFO_W) },
             { label: '결제 조건', lines: paras(data.pay, INFO_W) },
             { label: '맞춤 제작 안내', lines: paras(data.custom, INFO_W) }
@@ -650,7 +658,7 @@ function whyJosa(name) {      // "거실과" / "안방과" / "방 2와" 처럼 �
     return '013678'.includes(ch) ? '과' : '와';
 }
 // ---- 색 값 (Lab): 색 기운(fam)은 room-color.js colorName과 같은 각도 구분, 채도 C ≥ 4일 때만 "기운 있음" ----
-const WHY_FAM_WORD = { pink: '분홍', red: '붉은', yellow: '노란', olive: '초록', mint: '청록', blue: '푸른', lavender: '보랏' };
+const WHY_FAM_WORD = { pink: '따뜻한 분홍', red: '따뜻한 붉은', yellow: '따뜻한', olive: '차분한 초록', mint: '시원한 청록', blue: '시원한 푸른', lavender: '차분한 보랏' };      // 395번
 const WHY_WARM_FAM = ['pink', 'red', 'yellow'];
 function whyLabOf(c) {
     if (!c || typeof c.L !== 'number' || typeof c.a !== 'number' || typeof c.b !== 'number') return null;
@@ -659,7 +667,8 @@ function whyLabOf(c) {
     const fam = C < 4 ? null : (h < 30 || h >= 330) ? 'pink' : h < 62 ? 'red' : h < 110 ? 'yellow' : h < 150 ? 'olive' : h < 215 ? 'mint' : h < 290 ? 'blue' : 'lavender';
     return { L: c.L, a: c.a, b: c.b, C, fam, hex: c.hex || null };
 }
-const whyDE = (p, q) => Math.hypot(p.L - q.L, p.a - q.a, p.b - q.b);
+// 395번: 색 거리 계산을 CIEDE2000으로 통일 (미로드 시 유클리드 폴백)
+const whyDE = (p, q) => (typeof techDE2000 === 'function' ? techDE2000(p, q) : Math.hypot(p.L - q.L, p.a - q.a, p.b - q.b));
 // 원단 색: 색상 입력표에서 잰 색(색상코드·밝기·붉은기·노란기)만. 코드만 있으면 코드에서 Lab을 셈. 없으면 null (칩·색 문장 없음)
 function whyFabricColor(fabricId, colorName) {
     const col = (fabricId && colorName) ? fabricColorOf(fabricId, colorName) : null;
@@ -674,32 +683,65 @@ function whyFabricColor(fabricId, colorName) {
     const lab = whyLabOf({ L, a, b, hex });
     return lab || (hex ? { hex } : null);
 }
-// 공간 한 곳의 재료 (손님 답 · 잰 벽·바닥 · 창 방향 · 맞은편 창)
-function whyRoomCtx(room) {
+// 공간 한 곳의 재료 (손님 답 · 잰 벽·바닥·가구 · 창 방향 · 맞은편 창 · 포인트 기준, 395번 확장)
+function whyRoomCtx(room, roomIdx) {
     const raw = room.raw || {}, mc = raw.measuredColor || {};
     const dir = windowDirOf(raw.windowDir);
     const wall = whyLabOf(mc.wall), floor = whyLabOf(mc.floor), bridge = whyLabOf(mc.bridge);
-    const nameOf = (k, c) => (window.RoomColor && RoomColor.colorName && (RoomColor.colorName(k, c) || {}).name) || '';
+    const fur = (Array.isArray(mc.furniture) ? mc.furniture : [])
+        .filter(fu => fu && fu.stay !== false && typeof fu.L === 'number' && typeof fu.a === 'number' && typeof fu.b === 'number')
+        .map(fu => Object.assign({}, fu, { lab: whyLabOf(fu), label: fu.n || fu.label || fu.name || '가구', colName: proNameOf(fu) }));
+    const hasSheer = (room.items || []).some(it => it && (it.kindKey === 'sheer' || it.kind === '속지' || it.kind === '속커튼'));
     return {
-        room, ans: room.ans, dir, dirText: windowDirText(dir),
+        room, raw, mc, roomIdx: roomIdx || 0, ans: room.ans, dir, dirText: windowDirText(dir),
         E: dir.includes('E'), W: dir.includes('W'), S: dir.includes('S'), N: dir.includes('N'),
-        wall, floor, bridge, floorName: floor ? matNameOf('floor', mc.floor) : '', wallName: wall ? matNameOf('wall', mc.wall) : '', floorWood: matWoodLike('floor', mc.floor),      // 벽은 색 사전 이름 (88번), 재료에 따라 나무 이름 (113번)
+        wall, floor, bridge, fur, hasSheer,
+        floorName: floor ? matNameOf('floor', mc.floor) : '', wallName: wall ? matNameOf('wall', mc.wall) : '', floorWood: matWoodLike('floor', mc.floor),      // 벽은 색 사전 이름 (88번), 재료에 따라 나무 이름 (113번)
         bedroom: /^(방|안방|작은방|아이방)/.test(String(raw.roomType || raw.name || '')),      // 151번: 작은방 더함
+        living: raw.roomType === '거실' || raw.roomType === 'living' || /거실/.test(String(raw.name || room.name || '')),      // 395번
         light: room.ans.light, privacy: room.ans.privacy, block: room.ans.block, feel: raw.sheerFeel || null,
-        pres: raw.ownPres || ((typeof houseTaste === 'object' && houseTaste) || {}).pres || null,      // 183번: 커튼 느낌 답(calm·weight·point) — 공간 답이 먼저, 없으면 집 답
+        pres: (raw.ownTaste !== false && raw.ownPres) ? raw.ownPres : (((typeof houseTaste === 'object' && houseTaste) || {}).pres || null),      // 183·395번(ownTaste=false 누수 차단)
+        pointTech: (typeof normPointTech === 'function' ? normPointTech(raw.pointTech) : raw.pointTech) || null,
+        pointOpen: raw.pointOpen === 'open' ? 'open' : (raw.pointOpen === 'closed' ? 'closed' : null),
         opp: room.opp || ''
     };
+}
+function whyPointAxisOf(it, kind, lab, R) {      // 395번: 새 포인트 4축(deep · muted · temp · vivid) 판정
+    if (R.pres !== 'point' || (kind !== 'drape' && kind !== 'blind')) return null;
+    const rawSk = it && it.seatKey ? (typeof normPointTech === 'function' ? normPointTech(it.seatKey) : it.seatKey) : null;
+    if (rawSk && ['deep', 'muted', 'temp', 'vivid'].includes(rawSk)) return rawSk;
+    if (R.pointTech && ['deep', 'muted', 'temp', 'vivid'].includes(R.pointTech)) return R.pointTech;
+    if (lab && R.mc && R.mc.wall && R.mc.floor && typeof pointAxisMatches === 'function') {
+        const ax = pointAxisMatches(R.mc, Object.assign({ isBlind: kind === 'blind' }, lab), R.raw);
+        return ['deep', 'muted', 'temp', 'vivid'].find(k => ax[k]) || null;
+    }
+    return null;
+}
+function whyFurLinkOf(lab, R) {      // 395번: 유지 가구 색 연결 판정 (CIEDE2000 ≤ 18 또는 같은 유채 계열 Δh ≤ 40°)
+    if (!lab || !R || !R.fur || !R.fur.length) return null;
+    const cC = lab.C, cH = (Math.atan2(lab.b, lab.a) * 180 / Math.PI + 360) % 360;
+    let best = null, bd = Infinity;
+    R.fur.forEach(fu => {
+        if (!fu.lab) return;
+        const de = whyDE(fu.lab, lab);
+        const fC = fu.lab.C, fH = (Math.atan2(fu.lab.b, fu.lab.a) * 180 / Math.PI + 360) % 360;
+        const dh0 = Math.abs(cH - fH) % 360, dh = dh0 > 180 ? 360 - dh0 : dh0;
+        if ((de <= 18 || (cC >= 6 && fC >= 6 && dh <= 40)) && de < bd) { bd = de; best = fu; }
+    });
+    return best;
 }
 function whyItemFacts(it, R) {
     const f = Pricing.pickFabric(FABRIC_DB, it.fabricId) || {};
     const kind = it.kindKey === 'sheer' ? 'sheer' : (it.kindKey === 'blind' ? 'blind' : 'drape');
     const col = whyFabricColor(it.fabricId, it.colorName);
-    return { it, f, kind, hex: col && col.hex, lab: col && typeof col.L === 'number' ? col : null, link: it.pickDir || R.room.linkDir || null,
+    const lab = col && typeof col.L === 'number' ? col : null;
+    return { it, f, kind, hex: col && col.hex, lab, link: it.pickDir || R.room.linkDir || null,
+             pointAxis: whyPointAxisOf(it, kind, lab, R), furLink: whyFurLinkOf(lab, R),
              tex: (f.texture && TEXTURE_LABELS[f.texture]) ? f.texture : null, mat: typeof materialOf === 'function' ? materialOf(f) : null };
 }
-// ③ 고른 것 (83번, 문장표 4장): 원단마다 F 조각(손님 답과 맞는 기능) + S 조각(색 잇기)을 "{속지}는 ~ 원단 가운데 ~ 색으로"로 묶음
-const WHY_F_FRAG = { F1: '낮에도 안이 비치지 않는', F2: '형태만 흐릿하게 비치는', F3: '풍경이 그대로 보이는 얇은', F8: '촘촘한', F9: '강한 햇빛에도 안이 잘 보이지 않는',
-    F4: '빛을 거의 막는', F5: '눈부심만 줄이는', F6: '빛을 조금 거르는', F7: '빛을 크게 막지 않는' };
+// ③ 고른 것 (83·395번): 원단별 기능 조각
+const WHY_F_FRAG = { F1: '낮에도 밖에서 안이 비치지 않는', F2: '바깥이 형태만 흐릿하게 비치는', F3: '바깥 풍경이 또렷하게 보이는 얇은', F8: '짜임이 촘촘해 안이 잘 비치지 않는', F9: '강한 햇빛에도 밖에서 안이 잘 보이지 않는',
+    F4: '빛을 거의 막아 주는', F5: '눈부심만 부드럽게 줄여 주는', F6: '햇빛을 적당히 걸러 주는', F7: '햇빛이 자연스럽게 들어오는' };
 // 색 사전 이름 (88번): 벽·원단 색 이름은 제안서 어디서나 색 사전(PRO_COLOR_NAMES) 하나. 바닥은 나무 이름
 function proNameOf(c) {
     const p = (c && typeof c.L === 'number' && typeof c.a === 'number' && typeof c.b === 'number') ? proColorName(c.L, c.a, c.b) : null;
@@ -716,7 +758,7 @@ function matNameOf(part, c) {
     const wood = (window.RoomColor && RoomColor.colorName && (RoomColor.colorName(part, c) || {}).name) || '';
     return matWoodLike(part, c) ? wood : (proNameOf(c) || wood);
 }
-// 두 색의 사전 이름 관계: 'same'(같은 이름) · 'up'(other가 한 톤 밝음) · 'down'(한 톤 진함) · ''(말할 수 없음). 같은 계열·같은 기운 줄에서 밝기 한 칸 차이만 "한 톤"
+// 두 색의 사전 이름 관계: 'same'(같은 이름) · 'up'(other가 한 톤 밝음) · 'down'(한 톤 짙음) · ''(말할 수 없음). 같은 계열·같은 기운 줄에서 밝기 한 칸 차이만 "한 톤"
 function proToneRel(base, other) {
     const p = proColorName(base.L, base.a, base.b), q = proColorName(other.L, other.a, other.b);
     if (!p || !q) return '';
@@ -727,33 +769,43 @@ function proToneRel(base, other) {
     return Math.abs(i - j) === 1 ? (j > i ? 'up' : 'down') : '';
 }
 const whyRo = name => { const code = String(name).slice(-1).charCodeAt(0), t = code >= 0xAC00 && code <= 0xD7A3 ? (code - 0xAC00) % 28 : 1; return (t === 0 || t === 8) ? '로' : '으로'; };
-// ③ 색 잇기 말: "{벽} 벽보다 한 톤 밝은 {원단색}으로" / "{벽} 벽과 {바닥} 바닥 사이의 {원단색}으로" / "{바닥} 바닥에 맞춘 {원단색}으로" (S0: 잰 값으로 말할 수 있는 것만)
-function whyColorRel(F, R) {
+// ③ 색 잇기·포인트 방향 말 (395번): 불필요한 ' 색' 중복 제거 + 새 포인트 4축(SP1~SP4) 반영 (noRo=true면 조사 없이 관형구로)
+function whyColorRel(F, R, noRo) {
     const fn = proNameOf(F.lab), wn = R.wallName;
     if (!fn) return '';
-    const fc = fn + ' 색';
-    const wp = wn ? wn + ' 색 벽' : '벽', fp = R.floorName ? R.floorName + ' 바닥' : '바닥';
+    const fc = fn;      // 395번: '오프 화이트 색 벽 · 오트밀 색으로' 중복 제거
+    if (F.pointAxis) {
+        const sp = {
+            deep: `공간에 깊이감을 주는 짙은 ${fc}`,
+            muted: `튀지 않고 차분한 색감의 ${fc}`,
+            temp: `공간의 분위기를 바꿔 주는 ${fc}`,
+            vivid: `시선이 모이는 또렷한 ${fc}`
+        }[F.pointAxis];
+        if (sp) return noRo ? sp : sp + whyRo(fc);
+    }
+    const wp = wn ? wn + ' 벽' : '벽', fp = R.floorName ? R.floorName + ' 바닥' : '바닥';
     let t;
     if (F.link === 'wall') {
-        const rel = R.wall ? proToneRel(R.wall, F.lab) : '';
-        t = rel === 'same' ? `벽과 같은 ${fc}` : rel === 'up' ? `${wp}보다 한 톤 밝은 ${fc}` : rel === 'down' ? `${wp}보다 한 톤 진한 ${fc}` : `${wp}에 맞춘 ${fc}`;
+        const rel = R.wall ? (whyDE(F.lab, R.wall) < 3 ? 'same' : proToneRel(R.wall, F.lab)) : '';
+        t = rel === 'same' ? `벽과 비슷한 ${fc}` : rel === 'up' ? `${wp}보다 한 톤 밝은 ${fc}` : rel === 'down' ? `${wp}보다 한 톤 짙은 ${fc}` : `${wp}에 맞춘 ${fc}`;
     } else if (F.link === 'bridge') t = `${wp}과 ${fp} 사이의 ${fc}`;
     else t = `${fp}에 맞춘 ${fc}`;
-    return t + whyRo(fc);
+    return noRo ? t : t + whyRo(fc);
 }
-// S. 색 잇기가 실제로 맞는 원단만 (S0: 맞지 않으면 조각 없음, 지어내지 않음)
+// S. 색 잇기 또는 포인트 방향이 실제로 맞는 원단만 (S0: 맞지 않으면 조각 없음, 지어내지 않음)
 function whyLinkFits(F, R) {
     const c = F.lab, dir = F.link;
     if (!c || F.kind === 'blind') return false;
+    if (F.pointAxis) return true;      // 395번: 포인트 4축 SP1~SP4
     if (dir === 'wall') return !!R.wall && whyDE(c, R.wall) < 8;
     if (dir === 'bridge') return !!R.bridge && whyDE(c, R.bridge) < 8;
     if (dir === 'floor') return !!R.floor && (whyDE(c, R.floor) < 10 || (!!c.fam && c.fam === R.floor.fam));
     return false;
 }
-// 원단 한 개의 재료를 순서대로: F(③ 칸 조각) → C(최대 2) → D → O3/T → P(겉지만). 작은 안내(O1·O2·F4·C5·F10)는 따로 (36번 · 83번 문장표 5장)
+// 원단 한 개의 재료를 순서대로: F(③ 칸 조각) → C(최대 2) → D → O3/T(M2 포함) → P(겉지만). 작은 안내(O1·O2·PO1·G1·L1·M1·F4·A1·C5·F10)는 따로 (36·83·395번)
 function whyItemCands(F, R, facts) {
     const list = [], c = F.lab, f = F.f, kind = F.kind, add = (g, id, a, b) => list.push({ g, id, t: [a, b || null] });
-    // F. 손님 말 ↔ 기능 (하나만) — 문장이 아니라 ③ 칸 조각 (83번)
+    // F. 손님 말 ↔ 기능 (하나만) — ③ 칸 요약 조각
     if (kind === 'sheer') {
         const d = DENSITY_LABELS[f.density] ? f.density : null;
         if (R.light === 'high' && d === 'day') add('F', 'F9', WHY_F_FRAG.F9);
@@ -772,77 +824,116 @@ function whyItemCands(F, R, facts) {
         const k = String(F.it.keep).replace(/[.!?]$/, '');
         add('B', 'FB:' + k, /(다|요)$/.test(k) ? k + '.' : k + '입니다.');
     }
-    if (kind === 'blind') {      // 298번: 블라인드 색 한 장에서 본 이유 한 줄(color-pick.js whyLineFor — '공간의 색과 빛'과 같은 말)도 원단 줄에. 못 찾으면 지금처럼 없음
+    if (kind === 'blind') {      // 298·395번: 블라인드 색 한 장에서 본 이유 한 줄 + 가구 연결
         const cpk = window.conciergeCore && window.conciergeCore.colorPick;
         const wl = cpk && cpk.whyLineFor && R.room && R.room.raw ? cpk.whyLineFor(R.room.raw, '블라인드', F.it.fabricId, F.it.colorName) : '';
         if (wl) add('C', 'BW:' + wl, wl);
+        if (F.furLink) {
+            const fn = F.furLink.label, fd = (F.furLink.colName ? F.furLink.colName + ' ' : '') + fn;
+            add('C', 'CF1', `함께 놓인 ${fd}${whyJosa(fn)} 비슷한 계열이라, 블라인드만 따로 보이지 않고 자연스럽게 어우러집니다.`, `${fn}${whyJosa(fn)} 색 기운이 이어져 공간이 한결 정돈되어 보입니다.`);
+        }
         return list;
     }
-    // C. 원단 색 ↔ 벽·바닥 (밝기 이야기 1 + 기운 이야기 1). 한 톤 밝게/진하게를 누른 원단은 C를 쓰지 않음 (K는 ③ 칸에서 말함, 83번)
+    // C. 원단 색 ↔ 벽·바닥·가구 (395번: 포인트 4축 CP1~CP4 · 가구 연결 CF1 · ΔE00 < 3 불감대 반영)
     if (!F.it.toneStep && c) {
-        if (kind === 'sheer' && c.L >= 88) add('C', 'C8', '밝은 흰색이라, 닫아 두면 햇빛을 받아 커튼 전체가 환하게 보입니다.', '흰빛이 밝아, 닫아 두어도 낮에 창 쪽이 어둡지 않습니다.');
-        else if (R.wall) {
-            const dL = c.L - R.wall.L;
-            if (whyDE(c, R.wall) < 6) add('C', 'C1', '커튼을 닫아도 공간이 넓어 보입니다.', '커튼이 눈에 띄지 않습니다.');
-            else if (dL > 15) add('C', 'C3', '창 쪽이 가장 환해 보입니다.', '창이 넓어 보입니다.');
-            else if (dL >= 6) add('C', 'C2', '창 쪽이 환해 보입니다.', '공간이 가벼워 보입니다.');
-            else if (dL < -15 && R.pres !== 'calm' && !(kind === 'sheer' && !R.pres)) add('C', 'C5', '벽보다 짙은 색이라, 창가에 먼저 시선이 갑니다.', '벽보다 짙은 색이라, 창가가 벽과 또렷하게 구분되어 보입니다.');      // 183번: "조용히 스며들게요"면 아래 C4로 · 197번: 느낌을 안 물은 속지도 C4로
-            else if (dL <= -6) add('C', 'C4', '창 쪽이 차분해 보입니다.', '공간이 정돈되어 보입니다.');
+        if (kind === 'sheer' && c.L >= 88) {
+            add('C', 'C8', '밝은 흰색이라, 닫아 두면 햇빛을 받아 커튼 전체가 환하게 보입니다.', '흰빛이 밝아, 닫아 두어도 낮에 창 쪽이 어둡지 않습니다.');
+        } else if (F.pointAxis) {
+            const bt = (R.mc && typeof houseTypeOf === 'function') ? houseTypeOf(R.mc, R.raw).baseTemp : null;
+            if (F.pointAxis === 'deep') add('C', 'CP1', '밝은 벽 옆에 짙은 색으로 중심을 잡아, 공간이 차분하고 깊이 있어 보입니다.', '벽보다 짙은 중성 색감이라, 튀지 않으면서 창가에 중심이 잡힙니다.');
+            else if (F.pointAxis === 'muted') add('C', 'CP2', '회색기가 살짝 섞인 차분한 색감이라, 큰 창에 걸어도 튀지 않고 오래 편하게 보입니다.', '채도가 한 톤 차분하게 눌린 색감이라, 넓은 창에서도 부담 없이 오래 보기 좋습니다.');
+            else if (F.pointAxis === 'temp') add('C', 'CP3', bt === 'cool' ? '바탕과 다른 온도의 색감이라, 커튼 하나로 공간 분위기가 따뜻하게 달라집니다.' : '바탕과 다른 온도의 색감이라, 커튼 하나로 공간 분위기가 산뜻하게 달라집니다.', bt === 'cool' ? '차분한 바탕에 따뜻한 색감을 더해, 커튼 하나로 공간이 한결 포근해집니다.' : '따뜻한 바탕에 시원한 색감을 더해, 커튼 하나로 공간이 한결 산뜻해집니다.');
+            else if (F.pointAxis === 'vivid') add('C', 'CP4', '벽·바닥과 뚜렷하게 구분되는 색이라, 공간에 들어서면 창가에 먼저 시선이 갑니다.', '선명한 색감으로 창가에 포인트를 주어, 공간의 인상이 또렷해집니다.');
+        } else if (R.wall) {
+            const deW = whyDE(c, R.wall), dL = c.L - R.wall.L;
+            if (deW < 3 || deW < 6) add('C', 'C1', '벽과 비슷한 밝기와 색이라, 커튼을 닫아도 벽과 자연스럽게 이어져 공간이 넓어 보입니다.', '벽과 색 차이가 적어, 커튼을 닫아도 창 쪽이 답답하지 않습니다.');
+            else if (dL > 15) add('C', 'C3', '벽보다 훨씬 밝은 색이라, 닫아 두어도 창 쪽이 환하게 살아납니다.', '밝은 색이 창가를 환하게 밝혀, 공간이 한결 트여 보입니다.');
+            else if (dL >= 6) add('C', 'C2', '벽보다 한 톤 밝은 색이라, 창 쪽이 한결 환해 보입니다.', '벽보다 밝은 톤이라, 커튼을 닫아도 공간이 답답하지 않고 산뜻합니다.');
+            else if (dL < -15 && R.pres !== 'calm' && !(kind === 'sheer' && !R.pres)) add('C', 'C5', '벽보다 짙은 색이라, 창가에 먼저 시선이 갑니다.', '벽보다 짙은 색이라, 창가가 벽과 또렷하게 구분되어 보입니다.');      // 183번 · 결정 #471
+            else if (dL <= -6) add('C', 'C4', '벽보다 한 톤 짙은 색이라, 창 쪽이 차분하게 정돈되어 보입니다.', '벽보다 조금 어두운 톤이라, 공간 전체가 안정감 있게 보입니다.');
         }
-        if (R.floor) {
-            if (c.fam && c.fam === R.floor.fam) add('C', 'C6', `바닥${R.floorName ? ' ' + R.floorName + whyJosa(R.floorName) : '과'} 같은 ${WHY_FAM_WORD[c.fam]}빛이 돌아 잘 어울립니다.`, `${R.floorWood === false ? '바닥' : '바닥 나무'}색과 같은 계열이라 잘 어울립니다.`);
-            else if (c.C < 3 && R.floor.C >= 6) add('C', 'C7', `차분한 흰색·회색 계열이라, ${R.floorWood === false ? '바닥' : '바닥 나무'}색과 잘 어울립니다.`, '한쪽으로 치우친 색이 아니라, 바닥 색과 함께 두어도 차분합니다.');
+        if (F.furLink && kind === 'drape') {      // 395번: 가구 색 연결(CF1)
+            const fn = F.furLink.label, fd = (F.furLink.colName ? F.furLink.colName + ' ' : '') + fn;
+            add('C', 'CF1', `함께 놓인 ${fd}${whyJosa(fn)} 비슷한 계열이라, 커튼만 따로 보이지 않고 자연스럽게 어우러집니다.`, `${fn}${whyJosa(fn)} 색 기운이 이어져 공간이 한결 정돈되어 보입니다.`);
+        }
+        if (R.floor && !F.pointAxis) {
+            if (c.fam && c.fam === R.floor.fam) add('C', 'C6', `바닥${R.floorName ? ' ' + R.floorName + whyJosa(R.floorName) : '과'} 같은 ${WHY_FAM_WORD[c.fam]} 색 기운이 있어 자연스럽게 어울립니다.`, `${R.floorWood === false ? '바닥' : '바닥 나무'}색과 같은 계열이라 공간이 어색하지 않게 이어집니다.`);
+            else if (c.C < 3 && R.floor.C >= 6) add('C', 'C7', `색 기운이 거의 없는 차분한 톤이라, ${R.floorWood === false ? '바닥' : '바닥 나무'}색과 부딪히지 않고 잘 어울립니다.`, '한쪽으로 치우치지 않은 색이라, 바닥과 함께 두어도 깔끔합니다.');
         }
     }
-    // D. 창 방향이 만드는 결과 (방위 이름은 ② 칸에만). 하나만. D7~D9는 북쪽만 든 창에서만 (83번: 북서·북동은 동·서 문장) · D0(180번)은 북쪽이 든 창 모두
+    // D. 창 방향이 만드는 결과 (방위 이름은 ② 칸에만). 하나만. D7~D9는 북쪽만 든 창에서만 (83번) · D0(180·395번)은 북쪽이 든 창 모두
     const lifeFull = kind === 'drape' && ['life', 'full'].includes(blackoutLevel(f));
     const warm = !!(c && c.fam && WHY_WARM_FAM.includes(c.fam));
     const nOnly = R.N && !R.E && !R.W;
     const D = [
-        [R.N && kind === 'drape' && typeof isCoolGray === 'function' && isCoolGray(c), 'D0', '북쪽 빛은 푸른빛이 돌아, 이 색은 낮에 조금 더 푸르고 짙게 보입니다. 창가에서 샘플을 대 보고 정하겠습니다.'],      // 180번: 북쪽이 든 창(북동·북서 포함) + 찬 회색 — D 가운데 가장 먼저
-        [R.E && R.bedroom && lifeFull, 'D1', '이른 아침 햇빛을 가려, 햇빛에 잠이 깨지 않습니다.'],
+        [R.N && kind === 'drape' && typeof isCoolGray === 'function' && isCoolGray(c), 'D0', '북쪽 창은 푸른빛이 돌아, 낮에는 이 색이 조금 더 차갑고 짙게 보일 수 있습니다. 창가 자연광에서 실물 샘플을 함께 확인해 두시면 좋습니다.'],      // 180·395번: 미래형 시제 오류 수정
+        [R.E && R.bedroom && lifeFull, 'D1', '이른 아침 햇빛을 막아, 눈부심 때문에 일찍 잠이 깨는 일을 줄여 줍니다.'],
         [R.W && lifeFull, 'D5', '낮게 드는 오후 햇빛의 눈부심과 열기가 줄어듭니다.'],
         [R.E && kind === 'sheer', 'D2', '아침에는 속커튼만 닫아도 공간이 밝습니다.'],
-        [R.S && !R.E && !R.W && kind === 'sheer', 'D6', '한낮의 강한 햇빛도 속커튼을 닫아 두면 눈부시지 않게 들어옵니다.'],
-        [R.W && warm && c.C >= 6, 'D3', '오후에는 빛이 노래져, 이 색이 조금 더 따뜻해 보입니다.'],
-        [R.W && c && c.C < 4, 'D4', `${c && c.L >= 88 ? '깨끗한 흰색' : '은은한 회색'}이라, 오후의 노란 빛에도 색이 거의 그대로 보입니다.`],
-        [nOnly && warm, 'D7', '푸르스름한 북쪽 빛에도, 따뜻한 느낌이 남아 포근해 보입니다.'],
+        [R.S && !R.E && !R.W && kind === 'sheer', 'D6', '한낮의 강한 햇빛도 속커튼을 닫아 두면 눈부심 없이 부드럽게 들어옵니다.'],
+        [R.W && warm && c.C >= 6, 'D3', '오후 햇빛이 노란빛을 띠어, 이 색이 조금 더 따뜻하게 보입니다.'],
+        [R.W && c && c.C < 4, 'D4', '색 기운이 적은 톤이라, 오후의 노란 햇빛 아래에서도 색이 크게 달라 보이지 않습니다.'],
+        [nOnly && warm, 'D7', '차갑게 도는 북쪽 빛 아래에서도, 따뜻한 색 기운이 있어 공간이 포근해 보입니다.'],
         [nOnly && c && c.C < 4 && c.L >= 75, 'D8', '하루 내내 밝기가 비슷해, 이 색이 시간마다 크게 달라 보이지 않습니다.'],
         [nOnly && kind === 'sheer' && c && c.L >= 85, 'D9', '해가 적게 드는 창이라, 들어오는 빛을 덜 가립니다.']
     ].find(x => x[0]);
     if (D) add('D', D[1], D[2]);
-    // O3 · T. 재질 (결 이야기는 하나만)
+    // O3 · T. 재질 (395번: M2 린넨룩 장점을 작은 안내에서 이곳으로 승격)
     const feelMatch = kind === 'sheer' && ((R.feel === 'textured' && F.tex === 'natural') || (R.feel === 'cozy' && F.tex === 'cozy') || (R.feel === 'linen' && F.mat === 'linen'));      // 191번: 린넨
     if (F.tex === 'natural' && R.opp) add('T', 'O3', '반대쪽 창에서 든 빛이 커튼 앞면을 비춰, 낮에도 짜임이 잘 보입니다.');
-    if (feelMatch) add('T', 'T4', `고르신 ${R.feel === 'cozy' ? '도톰하고 포근한' : (R.feel === 'linen' ? '린넨' : '짜임이 보이는')} 느낌 그대로입니다.`);
+    if (feelMatch) add('T', 'T4', `말씀하신 ${R.feel === 'cozy' ? '도톰하고 포근한' : (R.feel === 'linen' ? '린넨 특유의 자연스러운' : '짜임이 보이는')} 질감에 맞춘 원단입니다.`);
     if (F.tex === 'natural' && !R.opp && (R.E || R.W || R.light === 'high')) add('T', 'T1', '짜임이 있는 원단이라, 비스듬히 드는 햇빛에 질감이 잘 보입니다.');
-    else if (F.tex === 'cozy') add('T', 'T2', '도톰하고 부드러워서, 만지면 포근합니다.');
+    else if (F.tex === 'cozy') add('T', 'T2', '도톰하고 부드러운 질감이라, 걸어 두었을 때 공간이 포근해 보입니다.');
     else if (F.tex === 'smooth' && kind === 'sheer' && R.feel === 'smooth') add('T', 'T3', '매끈해서 주름이 곧고 깔끔하게 떨어집니다.');
-    // P. 속지 ↔ 겉지 짝 (겉지 줄에만). 기운이 엇갈리는 짝(P4)은 문장 없음
+    if (F.mat === 'linenlook') add('T', 'M2', '린넨 느낌을 낸 원단이라, 자연스러운 질감은 살리면서 구김이 적고 관리가 쉽습니다.', '린넨 특유의 분위기는 살리면서 구김이 적어 일상 관리가 편합니다.');      // 395번: M2 버그 수정(장점은 원단 줄로)
+    // P. 속지 ↔ 겉지 짝 (겉지 줄에만 · 395번: P2 일반/닫아 두는 포인트/열어 두는 포인트 3분기)
     const sh = kind === 'drape' && c && facts.find(x => x.kind === 'sheer' && x.lab);
     if (sh) {
-        const s = sh.lab;
-        if (s.fam && s.fam === c.fam && c.L <= s.L - 10) add('P', 'P1', '속커튼과 같은 계열에 한 톤 진한 색이라, 겹쳐 닫아도 어색하지 않습니다.');
-        else if (s.C < 3 && s.L >= 88 && c.C >= 4) add('P', 'P2', `낮에는 흰 속커튼으로 밝게, 밤에는 ${F.it.colorDesc ? F.it.colorDesc + ' ' : ''}겉커튼으로 차분하게 쓰실 수 있습니다.`);
+        const s = sh.lab, cd = F.it.colorDesc ? F.it.colorDesc + ' ' : '';
+        if (s.fam && s.fam === c.fam && c.L <= s.L - 10) add('P', 'P1', '속커튼과 같은 계열의 한 톤 짙은 색이라, 함께 닫아도 자연스럽게 이어집니다.');
+        else if (s.C < 3 && s.L >= 88 && (c.C >= 4 || F.pointAxis)) {
+            if (F.pointAxis && R.pointOpen === 'open') add('P', 'P2', `평소에는 양옆으로 열어 두고 밝은 속커튼과 함께 포인트로 쓰시다가, 필요할 때만 ${cd}겉커튼을 닫아 쓰실 수 있습니다.`);
+            else if (F.pointAxis) add('P', 'P2', `낮에는 밝은 속커튼으로 넓게 쓰고, 밤에만 ${cd}겉커튼을 닫아 공간 분위기를 바꿀 수 있습니다.`);
+            else add('P', 'P2', `낮에는 밝은 속커튼으로 넓고 환하게 쓰고, 밤에는 ${cd}겉커튼으로 아늑하게 쓰실 수 있습니다.`);
+        }
         else if (whyDE(s, c) < 5) add('P', 'P3', '속커튼과 색이 거의 같아, 겹쳐 닫아도 깔끔합니다.');
     }
     return list;
 }
-// 작은 안내(한 원단에 1개, 36번 · 83번): 반대쪽 창(O1·O2)이나 밤 안내가 있는 공간이 먼저, 없으면 완전 암막(F4)·벽보다 훨씬 진한 색(C5)·햇빛에 옅어 보임(F10, 63번)
+// 작은 안내 (36·83·395번 · 결정 #646 · #649): 기본 1줄, 포인트 원단만 최대 2줄 허용. M2 린넨룩 버그 제거
 function whyItemNote(F, R, cands) {
+    const notes = [], isPoint = !!(F.pointAxis && (F.kind === 'drape' || F.kind === 'blind')), maxN = isPoint ? 2 : 1;
+    const push = txt => { if (txt && notes.length < maxN && !notes.includes(txt)) notes.push(txt); };
     if (R.opp) {
-        if (F.kind === 'sheer' && (R.privacy === 'some' || R.privacy === 'high')) return '반대쪽 창으로 빛이 들어 공간 안이 바깥보다 밝은 낮에는, 밖에서 안이 조금 비쳐 보일 수 있습니다. 신경 쓰이시면 겉커튼을 조금 닫아 두시면 됩니다.';
-        if (F.kind === 'drape' && R.block === 'dark') return '반대쪽 창에서도 빛이 들어, 그쪽도 가려야 공간이 완전히 어두워집니다.';
+        if (F.kind === 'sheer' && (R.privacy === 'some' || R.privacy === 'high')) push('반대쪽 창으로 빛이 들어 실내가 바깥보다 밝은 낮에는, 밖에서 안이 조금 비쳐 보일 수 있습니다. 신경 쓰이시면 겉커튼을 살짝 닫아 두시면 됩니다.');
+        if (F.kind === 'drape' && R.block === 'dark') push('반대쪽 창에서도 빛이 들어오므로, 그쪽 창까지 함께 가려야 실내가 완전히 어두워집니다.');
     }
-    if (R.room && R.room.night) return '';      // 속지만 밤 안내가 있는 공간은 안내가 이미 있음 (한 원단에 1개)
+    if (F.kind === 'sheer' && R.room && R.room.night) return notes.join('\n');      // 속지 단독 밤 안내가 있는 공간은 중복 방지
     const ids = (cands || []).map(x => x.id);
-    // 소재 안내 (94번, 문장표 M1·M2): 린넨룩은 "린넨"이라 부르지 않음
-    if (F.mat === 'linen') return '린넨이라 자연스럽게 구김이 가고, 세탁하면 조금 줄 수 있습니다.';
-    if (F.mat === 'linenlook') return '린넨 느낌을 낸 원단이라, 구김이 적고 관리가 쉽습니다.';
-    if (ids.includes('F4')) return '커튼 옆과 위로 새는 빛은 조금 남습니다.';
-    if (ids.includes('C5') && !(F.it.toneStep < 0)) return '다 닫으면 공간이 조금 답답해 보일 수 있어, 한 톤 밝은 색도 같이 보실 수 있습니다.';
-    if (F.kind === 'drape' && ['none', 'mid', 'life'].includes(blackoutLevel(F.f))) return '햇빛이 강하게 비치면 원단 색이 조금 옅고 밝게 보입니다.';
-    return '';
+    const cMax = (typeof POINT_CFG !== 'undefined' && POINT_CFG.vividCMax) || 38;
+    const hasHighChroma = isPoint && F.kind === 'drape' && R.pointOpen === 'open' && F.lab && F.lab.C > cMax;
+    if (hasHighChroma) push('양옆으로 열어 두는 기준이라, 커튼을 다 닫아 두시면 색이 꽤 또렷하게 보일 수 있습니다.');      // 395번(결정 #646)
+    const isSoloLivingDark = F.kind === 'drape' && R.living && !R.hasSheer && F.lab && (F.lab.L < 42 || isPoint);
+    if (isSoloLivingDark && !hasHighChroma) {
+        push((isPoint && R.pointOpen === 'open')
+            ? '양옆으로 열어 두는 기준이라 평소엔 부담이 적지만, 밝은 속커튼을 함께 두시면 닫았을 때도 공간이 한결 편합니다.'
+            : '거실 큰 창에 짙거나 또렷한 겉커튼만 단독으로 달면 다 닫았을 때 공간이 좁아 보일 수 있습니다. 밝은 속커튼을 함께 두시면 낮에는 넓고 환하게 쓰실 수 있습니다.');      // 395번(G1)
+    }
+    if ((F.kind === 'drape' || F.kind === 'blind') && F.lab && F.lab.b < -2) {
+        push('저녁 노란 조명 아래에서는 푸른 기운이 줄어들고 색이 조금 어둡거나 차분하게 보일 수 있어, 집 조명 아래에서 실물을 함께 확인하시는 것이 좋습니다.');      // 395번(L1)
+    }
+    if (F.mat === 'linen') push('천연 린넨 특성상 자연스러운 구김이 생기고, 물세탁 시 조금 줄어들 수 있습니다.');      // M1
+    if (ids.includes('F4')) push('완전 암막 원단이라도 커튼 옆과 위 틈으로 빛이 조금 새어 들어올 수 있습니다.');      // F4
+    if (isPoint && !F.furLink && ['muted', 'temp', 'vivid'].includes(F.pointAxis)) {
+        push('쿠션이나 러그처럼 집 안 한두 곳에 비슷한 색을 함께 두시면, 창가만 따로 보이지 않고 공간이 자연스럽게 어우러집니다.');      // 395번(A1)
+    }
+    if (ids.includes('C5') && !(F.it.toneStep < 0) && !isSoloLivingDark && !hasHighChroma) {
+        push('다 닫으면 공간이 조금 답답해 보일 수 있어, 한 톤 밝은 색도 같이 보실 수 있습니다.');      // 결정 #471
+    }
+    if (F.kind === 'drape' && ['none', 'mid', 'life'].includes(blackoutLevel(F.f))) {
+        push('강한 햇빛이 뒤에서 비치면 원단 색이 평소보다 조금 옅고 밝게 보일 수 있습니다.');      // F10
+    }
+    return notes.join('\n');
 }
 // ① 들은 말 (83번, 문장표 2장): 실제로 원단 고르는 데 쓰인 답만, 최대 2개 (바깥 시선 → 빛 가림 → 햇빛 양 → 속지 느낌)
 function whyHeardOf(R, all) {
@@ -854,26 +945,45 @@ function whyHeardOf(R, all) {
     const pick = q.slice(0, 2);
     return pick.length ? pick.join(', ') + '라고 말씀하셨습니다.' : '';
 }
-// ③ 고른 것 문장 (83번, 문장표 4장)
+// ③ 고른 것 문장 (83·395번 · 결정 #647): 공간 전체 방향 한 문장으로 중복 덜어 내기, 세부 이유는 원단 카드에 집중
 function whyChoseOf(facts, candsList, R, heard) {
-    const parts = [];
-    facts.forEach((F, i) => {
-        if (F.kind === 'blind') return;
-        const k = F.kind === 'sheer' ? '속커튼' : '겉커튼';
-        const f = candsList[i].find(x => x.g === 'F'), rel = whyLinkFits(F, R) ? whyColorRel(F, R) : '';
-        const fr = f ? f.t[0] : '';
-        if (rel && fr) parts.push(`${k}은 ${rel}, ${fr} 원단입니다.`);
-        else if (rel) parts.push(`${k}은 ${rel} 골랐습니다.`);
-        else if (fr) parts.push(`${k}은 ${fr} 원단으로 골랐습니다.`);
-    });
-    // 88번: "그래서"를 빼고 속지·겉지를 각각 한 문장으로 (앞 문장 '본 것' 때문에 고른 것처럼 들리지 않게)
-    const out = parts.slice();
+    const verb = (R.roomIdx % 2 === 1) ? '맞췄습니다.' : '골랐습니다.';
+    const shIdx = facts.findIndex(F => F.kind === 'sheer');
+    const drIdx = facts.findIndex(F => F.kind === 'drape');
+    const fragOf = idx => { const f = idx >= 0 && candsList[idx] ? candsList[idx].find(x => x.g === 'F') : null; return f ? f.t[0] : ''; };
+    const relOf = (idx, noRo) => (idx >= 0 && whyLinkFits(facts[idx], R)) ? whyColorRel(facts[idx], R, noRo) : '';
+    const out = [];
+    if (shIdx >= 0 && drIdx >= 0) {
+        const shF = fragOf(shIdx), drF = fragOf(drIdx), drRelPlain = relOf(drIdx, true), drRel = relOf(drIdx, false);
+        const isOpenPt = !!(facts[drIdx].pointAxis && R.pointOpen === 'open');
+        if (isOpenPt && drRel) {
+            const left = shF ? `${shF} 속커튼에` : '밝은 속커튼에';
+            out.push(`${left}, 평소 열어 두고 쓰는 겉커튼은 ${drRel} ${verb}`);
+        } else {
+            const left = shF ? `${shF} 속커튼과` : '밝은 속커튼과';
+            const right = drRelPlain ? `${drRelPlain} 겉커튼으로 공간 전체를 ${verb}`
+                : drF ? `${drF} 겉커튼으로 공간 전체를 ${verb}` : '';
+            if (right) out.push(`${left}, ${right}`);
+            else if (shF) out.push(`속커튼은 ${shF} 원단으로 ${verb}`);
+        }
+    } else if (drIdx >= 0) {
+        const drF = fragOf(drIdx), drRel = relOf(drIdx, false);
+        const drHead = (facts[drIdx].pointAxis && R.pointOpen === 'open') ? '평소 열어 두고 쓰는 겉커튼은' : '겉커튼은';
+        if (drRel && drF) out.push(`${drHead} ${drRel}, ${drF} 원단으로 ${verb}`);
+        else if (drRel) out.push(`${drHead} ${drRel} ${verb}`);
+        else if (drF) out.push(`${drHead} ${drF} 원단으로 ${verb}`);
+    } else if (shIdx >= 0) {
+        const shF = fragOf(shIdx), shRel = relOf(shIdx, false);
+        if (shRel && shF) out.push(`속커튼은 ${shRel}, ${shF} 원단으로 ${verb}`);
+        else if (shRel) out.push(`속커튼은 ${shRel} ${verb}`);
+        else if (shF) out.push(`속커튼은 ${shF} 원단으로 ${verb}`);
+    }
     // K (한 톤 바꿈): 둘째 문장
     const kf = facts.find(F => F.kind !== 'blind' && F.it.toneStep);
     if (kf) {
         const up = kf.it.toneStep > 0, kk = kf.kind === 'sheer' ? '속커튼' : '겉커튼';
-        const tail = up ? '한 톤 밝은 색으로 바꿔, 빛을 더 환하게 받도록 했습니다.' : '한 톤 진한 색으로 바꿔, 더 차분해 보이게 했습니다.';
-        out.push(parts.length ? '그중 ' + tail : `${kk}은 ${tail}`);
+        const tail = up ? '한 톤 밝은 색으로 골라, 창 쪽이 더 환해 보이게 맞췄습니다.' : '한 톤 짙은 색으로 골라, 공간이 더 차분해 보이게 맞췄습니다.';
+        out.push(out.length ? '그중 ' + tail : `${kk}은 ${tail}`);
     }
     return out;
 }
@@ -889,13 +999,14 @@ function whySetsOf(data) {
         return t;
     };
     let prevRoom = null;
+    let roomSeq = 0;
     data.rooms.forEach(room => {
         if (!room.diagnosed) return;
         const items = room.items.filter(it => it.fabricId);
         if (!items.length) return;
-        const R = whyRoomCtx(room), facts = items.map(it => whyItemFacts(it, R));
+        const R = whyRoomCtx(room, roomSeq++), facts = items.map(it => whyItemFacts(it, R));
         const candsList = facts.map(F => whyItemCands(F, R, facts));
-        const keys = facts.map(F => [F.it.fabricId, F.it.colorName, F.it.kindKey, R.privacy, R.block, R.light, R.feel, F.link, F.it.toneStep].join('|'));
+        const keys = facts.map(F => [F.it.fabricId, F.it.colorName, F.it.kindKey, R.privacy, R.block, R.light, R.feel, F.link, F.it.toneStep, R.pres || '', F.pointAxis || '', R.pointOpen || ''].join('|'));
         // 같은 이유: 바로 앞 공간과 원단·답·색 잇기가 모두 같으면 ①은 비우고 ③은 한 문장, ④는 새로 생긴 재료만(예: 방향이 달라 생긴 D)
         const same = prevRoom && prevRoom.chose && prevRoom.keys.length === keys.length && keys.every(k => prevRoom.keys.includes(k)) ? prevRoom : null;
         const sets = facts.map((F, fi) => {
@@ -994,7 +1105,9 @@ function drawWhy(ctx, data, W, compact, title) {
         if (set.note) {
             setFont(400, N_SIZE, SANS);
             cy += 4;
-            wrap(set.note, colW).forEach(ln => { ops.push({ t: ln, f: [400, N_SIZE, SANS], c: SOFT, y: cy - 4 }); cy += N_LH; });
+            String(set.note).split('\n').filter(Boolean).forEach(part => {
+                wrap(part, colW).forEach(ln => { ops.push({ t: ln, f: [400, N_SIZE, SANS], c: SOFT, y: cy - 4 }); cy += N_LH; });
+            });
         }
         return { set, ops, h: Math.max(C_SW + 8, cy - B_LH + 8) };
     }
@@ -1222,9 +1335,9 @@ function houseStripOf(s, raw) {
 //  sameAs: 벽·바닥이 앞 공간과 같으면 "벽과 바닥은 ○○과 같습니다." (S4)
 const HOUSE_DIR_SAY = {
     S: '하루 내내 밝은 창입니다.', E: '아침 해가 먼저 드는 창입니다.', W: '오후 햇빛이 길게 드는 창입니다.',
-    N: '해가 직접 들지 않아, 하루 내내 밝기가 크게 변하지 않는 창입니다.',
+    N: '해가 직접 들지 않아 하루 내내 빛이 일정한 창입니다.',
     SE: '아침부터 한낮까지 해가 드는 창입니다.', SW: '한낮부터 오후까지 해가 길게 드는 창입니다.',
-    NE: '아침에 잠시 해가 들고, 그 뒤로는 밝기가 크게 변하지 않는 창입니다.', NW: '오후 늦게야 해가 드는 창입니다.'
+    NE: '아침에 잠시 해가 들고, 이후에는 빛이 차분하게 유지되는 창입니다.', NW: '오후 늦게야 해가 드는 창입니다.'
 };
 function houseColorWord(c) {
     const nm = c.name || '';
@@ -1249,9 +1362,9 @@ function houseDiagnosis(s, raw, sameAs) {
 }
 // 분위기 말 (118번): 커튼 느낌(pres) × 겉지 결(tex). 겉지가 없으면 커튼 느낌만. 답이 없으면 빈 말
 const HOUSE_MOOD_WORD = {
-    calm:   { smooth: '은은하고 차분한', fluffy: '은은하고 포근한', texture: '은은하고 자연스러운', '': '은은한' },
-    weight: { smooth: '단정하고 깊은', fluffy: '아늑하고 차분한', texture: '깊고 자연스러운', '': '차분하고 깊은' },      // 394번
-    point:  { smooth: '산뜻하고 또렷한', fluffy: '따뜻하고 생기 있는', texture: '생기 있고 자연스러운', '': '또렷한' }
+    calm:   { smooth: '넓고 차분한', fluffy: '넓고 포근한', texture: '넓고 자연스러운', '': '넓고 편안한' },
+    weight: { smooth: '단정하고 차분한', fluffy: '아늑하고 차분한', texture: '차분하고 자연스러운', '': '차분하고 안정감 있는' },      // 394·395번
+    point:  { smooth: '깔끔하게 포인트가 살아나는', fluffy: '따뜻하게 포인트가 살아나는', texture: '자연스럽게 포인트가 살아나는', '': '포인트가 살아나는' }
 };
 function houseMoodWord(pres, tex, hasDrape) {
     const row = HOUSE_MOOD_WORD[pres];
@@ -1265,12 +1378,12 @@ function houseTexOf(s, answered) {
     const fab = d ? (Pricing.pickFabric(FABRIC_DB, d.fabricId) || {}) : {};
     return HOUSE_TEX_OF_FABRIC[fab.texture] || answered || '';
 }
-// 분위기 문장 (118번 · 123번): 집 취향으로 한 문장 + "이 공간만 다르게"로 말이 달라진 공간은 같은 말끼리 묶어 한 문장씩
+// 분위기 문장 (118·123·395번): 집 취향으로 한 문장 + "이 공간만 다르게"로 말이 달라진 공간은 같은 말끼리 묶어 한 문장씩
 function houseMoodLines(sp) {
     const ht = (typeof houseTaste === 'object' && houseTaste) || {};
     const drapeOf = s => s.fabs.some(f => f.k === '겉지');
     const houseWord = houseMoodWord(ht.pres, ht.tex, sp.some(drapeOf));
-    // 160번: 포인트 공간인데 포인트 색이 안 들어간 공간 — "고르신 느낌에 맞춰"라 하지 않고 사실대로 한 줄
+    // 160·395번: 포인트 공간인데 포인트 색이 안 들어간 공간 — 사실대로 자연스럽게 전달
     const held = sp.map(s => ({ s, h: typeof pointHeldOf === 'function' ? pointHeldOf(s.raw, s.fabs) : null })).filter(x => x.h);
     const miss = held.filter(x => !x.h.held);
     const missNames = new Set(miss.map(x => x.s.name));
@@ -1279,12 +1392,12 @@ function houseMoodLines(sp) {
         const names = miss.filter(x => !!x.h.empty === empty).map(x => x.s.name);
         if (!names.length) return;
         const who = sp.length === 1 ? '이번에는' : names.join('·') + houseJosa(names.join('·'), '은', '는');
-        missLines.push(empty ? `${sp.length === 1 ? '' : who + ' '}벽·바닥 색과 맞는 또렷한 색 원단이 지금 샘플북에 없어, ${sp.length === 1 ? '이번에는 ' : ''}차분한 색으로 골랐습니다.`
-            : `${who} 또렷한 포인트 색 대신 차분한 색으로 골랐습니다.`);
+        missLines.push(empty ? `${sp.length === 1 ? '' : who + ' '}지금 준비된 원단 중 공간 색과 잘 맞는 또렷한 색이 없어, ${sp.length === 1 ? '이번에는 ' : ''}오래 편한 차분한 색으로 골랐습니다.`
+            : `${who} 큰 창에 무리하게 튀는 색보다 오래 편한 방향이 나아, 차분한 색으로 맞췄습니다.`);
     });
     const out = [];
     const houseMissed = ht.pres === 'point' && held.length > 0 && miss.length === held.length;      // 포인트 공간이 모두 포인트 색 없이 끝남
-    if (houseWord && !houseMissed) out.push(`${houseWord} 집이 되도록, 원하신 분위기에 맞춰 원단을 골랐습니다.`);
+    if (houseWord && !houseMissed) out.push(`${houseWord} 공간이 되도록, 측정한 색과 빛을 기준으로 원단을 골랐습니다.`);
     const groups = [];
     sp.forEach(s => {
         const r = s.raw || {};
@@ -1298,7 +1411,7 @@ function houseMoodLines(sp) {
     // 123번: 취향을 공간마다 물으면 집 취향 말이 없음 → 모든 공간이 같은 말이면 집 한 문장, 다르면 공간끼리 묶어 한 문장씩
     const tasteN = sp.filter(s => s.fabs.some(f => f.k !== '속지')).length;      // 197번: 속지만 공간은 셈에서 뺌
     if (!houseWord && groups.length === 1 && groups[0].names.length === tasteN) {
-        out.push(`${groups[0].w} 집이 되도록, 원하신 분위기에 맞춰 원단을 골랐습니다.`);
+        out.push(`${groups[0].w} 공간이 되도록, 측정한 색과 빛을 기준으로 원단을 골랐습니다.`);
         return out.concat(missLines);
     }
     groups.forEach(g => {
@@ -1307,8 +1420,7 @@ function houseMoodLines(sp) {
     });
     return out.concat(missLines);
 }
-// 총평 (37-4): ① 흐름(한 문장) → ② 속지(속지 공간 2곳 이상일 때) → ③ 가구(집 전체 가구 중 가장 진한·밝은 것, 없으면 첫 가구, 진단 말투 65번·66번) · 최대 3문장
-//  118번: 맨 앞에 분위기 문장(취향 답이 있을 때만)을 더함 — 제안서에 한 번만
+// 총평 (37-4·395번): ① 흐름(한 문장) → ② 속지(속지 공간 2곳 이상일 때) → ③ 가구(커튼 색 연결 우선 → 가장 짙은·밝은 가구 → 결론 포함) · 최대 3문장
 function houseBrief(sp) {
     const out = [], S = sp.filter(houseRep), reps = S.map(s => houseRep(s).lab);
     const maxDist = list => { let m = 0; list.forEach((p, i) => list.forEach((q, j) => { if (j > i) m = Math.max(m, whyDE(p, q)); })); return m; };
@@ -1319,7 +1431,7 @@ function houseBrief(sp) {
         if (maxD <= HOUSE_UNIFY) {
             const L = avg(reps, 'L'), b = avg(reps, 'b');
             const fam = (L >= 80 ? '밝은 ' : (L >= 60 ? '부드러운 ' : '깊은 ')) + (b >= 12 ? '베이지' : (b >= 5 ? '아이보리·그레이지' : '그레이'));
-            out.push(`집 전체를 ${fam} 계열로 맞춰, 방을 옮겨 다녀도 색이 자연스럽게 이어집니다.`);
+            out.push(`집 전체를 ${fam} 계열로 맞춰, 공간을 옮겨 다녀도 색이 자연스럽게 이어집니다.`);
         } else {
             let point = null;
             if (S.length >= 3) S.forEach((s, i) => {
@@ -1328,13 +1440,13 @@ function houseBrief(sp) {
             });
             if (point) {
                 const o = reps[point.i], dL = o.L - avg(point.rest, 'L'), db = o.b - avg(point.rest, 'b');
-                const dir = Math.abs(dL) >= Math.abs(db) * 1.2 ? (dL > 0 ? '한 톤 밝게' : '한 톤 진하게') : (db > 0 ? '조금 따뜻하게' : '조금 차분하게');
+                const dir = Math.abs(dL) >= Math.abs(db) * 1.2 ? (dL > 0 ? '한 톤 밝게' : '한 톤 짙게') : (db > 0 ? '조금 따뜻하게' : '조금 차분하게');
                 const names = S.filter((_, j) => j !== point.i).map(s => s.name).join('·');
-                out.push(`${names}${houseJosa(names, '은', '는')} 같은 계열로 잇고, ${point.s.name}만 ${dir} 두어 분위기를 달리했습니다.`); // 41번 · 83번
+                out.push(`${names}${houseJosa(names, '은', '는')} 같은 계열로 잇고, ${point.s.name}만 ${dir} 두어 분위기를 바꿨습니다.`); // 41·83·395번
             } else if (S.length === 2) {
-                out.push(`${S[0].name}${houseJosa(S[0].name, '과', '와')} ${S[1].name}${houseJosa(S[1].name, '은', '는')} 빛과 벽·바닥 색이 서로 달라 따로 골랐습니다.`); // 41번 · 83번
+                out.push(`${S[0].name}${houseJosa(S[0].name, '과', '와')} ${S[1].name}${houseJosa(S[1].name, '은', '는')} 해가 드는 방향과 벽·바닥 색이 서로 달라, 각 공간에 맞게 따로 골랐습니다.`); // 41·83·395번
             } else {
-                out.push('공간마다 빛과 벽·바닥 색이 달라, 각각에 맞춰 골랐습니다.'); // 41번 · 83번
+                out.push('공간마다 해가 드는 방향과 벽·바닥 색이 달라, 각각에 어울리는 색으로 골랐습니다.'); // 41·83·395번
             }
         }
     }
@@ -1349,25 +1461,38 @@ function houseBrief(sp) {
             out.push('속커튼은 비슷한 밝기로 맞춰, 집 밖에서 봐도 창이 고르게 보입니다.');
         }
     }
-    // ③ 가구 (65번: 진단 말투 — 커튼을 어떻게 골랐는지는 2번 몫이라 안 씀)
-    //  66번: 가구가 여러 개여도 한 문장. 집에서 가장 진한 가구 → 가장 밝은 가구 → 없으면 첫 공간의 첫 가구(그대로 두는 가구가 앞)
+    // ③ 가구 (395번: 커튼 색 연결 우선, 없으면 가장 짙은·밝은 가구와 커튼 균형 결론까지)
     const furs = [];
     sp.forEach(s => s.fur.forEach(f => furs.push({ s, f })));
     if (furs.length) {
-        const othersOf = f => {
-            const o = [];
-            sp.forEach(s => { if (s.wall) o.push(s.wall); if (s.floor) o.push(s.floor); s.fur.forEach(x => { if (x !== f) o.push(x); }); });
-            return o;
-        };
-        const darkest = furs.find(({ f }) => { const o = othersOf(f); return o.length && o.every(x => f.L < x.L); });
-        const lightest = darkest ? null : furs.find(({ f }) => { const o = othersOf(f); return o.length && o.every(x => f.L > x.L); });
-        const { s: fs, f } = darkest || lightest || furs[0];
-        const nm = f.name ? f.name + ' ' : '', is = houseJosa(fs.name, '은', '는'), ga = houseJosa(f.n, '이', '가');
-        const base = [fs.wall, fs.floor].filter(Boolean);
-        if (darkest) out.push(`${fs.name}의 ${nm}${f.n}${ga} 집에서 가장 진한 색입니다.`);
-        else if (lightest) out.push(`${fs.name}의 ${nm}${f.n}${ga} 집에서 가장 밝은 색입니다.`);
-        else if (base.length && Math.min(...base.map(o => whyDE(f, o))) <= HOUSE_FUR_NEAR) out.push(`${fs.name}의 ${f.n}${houseJosa(f.n, '은', '는')} 벽·바닥과 비슷한 색이라, 공간이 한 톤으로 이어집니다.`);
-        else out.push(`${fs.name}의 ${nm}${f.n}${houseJosa(f.n, '은', '는')} 벽·바닥 색 사이에서 또렷하게 보입니다.`);
+        const linked = furs.find(({ s, f }) => {
+            const rep = (s.fabs || []).find(x => (x.k === '겉지' || x.k === '블라인드') && x.lab);
+            if (!rep) return false;
+            const de = whyDE(f, rep.lab), fC = Math.hypot(f.a, f.b), rC = Math.hypot(rep.lab.a, rep.lab.b);
+            const dh0 = Math.abs((Math.atan2(f.b, f.a) - Math.atan2(rep.lab.b, rep.lab.a)) * 180 / Math.PI) % 360;
+            return de <= 18 || (fC >= 6 && rC >= 6 && (dh0 > 180 ? 360 - dh0 : dh0) <= 40);
+        });
+        if (linked) {
+            const { s: fs, f } = linked, nm = f.name ? f.name + ' ' : '';
+            const rep = (fs.fabs || []).find(x => (x.k === '겉지' || x.k === '블라인드') && x.lab);
+            const itemObj = (rep && rep.k === '블라인드') ? '블라인드를' : '커튼을';
+            out.push(`${fs.name}의 ${nm}${f.n}${houseJosa(f.n, '과', '와')} 비슷한 색 기운으로 ${itemObj} 이어, 공간이 자연스럽게 어우러집니다.`);
+        } else {
+            const othersOf = f => {
+                const o = [];
+                sp.forEach(s => { if (s.wall) o.push(s.wall); if (s.floor) o.push(s.floor); s.fur.forEach(x => { if (x !== f) o.push(x); }); });
+                return o;
+            };
+            const darkest = furs.find(({ f }) => { const o = othersOf(f); return o.length && o.every(x => f.L < x.L); });
+            const lightest = darkest ? null : furs.find(({ f }) => { const o = othersOf(f); return o.length && o.every(x => f.L > x.L); });
+            const { s: fs, f } = darkest || lightest || furs[0];
+            const nm = f.name ? f.name + ' ' : '', ga = houseJosa(f.n, '이', '가');
+            const base = [fs.wall, fs.floor].filter(Boolean);
+            if (darkest) out.push(`${fs.name}의 ${nm}${f.n}${ga} 가장 짙은 색이라, 커튼이 과하게 부딪히지 않도록 균형을 맞췄습니다.`);
+            else if (lightest) out.push(`${fs.name}의 ${nm}${f.n}${ga} 가장 밝은 색이라, 커튼도 전체 밝기 흐름에 맞춰 골랐습니다.`);
+            else if (base.length && Math.min(...base.map(o => whyDE(f, o))) <= HOUSE_FUR_NEAR) out.push(`${fs.name}의 ${f.n}${houseJosa(f.n, '은', '는')} 벽·바닥과 비슷한 색이라, 공간이 한 톤으로 이어집니다.`);
+            else out.push(`${fs.name}의 ${nm}${f.n}${houseJosa(f.n, '은', '는')} 벽·바닥 색 사이에서 또렷하게 중심을 잡아 줍니다.`);
+        }
     }
     return houseMoodLines(sp).concat(out.slice(0, 3));      // 118번
 }
@@ -1527,8 +1652,8 @@ function houseRoomLines(sp) {
             }
             if (Math.abs(dL) >= Math.abs(db)) {
                 if (dL < 0 && typeof pointVivid === 'function' && pointVivid(f.lab)) return '짙고 또렷한 색이라, 창가에 포인트가 됩니다.';      // 183번: 와인처럼 또렷한 짙은 색은 무게가 아니라 포인트 (차콜과 같은 말이 되지 않게)
-                if (dL < 0) return f.lab.L < fl.L ? '바닥보다 짙은 색이라, 창가가 깊이감 있게 중심을 잡아 줍니다.' : '벽·바닥보다 짙은 색이라, 공간이 차분해 보입니다.';      // 394번
-                return f.lab.L > w.L ? '벽보다 밝은 색이라, 닫아 두면 창 쪽이 환하게 보입니다.' : '벽·바닥보다 밝은 색이라, 창 쪽이 환해 보입니다.';
+                if (dL < 0) return f.lab.L < fl.L ? '바닥보다 짙은 색이라, 창가가 깊이감 있게 중심을 잡아 줍니다.' : '벽·바닥보다 짙은 색이라, 공간이 차분하고 안정감 있어 보입니다.';      // 394·395번
+                return f.lab.L > w.L ? '벽보다 밝은 색이라, 닫아 두면 창 쪽이 환하게 보입니다.' : '벽·바닥보다 밝은 색이라, 창 쪽이 한결 환해 보입니다.';
             }
             if (typeof pointVivid === 'function' && !pointVivid(f.lab)) return `벽과 바닥보다 ${db > 0 ? '따뜻한' : '차가운'} 쪽이지만 색이 옅어, 공간이 ${db > 0 ? '포근해' : '차분해'} 보입니다.`;      // 160번: 회색을 포인트라 하지 않음
             return `벽과 바닥보다 ${db > 0 ? '따뜻한' : '차가운'} 색이라, 창가에 포인트가 됩니다.`;
@@ -1547,7 +1672,7 @@ function houseRoomLines(sp) {
 //  칸 이름 줄은 없음(그림이 대신 말함). 예전 띠(194번)의 HOUSE_MB_COLS · houseMoodParts는 남겨 두었지만 이제 안 씀
 //  화면(지도, 한 공간씩 진하게)과 순서만 같고 모양은 다름 — 80번 원칙의 의도한 예외(141번)
 const HOUSE_MB_COLS = [['벽', 34], ['속지', 22], ['겉지', 22], ['바닥', 22]];
-const HOUSE_MEASURED_NOTE = '벽·바닥 색은 상담 때 회색 카드로 측정한 값입니다.';      // 194번(E): 잰 값 한 줄 — 화면(final.js)과 종이가 같이 씀
+const HOUSE_MEASURED_NOTE = '벽과 바닥의 색은 상담 자리에서 정밀하게 측정한 값이며, 실제 커튼은 조명과 햇빛 아래 실물 샘플을 함께 보고 최종 확인합니다.';      // 194·395번
 function houseMoodParts(s) {
     const okHex = h => /^#[0-9a-f]{6}$/i.test(h || '');
     const fab = k => { const f = s.fabs.find(x => x.k === k && okHex(x.hex)); return f ? f.hex : null; };
@@ -1699,8 +1824,9 @@ function planHouse(data) {
     const briefLineY = y, bY = y + 26 + PAPER_F4;
     if (bLines.length) y = bY + (bLines.length - 1) * LH4 + 10;
     const hasMeasured = sp.some(s => s.wall && s.floor);      // 194번(E): 벽·바닥을 둘 다 잰 공간이 하나라도 있을 때만
+    const noteLines = hasMeasured ? wrap(HOUSE_MEASURED_NOTE, CW, fKey) : [];      // 395번: 긴 측정 안내 줄바꿈
     const noteY = hasMeasured ? (bLines.length ? y + 34 : briefLineY + 26 + Math.round(PAPER_F4 * 0.85)) : 0;
-    if (hasMeasured) y = noteY + 10;
+    if (noteLines.length) y = noteY + (noteLines.length - 1) * LH4 + 10;
     const pages = [{ rows: [], y: y + 10 }];
     const draw = (c, pi, label) => {
         const t = drawWhy(c, data, W, false, '공간의 색과 빛');      // 65번
@@ -1721,9 +1847,9 @@ function planHouse(data) {
             c.font = fBrief; c.fillStyle = DARK; c.textAlign = 'left';
             bLines.forEach((ln, i) => c.fillText(ln, CX, bY + i * LH4));
         }
-        if (hasMeasured) {
+        if (noteLines.length) {
             c.font = fKey; c.fillStyle = MUTED; c.textAlign = 'left';
-            c.fillText(HOUSE_MEASURED_NOTE, CX, noteY);
+            noteLines.forEach((ln, i) => c.fillText(ln, CX, noteY + i * LH4));
         }
         label();
     };
@@ -1882,7 +2008,7 @@ function buildShowroomCanvas(data, pr, pageNo, total) {
             b.tLines = wrap(s.it.name, DW, fTitle); b.tY = dy + 10 + F3; dy = b.tY + (b.tLines.length - 1) * LH3;
             b.dLines = (s.lines && s.lines.length) ? wrap(s.lines.join(' '), DW, fSans) : [];
             if (b.dLines.length) { b.dY = dy + 12 + F4; dy = b.dY + (b.dLines.length - 1) * LH4; }
-            b.nLines = s.note ? wrap(s.note, DW, fSans) : [];
+            b.nLines = s.note ? String(s.note).split('\n').filter(Boolean).reduce((acc, ln) => acc.concat(wrap(ln, DW, fSans)), []) : [];      // 395번(결정 #649)
             if (b.nLines.length) { b.nY = dy + 10 + F4; dy = b.nY + (b.nLines.length - 1) * LH4; }
             dy += 26;
             return b;
@@ -1995,7 +2121,7 @@ function buildOneRoomCanvas(data, pr, pageNo, total) {
             if (!hideKind) tput([ticketKindSay(f.it.kind)], fSans, MUTED, 0, 0, F4);
             tput(wrap(f.it.name, DW, fBody), fBody, DARK, 34, hideKind ? 0 : 6, F3);
             if (f.lines.length) tput(wrap(f.lines.join(' '), DW, fSans), fSans, DARK, LH4, 10, F4);
-            if (f.note) tput(wrap(f.note, DW, fSans), fSans, MUTED, LH4, 8, F4);
+            if (f.note) String(f.note).split('\n').filter(Boolean).forEach(ln => tput(wrap(ln, DW, fSans), fSans, MUTED, LH4, 8, F4));      // 395번(결정 #649)
             y = Math.max(ty + 6, y + 3 + CHH);      // 글이 짧으면 견본 색 칸 아래까지
             return b;
         });
@@ -2004,7 +2130,8 @@ function buildOneRoomCanvas(data, pr, pageNo, total) {
         return P;
     });
     const noteLineY = y, noteY = y + 24 + F4;
-    if (hasMeasured) y = noteY + 6;
+    const noteLines = hasMeasured ? wrap(HOUSE_MEASURED_NOTE, CW, fSans) : [];      // 395번: 긴 측정 안내 줄바꿈
+    if (noteLines.length) y = noteY + (noteLines.length - 1) * LH4 + 6;
     const H = Math.ceil(y + 84);
     const { canvas, ctx } = paperCanvas(H, pr);
     const t = drawWhy(ctx, data, W, false, '공간 제안');
@@ -2025,7 +2152,7 @@ function buildOneRoomCanvas(data, pr, pageNo, total) {
             b.texts.forEach(x => text(x.ln, x.x, x.y, x.color, x.font));
         });
     });
-    if (hasMeasured) { hline(noteLineY); text(HOUSE_MEASURED_NOTE, CX, noteY, MUTED, fSans); }
+    if (noteLines.length) { hline(noteLineY); noteLines.forEach((ln, i) => text(ln, CX, noteY + i * LH4, MUTED, fSans)); }
     t.pageLabel(pageNo, total, H);
     return canvas;
 }
@@ -2043,15 +2170,15 @@ function paperLogo(ctx, rx, y, size, ink, dot) {
 const NIGHT_WARM_B = 8, NIGHT_COOL_B = 3;      // 벽 60% · 바닥 40%로 섞은 따뜻함(Lab b*)이 8 이상이면 따뜻한 바탕, 3 아래면 차가운 바탕 (처음 값)
 const NIGHT_SAY = {
     dusk: {
-        north: '커튼은 열어 둡니다. 해가 직접 들지 않는 창이라, 이때부터 스탠드나 라인조명을 켜 두시면 낮과 밤의 차이가 줄어듭니다.',
-        floor: f => `커튼은 열어 둡니다. ${f} 바닥에 남은 햇빛이 공간을 따뜻하게 보이게 합니다.`,
-        wall: w => `커튼은 열어 둡니다. 해가 지는 동안 ${w} 벽이 조금씩 어두워지며 공간이 차분해 보입니다.`,
+        north: '커튼은 열어 둡니다. 해가 직접 들지 않는 창이라, 해 질 무렵부터 간접조명을 켜 두시면 실내가 갑자기 어두워지지 않고 자연스럽게 이어집니다.',
+        floor: f => `커튼을 열어 두면, ${f} 바닥에 드는 오후 빛으로 공간이 한결 따뜻해 보입니다.`,
+        wall: w => `커튼은 열어 둡니다. 해가 지면서 ${w} 벽에 드는 빛이 서서히 줄어, 공간이 차분해 보입니다.`,
         plain: '커튼은 열어 둡니다. 남은 햇빛에 공간의 색이 잘 보입니다.'
     },
     evening: {
-        drape: '메인 조명을 끄고 스탠드나 라인조명만 켭니다. 커튼 가까이에서 퍼진 빛에 겉커튼 주름이 잘 보입니다.',      // 147번: 라인조명도 함께
-        sheer: '메인 조명을 끄고 스탠드나 라인조명만 켭니다. 은은한 빛이 속커튼에 부드럽게 번져 창 쪽이 밝아집니다.',
-        blind: '메인 조명을 끄고 스탠드나 라인조명만 켭니다. 낮게 퍼진 빛에 공간이 아늑해 보입니다.'
+        drape: '천장 메인등을 끄고 스탠드나 라인조명만 켜 두시면, 커튼 주름의 입체감과 원단 색감이 한결 살아납니다.',      // 147·395번
+        sheer: '천장 메인등을 끄고 스탠드나 라인조명만 켜 두시면, 빛이 속커튼에 퍼져 창 쪽이 은은하게 밝아집니다.',
+        blind: '천장 메인등을 끄고 스탠드나 라인조명만 켜 두시면, 낮게 퍼진 빛에 공간이 아늑해 보입니다.'
     },
     sleep: {
         double: '겉커튼까지 닫습니다. 속커튼만 닫아 두면 밖에서 안의 그림자가 비칩니다. 조명은 그대로 켜 두셔도 됩니다.',
@@ -2060,12 +2187,12 @@ const NIGHT_SAY = {
         blind: '블라인드를 내립니다. 조명은 그대로 켜 두셔도 됩니다.'
     }
 };
-// 136번: 제품 이름(브랜드) 대신 종류로만 적음. 색온도·연색성은 손님이 읽을 수 있게 풀이를 함께
+// 136·395번: 제품 이름(브랜드) 대신 종류로만 적음. 색온도·연색성은 손님이 읽을 수 있게 풀이를 함께
 const NIGHT_LAMP = { name: '상향식 플로어스탠드', socket: '일반 전구 소켓(E26)', cri: '연색성 90 이상',
     buy: '"상향식 플로어스탠드"로 찾으시고, 전구는 위 색온도와 연색성에 맞춰 고르시면 됩니다.', entrust: '시공하는 날, 위 색온도와 연색성에 맞는 전구를 끼운 스탠드를 가져와 커튼 옆에 놓아 드립니다. 비용은 견적서에 적혀 있습니다.',      // 148번 · 318번: 안 2 — 둘 중 한 줄만 보임
     line: '커튼박스 안이나 천장 가장자리에 숨겨 달아, 끊김 없는 빛으로 커튼 전체를 고르게 비춥니다. 길이를 실측해 따로 견적을 드립니다.',      // 146번
     kSay: '빛의 색을 숫자로 나타낸 것입니다. 낮을수록 노랗고 따뜻하게, 높을수록 희고 푸르게 보입니다.',
-    criSay: '빛 아래에서 색이 자연광 아래와 얼마나 같게 보이는지를 나타낸 것입니다. 100에 가까울수록 자연광에 가깝습니다. 90 이상이면 커튼과 벽이 낮에 본 색과 거의 같게 보입니다.' };      // 148번: 100 = 자연광 기준
+    criSay: '조명 아래에서 색이 낮 햇빛과 얼마나 비슷하게 보이는지 나타내는 수치입니다. 90 이상이면 밤에도 커튼과 벽 색이 낮과 크게 달라 보이지 않습니다.' };      // 148·395번
 // 빛 아래 색 (그림용 어림): 지금의 방등 = 흔한 주광색 LED(푸르고 납작하게) · 권하는 빛 = 그 색온도의 빛 색을 절반만 섞음
 const NIGHT_CEIL = { tint: [0.93, 0.96, 1], sat: 0.75, gain: 0.9 };
 function nightKelvinRgb(K) {      // 색온도 → 빛 색 (0~1, 흑체 어림식)
@@ -2125,7 +2252,7 @@ function houseNightOf(data, opts) {
         k, tone, room: main.name,
         before: jg.cells.map(c => Object.assign({}, c, { hex: nightLitHex(c.hex, NIGHT_CEIL) })),
         after: jg.cells.map(c => Object.assign({}, c, { hex: nightLitHex(c.hex, lamp) })),
-        caps: ['지금 조명에 비친 원단', `${k}K 빛에 비친 원단`],      // 146번
+        caps: ['하얀 천장등 아래에서', `${k}K 간접조명 아래에서`],      // 146·395번
         times: [
             { t: '해 질 무렵', p: dusk },
             { t: '저녁', p: S.evening[comp === 'double' ? 'drape' : comp] },
@@ -2436,7 +2563,7 @@ function ticketKakaoText(data) {
     data = data || ticketData();
     const out = [], won = n => `${Number(n || 0).toLocaleString()}원`;
     const custName = (document.getElementById('custName').value || '').trim();
-    out.push(`[Re.dam] ${custName ? custName + ' 고객님 ' : ''}견적서 · ${data.date}${data.validText ? ' (' + data.validText + ')' : ''}`);
+    out.push(`[리담 Re.dam] ${custName ? custName + ' 고객님 ' : ''}맞춤 제안 · 견적서 · ${data.date}${data.validText ? ' (' + data.validText + ')' : ''}`);      // 395번(결정 #649)
     data.rooms.forEach(room => {
         if (!room.items.length) return;
         out.push('', `■ ${room.name}${room.sampleOnly ? '' : ' ' + won(room.total)}`);
@@ -2463,7 +2590,7 @@ function ticketKakaoText(data) {
         const t = String(v || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
         if (t.length) out.push('', `[${k}]`, ...t);
     });
-    out.push('', '자세한 제안서는 이미지로 함께 보내 드립니다.');      // 144번: 손님에게는 저장 이미지(JPG)를 보냄
+    out.push('', '공간별 원단 추천 이유와 아쉬운 점, 밤 조명 아래 색 변화는 함께 보내 드리는 제안서 이미지에 정리해 두었습니다.', '궁금하신 점이나 원단 변경이 필요하시면 편하게 말씀해 주세요.');      // 144·395번(결정 #649)
     return out.join('\n');
 }
 async function copyTicketText() {      // 334번: 늘 견적 카톡 글(계약 장 글 뺌)

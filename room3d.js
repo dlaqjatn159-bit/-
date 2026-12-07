@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261424';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261425';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -4679,6 +4679,7 @@
     var g1 = groups(); if (g1.length === 1 && F.pok > 0) szOf(gkey(g1[0])).pok = Math.min(POKMAX, Math.round(F.pok));      // 370번: 견적의 폭 수에서 시작(리담 핏 한 폭은 아래 줄이 더함) — 창 묶음이 여럿이면 입체 방 셈 그대로
     S.step = 'cur'; S.q = null; S.sel = null; S.view = 'eye'; V.t = 1; S.part = kindNow() === 'sheer' ? 'sheer' : 'drape';
     RISE.k = 1; GLS.k = 1;
+    if (F.open != null && (kindNow() === 'drape' || kindNow() === 'double')) { C.open = clamp(+F.open, 0, 1); C.sopen = 0; }      // 395번(결정 #645)
     if (FIN.d[FIN.di]) LAYER.drape = gFab(FIN.d[FIN.di]);      // 이름을 후보 줄과 같게(색 이름 · 원단)
     if (FIN.fit) { FIN.fit = false; groups().forEach(function (g) { var z = szOf(gkey(g)); z.pok = Math.min(POKMAX, (z.pok != null ? z.pok : CB(g).pok) + 1); }); FIN.fit = true; }      // 리담 핏 = 한 폭 더 · 370번: 핏 바닥을 더하는 CB가 두 번 더하지 않게 잠깐 끄고 셈
   }
@@ -6043,6 +6044,7 @@
     V.t = S.view === 'top' ? 0 : 1; V.rad = fitRad();
     traySig = laySig = kindSig = shapeSig = recSig = qSig = fldSig = headSig = lampSig = '\u0001'; lampKey = null;      // 지난번 화면의 줄(등 · 모양 · 장)이 남지 않게 — 빈 값이어도 한 번은 다시 그린다 LAMPV = [1, 1, 1]; lampMat.color.setRGB(1, 1, 1);
     if (RO) RO.observe(stage); else window.addEventListener('resize', resize);
+    if (!restored && (I.pointOpen === 'open' || I.pointOpen === 'closed') && (kindNow() === 'drape' || kindNow() === 'double')) { C.open = I.pointOpen === 'open' ? 0.88 : 0.2; C.sopen = 0; }      // 395번(결정 #645)
     if (I.guest) guestSetup(I.guest);      // 260번: 손님용 · 멈춘 그림
     FIN = null; if (I.finish && !I.guest) finSetup(I.finish); app.dataset.fin = FIN ? '1' : '';      // 296번: 마무리
     HG.sig = ''; clearTimeout(HG.t); clearTimeout(HG.nt); over.classList.remove('hgw', 'hgd'); HGK.forEach(function (k) { OV[k].classList.remove('hga', 'hgn'); });      // 292번
@@ -6545,6 +6547,7 @@
       curW: cw && num(cw.width) ? cw.width / 100 : null, curH: cw && num(cw.height) ? cw.height / 100 : null,      // 266번: 높이도 처음 크기
       blW: by.blind && num(by.blind.width) ? by.blind.width / 100 : null,
       pack: r.room3d && typeof r.room3d === 'object' ? r.room3d : null,
+      pointOpen: (function () { var ht = typeof getHouseTaste === 'function' ? getHouseTaste() : null; var pr = (r.ownTaste && r.ownPres) ? r.ownPres : (ht && ht.pres); return pr === 'point' && (r.pointOpen === 'open' || r.pointOpen === 'closed') ? r.pointOpen : null; })(),      // 395번(결정 #645)
       sig: sigOf(r), seed: seedOf(items),
       msig: m ? hash(JSON.stringify([m.공간 || null, m.창 || null, m.박스 === undefined ? null : m.박스, m.전체 || null])) : null
     };
@@ -6598,7 +6601,7 @@
       return new Promise(function (ok, no) {
         if (OPEN) { no(stopErr('입체 방이 열려 있음')); return; }
         var input, my = ++STILLN, t0;
-        try { input = buildInput(opts || {}); input.guest = { still: true, drape: (opts && opts.guest && opts.guest.drape) || null, sheer: (opts && opts.guest && opts.guest.sheer) || null, fit: !!(opts && opts.fit), open: opts && opts.open != null ? opts.open : 0.7 }; } catch (err) { no(err); return; }
+        try { input = buildInput(opts || {}); var hasDr = input.kind === 'drape' || input.kind === 'double'; var poDef = hasDr && input.pointOpen === 'open' ? 0.88 : (hasDr && input.pointOpen === 'closed' ? 0.2 : 0.7); input.guest = { still: true, drape: (opts && opts.guest && opts.guest.drape) || null, sheer: (opts && opts.guest && opts.guest.sheer) || null, fit: !!(opts && opts.fit), open: opts && opts.open != null ? opts.open : poDef }; } catch (err) { no(err); return; }
         function end(err, url) { if (STILL === my) stillStop(); if (err) no(err); else ok(url); }
         ensureStyle(); ensureRoot(); ROOT.classList.add('r3d-guest', 'r3d-still'); STILL = my;
         if (!ROOT.parentNode) document.body.appendChild(ROOT);

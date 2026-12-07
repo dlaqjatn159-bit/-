@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261424';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261425';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -844,20 +844,20 @@ function recommendReason(fabric, room, category, maxParts, onlySaid) {
     }
     if (category === '블라인드' && room.blindWant && room.blindWant !== 'any') {
         const kind = blindKind(fabric);
-        const msg = room.blindWant === 'combi' && kind === 'combi' ? '빛을 원하는 만큼 들일 수 있는 콤비'
-            : room.blindWant === 'roll' && kind === 'roll' ? '실용적이고 깔끔한 롤'
-            : room.blindWant === 'wood' && kind === 'wood' ? '나무 무늬가 살아 있는 우드'
-            : room.blindWant === 'alu' && kind === 'alu' ? '얇고 깨끗한 알루미늄' : '';
-        if (msg) { parts.unshift(msg); said.unshift(msg); }   // 고객이 고른 블라인드 종류 (38-2)
+        const msg = room.blindWant === 'combi' && kind === 'combi' ? '두 겹 원단을 조절해 빛과 시선을 원하는 만큼 맞출 수 있는 콤비 블라인드'
+            : room.blindWant === 'roll' && kind === 'roll' ? '창에 군더더기 없이 깔끔하게 떨어지는 롤스크린'
+            : room.blindWant === 'wood' && kind === 'wood' ? '자연스러운 나무 질감으로 공간 분위기를 잡아 주는 우드 블라인드'
+            : room.blindWant === 'alu' && kind === 'alu' ? '슬림한 날개로 창가가 깔끔해 보이고 습기 관리가 편한 알루미늄 블라인드' : '';
+        if (msg) { parts.unshift(msg); said.unshift(msg); }   // 고객이 고른 블라인드 종류 (38-2·395번)
     }
     if (category === '블라인드' && room.linenHouse && blindLinenLook(fabric)) {
         parts.push(MATERIAL_REASON.linenlook);      // 225번: 집 커튼 취향을 따라감 — 이 공간에서 직접 답한 조건이 아니라 이유 카드(said)에는 안 넣음
     }
     if (category === '블라인드' && room.lightBlock) {
         const bl = blindLight(fabric), kind = blindKind(fabric);
-        const msg = room.lightBlock === 'dark' && bl === 'full' ? '빛을 거의 막는 암막'
-            : room.lightBlock === 'light' && bl === 'see' ? '바깥은 보이고 햇빛만 걸러 주는 투시'
-            : room.lightBlock !== 'dark' && kind === 'combi' ? '빛을 원하는 만큼 들일 수 있는 콤비' : '';
+        const msg = room.lightBlock === 'dark' && bl === 'full' ? '햇빛을 거의 막아 주는 암막 블라인드'
+            : room.lightBlock === 'light' && bl === 'see' ? '바깥 풍경은 보이면서 눈부신 햇빛만 걸러 주는 투시형 블라인드'
+            : room.lightBlock !== 'dark' && kind === 'combi' ? '두 겹 원단을 조절해 빛과 시선을 원하는 만큼 맞출 수 있는 콤비 블라인드' : '';
         if (msg) { if (!parts.includes(msg)) parts.unshift(msg); said.unshift(msg); }
     }
     // 포인트 방향 안내 (394번): 손님이 고른 새 포인트 4축에 맞는 겉지·블라인드면 맨 앞에
@@ -1409,7 +1409,8 @@ function rankColorsFor(fabric, room, category) {
         const view = Object.assign({}, fabric, { tone: c.tone || fabric.tone, light: typeof c.light === 'number' ? c.light : fabric.light, chroma: (typeof c.a === 'number' && typeof c.b === 'number') ? Math.hypot(c.a, c.b) : null, manual: Object.assign({}, fabric.manual, { tone: (!!c.tone && !c.toneAuto) || !!(fabric.manual && fabric.manual.tone) }) });      // 302번
         const pop = colorPlanMode(room, category) === 'point' && room.colorAccent !== 'value';      // 160번: 포인트 자리(무게감 빼고)는 집 색 가까움 대신 또렷함
         const link = pop ? pointPopBonus(c) : (room && room.linkDir ? roomLinkBonus(c, room) : roomSoftBonus(c, room));      // 고객이 고른 색 잇기 방향 (20번) / 안 골랐으면 잰 색값으로 작게 (91번). 블라인드도 같음 (92번)
-        return { name: c.name, tone: c.tone || null, score: calculateFabricMatchScore(view, room, category) + link + lightFixBonus(c, room) + (c.tone ? 0.5 : 0) };      // 빛 보정 (105번)
+        const furB = (category !== '속지' && typeof furSoftBonus === 'function') ? furSoftBonus(c, room) : 0;      // 395번: 가구 색 정렬 반영(열어 두는 포인트 최우선)
+        return { name: c.name, tone: c.tone || null, score: calculateFabricMatchScore(view, room, category) + link + furB + lightFixBonus(c, room) + (c.tone ? 0.5 : 0) };      // 빛 보정 (105번·395번)
     });
     ranked.sort((a, b) => (b.score - a.score) || colorSort(a, b));
     return ranked;
@@ -1602,20 +1603,47 @@ function pointAxisMatches(mc, c, room, hInfoArg) {
     }
     const temp = oppDir && C >= P.tempCMin && C <= P.tempCMax && deWall >= P.deMin;
 
+    const isBlindCol = !!(isWood || c.isBlind || (c.f && c.f.categoryType === '블라인드'));
+    const isOpenPoint = !!(room && room.pointOpen === 'open' && !isBlindCol);      // 395번(결정 #646): 열어 두는 겉커튼 포인트는 고채도 상한(C 38) 개방
     const vividMin = c.L < 45 ? P.vividCDarkMin : P.vividCMin;
+    const vividMax = isOpenPoint ? Infinity : P.vividCMax;
     const vividFamOk = POINT_CHROMATIC_FAMS.includes(fam) || (fam === 'beige' && C >= 20);
     const woodVividExcl = isWood && h >= 40 && h <= 90;
-    const vivid = !woodVividExcl && vividFamOk && C >= vividMin && C <= P.vividCMax && deWall >= P.deMin;
+    const vivid = !woodVividExcl && vividFamOk && C >= vividMin && C <= vividMax && deWall >= P.deMin;
 
-    return { houseType: hInfo.houseType, baseTemp: hInfo.baseTemp, fam, C, h, deWall, dLWall, deep, muted, temp, vivid };
+    return { houseType: hInfo.houseType, baseTemp: hInfo.baseTemp, fam, C, h, deWall, dLWall, deep, muted, temp, vivid, highChroma: C > P.vividCMax };
 }
-// 포인트 축별 대표 정렬 점수 (작을수록 앞 — 394번)
-function pointAxisScore(k, c) {
+// 유지 가구와 원단 색의 연결 거리·계열 일치 판정 (395번 · CIEDE2000 ≤ 18 또는 같은 유채 계열 Δh ≤ 40°)
+function pointFurInfo(mc, c) {
+    const furs = (mc && Array.isArray(mc.furniture) ? mc.furniture : []).filter(f => f && f.stay !== false && typeof f.L === 'number' && typeof f.a === 'number' && typeof f.b === 'number');
+    const L = c && (typeof c.L === 'number' ? c.L : c.light);
+    if (!furs.length || !c || typeof L !== 'number' || typeof c.a !== 'number' || typeof c.b !== 'number') return null;
+    const cc = { L, a: c.a, b: c.b }, cC = Math.hypot(cc.a, cc.b), cH = (Math.atan2(cc.b, cc.a) * 180 / Math.PI + 360) % 360;
+    let minDE = Infinity, linked = false, bestFur = null;
+    furs.forEach(fu => {
+        const de = techDE2000(fu, cc);
+        const fC = Math.hypot(fu.a, fu.b), fH = (Math.atan2(fu.b, fu.a) * 180 / Math.PI + 360) % 360;
+        const dh0 = Math.abs(cH - fH) % 360, dh = dh0 > 180 ? 360 - dh0 : dh0;
+        const hit = de <= 18 || (cC >= 6 && fC >= 6 && dh <= 40);
+        if (hit) linked = true;
+        if (de < minDE) { minDE = de; bestFur = fu; }
+    });
+    return { minDE, linked, fur: bestFur };
+}
+// 포인트 축별 대표 정렬 점수 (작을수록 앞 — 394·395번: 가구 색 정렬 반영, 열어 두는 포인트는 가구 연결 최우선)
+function pointAxisScore(k, c, mc, room) {
     const C = Math.hypot(c.a, c.b);
-    if (k === 'deep') return Math.abs(c.L - 36) + C * 0.3;
-    if (k === 'muted') return Math.abs(C - 10);
-    if (k === 'temp') return Math.abs(C - 12);
-    return -C;
+    let base = k === 'deep' ? Math.abs(c.L - 36) + C * 0.3
+        : (k === 'muted' ? Math.abs(C - 10) : (k === 'temp' ? Math.abs(C - 12) : -C));
+    const fi = mc ? pointFurInfo(mc, c) : null;
+    if (fi) {
+        if (room && room.pointOpen === 'open') {
+            base += fi.linked ? (-120 + Math.min(fi.minDE, 40)) : Math.min(fi.minDE, 60) * 0.25;
+        } else if (fi.linked) {
+            base -= 12 + Math.max(0, 18 - fi.minDE) * 0.5;
+        }
+    }
+    return base;
 }
 // mc: { wall, floor, bridge?, furniture? } (L a b). 벽·바닥이 없으면 null
 function colorTechCounts(mc, cfg, room) {
@@ -1656,8 +1684,9 @@ function colorTechCounts(mc, cfg, room) {
         try { pool = window.concierge && window.concierge.categoryPool ? window.concierge.categoryPool(cats[side]) : []; } catch (e) {}
         pool.forEach(f => {
             const isWood = side === 'blind' && typeof blindKind === 'function' && blindKind(f) === 'wood';
+            const isBlind = side === 'blind';
             getFabricColors(f.id).filter(colorHasLab).forEach(c => {
-                const cc = { L: c.light, a: c.a, b: c.b, isWood }, item = { id: f.id, fabric: f.name, color: c.name, L: c.light, a: c.a, b: c.b };
+                const cc = { L: c.light, a: c.a, b: c.b, isWood, isBlind }, item = { id: f.id, fabric: f.name, color: c.name, L: c.light, a: c.a, b: c.b };
                 if (side === 'sheer' && techColorClass(cc, T).fam === 'white') { sheerWhite.push(item); return; }
                 if (side === 'sheer' && f.density === 'light') sheerSee.push(item);
                 const hit = test(cc);
@@ -1710,7 +1739,7 @@ const POINT_TECH_SAY = {
 const POINT_TECH_DESC = {
     deep: '밝은 벽 옆에 짙은 색으로 중심을 잡습니다. 색상 충돌 없이 공간이 차분하고 깊이 있어 보입니다.',
     muted: '회색기가 살짝 섞인 차분한 색감입니다. 큰 창에 걸어도 튀지 않고 오래 편하게 보입니다.',
-    temp: '집 바탕과 다른 온도의 색감을 더합니다. 창가 하나로 공간 분위기가 자연스럽게 달라집니다.',
+    temp: '집 바탕과 다른 온도의 색감을 더합니다. 커튼 하나로 공간 분위기가 자연스럽게 달라집니다.',
     vivid: '벽·바닥과 뚜렷하게 구분되는 색입니다. 공간에 들어서면 창가에 먼저 시선이 갑니다.',
     value: '밝은 벽 옆에 짙은 색으로 중심을 잡습니다. 색상 충돌 없이 공간이 차분하고 깊이 있어 보입니다.'
 };
@@ -1745,14 +1774,16 @@ function pointTechPreview(mc, category, key, n, room) {
         const hInfo = houseTypeOf(mc, room);
         const cols = seatPoolColors(category === '블라인드' ? '블라인드' : '겉지', room)
             .filter(c => pointAxisMatches(mc, c, room, hInfo)[k])
-            .sort((x, y) => pointAxisScore(k, x) - pointAxisScore(k, y));
+            .sort((x, y) => pointAxisScore(k, x, mc, room) - pointAxisScore(k, y, mc, room));
         cols.forEach(c => {
             if (picks.length >= (n || 4)) return;
             if (picks.some(p => techDE2000(p, c) < 8)) return;
             picks.push(c);
         });
     }
-    return { term: POINT_TECH_TERM[k] || '', say: POINT_TECH_DESC[k] || '', hexes: picks.map(toHex).filter(Boolean) };
+    let say = POINT_TECH_DESC[k] || '';
+    if (category === '블라인드') say = say.replace(/커튼 하나로/g, '블라인드 하나로');
+    return { term: POINT_TECH_TERM[k] || '', say, hexes: picks.map(toHex).filter(Boolean) };
 }
 // ==============================================================
 // 세 자리 엔진 (188·394번): 4막 새 화면(189번)이 쓸 겉지 "색 한 장"과 속지 "빛 한 장" 계산
@@ -1779,7 +1810,8 @@ const SEAT_BLOCK = {
 };
 const SEAT_BLIND_BLOCK = { dark: { full: 10, none: -3, see: -5 }, soft: { full: 2, none: 4, see: 1 }, light: { full: -1, none: 2, see: 4 } };      // 298번: 블라인드 자리 안 순서 — 암막 · 일반 · 투시(blindLight). 원단 화면 점수(블라인드 빛 가림)와 같은 값
 function seatLabOk(c) { return !!c && typeof c.L === 'number' && typeof c.a === 'number' && typeof c.b === 'number'; }
-function seatDE(p, c) { return Math.sqrt(Math.pow((p.L - c.L) * 0.7, 2) + Math.pow(p.a - c.a, 2) + Math.pow(p.b - c.b, 2)); }
+// 395번: seatCalm · seatWeight · seatSheer 색 거리를 CIEDE2000으로 통일 (623색 6집 검증)
+function seatDE(p, c) { return techDE2000(p, c); }
 function seatName(c) { const p = (typeof proColorName === 'function') ? proColorName(c.L, c.a, c.b) : null; return p ? p.ko : ''; }      // 182번: 손님 색 이름 = 색 사전
 function seatBridge(mc) {
     if (seatLabOk(mc.bridge)) return mc.bridge;
@@ -1800,9 +1832,10 @@ function seatPoolColors(category, room) {
     }
     const out = [];
     pool.forEach(f => {
-        const isWood = category === '블라인드' && typeof blindKind === 'function' && blindKind(f) === 'wood';      // 394번: 우드 블라인드 원목 vivid 제외 특례
+        const isBlind = category === '블라인드';
+        const isWood = isBlind && typeof blindKind === 'function' && blindKind(f) === 'wood';      // 394·395번
         getFabricColors(f.id).filter(colorHasLab).forEach(c => {
-            out.push({ f, id: f.id, fabric: f.name, color: c.name, hex: c.hex || null, L: c.light, a: c.a, b: c.b, isWood });
+            out.push({ f, id: f.id, fabric: f.name, color: c.name, hex: c.hex || null, L: c.light, a: c.a, b: c.b, isWood, isBlind });
         });
     });
     out.side = category === '블라인드' ? 'blind' : (category === '속지' ? 'sheer' : 'drape');      // 298번: 포인트 기법 표(colorTechCounts)에서 읽을 줄
@@ -1820,15 +1853,27 @@ function seatRegion(p, cols, r) {
     const rep = list.filter(c => seatName(c) === name).sort((x, y) => x.d - y.d)[0];      // 자리 색 = 그 이름 색 중 가운데에 가장 가까운 것
     return { name, n: list.length, items: list, p, rep };
 }
-// 자리 안 순서: 빛 가림 맞음 → 손님 결 → 자리 가운데에 가까운 순 (완전 암막 "괜찮음"은 끝)
+// 자리 안 순서: 빛 가림 맞음 → 손님 결 → (열어 두는 포인트는 가구 연결 우선) → 자리/가구 가까운 순 (395번)
+function roomIsPointOpen(room) {
+    if (!room || room.pointOpen !== 'open') return false;
+    const pres = (room.ownTaste && room.ownPres) ? room.ownPres : ((typeof houseTaste === 'object' && houseTaste) ? houseTaste.pres : null);
+    return room.colorStrength === 'point' || pres === 'point';
+}
 function seatOrder(items, room) {
     const t = SEAT_BLOCK[room && room.lightBlock];
     const bt = SEAT_BLIND_BLOCK[room && room.lightBlock], isBlind = f => !!f && f.categoryType === '블라인드';      // 298번: 블라인드는 암막 · 일반 · 투시로, 겉지 결 취향은 안 봄
     const fitOf = f => { const bl = isBlind(f); if (bl ? !bt : !t) return 1; const s = bl ? (bt[blindLight(f)] || 0) : t[blackoutLevel(f) || 'unknown']; return s >= 3 ? 0 : (s >= 0 ? 1 : 2); };
     const feel = (room && room.drapeFeel) || ({ smooth: 'smooth', texture: 'natural', fluffy: 'cozy' })[room && room.ownTex] || null;
     const feelOf = f => { const v = feel && !isBlind(f) ? drapeFeelFit(f, feel) : null; return v == null ? 1 : (v >= 0.5 ? 0 : 1); };
-    return items.map(c => Object.assign({}, c, { fitRank: fitOf(c.f), feelRank: feelOf(c.f) }))
-        .sort((x, y) => x.fitRank - y.fitRank || x.feelRank - y.feelRank || (x.d || 0) - (y.d || 0))
+    const mc = room && room.measuredColor;
+    const openPt = roomIsPointOpen(room);
+    return items.map(c => {
+        const fi = mc ? pointFurInfo(mc, c) : null;
+        const furRank = (openPt && !isBlind(c.f) && fi) ? (fi.linked ? 0 : 1) : 0;
+        const furAdj = (!openPt && fi && fi.linked) ? -Math.min(2.5, Math.max(0.5, (18 - Math.min(fi.minDE, 18)) * 0.14)) : 0;
+        return Object.assign({}, c, { fitRank: fitOf(c.f), feelRank: feelOf(c.f), furRank, ordD: (c.d || 0) + furAdj });
+    })
+        .sort((x, y) => x.fitRank - y.fitRank || x.feelRank - y.feelRank || x.furRank - y.furRank || x.ordD - y.ordD)
         .map(c => ({ id: c.id, fabric: c.fabric, color: c.color, hex: c.hex, L: c.L, a: c.a, b: c.b, fit: ['맞음', '괜찮음', '뒤'][c.fitRank], tech: c.tech || null }));
 }
 // 자리 한 칸으로 정리
@@ -1931,7 +1976,7 @@ function seatDrapeTechs(room, cat) {
         });
     });
     const seats = POINT_AXIS_ORDER.map(k => {
-        const all = byAxis[k].slice().sort((x, y) => pointAxisScore(k, x) - pointAxisScore(k, y));
+        const all = byAxis[k].slice().sort((x, y) => pointAxisScore(k, x, mc, room) - pointAxisScore(k, y, mc, room));
         const items = [], fids = new Set();
         all.forEach(c => { if (!fids.has(c.id)) { fids.add(c.id); items.push(Object.assign({}, c, { d: items.length })); } });
         if (!items.length) return null;
@@ -2193,7 +2238,7 @@ function colorPlanMode(room, category) {
 let colorPointMemo = { key: '', t: 0, set: null };
 function colorPointSet(mc, accent, side, room) {      // 394번: categoryPool 순회(캐시 오염 방지) · weight('value') 전용 분기 · 새 4축 통합
     side = side || 'drape';
-    const key = JSON.stringify([mc.wall, mc.floor, mc.bridge, mc.bridgeK, mc.furniture, accent, side, windowDirOf(room && room.windowDir)]);
+    const key = JSON.stringify([mc.wall, mc.floor, mc.bridge, mc.bridgeK, mc.furniture, accent, side, windowDirOf(room && room.windowDir), (room && room.pointOpen) || '']);      // 395번
     if (colorPointMemo.key === key && Date.now() - colorPointMemo.t < 5000) return colorPointMemo.set;
     const set = new Set();
     const cat = side === 'blind' ? '블라인드' : (side === 'sheer' ? '속지' : '겉지');
@@ -2210,8 +2255,9 @@ function colorPointSet(mc, accent, side, room) {      // 394번: categoryPool �
             const hInfo = houseTypeOf(mc, room);
             pool.forEach(f => {
                 const isWood = side === 'blind' && typeof blindKind === 'function' && blindKind(f) === 'wood';
+                const isBlind = side === 'blind';
                 getFabricColors(f.id).filter(colorHasLab).forEach(c => {
-                    const ax = pointAxisMatches(mc, { L: c.light, a: c.a, b: c.b, isWood }, room, hInfo);
+                    const ax = pointAxisMatches(mc, { L: c.light, a: c.a, b: c.b, isWood, isBlind }, room, hInfo);
                     if (keys.some(k => ax[k])) set.add(f.id + '__' + c.name);
                 });
             });
@@ -2447,6 +2493,15 @@ const POINT_POP_WEIGHT = 1.5, POINT_POP_RANGE = 30;
 function pointPopBonus(c) {
     if (!c || typeof c.a !== 'number' || typeof c.b !== 'number') return 0;
     return POINT_POP_WEIGHT * Math.min(1, Math.hypot(c.a, c.b) / POINT_POP_RANGE);
+}
+// 가구 색 정렬 보너스 (395번): 유지 가구와 가까운 원단 색을 앞순위로 (열어 두는 포인트는 가중치 2배)
+function furSoftBonus(c, room) {
+    const mc = room && room.measuredColor;
+    if (!mc || !c) return 0;
+    const fi = pointFurInfo(mc, c);
+    if (!fi || !fi.linked) return 0;
+    const w = roomIsPointOpen(room) ? 4.0 : 2.0;
+    return w * Math.max(0.35, 1 - Math.min(fi.minDE, 24) / 24);
 }
 // 빛 보정 (105번, 10-26 결정): 창 방향은 취향이 아니라 사실 → 모든 갈래에 조용히 적용. 북향(북·북동·북서)만 따뜻한 색을 조금 앞으로 · 찬 회색은 조금 뒤로(180번)
 //  - 남·동 그대로, 서향은 오후 빛이 이미 따뜻해 그대로. 이유 문장에는 안 드러냄(창 방향은 "골랐습니다"의 근거가 아님), 방 그림에도 반영 안 함

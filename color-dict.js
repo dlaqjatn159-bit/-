@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-dict.js']='20261424';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-dict.js']='20261425';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // color-dict.js — 직원 화면 › 색 사전: 색 이름 표(PRO_COLOR_NAMES)·색 이름 붙이기(proColorName, 최종 제안에서도 씀)·거름망·정렬·검색 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -12,7 +12,7 @@ const PRO_COLOR_NAMES = [
     ['퓨어 화이트', 'Pure White', 94, 0, 0.5, 'white'], ['스노우', 'Snow', 93, -1, -3, 'white'], ['오프 화이트', 'Chalk', 93, -0.3, 4, 'white'],
     ['아이보리', 'Ivory', 93, -0.3, 8, 'white'], ['바닐라', 'Vanilla', 92, 0.5, 13, 'white'], ['웜 화이트', 'Porcelain', 93, 3, 4.5, 'white'],
     // 그레이 (색 기운 거의 없음)
-    ['페일 그레이', 'Fog', 86, 0, 0.5, 'gray'], ['라이트 그레이', 'Dove Gray', 79, 0, 0.5, 'gray'], ['애쉬 그레이', 'Ash', 72, 0, 0.5, 'gray'], ['시멘트 그레이', 'Pebble', 64, 0, 0.5, 'gray'],
+    ['페일 그레이', 'Fog', 86, 0, 0.5, 'gray'], ['라이트 그레이', 'Dove Gray', 79, 0, 0.5, 'gray'], ['애쉬 그레이', 'Ash', 72, 0, 0.5, 'gray'], ['스톤 그레이', 'Pebble', 64, 0, 0.5, 'gray'],      // 395번(결정 #649)
     ['미디엄 그레이', 'Pewter', 56, 0, 0.5, 'gray'], ['스모크 그레이', 'Smoke', 48, 0, 0.5, 'gray'], ['다크 그레이', 'Graphite', 39, 0, 0.5, 'gray'], ['차콜', 'Charcoal', 30, 0, 0.5, 'gray'], ['블랙', 'Onyx', 21, 0, 0.5, 'gray'],
     // 쿨 그레이 (푸른 기운)
     ['아이스 그레이', 'Mist', 86, -1, -3, 'cool'], ['실버', 'Silver', 79, -1, -3, 'cool'], ['스틸 그레이', 'Steel Gray', 71, -1, -3, 'cool'], ['블루 그레이', 'Slate Gray', 62, -1, -3, 'cool'],

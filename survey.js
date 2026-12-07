@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261424';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261425';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // survey.js — 직원 화면 상담란(설문, 115~116번): 우리 집 취향·공간별 생활 답·견적란 자동 채움·세 방향 바꾸기 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -375,7 +375,7 @@ function roomPointOn(room) { return !!(room && room.ownTaste && room.ownPres ===
 function toggleRoomPoint(roomId) {
     const room = rooms.find(r => r.id === roomId);
     if (!room) return;
-    if (roomPointOn(room)) { room.ownPres = null; room.ownTaste = !!room.ownTex; }
+    if (roomPointOn(room)) { room.ownPres = null; room.pointOpen = null; room.ownTaste = !!room.ownTex; }      // 395번
     else { room.ownTaste = true; room.ownPres = 'point'; }
     autoFillSurveyPicks(roomId);
     renderRooms();
@@ -665,6 +665,13 @@ function renderSurvey() {
                 ${roomCurtainConfig(room) !== 'sheer' ? `<div class="survey-row"><div class="k">포인트</div>
                     <div class="survey-opts">
                         <button type="button" class="survey-opt ${roomPointOn(room) ? 'on' : ''}" onclick="toggleRoomPoint(${room.id})">이 공간에 주기</button>
+                    </div>
+                </div>` : ''}
+                ${roomCurtainConfig(room) !== 'sheer' && roomCurtainConfig(room) !== 'blind' && (roomPointOn(room) || (!room.ownTaste && houseTaste.pres === 'point')) ? `<div class="survey-row"><div class="k">포인트 기준</div>
+                    <div class="survey-opts">
+                        <button type="button" class="survey-opt ${room.pointOpen === 'open' ? 'on' : ''}" onclick="setRoomSurveyField(${room.id}, 'pointOpen', 'open')">주로 열어 둠</button>
+                        <button type="button" class="survey-opt ${room.pointOpen === 'closed' ? 'on' : ''}" onclick="setRoomSurveyField(${room.id}, 'pointOpen', 'closed')">자주 닫아 둠</button>
+                        <button type="button" class="survey-opt dim ${!room.pointOpen ? 'on' : ''}" onclick="setRoomSurveyField(${room.id}, 'pointOpen', null)">미선택</button>
                     </div>
                 </div>` : ''}
                 ${roomCurtainConfig(room) !== 'sheer' && (roomPointOn(room) || (!room.ownTaste && houseTaste.pres === 'point')) ? `<div class="survey-row"><div class="k">포인트 방식</div>

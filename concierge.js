@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261424';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261425';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -211,7 +211,7 @@
             mood: r.mood || "soft_warm",
             wantMood: r.wantMood || null, colorStrength: r.colorStrength || null, colorAccent: r.colorAccent || null,
             roomType: r.roomType || null,
-            lightBlock: r.lightBlock || null, privacy: r.privacy || null, sheerFeel: r.sheerFeel || null, blindWant: r.blindWant || null, ownTaste: !!r.ownTaste, ownPres: r.ownPres || null, ownTex: r.ownTex || null, pointTech: (typeof normPointTech === 'function' ? normPointTech(r.pointTech) : r.pointTech) || null, colorFirst: r.colorFirst || null,      // 이 공간만 다르게 (115·394번)
+            lightBlock: r.lightBlock || null, privacy: r.privacy || null, sheerFeel: r.sheerFeel || null, blindWant: r.blindWant || null, ownTaste: !!r.ownTaste, ownPres: r.ownPres || null, ownTex: r.ownTex || null, pointTech: (typeof normPointTech === 'function' ? normPointTech(r.pointTech) : r.pointTech) || null, pointOpen: r.pointOpen || null, colorFirst: r.colorFirst || null,      // 이 공간만 다르게 (115·394·395번)
             diagnosed: !!r.diagnosed,
             altLine: r.altLine ? JSON.parse(JSON.stringify(r.altLine)) : null, lineNo: r.lineNo || 1, pickPending: !!r.pickPending, altBuilding: !!r.altBuilding,      // 167번: 둘째 줄 후보 (직원 화면을 다녀와도 남게) · 168번: 만드는 중 표시도
             measuredColor: r.measuredColor || null,      // 직원 화면 "방 색 재기"로 잰 벽·바닥 색 (room-color.js)
@@ -488,7 +488,7 @@
             wantMood: target.wantMood || null, colorStrength: target.colorStrength || null, colorAccent: target.colorAccent || null,
             roomType: target.roomType || roomTypeOf(target),
             lightBlock: target.lightBlock || null, privacy: target.privacy || null, sheerFeel: target.sheerFeel || null, blindWant: target.blindWant || null,
-            ownTaste: !!target.ownTaste, ownPres: target.ownPres || null, ownTex: target.ownTex || null, pointTech: (typeof normPointTech === 'function' ? normPointTech(target.pointTech) : target.pointTech) || null,      // 이 공간만 다르게 (117·394번)
+            ownTaste: !!target.ownTaste, ownPres: target.ownPres || null, ownTex: target.ownTex || null, pointTech: (typeof normPointTech === 'function' ? normPointTech(target.pointTech) : target.pointTech) || null, pointOpen: target.pointOpen || null,      // 이 공간만 다르게 (117·394·395번)
             colorFirst: target.colorFirst ? Object.assign({}, target.colorFirst) : null,      // 228번: 색으로 고름
             measuredColor: target.measuredColor ? JSON.parse(JSON.stringify(target.measuredColor)) : null,     // 카드로 고치면 그 부분을 지우므로 복사본
             colorSrc: target.colorSrc || null,
@@ -637,7 +637,7 @@
     }
     // ---- 167번: 둘째 줄 후보 — 고른 줄 = 공간 본체 그대로, 다른 줄은 r.altLine 한 칸 (견적서·발주서·직원 견적란은 본체만 봄) ----
     //  r.lineNo: 본체가 몇째 줄인지(없으면 1) · r.altBuilding: 둘째 줄 만드는 중 · r.pickPending: 두 줄 다 만들고 아직 안 고름
-    const LINE_KEYS = ['width', 'height', 'spaceWidth', 'spaceHeight', 'sizeMode', 'curtains', 'subtotal', 'planComp', 'planPicked', 'compOk', 'isConfigured', 'pointTech', 'colorFirst'];      // 228번: 색으로 고름도 줄마다
+    const LINE_KEYS = ['width', 'height', 'spaceWidth', 'spaceHeight', 'sizeMode', 'curtains', 'subtotal', 'planComp', 'planPicked', 'compOk', 'isConfigured', 'pointTech', 'pointOpen', 'colorFirst'];      // 228·395번
     const LINE_TASTE = ['ownTaste', 'ownPres', 'ownTex', 'sheerFeel', 'blindWant'];      // 168번: 줄의 취향(느낌·겉지 결·속지 결·블라인드 종류) — 줄마다. 빛·시선·창 방향은 공간 것
     function takeLine(r) {
         const o = {};
@@ -676,7 +676,7 @@
         r.altLine = takeLine(r);
         r.lineNo = 2;
         r.curtains = []; r.subtotal = 0; r.isConfigured = false;
-        r.compOk = false; r.planComp = null; r.planPicked = false; r.pointTech = null; r.colorFirst = null;      // 228번
+        r.compOk = false; r.planComp = null; r.planPicked = false; r.pointTech = null; r.pointOpen = null; r.colorFirst = null;      // 228·395번
         r.ownTaste = false; r.ownPres = null; r.ownTex = null; r.sheerFeel = null; r.blindWant = null;      // 168번: 비우면 길잡이가 구성 → 느낌 → 결 → 원단 순서로 다시 물음
         r.altBuilding = true; r.pickPending = true;
         state.activeSpaceId = r.id;
@@ -702,6 +702,7 @@
             if (key === 'pres' || key === 'tex') {
                 t.ownTaste = true;
                 t[key === 'pres' ? 'ownPres' : 'ownTex'] = val;
+                if (key === 'pres' && val !== 'point') t.pointOpen = null;      // 395번: 비포인트 전환 시 열림 기준 정리
             } else {
                 t[key === 'sheer' ? 'sheerFeel' : key] = val;
             }
@@ -1322,19 +1323,26 @@
         const ed = state.editingRoom;
         if (!ed || !cz.room3dFabricOf || !cz.colorPick || !cz.colorPick.candsOf) return null;
         const base = state.roomsCart.find(r => r.id === state.editingRoomId) || {};
+        const htNow = houseTasteNow() || {};
+        const effPres = (ed.ownTaste && ed.ownPres) ? ed.ownPres : ((base.ownTaste && base.ownPres) ? base.ownPres : htNow.pres);
+        const poRaw = effPres === 'point' ? (ed.pointOpen || base.pointOpen || null) : null;      // 395번: 포인트 공간일 때만
         const room = Object.assign({}, base, { name: ed.name || base.name, roomType: ed.roomType || base.roomType, width: Number(ed.width) || base.width, height: Number(ed.height) || base.height,
-            measuredColor: ed.measuredColor || base.measuredColor || null, windowDir: ed.windowDir || base.windowDir, privacy: ed.privacy || base.privacy || null, lightBlock: ed.lightBlock || base.lightBlock || null });
+            measuredColor: ed.measuredColor || base.measuredColor || null, windowDir: ed.windowDir || base.windowDir, privacy: ed.privacy || base.privacy || null, lightBlock: ed.lightBlock || base.lightBlock || null, pointOpen: poRaw });
         const picked = (ed.items || []).filter(i => i.fabricId && (i.presetType === 'drape' || i.presetType === 'sheer' || i.presetType === 'blind'));      // 273번: 블라인드도 방 그림 · 손님용 입체 방에
         if (!picked.length) return null;
         const lockAll = k => picked.some(i => i.presetType === k) && picked.filter(i => i.presetType === k).every(i => window.Pricing.shapeAlways(window.Pricing.pickFabric(FABRIC_DB, i.fabricId)));      // 늘 형상인 원단
         const shp = { drape: !!ed.shapeFee || lockAll('drape'), sheer: !!ed.sheerShape || lockAll('sheer') };      // 371번(결정 #587): 형상기억 넣기(또는 늘 형상인 원단)면 손님용 입체 방 · 멈춘 그림도 가지런한 주름 · 372번(결정 #590): 겉지 · 속지 따로
         const items = picked.map(i => ({ presetType: i.presetType, shapeFee: shp[i.presetType] ? 1 : 0, fabricId: i.fabricId, colorName: i.colorName, width: room.width, height: room.height, leadBand: i.presetType === 'sheer' ? !!ed.leadBand : i.presetType === 'drape' && !!ed.drapeLead, pleatType: (i.presetType === 'drape' ? ed.drapePleat : i.presetType === 'sheer' ? ed.sheerPleat : '') === 'wave' ? '평주름' : '나비주름' }));      // 373번: 속지 주름도      // 369번: 겉지 밑단도 · 370번: 겉지 주름도
         const cands = k => { const it = picked.find(i => i.presetType === k); return it ? cz.colorPick.candsOf(it) : null; };
-        return { room, items, measure: cz.room3dMeasure ? cz.room3dMeasure(room) : null, fabricOf: cz.room3dFabricOf, fit: !!ed.hotelFit, guest: { drape: cands('drape'), sheer: cands('sheer') } };
+        const hasDrape = picked.some(i => i.presetType === 'drape');
+        const poVal = hasDrape && poRaw === 'open' ? 0.88 : (hasDrape && poRaw === 'closed' ? 0.2 : null);      // 395번(결정 #645): 열어 두는/닫아 두는 포인트 열림 상태 연동
+        const guest = { drape: cands('drape'), sheer: cands('sheer') };
+        if (poVal != null) guest.open = poVal;
+        return { room, items, measure: cz.room3dMeasure ? cz.room3dMeasure(room) : null, fabricOf: cz.room3dFabricOf, fit: !!ed.hotelFit, open: poVal, guest };
     }
     function finStillKey(o) {
         const mc = o.room.measuredColor || {}, ht = houseTasteNow(), peers = (state.roomsCart || []).map(x => [x.id, x.name || '', x.windowDir || null, x.room3d && x.room3d.A && x.room3d.A.dir || null, x.room3d && x.room3d.C && x.room3d.C.scn || null, x.room3d && x.room3d.C && x.room3d.C.side || null]);
-        return JSON.stringify([o.room.id || '', o.room.width, o.room.height, o.items.map(i => [i.presetType, i.fabricId, i.colorName, i.leadBand, i.pleatType, i.shapeFee]), o.fit, mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, o.room.room3d ? JSON.stringify(o.room.room3d) : 0, o.measure ? JSON.stringify(o.measure) : 0, ht.view || null, ht.floor || null, ht.mainDir || null, peers]);
+        return JSON.stringify([o.room.id || '', o.room.width, o.room.height, o.items.map(i => [i.presetType, i.fabricId, i.colorName, i.leadBand, i.pleatType, i.shapeFee]), o.fit, o.room.pointOpen || null, mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, o.room.room3d ? JSON.stringify(o.room.room3d) : 0, o.measure ? JSON.stringify(o.measure) : 0, ht.view || null, ht.floor || null, ht.mainDir || null, peers]);
     }
     function finWide(el) {      // 그림이 왔음 — 숨겼던 칸 · 넓은 띠를 되살림(그리다 그만둔 뒤 다시 그린 경우)
         el.hidden = false;
@@ -1417,7 +1425,7 @@
         const hp = drapes.length ? window.Pricing.handPok({ pok: ed.drapePok, pokW: ed.drapePokW, width: ed.width }) : 0;      // 370번: 손님이 전에 정한 폭 수(가로가 그대로일 때만)
         finBuildO = o;
         return R3.open({ room: o.room, items: o.items, measure: o.measure, fabricOf: o.fabricOf,
-            finish: { shape: !!ed.shapeFee, shapeLocked, sshape: !!ed.sheerShape, sshapeLocked, fit: !!ed.hotelFit, cands: o.guest, pok: drapes.length ? finPok0(ed, drapes[0], hp) : 0 }, onClose: finBuildDone }) !== false;      // 370번: pok — 견적의 폭 수에서 시작
+            finish: { shape: !!ed.shapeFee, shapeLocked, sshape: !!ed.sheerShape, sshapeLocked, fit: !!ed.hotelFit, open: o.open, cands: o.guest, pok: drapes.length ? finPok0(ed, drapes[0], hp) : 0 }, onClose: finBuildDone }) !== false;      // 370·395번
     }
     function finBuildDone(res) {
         const o = finBuildO, ed = state.editingRoom, id = state.editingRoomId; finBuildO = null;
@@ -2865,6 +2873,7 @@
                 roomTarget.ownPres = state.editingRoom.ownPres || null;
                 roomTarget.ownTex = state.editingRoom.ownTex || null;      // 이 공간만 다르게 (117번)
                 roomTarget.pointTech = state.editingRoom.pointTech || null;      // 포인트 기법 (120번)
+                roomTarget.pointOpen = state.editingRoom.pointOpen || null;      // 열어 두는/닫아 두는 포인트 (395번)
                 roomTarget.colorFirst = state.editingRoom.colorFirst || null;      // 228번: 색으로 고름
                 roomTarget.roomType = state.editingRoom.roomType || roomTarget.roomType || null;
                 roomTarget.measuredColor = state.editingRoom.measuredColor || null;
@@ -2963,7 +2972,7 @@
                     id: newRoomId(), name: r.name,
                     floorTone: r.floorTone || 'warm', wallTone: r.wallTone || 'cool',
                     lightLevel: r.lightLevel || 'mid', mood: r.mood || 'soft_warm', wantMood: r.wantMood || null, colorStrength: r.colorStrength || null, colorAccent: r.colorAccent || null,
-                    roomType: r.roomType || null, lightBlock: r.lightBlock || null, privacy: r.privacy || null, sheerFeel: r.sheerFeel || null, blindWant: r.blindWant || null, diagnosed: !!r.diagnosed, ownTaste: !!r.ownTaste, ownPres: r.ownPres || null, ownTex: r.ownTex || null, pointTech: (typeof normPointTech === 'function' ? normPointTech(r.pointTech) : r.pointTech) || null, colorFirst: r.colorFirst || null,      // 이 공간만 다르게 (115·394번)
+                    roomType: r.roomType || null, lightBlock: r.lightBlock || null, privacy: r.privacy || null, sheerFeel: r.sheerFeel || null, blindWant: r.blindWant || null, diagnosed: !!r.diagnosed, ownTaste: !!r.ownTaste, ownPres: r.ownPres || null, ownTex: r.ownTex || null, pointTech: (typeof normPointTech === 'function' ? normPointTech(r.pointTech) : r.pointTech) || null, pointOpen: r.pointOpen || null, colorFirst: r.colorFirst || null,      // 이 공간만 다르게 (115·394·395번)
                     measuredColor: r.measuredColor || null,
                     planComp: r.planComp || null, planPicked: !!r.planPicked, compOk: !!r.compOk,      // 119번
                     altLine: r.altLine || null, lineNo: r.lineNo || 1, pickPending: !!r.pickPending, altBuilding: !!r.altBuilding,      // 167번
@@ -3079,7 +3088,7 @@
         getRoomsForSave: function() {
             return state.roomsCart.map(r => ({          // 아직 상담 전인 공간도 (크기·벽·바닥 색을 먼저 담아 둠)
                 name: r.name, floorTone: r.floorTone, wallTone: r.wallTone, lightLevel: r.lightLevel, mood: r.mood, wantMood: r.wantMood || null, colorStrength: r.colorStrength || null, colorAccent: r.colorAccent || null,
-                roomType: r.roomType || null, lightBlock: r.lightBlock || null, privacy: r.privacy || null, sheerFeel: r.sheerFeel || null, blindWant: r.blindWant || null, diagnosed: !!r.diagnosed, ownTaste: !!r.ownTaste, ownPres: r.ownPres || null, ownTex: r.ownTex || null, pointTech: r.pointTech || null, colorFirst: r.colorFirst || null,      // 이 공간만 다르게 (115번, 고객 화면을 다녀와도 남게)
+                roomType: r.roomType || null, lightBlock: r.lightBlock || null, privacy: r.privacy || null, sheerFeel: r.sheerFeel || null, blindWant: r.blindWant || null, diagnosed: !!r.diagnosed, ownTaste: !!r.ownTaste, ownPres: r.ownPres || null, ownTex: r.ownTex || null, pointTech: r.pointTech || null, pointOpen: r.pointOpen || null, colorFirst: r.colorFirst || null,      // 이 공간만 다르게 (115·395번)
                 measuredColor: r.measuredColor || null,
                 planComp: r.planComp || null, planPicked: !!r.planPicked, compOk: !!r.compOk,      // 119번: 집 전체 구성에서 정한 것 (상담 전 공간)
                 altLine: r.altLine ? JSON.parse(JSON.stringify(r.altLine)) : null, lineNo: r.lineNo || 1, pickPending: !!r.pickPending, altBuilding: !!r.altBuilding,      // 167번

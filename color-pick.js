@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261424';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261425';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // color-pick.js — 4막 커튼 원단 고르기 새 화면 (189번): 속지 "빛 한 장" · 겉지 "색 한 장" → 열림(왼쪽 밝은 띠 + 사진) → 고름(띠가 오른쪽으로 건너가며 어두워짐)
 //  자리·원단은 data.js 세 자리 엔진(seatSheer · seatDrape, 188번). 블라인드와 벽·바닥 색을 못 잰 겉지는 옛 화면(고르고 있습니다 → 원단 카드) 그대로
 //  concierge.js가 부르는 것: wants(칸) · html() · after() · back() · finishHtml(공간) — "3.5-Bridge"·"6-Finish" 화면과 뒤로 가기에서. fabric-pick.js 다음에 읽힘
@@ -37,9 +37,9 @@
         point: {      // 새 포인트 4축 단일 표 (394번 · 문서 #921)
             deep: '밝은 벽 옆에 짙은 색으로 중심을 잡아, 공간이 차분하고 깊이 있어 보입니다.',
             muted: '회색기가 살짝 섞인 차분한 색감이라, 큰 창에 걸어도 튀지 않고 오래 편하게 보입니다.',
-            temp: '바탕과 다른 온도의 색감이라, 창가 하나로 공간 분위기가 산뜻하게 달라집니다.',
-            tempCool: '따뜻한 바탕에 시원한 색감을 더해, 창가 하나로 공간 분위기가 산뜻하게 달라집니다.',
-            tempWarm: '차분한 바탕에 따뜻한 색감을 더해, 창가 하나로 공간 분위기가 한결 포근하게 달라집니다.',
+            temp: '바탕과 다른 온도의 색감이라, 커튼 하나로 공간 분위기가 산뜻하게 달라집니다.',
+            tempCool: '따뜻한 바탕에 시원한 색감을 더해, 커튼 하나로 공간 분위기가 산뜻하게 달라집니다.',
+            tempWarm: '차분한 바탕에 따뜻한 색감을 더해, 커튼 하나로 공간 분위기가 한결 포근하게 달라집니다.',
             vivid: '벽·바닥과 뚜렷하게 구분되는 색이라, 창가에 먼저 시선이 갑니다.'
         }
     };
@@ -142,8 +142,9 @@
     function cp() {
         const key = (state.editingRoomId || '') + '_' + state.currentItemIndex;
         if (!state.cp || state.cp.key !== key) {
-            const r = result(cur()), it = cur();
-            const s = { key, view: (r && r.pinned) ? 'open' : ((r && r.tech && r.list.some(y => y.all)) ? 'ask' : 'sheet'), seat: r ? r.at : 0, fab: 0, alt: null, anim: false, chip: 0 };      // 220번: 포인트는 방식 질문부터(방식이 하나면 설명 한 장부터) · 228번: 색으로 고른 겹은 열림(고른 원단 사진)부터
+            const r = result(cur()), it = cur(), ed0 = state.editingRoom;
+            const needOpenAsk = !!(r && !r.pinned && r.kind === 'drape' && r.feel === 'point' && r.tech && !it.fabricId && !(ed0 && (ed0.pointOpen === 'open' || ed0.pointOpen === 'closed')));      // 395번(결정 #645): 포인트 겉커튼 1회 선택
+            const s = { key, view: (r && r.pinned) ? 'open' : (needOpenAsk ? 'openAsk' : ((r && r.tech && r.list.some(y => y.all)) ? 'ask' : 'sheet')), seat: r ? r.at : 0, fab: 0, alt: null, anim: false, chip: 0 };      // 220·228·395번
             // 이미 고른 원단이 있으면(뒤로 와서·다시 상담) 그 자리·그 원단을 고른 모습으로
             // 167번 둘째 줄: 첫 줄 원단이 들어 있는 자리를 첫 장으로
             const pin = it.fabricId ? { fabricId: it.fabricId, colorName: it.colorName }
@@ -187,19 +188,22 @@
         const rawKey = (x && (x.tech || x.key)) || '';
         const tk = (typeof normPointTech === 'function' ? normPointTech(rawKey) : rawKey) || rawKey;
         if (tk === 'temp') {
-            if (r.baseTemp === 'warm') return WHY.point.tempCool;
-            if (r.baseTemp === 'cool') return WHY.point.tempWarm;
-            return WHY.point.temp;
+            const line = r.baseTemp === 'warm' ? WHY.point.tempCool : (r.baseTemp === 'cool' ? WHY.point.tempWarm : WHY.point.temp);
+            return r.kind === 'blind' ? line.replace(/커튼 하나로/g, '블라인드 하나로') : line;      // 395번(결정 #644)
         }
         return WHY.point[tk] || '';
     }
-    // 394번: 포인트 선택 시 조건부 실무 안내 1줄 (가구 색 연결 → 거실 단독 이중 커튼 권장 → 찬 계열 저녁 노란 조명 확인 → 소품 연결 제안)
+    // 394·395번: 포인트 선택 시 조건부 실무 안내 1줄 (열어 두는 고채도 고지 → 가구 색 연결 → 거실 단독 이중 커튼 권장 → 찬 계열 저녁 노란 조명 확인 → 소품 연결 제안)
     function pointGuideOf(ed, c, tech, kind) {
         if (!ed || !c || typeof c.L !== 'number' || typeof c.a !== 'number' || typeof c.b !== 'number') return '';
         const tk = (typeof normPointTech === 'function' ? normPointTech(tech) : tech) || tech || '';
         const mc = ed.measuredColor || {};
-        const furs = (mc.furniture || []).filter(fu => fu && fu.stay !== false && typeof fu.L === 'number' && typeof fu.a === 'number' && typeof fu.b === 'number');
         const cC = Math.hypot(c.a, c.b), cH = (Math.atan2(c.b, c.a) * 180 / Math.PI + 360) % 360;
+        const cMax = (typeof POINT_CFG !== 'undefined' && POINT_CFG.vividCMax) || 38;
+        if (kind === 'drape' && ed.pointOpen === 'open' && cC > cMax) {      // 395번(결정 #646): 열어 두는 기준 고채도 선택 시 1줄 자동 표시
+            return '양옆으로 열어 두는 기준이라, 커튼을 다 닫아 두시면 색이 꽤 또렷하게 보일 수 있습니다.';
+        }
+        const furs = (mc.furniture || []).filter(fu => fu && fu.stay !== false && typeof fu.L === 'number' && typeof fu.a === 'number' && typeof fu.b === 'number');
         const linkFur = furs.find(fu => {
             const de = typeof techDE2000 === 'function' ? techDE2000(fu, c) : Math.hypot(fu.L - c.L, fu.a - c.a, fu.b - c.b);
             if (de <= 18) return true;
@@ -208,10 +212,11 @@
             return cC >= 6 && fC >= 6 && (dh > 180 ? 360 - dh : dh) <= 40;
         });
         if (linkFur) {
-            const fn = linkFur.label || linkFur.name || '가구';
+            const fn = linkFur.label || linkFur.n || linkFur.name || '가구';
             const ch = fn.charCodeAt(fn.length - 1);
             const josa = (ch >= 0xAC00 && ch <= 0xD7A3 && (ch - 0xAC00) % 28 !== 0) ? '과' : '와';
-            return `함께 놓인 ${fn}${josa} 비슷한 색 기운이라, 창가만 따로 보이지 않고 자연스럽게 어우러집니다.`;
+            const itemW = kind === 'blind' ? '블라인드만' : '커튼만';      // 395번(결정 #644)
+            return `함께 놓인 ${fn}${josa} 비슷한 색 기운이라, ${itemW} 따로 보이지 않고 자연스럽게 어우러집니다.`;
         }
         const isLiving = ed.roomType === '거실' || ed.roomType === 'living' || /거실/.test(ed.name || '');
         const cartRoom = (state.roomsCart || []).find(rm => rm && rm.id === state.editingRoomId);
@@ -221,7 +226,9 @@
             || (ed.curtains || []).some(x => x && x.presetType === 'sheer')
             || (state.pendingItemQueue || []).some(i => i && i.presetType === 'sheer');
         if (kind === 'drape' && isLiving && !hasSheer && (tk === 'vivid' || c.L < 42)) {
-            return '거실 큰 창은 밝은 속커튼과 함께 두시면 낮에는 답답하지 않고 밤에만 포인트가 살아납니다.';
+            return ed.pointOpen === 'open'
+                ? '양옆으로 열어 두는 기준이라 평소엔 부담이 적지만, 밝은 속커튼을 함께 두시면 닫았을 때도 공간이 한결 편합니다.'
+                : '거실 큰 창은 밝은 속커튼과 함께 두시면 낮에는 답답하지 않고 밤에만 포인트가 살아납니다.';
         }
         if (c.b < -2) {
             return '저녁 노란 불빛 아래에서는 색이 조금 달라 보일 수 있어, 집 조명 아래에서 실물을 함께 확인합니다.';
@@ -238,11 +245,20 @@
     function html() {
         const r = result(cur()); if (!r) return '';
         const s = cp();
+        if (s.view === 'openAsk') return openAskHtml();      // 395번(결정 #645): 열어 두는/닫아 두는 포인트 1회 선택
         if (s.view === 'ask') return askHtml(r);      // 220번
         if (s.view === 'open') return openHtml(r);
         if (s.view === 'picked') return pickedHtml(r);
         if (s.view === 'map') return mapHtml(r);      // 190번
         return sheetHtml(r);
+    }
+    // 395번(결정 #645): 포인트 겉커튼 1회 선택 — 주로 열어 두고 쓰는지 / 자주 닫아 두는지
+    function openAskHtml() {
+        const po = state.editingRoom && state.editingRoom.pointOpen;
+        return cz.askStage('포인트 겉커튼은 평소 어떻게 쓰시나요?', '주로 열어 두는지, 자주 닫아 두는지에 맞춰 색 추천과 안내를 달리해 드립니다.', [
+            { label: '주로 열어 두고 써요', on: "window.concierge.cpPointOpen('open')", was: po === 'open' },
+            { label: '자주 닫아 둬요', on: "window.concierge.cpPointOpen('closed')", was: po === 'closed' }
+        ]);
     }
     // 220번: 포인트 방식 질문 — 블라인드와 같은 질문·같은 틀(concierge.js askStage). 방식 이름은 손님 화면에도 그대로(11-11 결정)
     function askHtml(r) {
@@ -271,9 +287,11 @@
             const mcT = state.editingRoom.measuredColor || {};
             const tip = pointGuideOf(state.editingRoom, chips[k] || x, x.key, r.kind);      // 394번
             const tipHtml = tip ? `<span class="pt-cap">${esc(tip)}</span>` : '';
+            let desc = (typeof POINT_TECH_DESC !== 'undefined' && POINT_TECH_DESC[x.key]) || '';
+            if (r.kind === 'blind') desc = desc.replace(/커튼 하나로/g, '블라인드 하나로');      // 395번(결정 #644)
             return `<div class="cp-stage cp-sheet cp-framed" style="background:${(mcT.wall && mcT.wall.hex) || '#eee9e0'};color:${ink}">
             <i class="cp-frame-in" style="background:${face}"></i><i class="cp-frame-floor" style="background:${(mcT.floor && mcT.floor.hex) || '#b98a5e'}"></i>
-            <div class="cp-say"><h1 class="cp-hero">${esc(x.name)}</h1><p class="cp-why">${esc((typeof POINT_TECH_DESC !== 'undefined' && POINT_TECH_DESC[x.key]) || '')}</p>${tipHtml}${chipRow}${other}</div>
+            <div class="cp-say"><h1 class="cp-hero">${esc(x.name)}</h1><p class="cp-why">${esc(desc)}</p>${tipHtml}${chipRow}${other}</div>
             <div class="cp-door-at">${door('이 색으로 할게요', 'concierge.cpOpen()')}</div></div>`;
         }
         const names = r.list.length > 1 ? `<div class="cp-names">${r.list.map((y, i) =>
@@ -487,15 +505,19 @@
     }
     // 뒤로 가기: 열림 → 한 장. 그 밖은 앱의 뒤로 가기 그대로 (concierge.js prevStep 맨 앞에서 부름)
     function back() {
-        if (state.step !== '3.5-Bridge' || !document.querySelector('.cp-stage')) return false;
-        const s = cp();
+        if (state.step !== '3.5-Bridge') return false;
+        const s = cp(), r0 = result(cur());
+        if (s.view === 'ask' && r0 && r0.kind === 'drape' && r0.feel === 'point' && r0.tech) {      // 395번: 포인트 4축 → 열림/닫힘 질문
+            s.view = 'openAsk'; rerender(); return true;
+        }
+        if (!document.querySelector('.cp-stage')) return false;
         if (s.view === 'open' || s.view === 'map') {      // 190번: 지도에서도 ← 는 한 장으로 · 220번: 맡길게요 묶음의 열림은 방식 질문으로
-            const r0 = result(cur()), x0 = r0 && r0.list[Math.min(s.seat, r0.list.length - 1)];
+            const x0 = r0 && r0.list[Math.min(s.seat, r0.list.length - 1)];
             s.view = (x0 && x0.all) ? 'ask' : 'sheet'; s.alt = null; rerender(); return true;
         }
-        if (s.view === 'sheet') {      // 220번: 방식 설명 한 장 → 방식 질문 (방식이 하나뿐이면 앱의 뒤로 가기)
-            const r0 = result(cur());
+        if (s.view === 'sheet') {      // 220·395번: 방식 설명 한 장 → 방식 질문(1축뿐인 포인트 겉커튼이면 열림/닫힘 질문)
             if (r0 && r0.tech && r0.list.some(y => y.all)) { s.view = 'ask'; rerender(); return true; }
+            if (r0 && r0.kind === 'drape' && r0.feel === 'point' && r0.tech) { s.view = 'openAsk'; rerender(); return true; }
         }
         return false;
     }
@@ -545,6 +567,16 @@
         },
         cpOther: () => { const s = cp(); s.view = 'open'; rerender(); },
         // 220번: 포인트 방식 — 방식 고르기(맡길게요 묶음은 바로 열림) · 방식 질문으로 · 색 칩(면 색과 열림 첫 원단을 그 색으로)
+        cpPointOpen: val => {      // 395번(결정 #645): 열어 두는/닫아 두는 포인트 선택 저장 후 4축 질문으로
+            const v = val === 'open' ? 'open' : 'closed';
+            if (state.editingRoom) state.editingRoom.pointOpen = v;
+            const t = (state.roomsCart || []).find(rm => rm && rm.id === state.editingRoomId);
+            if (t) t.pointOpen = v;
+            const r = result(cur()), s = cp();
+            s.seat = r ? r.at : 0; s.fab = 0; s.chip = 0; s.alt = null;
+            s.view = (r && r.tech && r.list.some(y => y.all)) ? 'ask' : 'sheet';
+            rerender();
+        },
         cpTech: i => { const r = result(cur()), s = cp(), y = r && r.list[i]; if (!y) return; s.seat = i; s.fab = 0; s.chip = 0; s.alt = null; s.view = y.all ? 'open' : 'sheet'; rerender(); },
         cpAsk: () => { const s = cp(); s.view = 'ask'; s.alt = null; rerender(); },
         cpChip: i => { const s = cp(), c = chipsOf(seatNow())[i]; if (!c) return; s.chip = i; s.fab = c.i; s.alt = null; rerender(); },
@@ -558,11 +590,11 @@
         strong: '벽·바닥과 대비가 큰 색이라, 창가에 가장 먼저 시선이 갑니다.',
         other: '벽·바닥과 분위기가 꽤 다른 색입니다. 쿠션이나 러그 한두 곳과 색을 이어 주시면 자연스럽게 어우러집니다.'
     };
-    function cfWhy(seat, room) {      // seat: { feel, key, tech, house, baseTemp, L } (색 칸의 seat 또는 공간의 colorFirst)
+    function cfWhy(seat, room) {      // seat: { feel, key, tech, house, baseTemp, L, kind? } (색 칸의 seat 또는 공간의 colorFirst)
         if (!seat) return '';
         if (seat.feel === 'none') return CF_NONE[seat.key] || CF_NONE.other;
         const bt = seat.baseTemp || (room && room.measuredColor && typeof houseTypeOf === 'function' ? houseTypeOf(room.measuredColor, room).baseTemp : null);
-        return whyOf({ kind: 'drape', feel: seat.feel, house: seat.house, baseTemp: bt }, { key: seat.key, tech: seat.tech, L: seat.L }, room);
+        return whyOf({ kind: seat.kind === 'blind' ? 'blind' : 'drape', feel: seat.feel, house: seat.house, baseTemp: bt }, { key: seat.key, tech: seat.tech, L: seat.L }, room);      // 395번(결정 #644)
     }
     function cfData() {
         const ed = state.editingRoom;
@@ -619,7 +651,7 @@
         const f = getLiveDb().find(z => z.id === c.id) || {};
         const isWood = c.kind === 'blind' && typeof blindKind === 'function' && blindKind(f) === 'wood';
         const seat = colorFirstSeat(ed.measuredColor, Object.assign({}, c, { isWood }), ed) || { feel: 'none', key: 'other', tech: null, house: null, baseTemp: null };
-        t.planComp = c.comp; t.planPicked = true; t.compOk = true; t.pointTech = null;
+        t.planComp = c.comp; t.planPicked = true; t.compOk = true; t.pointTech = null; t.pointOpen = null;      // 395번
         t.colorFirst = { name: x.name, hex: x.hex, comp: c.comp, kind: c.kind, fabricId: c.id, colorName: c.color, L: c.L, a: c.a, b: c.b, feel: seat.feel, key: seat.key, tech: seat.tech || null, house: seat.house || null, baseTemp: seat.baseTemp || null };
         if (c.kind === 'drape' || c.kind === 'blind') { t.ownTaste = true; t.ownPres = seat.feel === 'none' ? 'point' : seat.feel; }
         if (c.kind === 'drape') t.ownTex = { smooth: 'smooth', natural: 'texture', cozy: 'fluffy' }[f.texture] || null;      // 결을 모르는 원단은 비워 둠(길잡이는 colorFirst로 결 질문을 건너뜀)
@@ -694,7 +726,7 @@
             const same = r.seats.find(x => x.fabrics.some(f => f.id === fabricId && (!colorName || f.color === colorName)));
             const twin = !same && colorName ? r.seats.find(x => x.fabrics.some(f => f.id === fabricId && (darkerPair(f.id, f.color) || {}).name === colorName)) : null;
             const seat = keyed || same || twin;
-            return seat ? whyOf({ kind: 'drape', feel: r.feel, house: r.house, baseTemp: r.baseTemp || null }, seat, room) : '';
+            return seat ? whyOf({ kind: kind === '블라인드' ? 'blind' : 'drape', feel: r.feel, house: r.house, baseTemp: r.baseTemp || null }, seat, room) : '';      // 395번
         } catch (e) { return ''; }
     }
     cz.colorPick = { wants, html, after, back, finishHtml, whyLineFor, cfHtml, cfAfter, cfCan, candsOf };      // 260번: candsOf      // concierge.js가 부름 · whyLineFor는 ticket.js(194번) · cf…는 228번 색으로 고르기

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261424';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261425';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // final.js — 고객 화면 최종 제안: 도록(76번)·조각보·쇼룸 시트·종이 쪽 넘기기·크게 보기 (130-4③에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -270,7 +270,13 @@
                 }
                 if (key && lines.length) fabSeen.add(key);      // 이유를 한 번이라도 적은 원단 · 색
                 let note = x.note || '';
-                if (note && key) { if (noteSeen.has(key + '|' + note)) note = ''; else noteSeen.add(key + '|' + note); }
+                if (note && key) {
+                    note = String(note).split('\n').filter(Boolean).filter(ln => {
+                        const nk = key + '|' + ln;
+                        if (noteSeen.has(nk)) return false;
+                        noteSeen.add(nk); return true;
+                    }).join('\n');
+                }
                 return { it, lines, note };
             });
             return { rm, name: rm.name, sz, compLabel: COMP_NAMES[comp] || '', dirTxt, metaLine, st, paras, paraParts, commentTxt: paras.join(' '),
@@ -355,7 +361,7 @@
                         + (hideKind ? '' : `<div class="jg-fab-k"><span>${esc(finKindSay(it.kind))}</span></div>`)      // 132번: 색 코드는 뺌
                         + `<h4 class="jg-fab-title font-serif-kr">${esc(it.name)}</h4>`
                         + (f.lines.length ? `<p class="jg-fab-desc">${esc(f.lines.join(' '))}</p>` : '')
-                        + (f.note ? `<p class="jg-fab-note">${esc(f.note)}</p>` : '')
+                        + (f.note ? String(f.note).split('\n').filter(Boolean).map(n => `<p class="jg-fab-note">${esc(n)}</p>`).join('') : '')      // 395번(결정 #649): 포인트 원단 최대 2줄
                         + '</div></div>';
                 }).join('');
                 const short = !heard;
@@ -413,6 +419,7 @@
         h += `<div class="fin-est-deposit" id="finEdDeposit"${data.depositText ? '' : ' hidden'}>${esc(data.depositText || '')}</div>`;      // 230번: 계약금 · 잔금
         const infoRows = [
             ['리담의 약속', data.promise],      // 159번
+            ['남은 진행 안내', data.nextStep],      // 395번(결정 #647): 방문·실측 후 3단계 진행 안내
             ['안내', data.note],
             ['결제 조건', data.pay],
             ['맞춤 제작 안내', data.custom],
@@ -464,9 +471,13 @@
         if (want && cs.filter(c => c.fabricId).map(c => c.fabricId + '__' + (c.colorName || '')).sort().join('|') !== want.slice().sort().join('|')) return Promise.resolve(null);
         const fit = cs.some(c => c.hotelFit), measure = cz.room3dMeasure ? cz.room3dMeasure(r) : null, mc = r.measuredColor || {};      // 리담 핏(한 폭 더) · 입체 방에서 고친 것까지 열쇠에(마무리 그림 finStillKey와 같은 뜻)
         const ht = (typeof getHouseTaste === 'function' ? getHouseTaste() : null) || {}, peers = (state.roomsCart || []).map(x => [x.id, x.name || '', x.windowDir || null, x.room3d && x.room3d.A && x.room3d.A.dir || null, x.room3d && x.room3d.C && x.room3d.C.scn || null, x.room3d && x.room3d.C && x.room3d.C.side || null]);
-        const key = JSON.stringify([r.id, cs.map(c => [c.presetType, c.fabricId, c.colorName, !!c.leadBand, c.width, c.height, Number(c.shapeFee) > 0, c.pleatType || '' /* 372번: 형상기억 · 주름이 바뀌면 다시 그림 */]), r.width, r.height, fit, mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, r.room3d || 0, measure || 0, ht.view || null, ht.floor || null, ht.mainDir || null, peers]);
+        const hasDrape = cs.some(c => c.presetType === 'drape');
+        const effPres = (r.ownTaste && r.ownPres) ? r.ownPres : (ht && ht.pres);
+        const effPo = (hasDrape && effPres === 'point' && (r.pointOpen === 'open' || r.pointOpen === 'closed')) ? r.pointOpen : null;      // 395번(결정 #645)
+        const poVal = effPo === 'open' ? 0.88 : (effPo === 'closed' ? 0.2 : null);
+        const key = JSON.stringify([r.id, cs.map(c => [c.presetType, c.fabricId, c.colorName, !!c.leadBand, c.width, c.height, Number(c.shapeFee) > 0, c.pleatType || '' /* 372번: 형상기억 · 주름이 바뀌면 다시 그림 */]), r.width, r.height, fit, effPo, mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, r.room3d || 0, measure || 0, ht.view || null, ht.floor || null, ht.mainDir || null, peers]);
         if (!ROOM_STILL.has(key)) {
-            const p = R3.still({ room: r, items: cs, measure, fabricOf: cz.room3dFabricOf, fit })
+            const p = R3.still({ room: r, items: cs, measure, fabricOf: cz.room3dFabricOf, fit, open: poVal })
                 .catch(() => { if (ROOM_STILL.get(key) === p) ROOM_STILL.delete(key); return null; });      // 못 그렸으면 다음에 다시
             ROOM_STILL.set(key, p); if (ROOM_STILL.size > 12) ROOM_STILL.delete(ROOM_STILL.keys().next().value);
         }
@@ -513,7 +524,7 @@
         const n = imgs.length, onCard = finalCardCount > 0 && finalPage < finalCardCount;
         // 쪽 묶음 (37번): [0, house) = 우리 집 색 · [house, card) = 원단을 고른 이유 · [card, n) = 견적서
         const groupOf = k => k < finalHouseCount ? 'house' : (k < finalCardCount ? 'why' : (finalNightAt >= 0 && k >= finalNightAt ? 'night' : 'ticket'));      // 131번: 밤 장부터 끝(맺음)까지 'night'
-        const nextWord = { why: '공간 제안', ticket: '견적서 보기', night: '밤에는 이렇게 보입니다' }, prevWord = { house: '공간의 색과 빛', why: '공간 제안', ticket: '견적서' };
+        const nextWord = { why: '공간 제안', ticket: '견적서 보기', night: '밤에는 이렇게 보입니다' }, prevWord = { house: '표지', why: '공간 제안', ticket: '견적서' };      // 395번
         const pager = document.getElementById('finPager');
         if (pager) {
             // 세로 모드에서는 [← 이전 (맨 왼쪽)] · [쪽 번호 + 크게 보기 (가운데)] · [다음 → (맨 오른쪽)] 자리가 고정됨 (39번)
@@ -548,7 +559,7 @@
             finalNightAt = typeof nightAt === 'number' ? nightAt : -1;
             canvases.forEach((c, k) => {
                 const img = document.createElement('img');
-                img.alt = k < finalHouseCount ? '공간의 색과 빛' : ((k < finalCardCount) ? '공간 제안' : (finalNightAt >= 0 && k >= finalNightAt ? '밤에는 이렇게 보입니다' : '견적서'));
+                img.alt = k < finalHouseCount ? '표지' : ((k < finalCardCount) ? '공간 제안' : (finalNightAt >= 0 && k >= finalNightAt ? '밤에는 이렇게 보입니다' : '견적서'));      // 395번
                 img.src = c.toDataURL('image/png');
                 box.appendChild(img);
             });
