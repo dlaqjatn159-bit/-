@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261423';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261424';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261423';
+const REDAM_BUILD = '20261424';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js'];
     const reg = window.REDAM_FILES || {};
@@ -834,9 +834,9 @@ function applySnapshot(snap) {
         id: roomIdCounter++,
         curtains: r.curtains.map(c => Object.assign({}, c, { id: curtainIdCounter++ }))
     }) : Object.assign({}, r, { curtains: [] }));
+    ordered.forEach(migrateSurveyRoom);      // 394번: 상담 전 공간 포함 옛 pointTech 안전 변환
     rooms = ordered.filter(r => r.curtains.length);
     houseTaste = Object.assign(emptyHouseTaste(), snap.houseTaste || {});      // 우리 집 취향 (115번)
-    rooms.forEach(migrateSurveyRoom);
     globalInstallFee = snap.installFee;
     globalVatOption = snap.vat || 'consumer';
     globalLightStand = !!snap.lightStand;      // 131번 (옛 상담은 넣지 않음)
@@ -2564,7 +2564,7 @@ window.syncFromExternalRooms = function(newRooms, newInstallFee) {
                 mood: r.mood || "soft_warm",
                 wantMood: r.wantMood || null, colorStrength: r.colorStrength || null, colorAccent: r.colorAccent || null,      // 강도·갈래 (98번)
                 roomType: r.roomType || null,
-                lightBlock: r.lightBlock || null, privacy: r.privacy || null, sheerFeel: r.sheerFeel || null, blindWant: r.blindWant || null, ownTaste: !!r.ownTaste, ownPres: r.ownPres || null, ownTex: r.ownTex || null, pointTech: r.pointTech || null, colorFirst: r.colorFirst || null,      // 이 공간만 다르게 (115번, 고객 화면을 다녀와도 남게)
+                lightBlock: r.lightBlock || null, privacy: r.privacy || null, sheerFeel: r.sheerFeel || null, blindWant: r.blindWant || null, ownTaste: !!r.ownTaste, ownPres: r.ownPres || null, ownTex: r.ownTex || null, pointTech: (typeof normPointTech === 'function' ? normPointTech(r.pointTech) : r.pointTech) || null, colorFirst: r.colorFirst || null,      // 이 공간만 다르게 (115·394번)
                 diagnosed: !!r.diagnosed,          // 고객 화면에서 바닥·벽·채광 진단을 거친 공간 (제안서에 진단 요약 표시)
                 measuredColor: r.measuredColor || null,
                 altLine: r.altLine ? JSON.parse(JSON.stringify(r.altLine)) : null, lineNo: r.lineNo || 1, pickPending: !!r.pickPending, altBuilding: !!r.altBuilding,      // 둘째 줄 후보 (169번: 직원 화면을 다녀와도 남게)

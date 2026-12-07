@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fake-guest.js']='20261423';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fake-guest.js']='20261424';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 가짜 손님 시험 칸 (89번): 직원 화면 › 시험
 //  [추천 점검] 사진 단계를 건너뛰고 벽·바닥 색값과 답을 바로 넣은 "가짜 손님"(벽 × 바닥, 처음엔 8 × 7 = 56명)으로 앱 추천을 돌려 봄.
@@ -466,10 +466,9 @@
     const TECH_SAMPLES = [
         ['예시 · 흰 벽 + 오크', 1, 1], ['예시 · 크림 + 월넛', 2, 3], ['예시 · 그레이 무채색', 5, 4], ['예시 · 쿨 그레이시', 3, 5], ['예시 · 웜 뉴트럴', 4, 4]      // 웜 뉴트럴 = 그레이지 벽 + 그레이 타일 (101번)
     ];
-    const TECH_CFG_WORD = [   // 칸 이름 쉬운 말로 (100번)
-        ['grayC', '이보다 흐리면 회색'], ['sameDE', '동일색 · 이보다 가까우면 같은 색'], ['toneHue', '같은 계열로 볼 색 폭'], ['toneDL', '톤온톤 · 최소 밝기 차'],
-        ['analogHue', '유사색 · 색 폭 끝'], ['satDC', '채도 대비 · 더 짙어야 할 만큼'], ['valueDL', '명도 대비 · 벽과 최소 밝기 차'], ['tintCMax', '톤인톤 · 이보다 흐린 색만'],
-        ['tintDL', '톤인톤 · 이어주는 색과 밝기 차 최대'], ['minShow', '선택지로 보일 최소 개수'], ['pointC', '포인트 · 이보다 흐리면 뺌'], ['pointCDark', '포인트 · 짙은 색(밝기 45 미만)은 이보다 흐리면 뺌']      // 160번
+    const TECH_CFG_WORD = [   // 칸 이름 쉬운 말로 (100·394번)
+        ['grayC', '이보다 흐리면 회색'], ['sameDE', '동일색 · 이보다 가까우면 같은 색'], ['toneHue', '같은 계열로 볼 색 폭'], ['toneDL', '같은 계열 밝기 · 최소 밝기 차'],
+        ['minShow', '선택지로 보일 최소 개수'], ['pointC', '일반 밝기 · 포인트 최소 채도'], ['pointCDark', '짙은 색(밝기 45 미만) · 최소 채도']
     ];
     let techOpen = '';      // 펼친 칸 (공간 번호|기법|겉지·속지)
     function techSpaces() {
@@ -489,7 +488,7 @@
         return `<td class="${cls}"><button type="button" class="fg-tbtn${techOpen === k ? ' on' : ''}" data-tk="${esc(k)}"${n ? '' : ' disabled'}>${n === 0 ? '없음' : n + '색 <small>(' + nf + '종)</small>'}</button></td>`;
     }
     function techTable(sp, si, T) {
-        const r = colorTechCounts(sp.mc, T);
+        const r = colorTechCounts(sp.mc, T, sp.room);
         if (!r) return '';
         const w = sp.mc.wall, f = sp.mc.floor, b = sp.mc.bridge || RC().bridgeOf(w, f);
         let openList = '';
@@ -502,7 +501,7 @@
         }).join('');
         const sw = (c, t) => `<span><i class="fg-sw" style="background:${labHex(c)}"></i>${t}</span>`;
         return `<section class="fg-tech"><h2>${esc(sp.name)}${sp.live ? ' <small>(지금 상담)</small>' : ''}</h2>
-            <div class="fg-tsw">${sw(w, '벽')}${sw(f, '바닥')}${sw(b, '이어주는 색')}${(sp.mc.furniture || []).length ? ' <small>가구 ' + sp.mc.furniture.length + '</small>' : ''}${r.gray ? ' <b class="fg-tgray">무채색 집 → 웜 쪽·쿨 쪽</b>' : (r.house === 'neutral' ? ` <b class="fg-tgray">뉴트럴 집(${r.neutralDir === 'cool' ? '쿨' : '웜'}) → 반대 온도</b>` : '')}</div>
+            <div class="fg-tsw">${sw(w, '벽')}${sw(f, '바닥')}${sw(b, '이어주는 색')}${(sp.mc.furniture || []).length ? ' <small>가구 ' + sp.mc.furniture.length + '</small>' : ''}${r.houseType === 'white_wood' ? ' <b class="fg-tgray">흰 벽 + 나무 바닥(따뜻한 바탕)</b>' : (r.houseType === 'gray_neutral' ? ` <b class="fg-tgray">무채색·중성 집(${r.baseTemp === 'cool' ? '차가운 기운' : (r.baseTemp === 'warm' ? '따뜻한 기운' : '중립 · 온도 대비 숨김')})</b>` : ` <b class="fg-tgray">유채색 바탕 집(${r.baseTemp === 'cool' ? '차가운 바탕' : '따뜻한 바탕'})</b>`)}</div>
             <table class="fg-ttable"><thead><tr><th>기법</th><th>겉지</th><th>속지</th></tr></thead><tbody>${rows}</tbody></table>
             <p class="fg-tnote">속지 따로 (102번): 화이트 ${r.sheerWhite.length}색 <small>(어느 집에나 바탕)</small> · 색 있는 씨스루 ${r.sheerSee.length}색 <small>(많이 비침 — 기법 표에 넣음, 잰 값 눈 확인)</small></p>${pointWantLine(sp)}${openList}</section>`;
     }
@@ -669,13 +668,13 @@
         return u ? `<img class="fg-rph" src="${esc(u)}" data-id="${esc(c.id)}" data-color="${esc(c.color)}" data-i="0" onerror="photoFallback(this)" alt="">` : '';
     }
     function roomBlock(sp, si, T) {
-        const r = colorTechCounts(sp.mc, T);
+        const r = colorTechCounts(sp.mc, T, sp.room);
         if (!r) return '';
         const mc = Object.assign({}, sp.mc, { bridge: sp.mc.bridge || RC().bridgeOf(sp.mc.wall, sp.mc.floor) });
         const usable = r.rows.filter(x => x.drape.length);
-        if (!usable.length) return `<section class="fg-tech"><h2>${esc(sp.name)}</h2><p class="fg-tnote">겉지 후보가 있는 기법이 없습니다.</p></section>`;
+        if (!usable.length) return `<section class="fg-tech"><h2>${esc(sp.name)}</h2><p class="fg-tnote">겉지 후보가 있는 방식이 없습니다.</p></section>`;
         let key = roomTech[si];
-        if (!usable.some(x => x.key === key)) key = (usable.find(x => x.key === 'tone') || usable[0]).key;
+        if (!usable.some(x => x.key === key)) key = (usable.find(x => x.key === 'deep') || usable.find(x => x.key === 'tone') || usable[0]).key;
         const row = usable.find(x => x.key === key), cands = pickThree(row.drape);
         const pi = Math.min(roomPick[si] || 0, cands.length - 1), pick = cands[pi];
         const opts = usable.map(x => `<option value="${x.key}"${x.key === key ? ' selected' : ''}>${esc(x.name)} (${x.drapeFabrics}종)</option>`).join('');

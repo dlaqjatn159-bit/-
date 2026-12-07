@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261423';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261424';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -521,7 +521,7 @@ const MOOD_GUIDE = {
     urban_clean: '화이트·그레이 계열, 매끈하고 깔끔한 원단',
     balanced_neutral: '그레이지·샌드 계열, 튀지 않는 무난한 원단',
     textured_linen: '린넨·슬러브처럼 결이 눈에 보이는 원단',
-    deep_private: '차콜·브라운·네이비처럼 진하고 무게감 있는 원단',
+    deep_private: '차콜·브라운·네이비처럼 짙고 깊이감 있는 원단',
     airy_bright: '많이 비치는 속지, 아주 밝은 겉지(오프 화이트·아이보리)'
 };
 const MOOD_HINTS = {
@@ -860,10 +860,11 @@ function recommendReason(fabric, room, category, maxParts, onlySaid) {
             : room.lightBlock !== 'dark' && kind === 'combi' ? '빛을 원하는 만큼 들일 수 있는 콤비' : '';
         if (msg) { if (!parts.includes(msg)) parts.unshift(msg); said.unshift(msg); }
     }
-    // 색 하나 더 (98·116번): 손님이 고른 포인트 방향에 맞는 겉지면 맨 앞에
-    if (pointSideOf(room, category) && typeof colorPlanFits === 'function' && colorPlanFits(fabric, room, category)) {      // 120번: 블라인드 포인트도
-        const msg = POINT_TECH_SAY[room.colorAccent] || { value: '벽보다 짙어 차분해 보이는 색',      // 120번: 고른 기법이면 용어 + 풀이      // 103번: 무게감 답은 '포인트'라 부르지 않음
-        color: '공간에 색 하나를 더하는 포인트', point: '공간에 색 하나를 더하는 포인트', warm: '따뜻한 색 하나를 더하는 포인트', cool: '차가운 색 하나를 더하는 포인트', opp: '공간의 온도를 살짝 바꾸는 포인트', deep: '공간에 색 하나를 더하는 포인트' }[room.colorAccent];      // 222번: deep(블라인드 밝기 대비)은 있는 글
+    // 포인트 방향 안내 (394번): 손님이 고른 새 포인트 4축에 맞는 겉지·블라인드면 맨 앞에
+    if (pointSideOf(room, category) && typeof colorPlanFits === 'function' && colorPlanFits(fabric, room, category)) {      // 120·394번
+        const acc = room.colorAccent === 'value' ? 'value' : (normPointTech(room.colorAccent) || room.colorAccent);
+        const msg = (acc !== 'value' && POINT_TECH_SAY[acc]) || { value: '벽보다 짙어 차분해 보이는 색',
+            color: '공간에 포인트가 되는 색', point: '공간에 포인트가 되는 색' }[acc];
         if (msg) { parts.unshift(msg); said.unshift(msg); }
     }
     // 소재 한마디 (94번): 린넨룩을 "린넨"이라 부르지 않음
@@ -1443,8 +1444,8 @@ const COLOR_TECH_DEF = {
     pointCDark: 8   // 짙은 색(밝기 45 미만)의 포인트 최소 채도 (160번): 네이비처럼 짙으면 채도가 낮아도 색으로 보임
 };
 const COLOR_TECH_ROWS = [
-    ['same', '동일색'], ['tone', '톤온톤'], ['analog', '유사색'], ['sat', '채도 대비'], ['value', '명도 대비'], ['opp', '반대 온도'],
-    ['tint', '톤인톤'], ['split', '분열보색'], ['comp', '보색'], ['triad', '3색'], ['warm', '웜 쪽'], ['cool', '쿨 쪽']
+    ['same', '동일색'], ['tone', '같은 계열 밝기'], ['deep', '깊이 있는 짙은 색'],
+    ['muted', '차분한 색감'], ['temp', '분위기를 바꾸는 색'], ['vivid', '또렷한 취향 색']
 ];
 // 색 나누기 (101번): 색 사전(app.js proColorName)의 계열로 → achro(화이트·그레이) / coolN(쿨 그레이) / warmN(그레이지·로즈 뉴트럴) / color(그 밖)
 //  색 사전이 없을 때만 채도 기준값(grayC)으로 무채색·색 둘로 나눔
@@ -1492,80 +1493,184 @@ function techDE2000(x, y) {
     const Rt = -2 * Math.sqrt(p7(cm) / (p7(cm) + P25)) * Math.sin(60 * Math.exp(-Math.pow((hm - 275) / 25, 2)) * rad);
     return Math.sqrt(Math.pow(dL / Sl, 2) + Math.pow(dC / Sc, 2) + Math.pow(dH / Sh, 2) + Rt * (dC / Sc) * (dH / Sh));
 }
+// ==============================================================
+// 새 포인트 4축 엔진 (394번 · 문서 #921 · 623색 시뮬레이션 검증 완료)
+//  집 유형 3분류: white_wood(흰 벽+나무 바닥) · gray_neutral(무채색·중성) · vivid_wall(유채색 바탕)
+//  포인트 4축(실패 적은 순): deep(깊이 있는 짙은 색) · muted(차분한 색감) · temp(분위기를 바꾸는 색) · vivid(또렷한 취향 색)
+// ==============================================================
+const POINT_AXIS_ORDER = ['deep', 'muted', 'temp', 'vivid'];
+const POINT_CFG = {
+    deMin: 12,            // 포인트 벽 최소 색 차이 (CIEDE2000)
+    deadband: 3,          // 측정 흔들림 불감대 (ΔE00 < 3이면 같은 색)
+    deepDLMin: 25,        // deep: 벽보다 최소 밝기 차
+    deepLMax: 55,         // deep: 밝은 벽 기준 최대 밝기
+    deepDarkWallLMax: 42, // deep: 어두운 벽(L < 70) 기준 최대 밝기
+    deepCMax: 20,         // deep: 최대 채도 (우드 초콜릿 포함)
+    mutedCMin: 6.5,       // muted: 최소 채도 (딜 민트·보브 9·넥스 10 수용)
+    mutedCMax: 16,        // muted: 최대 채도 미만
+    mutedLMin: 40,        // muted: 최소 밝기 (어두운 톤은 deep 전담)
+    mutedLMax: 86,        // muted: 최대 밝기
+    tempCMin: 6.5,        // temp: 최소 채도
+    tempCMax: 28,         // temp: 최대 채도
+    vividCMin: 16,        // vivid: 일반 밝기 최소 채도
+    vividCDarkMin: 12,    // vivid: 어두운 색(L < 45) 최소 채도
+    vividCMax: 38,        // vivid: 최대 채도 (초고채도 원색 제외)
+    weightLMax: 42,       // 차분한 짙은 톤(seatWeight) 상한 밝기
+    weightCMax: 12        // 차분한 짙은 톤(seatWeight) 상한 채도
+};
+const POINT_CHROMATIC_FAMS = ['blue', 'green', 'pink', 'warm'];
+// 옛 pointTech 하위 호환 매핑 (394번): 저장된 옛 상담 데이터가 깨지지 않도록 새 4축으로 변환
+const POINT_TECH_LEGACY = {
+    deep: 'deep', value: 'deep',
+    muted: 'muted', tint: 'muted', analog: 'muted',
+    temp: 'temp', opp: 'temp', warm: 'temp', cool: 'temp',
+    vivid: 'vivid', sat: 'vivid', split: 'vivid', comp: 'vivid'
+};
+function normPointTech(k) {
+    if (!k) return null;
+    return POINT_TECH_LEGACY[k] || null;
+}
+// 집 유형 3분류 + 바탕 온도 판정 (394번)
+function houseTypeOf(mc, room) {
+    const w = mc && mc.wall, f = mc && mc.floor;
+    if (!w || !f || typeof w.L !== 'number' || typeof f.L !== 'number') {
+        return { houseType: 'gray_neutral', baseTemp: 'neutral', wFam: '', fFam: '', wC: 0, fC: 0, wH: 0, fH: 0 };
+    }
+    const pro = c => (typeof proColorName === 'function' ? proColorName(c.L, c.a, c.b) : null) || { fam: '' };
+    const wPro = pro(w), fPro = pro(f);
+    const wC = Math.hypot(w.a, w.b), fC = Math.hypot(f.a, f.b);
+    const hue = c => (Math.atan2(c.b, c.a) * 180 / Math.PI + 360) % 360;
+    const wH = hue(w), fH = hue(f);
+    const isLightNeutralWall = ['white', 'gray', 'greige', 'cool'].includes(wPro.fam) || (w.L >= 84 && wC < 10);
+    const isWoodFloor = (['beige', 'rose', 'brown'].includes(fPro.fam) && fC >= 5) || (fH >= 25 && fH <= 95 && fC >= 5);
+    const wallVivid = (POINT_CHROMATIC_FAMS.includes(wPro.fam) && wC >= 5) || (!isLightNeutralWall && wC >= 10);
+    const floorNonWoodVivid = !isWoodFloor && POINT_CHROMATIC_FAMS.includes(fPro.fam) && fC >= 8;
+    let houseType = 'gray_neutral';
+    if (wallVivid || floorNonWoodVivid) houseType = 'vivid_wall';
+    else if (isLightNeutralWall && isWoodFloor) houseType = 'white_wood';
+    let baseTemp = 'neutral';
+    if (houseType === 'white_wood') {
+        baseTemp = 'warm';
+    } else if (houseType === 'gray_neutral') {
+        const strong = c => Math.hypot(c.a, c.b) >= 3.5 || Math.abs(c.b) >= 3.0;
+        const v = strong(w) ? w : (strong(f) ? f : null);
+        if (v) baseTemp = v.b < -1.5 ? 'cool' : ((v.b >= 3.0 || v.a >= 3.0) ? 'warm' : 'neutral');
+        if (typeof windowDirOf === 'function' && windowDirOf(room && room.windowDir).includes('N')) {
+            baseTemp = baseTemp === 'warm' ? 'neutral' : 'cool';
+        }
+    } else {
+        const ref = wallVivid ? w : f;
+        const rH = hue(ref);
+        baseTemp = (rH >= 135 && rH <= 315) ? 'cool' : 'warm';
+    }
+    return { houseType, baseTemp, wFam: wPro.fam, fFam: fPro.fam, wC, fC, wH, fH };
+}
+// 새 포인트 4축 판정 (394번): hueGuarded + CIEDE2000 + 우드 블라인드 원목 vivid 제외 특례
+function pointAxisMatches(mc, c, room, hInfoArg) {
+    const hInfo = hInfoArg || houseTypeOf(mc, room);
+    const w = mc.wall;
+    const C = Math.hypot(c.a, c.b);
+    const h = (Math.atan2(c.b, c.a) * 180 / Math.PI + 360) % 360;
+    const fam = c.fam || ((typeof proColorName === 'function' && proColorName(c.L, c.a, c.b)) || {}).fam || '';
+    const deWall = techDE2000(w, c);
+    const dLWall = w.L - c.L;
+    const P = POINT_CFG;
+    const isWood = !!(c.isWood || (c.f && c.f.categoryType === '블라인드' && typeof blindKind === 'function' && blindKind(c.f) === 'wood'));
+
+    const deepLMax = w.L < 70 ? Math.min(P.deepLMax, P.deepDarkWallLMax) : P.deepLMax;
+    const deep = dLWall >= P.deepDLMin && c.L <= deepLMax && C <= P.deepCMax && deWall >= P.deMin;
+
+    let mutedFamOk = false;
+    if (!(h >= 40 && h <= 100 && C < P.mutedCMax) && c.L >= P.mutedLMin && c.L <= P.mutedLMax) {
+        if (POINT_CHROMATIC_FAMS.includes(fam)) mutedFamOk = true;
+        else if (fam === 'cool' && c.L >= 42 && C >= P.mutedCMin && c.b <= -4.5) mutedFamOk = true;
+        else if (fam === 'rose' && c.L >= 50 && C >= P.mutedCMin && (h <= 35 || h >= 330) && c.a >= 6.5) mutedFamOk = true;
+    }
+    const muted = mutedFamOk && C >= P.mutedCMin && C < P.mutedCMax && (deWall >= P.deMin || dLWall >= 15);
+
+    let oppDir = false;
+    if (hInfo.baseTemp === 'warm') {
+        oppDir = (h >= 155 && h <= 300) && (c.b <= -2.5 || (c.a <= -5.5 && c.b <= 2.0));
+    } else if (hInfo.baseTemp === 'cool') {
+        const inWarm = (h <= 95 || h >= 330) && !(h >= 40 && h <= 95 && C < 12);
+        oppDir = inWarm && (
+            POINT_CHROMATIC_FAMS.includes(fam)
+            || (fam === 'beige' && C >= 12 && c.L <= 78)
+            || (fam === 'rose' && c.L <= 55 && C >= 8)
+            || (fam === 'rose' && c.L >= 50 && (h <= 35 || h >= 330) && c.a >= 6.5)
+        );
+    }
+    const temp = oppDir && C >= P.tempCMin && C <= P.tempCMax && deWall >= P.deMin;
+
+    const vividMin = c.L < 45 ? P.vividCDarkMin : P.vividCMin;
+    const vividFamOk = POINT_CHROMATIC_FAMS.includes(fam) || (fam === 'beige' && C >= 20);
+    const woodVividExcl = isWood && h >= 40 && h <= 90;
+    const vivid = !woodVividExcl && vividFamOk && C >= vividMin && C <= P.vividCMax && deWall >= P.deMin;
+
+    return { houseType: hInfo.houseType, baseTemp: hInfo.baseTemp, fam, C, h, deWall, dLWall, deep, muted, temp, vivid };
+}
+// 포인트 축별 대표 정렬 점수 (작을수록 앞 — 394번)
+function pointAxisScore(k, c) {
+    const C = Math.hypot(c.a, c.b);
+    if (k === 'deep') return Math.abs(c.L - 36) + C * 0.3;
+    if (k === 'muted') return Math.abs(C - 10);
+    if (k === 'temp') return Math.abs(C - 12);
+    return -C;
+}
 // mc: { wall, floor, bridge?, furniture? } (L a b). 벽·바닥이 없으면 null
-function colorTechCounts(mc, cfg) {
+function colorTechCounts(mc, cfg, room) {
     if (!mc || !mc.wall || !mc.floor) return null;
     const T = cfg || colorTechCfg();
     const lab = c => (c && typeof c.L === 'number' && typeof c.a === 'number' && typeof c.b === 'number') ? { L: c.L, a: c.a, b: c.b } : null;
     const chroma = c => Math.hypot(c.a, c.b), hue = c => (Math.atan2(c.b, c.a) * 180 / Math.PI + 360) % 360;
     const dHue = (x, y) => { const d = Math.abs(x - y) % 360; return d > 180 ? 360 - d : d; };
-    // 동일색 거리 (102번): 눈에 가까운 CIEDE2000. 다른 기법·색 잇기 거리는 그대로
     const dE = techDE2000;
     const wall = lab(mc.wall), floor = lab(mc.floor);
     const bridge = lab(mc.bridge) || (window.RoomColor && RoomColor.bridgeOf ? lab(RoomColor.bridgeOf(wall, floor, mc.bridgeK)) : null) || { L: (wall.L + floor.L) / 2, a: (wall.a + floor.a) / 2, b: (wall.b + floor.b) / 2 };
     const fur = (mc.furniture || []).filter(f => f && f.stay !== false).map(lab).filter(Boolean);
     const anchors = [wall, floor, bridge].concat(fur);
-    // 집 셋 (101번): 벽·바닥·이어주는 색(가구 제외)의 색 사전 계열로
-    //  무채색 집 = 셋 다 화이트·그레이 / 뉴트럴 집 = 색 계열 없이 쿨·웜 뉴트럴이 있음(방향은 벽, 벽이 무채색이면 바닥, 그다음 이어주는 색) / 색 있는 집 = 하나라도 색 계열
-    const base = [wall, floor, bridge], baseCls = base.map(c => techColorClass(c, T).cls);
-    const house = baseCls.includes('color') ? 'color' : (baseCls.some(x => x === 'coolN' || x === 'warmN') ? 'neutral' : 'gray');
-    const nCls = house === 'neutral' ? baseCls.find(x => x === 'coolN' || x === 'warmN') : null;
-    const neutralDir = nCls === 'coolN' ? 'cool' : (nCls === 'warmN' ? 'warm' : null);
-    const gray = house === 'gray';
-    // 집 기준색: 벽·바닥·이어주는 색 중 채도가 가장 높은 것 (색 있는 집의 색 방향)
+    const hInfo = houseTypeOf(mc, room);
+    const houseType = hInfo.houseType, baseTemp = hInfo.baseTemp;
+    const gray = houseType === 'gray_neutral';
+    const house = houseType === 'vivid_wall' ? 'color' : houseType;
+    const neutralDir = baseTemp === 'neutral' ? null : baseTemp;
+    const base = [wall, floor, bridge];
     const ref = base.reduce((m, c) => chroma(c) > chroma(m) ? c : m);
     const refH = hue(ref), refC = chroma(ref);
-    // 무채색 집 5줄(99번) / 뉴트럴 집 5줄(반대 온도 = 보색의 순한 판, 101번) / 색 있는 집 8줄(3색은 표에서 뺌)
-    const keys = gray ? ['same', 'tone', 'value', 'warm', 'cool']
-        : (house === 'neutral' ? ['same', 'tone', 'value', 'opp', 'tint'] : ['same', 'tone', 'analog', 'sat', 'value', 'tint', 'split', 'comp']);
+    const keys = ['same', 'tone', 'deep', 'muted', 'temp', 'vivid'];
+    const mcObj = { wall, floor, bridge };
     function test(c) {
-        const C = chroma(c), h = hue(c), k = techColorClass(c, T), achro = k.cls === 'achro', dh = dHue(h, refH), hit = {}, vv = pointVivid(c, T);      // vv: 포인트로 보일 만큼 또렷함 (160번)
+        const C = chroma(c), h = hue(c), k = techColorClass(c, T), achro = k.cls === 'achro', dh = dHue(h, refH), hit = {};
         hit.same = anchors.some(a => dE(a, c) < T.sameDE);
-        hit.value = Math.abs(c.L - wall.L) >= T.valueDL;      // 밝은 쪽·짙은 쪽 모두 (차이의 크기)
-        if (house === 'neutral') {
-            // 톤온톤: 같은 온도 뉴트럴만 · 반대 온도: 반대 방향 뉴트럴(쿨 집이면 베이지도) · 톤인톤: 흐린 색 하나, 밝기는 이어주는 색과 비슷하게
-            hit.tone = !hit.same && k.cls === nCls && Math.abs(c.L - ref.L) >= T.toneDL;
-            hit.opp = neutralDir === 'cool' ? (k.cls === 'warmN' || k.fam === 'beige') : k.cls === 'coolN';
-            hit.tint = k.cls === 'color' && C <= T.tintCMax && Math.abs(c.L - bridge.L) <= T.tintDL;
-        } else if (gray) {
-            hit.tone = !hit.same && achro && Math.abs(c.L - ref.L) >= T.toneDL;      // 화이트·그레이 계열만 (101번)
-            hit.sat = vv && C >= T.satDC;      // 160번
-            hit.tint = !achro && C <= T.tintCMax && Math.abs(c.L - bridge.L) <= T.tintDL;
-            hit.warm = vv && h >= 20 && h < 110;      // 160번: 쿨 그레이·그레이지는 포인트 아님
-            hit.cool = vv && h >= 160 && h < 300;
-        } else {
-            const fam = k.cls === 'color' && dh <= T.toneHue;
-            hit.tone = !hit.same && Math.abs(c.L - ref.L) >= T.toneDL && (fam ? Math.abs(C - refC) < T.satDC : achro);
-            hit.analog = vv && dh > T.toneHue && dh <= T.analogHue;      // 160번
-            hit.sat = fam && C - refC >= T.satDC;
-            hit.tint = k.cls === 'color' && dh > T.toneHue && C <= T.tintCMax && Math.abs(c.L - bridge.L) <= T.tintDL;
-            hit.triad = vv && dh >= 105 && dh < 135;
-            hit.split = vv && dh >= 135 && dh < 165;
-            hit.comp = vv && dh >= 165;      // 160번: 라이트 블루 그레이 같은 회색이 보색으로 들어가던 것
-        }
+        const famSame = k.cls === 'color' && dh <= T.toneHue;
+        hit.tone = !hit.same && Math.abs(c.L - ref.L) >= T.toneDL && (houseType === 'vivid_wall' ? (famSame ? Math.abs(C - refC) < T.satDC : achro) : (achro || k.cls === techColorClass(ref, T).cls));
+        const ax = pointAxisMatches(mcObj, c, room, hInfo);
+        hit.deep = ax.deep; hit.muted = ax.muted; hit.temp = ax.temp; hit.vivid = ax.vivid;
         return hit;
     }
-    const cats = { drape: '겉지', sheer: '속지', blind: '블라인드' }, res = {};      // 120번: 블라인드 포인트 색도 같은 표로
+    const cats = { drape: '겉지', sheer: '속지', blind: '블라인드' }, res = {};
     keys.forEach(k => { res[k] = { drape: [], sheer: [], blind: [] }; });
-    // 속지 따로 (101번 → 102번): 화이트 속지만 어느 집에나 맞는 바탕이라 따로 셈 · 색 있는 씨스루('많이 비침')는 기법 표에 넣음
-    const sheerWhite = [], sheerSee = [];      // sheerSee: 기법 표에 넣은 색 있는 씨스루 (잰 값 눈 확인용)
+    const sheerWhite = [], sheerSee = [];
     Object.keys(cats).forEach(side => {
         let pool = [];
         try { pool = window.concierge && window.concierge.categoryPool ? window.concierge.categoryPool(cats[side]) : []; } catch (e) {}
-        pool.forEach(f => getFabricColors(f.id).filter(colorHasLab).forEach(c => {
-            const cc = { L: c.light, a: c.a, b: c.b }, item = { id: f.id, fabric: f.name, color: c.name, L: c.light, a: c.a, b: c.b };
-            if (side === 'sheer' && techColorClass(cc, T).fam === 'white') { sheerWhite.push(item); return; }
-            if (side === 'sheer' && f.density === 'light') sheerSee.push(item);
-            const hit = test(cc);
-            keys.forEach(k => { if (hit[k]) res[k][side].push({ id: f.id, fabric: f.name, color: c.name, L: c.light, a: c.a, b: c.b }); });
-        }));
+        pool.forEach(f => {
+            const isWood = side === 'blind' && typeof blindKind === 'function' && blindKind(f) === 'wood';
+            getFabricColors(f.id).filter(colorHasLab).forEach(c => {
+                const cc = { L: c.light, a: c.a, b: c.b, isWood }, item = { id: f.id, fabric: f.name, color: c.name, L: c.light, a: c.a, b: c.b };
+                if (side === 'sheer' && techColorClass(cc, T).fam === 'white') { sheerWhite.push(item); return; }
+                if (side === 'sheer' && f.density === 'light') sheerSee.push(item);
+                const hit = test(cc);
+                keys.forEach(k => { if (hit[k]) res[k][side].push(item); });
+            });
+        });
     });
     const fabricsOf = list => new Set(list.map(x => x.id)).size;
     const rows = COLOR_TECH_ROWS.filter(([k]) => keys.includes(k)).map(([k, n]) => ({
         key: k, name: n, drape: res[k].drape, sheer: res[k].sheer, blind: res[k].blind,
         drapeFabrics: fabricsOf(res[k].drape), sheerFabrics: fabricsOf(res[k].sheer)
     }));
-    return { gray, house, neutralDir, ref, rows, sheerWhite, sheerSee, cfg: T };
+    return { gray, house, houseType, baseTemp, neutralDir, ref, rows, sheerWhite, sheerSee, cfg: T };
 }
 // 빈 칸 기록 (96번): 후보 0인 기법 이름만 겉지·속지 따로. 상담 저장 때 공간마다 조용히 남김(원단 들일 근거)
 function colorTechGaps(mc) {
@@ -1582,91 +1687,89 @@ function colorTechGaps(mc) {
 //  - 색 하나 더('point' + colorAccent): 그 기법(96번 colorTechCounts)의 겉지 색만. 속지·블라인드는 바탕(거르지 않음)
 //  - 맞는 색이 없는 원단은 버리지 않고 뒤로 (3장이 안 차면 기존 추천으로 채움)
 // ==============================================================
-const COLOR_ACCENT_TECHS = { value: ['value'], color: ['comp', 'split', 'analog', 'sat'], warm: ['warm'], cool: ['cool'], opp: ['opp'],      // opp = 뉴트럴 집 반대 온도 (101번, '색 하나 더'에만)
-    tint: ['tint'], analog: ['analog'], sat: ['sat'], split: ['split'], comp: ['comp'], deep: ['value'] };      // 120번: 손님이 고른 기법 하나 · 222번: deep = 블라인드 밝기 대비(겉지 쪽은 명도 대비 줄)
-// 포인트 기법 (120번): 손님 화면 답은 용어 그대로, 순한 것부터. 이유 문장은 용어 + 풀이
-const POINT_TECH_TERM = { tint: '은은한 색', analog: '가까운 색', sat: '더 선명한 색', split: '반대색에 가까운 색', comp: '반대색', opp: '반대 느낌의 색', warm: '따뜻한 색', cool: '차가운 색', value: '짙은 색', deep: '짙은 색' };      // 220번: 밝기 대비(커튼 겉지 방식 화면) · 222번: deep = 블라인드 밝기 대비(무게감 'value'와 겹치지 않게 열쇠만 다름)
-const POINT_TECH_SAY = {
-    tint: '은은한 색 · 벽·바닥의 차분함은 그대로 두고 색만 살짝 바꾼 색',
-    analog: '가까운 색 · 벽·바닥 색과 가까운 계열이라 어울리면서도 새로워 보이는 색',
-    sat: '더 선명한 색 · 같은 계열을 더 선명하게 써서 창가가 또렷해 보이는 색',
-    split: '반대색에 가까운 색 · 눈에 띄지만 반대색보다 덜 튀는 색',
-    comp: '반대색 · 벽·바닥 색과 반대되어 창가에 가장 먼저 시선이 가는 색',
-    opp: '반대 느낌의 색 · 벽·바닥과 따뜻하고 차가운 느낌이 달라, 공간의 분위기를 살짝 바꾸는 색',      // 318번 (결정 #513)
-    warm: '따뜻한 색 · 흰색·회색 공간을 따뜻해 보이게 하는 색',
-    cool: '차가운 색 · 흰색·회색 공간을 맑고 산뜻해 보이게 하는 색'
+const COLOR_ACCENT_TECHS = {
+    value: ['deep'],
+    deep: ['deep'], muted: ['muted'], temp: ['temp'], vivid: ['vivid'],
+    point: POINT_AXIS_ORDER.slice(), color: POINT_AXIS_ORDER.slice(),
+    tint: ['muted'], analog: ['muted'], opp: ['temp'], warm: ['temp'], cool: ['temp'], sat: ['vivid'], split: ['vivid'], comp: ['vivid']
 };
-// 222번: 블라인드 포인트 방식(무채색·중성 집) — 커튼 겉지(220·221번)와 같은 규칙. seatPoint 무채색·중성 갈래에 블라인드 색을 넣고 벽과의 색 차 15 아래는 뺌
-//  방식 = 숨은 기운 쪽(웜·쿨 포인트, 기운이 없으면 톤인톤) · 반대 온도 · 밝기 대비. 밝기 대비 열쇠는 'deep'('value'는 무게감 답 colorAccent가 이미 씀)
-//  → [{ id, color, L, a, b, tech, e … }] · 색 있는 집이거나 못 하면 null(지금 기법 표 그대로)
-const BLIND_GRAY_TECHS = ['tint', 'warm', 'cool', 'opp', 'deep'];      // 순한 것부터 (220번 seatDrapeTechs 차례와 같음)
+// 공식 포인트 4축 이름 · 설명 · 이유 (394번 · 문서 #921)
+const POINT_TECH_TERM = {
+    deep: '깊이 있는 짙은 색',
+    muted: '차분한 색감',
+    temp: '분위기를 바꾸는 색',
+    vivid: '또렷한 취향 색',
+    value: '깊이 있는 짙은 색'
+};
+const POINT_TECH_SAY = {
+    deep: '깊이 있는 짙은 색 · 밝은 벽 옆에 짙은 색으로 중심을 잡아 공간이 차분하고 깊이 있어 보이는 색',
+    muted: '차분한 색감 · 회색기가 살짝 섞여 큰 창에 걸어도 튀지 않고 오래 편한 색',
+    temp: '분위기를 바꾸는 색 · 바탕과 다른 온도의 색감으로 공간 분위기를 자연스럽게 바꾸는 색',
+    vivid: '또렷한 취향 색 · 벽·바닥과 뚜렷하게 구분되어 창가에 먼저 시선이 가는 색'
+};
+const POINT_TECH_DESC = {
+    deep: '밝은 벽 옆에 짙은 색으로 중심을 잡습니다. 색상 충돌 없이 공간이 차분하고 깊이 있어 보입니다.',
+    muted: '회색기가 살짝 섞인 차분한 색감입니다. 큰 창에 걸어도 튀지 않고 오래 편하게 보입니다.',
+    temp: '집 바탕과 다른 온도의 색감을 더합니다. 창가 하나로 공간 분위기가 자연스럽게 달라집니다.',
+    vivid: '벽·바닥과 뚜렷하게 구분되는 색입니다. 공간에 들어서면 창가에 먼저 시선이 갑니다.',
+    value: '밝은 벽 옆에 짙은 색으로 중심을 잡습니다. 색상 충돌 없이 공간이 차분하고 깊이 있어 보입니다.'
+};
+// 블라인드·겉지 공통 포인트 4축 후보 (394번)
+const BLIND_GRAY_TECHS = POINT_AXIS_ORDER.slice();
 function blindGrayPool(mc, room) {
     if (!mc || !seatLabOk(mc.wall) || !seatLabOk(mc.floor)) return null;
-    let r = null;
-    try { r = colorTechCounts(mc); } catch (e) { r = null; }
-    if (!r || r.house === 'color') return null;
-    return (seatPoint(mc, seatPoolColors('블라인드', room), room, true) || [])
-        .filter(c => c && c.e >= SEAT_CFG.pointDE[0])
-        .map(c => c.tech === 'value' ? Object.assign({}, c, { tech: 'deep' }) : c);
-}
-// 이 공간에서 고를 수 있는 기법 (후보 원단이 있는 것만). category: '겉지' | '블라인드'
-function pointTechOptions(mc, category, room) {      // 222번: room(창 방향) — 블라인드 무채색·중성 집
-    let r = null;
-    try { r = colorTechCounts(mc); } catch (e) { r = null; }
-    if (!r) return [];
-    const side = category === '블라인드' ? 'blind' : 'drape';
-    const gp = side === 'blind' ? blindGrayPool(mc, room) : null;      // 222번: 블라인드 무채색·중성 집은 커튼 겉지와 같은 방식
-    if (gp) return BLIND_GRAY_TECHS.filter(k => gp.some(c => c.tech === k)).map(k => ({ key: k, term: POINT_TECH_TERM[k] }));
-    const order = r.gray ? ['tint', 'warm', 'cool', 'sat'] : (r.house === 'neutral' ? ['tint', 'opp'] : ['tint', 'analog', 'sat', 'split', 'comp']);
-    return order.filter(k => { const row = r.rows.find(x => x.key === k); return row && (row[side] || []).length; }).map(k => ({ key: k, term: POINT_TECH_TERM[k] }));
-}
-// 포인트 방식 설명 (146번): 손님 화면용 보편적인 기법 풀이 (견적서 이유 문장 POINT_TECH_SAY와 따로)
-const POINT_TECH_DESC = {
-    tint: '밝기와 선명함은 그대로 두고 색만 살짝 바꿉니다. 차분하면서도 은은하게 달라 보입니다.',
-    analog: '벽·바닥 색과 가까운 계열의 색입니다. 잘 어울리면서도 새로워 보입니다.',
-    sat: '같은 계열의 색을 더 선명하게 씁니다. 튀지 않으면서 창가가 또렷해 보입니다.',
-    split: '벽·바닥 색과 꽤 다른 색입니다. 눈에 띄지만 반대색보다 덜 튑니다.',
-    comp: '벽·바닥 색과 반대되는 색입니다. 창가에 가장 먼저 시선이 갑니다.',
-    opp: '따뜻한 공간에는 차가운 색을, 차가운 공간에는 따뜻한 색을 더합니다. 공간의 느낌이 살짝 달라집니다.',
-    warm: '흰색·회색 공간에 따뜻한 색을 더합니다. 공간이 따뜻해 보입니다.',
-    cool: '흰색·회색 공간에 차가운 색을 더합니다. 공간이 맑고 산뜻해 보입니다.',
-    value: '색보다 밝기 차이를 크게 둡니다. 짙은 색 하나로 창가가 또렷해 보입니다.',      // 220번 (11-11 사장님)
-    deep: '색보다 밝기 차이를 크게 둡니다. 짙은 색 하나로 창가가 또렷해 보입니다.'      // 222번: 블라인드 밝기 대비 — 글은 value와 같음
-};
-// 포인트 방식 설명 화면 (146번): 그 방식으로 고를 수 있는 원단 색 몇 개(색이 서로 겹치지 않게)와 쉬운 풀이
-function pointTechPreview(mc, category, key, n, room) {      // 222번: room(창 방향) — 블라인드 무채색·중성 집
-    let r = null;
-    try { r = colorTechCounts(mc); } catch (e) { r = null; }
-    const row = r && r.rows.find(x => x.key === key);
-    const side = category === '블라인드' ? 'blind' : 'drape';
-    const toHex = c => (window.RoomColor && window.RoomColor.labToHex) ? window.RoomColor.labToHex(c.L, c.a, c.b) : null;
-    const picks = [];
-    const gp = side === 'blind' ? blindGrayPool(mc, room) : null;      // 222번: 블라인드 무채색·중성 집은 커튼 겉지와 같은 방식 묶음에서 색을 고름
-    (gp ? gp.filter(c => c.tech === key) : ((row && row[side]) || [])).slice().sort((x, y) => Math.hypot(y.a, y.b) - Math.hypot(x.a, x.b)).forEach(c => {      // 160번: 또렷한 순 (밝은 순이면 옅은 색이 앞에 옴)
-        if (picks.length >= (n || 4)) return;
-        if (picks.some(p => Math.hypot(p.L - c.L, p.a - c.a, p.b - c.b) < 8)) return;
-        picks.push(c);
+    const hInfo = houseTypeOf(mc, room), cols = seatPoolColors('블라인드', room), out = [];
+    cols.forEach(c => {
+        const ax = pointAxisMatches(mc, c, room, hInfo);
+        POINT_AXIS_ORDER.forEach(k => { if (ax[k]) out.push(Object.assign({}, c, { tech: k, e: ax.deWall })); });
     });
-    return { term: POINT_TECH_TERM[key] || '', say: POINT_TECH_DESC[key] || '', hexes: picks.map(toHex).filter(Boolean) };
+    return out;
+}
+// 이 공간에서 고를 수 있는 포인트 4축 (후보 원단이 있는 축만, 실패 적은 순서 — 394번)
+function pointTechOptions(mc, category, room) {
+    if (!mc || !seatLabOk(mc.wall) || !seatLabOk(mc.floor)) return [];
+    const hInfo = houseTypeOf(mc, room), cols = seatPoolColors(category === '블라인드' ? '블라인드' : '겉지', room);
+    const has = {};
+    cols.forEach(c => {
+        const ax = pointAxisMatches(mc, c, room, hInfo);
+        POINT_AXIS_ORDER.forEach(k => { if (ax[k]) has[k] = true; });
+    });
+    return POINT_AXIS_ORDER.filter(k => has[k]).map(k => ({ key: k, term: POINT_TECH_TERM[k] }));
+}
+// 포인트 방식 설명 화면 (146·394번): 그 축으로 고를 수 있는 원단 색 몇 개(CIEDE2000 >= 8)와 쉬운 풀이
+function pointTechPreview(mc, category, key, n, room) {
+    const k = normPointTech(key) || key;
+    const toHex = c => c.hex || ((window.RoomColor && window.RoomColor.labToHex) ? window.RoomColor.labToHex(c.L, c.a, c.b) : null);
+    const picks = [];
+    if (mc && seatLabOk(mc.wall) && seatLabOk(mc.floor) && POINT_AXIS_ORDER.includes(k)) {
+        const hInfo = houseTypeOf(mc, room);
+        const cols = seatPoolColors(category === '블라인드' ? '블라인드' : '겉지', room)
+            .filter(c => pointAxisMatches(mc, c, room, hInfo)[k])
+            .sort((x, y) => pointAxisScore(k, x) - pointAxisScore(k, y));
+        cols.forEach(c => {
+            if (picks.length >= (n || 4)) return;
+            if (picks.some(p => techDE2000(p, c) < 8)) return;
+            picks.push(c);
+        });
+    }
+    return { term: POINT_TECH_TERM[k] || '', say: POINT_TECH_DESC[k] || '', hexes: picks.map(toHex).filter(Boolean) };
 }
 // ==============================================================
-// 세 자리 엔진 (188번): 4막 새 화면(189번)이 쓸 겉지 "색 한 장"의 세 자리와 속지 "빛 한 장"의 네 장을 계산만 함
-//  지금 화면·추천 점수·저장은 그대로(부르는 곳 없음). 숫자는 임시 — 가족 집 리허설 뒤 확정
-//  근거: Claude outputs/노트상세 1109c(차례·두께) · 1109e(반경·시험) · 1109f(포인트 세기·중지·속지 결) · 1109g(무채색 집 포인트)
+// 세 자리 엔진 (188·394번): 4막 새 화면(189번)이 쓸 겉지 "색 한 장"과 속지 "빛 한 장" 계산
 // ==============================================================
 const SEAT_CFG = {
     R: 8, RDark: 10,        // 자리 반경(밝기 차이는 0.7배로 셈). "완전히 어둡게요"일 때만 한 걸음 넓힘
-    step: 8,                // 한 톤 = 밝기 8 (스며들게 밝게·진하게)
+    step: 8,                // 한 톤 = 밝기 8 (밝게·진하게)
     tolMid: 8, tol: 5,      // 사이는 이어주는 색에서 밝기 ±8 안, 밝게·진하게는 목표 ±5 안에서 가장 가까운 곳
-    gapL: 3,                // 자리 색끼리 밝기 차이: 밝게는 사이보다 3 이상 밝게, 진하게는 3 이상 진하게(반경이 겹쳐 거꾸로 서는 것 막음)
-    minN: 3,                // 자리 두께: 원단 3종 이상이어야 자리(스며들게·무게감, 속지 첫 장). 포인트는 1종도 자리
-    wR: 9,                  // 무게감 자리 반경
-    pointCMax: 45,          // 색 있는 집 포인트: 채도 45 넘으면 뺌
-    pointDE: [15, 30, 50],  // 포인트 세기 = 벽과의 색 차(193번): 은근히 15~30 · 또렷이 30~50 · 과감히 50~. 15 아래는 스며들게 몫이라 뺌
-    pointDeepL: 20,         // 285번(결정 #421): 커튼 포인트 방식 묶음 — 또렷하지 않은 색은 벽보다 밝기 20 이상 짙어야 포인트(흰 벽 옆 옅은 오트밀 · 회녹색은 스며들게 몫)
-    pointMid: [22, 40, 60], // 세기마다 띠 가운데: 원단 수가 같은 이름끼리는 여기에 가까운 쪽이 얼굴, 자리 안 순서도 이 기준
-    grayCMin: 12,           // 무채색·중성 집 포인트 후보: 채도 12 이상(아래는 grayCMax 40 이하)
-    grayCMax: 40            // 무채색·중성 집 포인트: 채도 40 넘으면 뺌
+    gapL: 3,                // 자리 색끼리 밝기 차이: 밝게는 사이보다 3 이상 밝게, 진하게는 3 이상 진하게
+    minN: 3,                // 자리 두께: 원단 3종 이상이어야 자리(넓어 보이게·차분하게, 속지 첫 장). 포인트는 1종도 자리
+    wR: 9,                  // 차분하게 자리 반경
+    pointCMax: 38,          // 포인트 최대 채도 (394번: 초고채도 원색 제외)
+    pointDE: [12, 28, 46],  // 포인트 벽 최소 색 차이(CIEDE2000, 394번)
+    pointDeepL: 25,         // 깊이 있는 짙은 색 최소 밝기 차 (394번)
+    pointMid: [20, 36, 54], // 세기마다 띠 가운데
+    grayCMin: 6.5,          // 포인트 최소 채도 (394번)
+    grayCMax: 38            // 포인트 최대 채도 (394번)
 };
 // 겉지 빛 가림 맞음 정도: calculateFabricMatchScore의 빛 차단 표와 같은 숫자 (3 이상 맞음 · 0~2 괜찮음 · 음수 맨 뒤)
 const SEAT_BLOCK = {
@@ -1696,9 +1799,12 @@ function seatPoolColors(category, room) {
         if (full.length >= 3) pool = full;
     }
     const out = [];
-    pool.forEach(f => getFabricColors(f.id).filter(colorHasLab).forEach(c => {
-        out.push({ f, id: f.id, fabric: f.name, color: c.name, hex: c.hex || null, L: c.light, a: c.a, b: c.b });
-    }));
+    pool.forEach(f => {
+        const isWood = category === '블라인드' && typeof blindKind === 'function' && blindKind(f) === 'wood';      // 394번: 우드 블라인드 원목 vivid 제외 특례
+        getFabricColors(f.id).filter(colorHasLab).forEach(c => {
+            out.push({ f, id: f.id, fabric: f.name, color: c.name, hex: c.hex || null, L: c.light, a: c.a, b: c.b, isWood });
+        });
+    });
     out.side = category === '블라인드' ? 'blind' : (category === '속지' ? 'sheer' : 'drape');      // 298번: 포인트 기법 표(colorTechCounts)에서 읽을 줄
     return out;
 }
@@ -1753,18 +1859,20 @@ function seatCalm(mc, cols, room) {
     const dk = pick(base - SEAT_CFG.step, used, SEAT_CFG.tol, c => !top || c.L <= top.L - G);
     return [seatOut('light', '밝게', 'line', lt && lt.r, room), seatOut('mid', '사이', 'line', mid && mid.r, room), seatOut('deep', '진하게', 'line', dk && dk.r, room)];
 }
-// 무게감: 벽·바닥 중 어두운 쪽보다 아래에서 기운 셋 (안쪽 이름 — 손님 말은 189번)
+// 차분하게(짙은 톤): 벽·바닥 중 어두운 쪽보다 아래(L <= 42, C <= 12)에서 기운 셋 (394번 정렬)
 function seatWeight(mc, cols, room) {
     const w = mc.wall, fl = mc.floor, br = seatBridge(mc);
-    const Lt = Math.max(32, Math.min(w.L, fl.L, 48) - 3);
+    const Lt = Math.max(32, Math.min(w.L, fl.L, 45) - 3);
     const ch = Math.hypot(br.a, br.b);
     const hs = ch > 2 ? { a: br.a / ch * 6, b: br.b / ch * 6 } : { a: 0, b: 0 };
-    const targets = [['warm', '따뜻한 짙음', { L: Lt, a: 5, b: 12 }], ['house', '이 집 기운 짙음', { L: Lt, a: hs.a, b: hs.b }], ['cool', '차가운 짙음', { L: Lt, a: -2, b: -10 }]];
+    const targets = [['warm', '따뜻한 짙음', { L: Lt, a: 5, b: 10 }], ['house', '이 집 기운 짙음', { L: Lt, a: hs.a, b: hs.b }], ['cool', '차가운 짙음', { L: Lt, a: -2, b: -10 }]];
+    const lowC = cols.filter(c => Math.hypot(c.a, c.b) <= POINT_CFG.weightCMax);
+    const baseCols = lowC.length >= SEAT_CFG.minN ? lowC : cols;
     const used = new Set();
     return targets.map(([key, label, p]) => {
         let got = null;
         [0, -4, 4, -8, 8].some(dL => {      // 두께가 모자라면 밝기를 한 걸음씩 옮겨 다시
-            const r = seatRegion({ L: p.L + dL, a: p.a, b: p.b }, cols.filter(c => !used.has(seatName(c))), SEAT_CFG.wR);
+            const r = seatRegion({ L: p.L + dL, a: p.a, b: p.b }, baseCols.filter(c => !used.has(seatName(c))), SEAT_CFG.wR);
             if (r && r.n >= SEAT_CFG.minN) { got = r; return true; }
             return false;
         });
@@ -1772,56 +1880,22 @@ function seatWeight(mc, cols, room) {
         return seatOut(key, label, 'depth', got, room);
     });
 }
-// 포인트: 세기 셋(은근히·또렷이·과감히). 세기의 자 = 벽과의 색 차(193번, 밝기 가중 없음 — 벽 옆 커튼의 밝기 차를 눈이 그대로 봄)
-//  후보: 색 있는 집 = 기법 표(톤인톤·유사색·채도 대비·분열보색·보색)의 겉지 색(채도 45 이하), 무채색·중성 집 = 또렷한 색(pointVivid) 중 채도 12~40
-//  기법 이름은 색마다 그대로 붙음(이유 한 줄·사장님 쪽 이름표). 얼굴 = 그 띠에서 원단이 가장 많은 이름, 같으면 띠 가운데에 가까운 이름
-function seatWallDE(w, c) { return Math.sqrt(Math.pow(c.L - w.L, 2) + Math.pow(c.a - w.a, 2) + Math.pow(c.b - w.b, 2)); }
-function seatPoint(mc, cols, room, poolOnly) {      // 220번: poolOnly면 세기로 나누기 전의 후보 색 묶음(tech · e 붙음)만 돌려줌
+// 벽과의 색 차이: CIEDE2000 통일 (394번)
+function seatWallDE(w, c) { return techDE2000(w, c); }
+function seatPoint(mc, cols, room, poolOnly) {      // 394번: 새 포인트 4축(deep · muted · temp · vivid) 통합 후보
+    if (!mc || !seatLabOk(mc.wall) || !seatLabOk(mc.floor)) return [null, null, null];
     let r = null;
-    try { r = colorTechCounts(mc); } catch (e) { r = null; }
-    if (!r) return [null, null, null];
-    const w = mc.wall;
-    const hue = c => (Math.atan2(c.b, c.a) * 180 / Math.PI + 360) % 360;
-    const hd = (x, y) => { const d = Math.abs(x - y) % 360; return d > 180 ? 360 - d : d; };
-    let pool = [];
-    if (r.house === 'color') {
-        const KEYS = ['tint', 'analog', 'sat', 'split', 'comp'];
-        const byKey = {};
-        cols.forEach(c => { byKey[c.id + '__' + c.color] = c; });      // 거른 뒤 남은 색만
-        r.rows.forEach(row => {
-            if (!KEYS.includes(row.key)) return;
-            (row[cols.side || 'drape'] || []).forEach(x => {      // 298번: 블라인드는 기법 표의 블라인드 줄
-                const c = byKey[x.id + '__' + x.color];
-                if (c && Math.hypot(c.a, c.b) <= SEAT_CFG.pointCMax) pool.push(Object.assign({}, c, { tech: row.key }));
-            });
-        });
-        // 209번: 집 색과 색상각 60~135° 떨어진 또렷한 색은 기법 표 어느 줄에도 없어(3색은 표에서 뺌) 딥 그린 같은 색이 원단이 있어도 안 나오던 것 → 포인트 후보에 넣음
-        //  이유 한 줄은 가까운 쪽 기법: 97.5° 아래 유사색, 위는 분열보색. 같은 색이 두 번 들어가도 아래에서 하나로 걸러짐
-        const T = colorTechCfg(), refH = hue(r.ref);
-        cols.forEach(c => {
-            const dh = hd(hue(c), refH);
-            if (dh > T.analogHue && dh < 135 && Math.hypot(c.a, c.b) <= SEAT_CFG.pointCMax && pointVivid(c, T)) pool.push(Object.assign({}, c, { tech: dh < 97.5 ? 'analog' : 'split' }));
-        });
-    } else {
-        const fl = mc.floor, v = Math.hypot(w.a, w.b) >= 2 ? w : fl;      // 숨은 기운: 벽이 먼저, 벽이 거의 무채색이면 바닥
-        let tone = v.b < 0 ? 'cool' : (Math.hypot(v.a, v.b) >= 1.5 ? 'warm' : 'neutral');
-        if (windowDirOf(room && room.windowDir).includes('N')) tone = tone === 'warm' ? 'neutral' : 'cool';      // 북쪽 창: 차가운 쪽으로 한 칸
-        const up = tone === 'cool' ? 250 : 95, T = colorTechCfg();
-        cols.forEach(c => {
-            const C = Math.hypot(c.a, c.b);
-            if (C < SEAT_CFG.grayCMin || C > SEAT_CFG.grayCMax || !pointVivid(c, T)) return;
-            // 기법 이름은 세기와 떼어 색 자체로(193번): 짙은 색(밝기 42 이하) = 밝기 대비, 숨은 기운 쪽(±70°) = 웜·쿨(중립이면 톤인톤), 그 밖 = 반대 기운
-            const tech = c.L <= 42 ? 'value' : (tone === 'neutral' ? 'tint' : (hd(hue(c), up) <= 70 ? tone : 'opp'));
-            pool.push(Object.assign({}, c, { tech }));
-        });
-    }
-    const seen = new Set();
-    pool = pool.filter(c => { const k = c.id + '__' + c.color; if (seen.has(k)) return false; seen.add(k); return true; })
-        .map(c => Object.assign(c, { e: seatWallDE(w, c) }));
-    if (poolOnly) return pool;      // 220번: 방식 묶음(seatDrapeTechs)이 씀
-    // 209번: 과감히 자리에 와야 할 계열이 짙은 찬색(딥 그린·네이비)인데 그 계열 원단이 후보에 하나도 없으면 → 그 목표 색에 가장 가까운 이름을 얼굴로(195번 기록 pointWantRecord가 씀). 손님 장 한 줄은 222번에 없앰
+    try { r = colorTechCounts(mc, null, room); } catch (e) { r = null; }
+    const hInfo = houseTypeOf(mc, room);
+    const pool = [];
+    (cols || []).forEach(c => {
+        const ax = pointAxisMatches(mc, c, room, hInfo);
+        const tech = POINT_AXIS_ORDER.find(k => ax[k]);
+        if (tech) pool.push(Object.assign({}, c, { tech, e: ax.deWall }));
+    });
+    if (poolOnly) return pool;
     let lack = null;
-    try { const wb = pointWants(mc, room, r).bold; if (wb.t && POINT_NEAR_SAY[wb.want] && !pool.some(c => pointFamilyOf(c) === wb.want)) lack = wb; } catch (e) { lack = null; }
+    try { const wb = r && pointWants(mc, room, r).bold; if (wb && wb.t && POINT_NEAR_SAY[wb.want] && !pool.some(c => pointFamilyOf(c) === wb.want)) lack = wb; } catch (e) { lack = null; }
     const B = SEAT_CFG.pointDE, MID = SEAT_CFG.pointMid, used = new Set();
     return [['soft', '은근히'], ['clear', '또렷이'], ['bold', '과감히']].map(([key, label], i) => {
         const lo = B[i], hi = i + 1 < B.length ? B[i + 1] : Infinity, mid = MID[i];
@@ -1830,41 +1904,40 @@ function seatPoint(mc, cols, room, poolOnly) {      // 220번: poolOnly면 세�
             const n = seatName(c) || '?', o = byName[n] = byName[n] || { name: n, ids: new Set(), sum: 0, items: [] };
             o.ids.add(c.id); o.sum += c.e; o.items.push(c);
         });
-        const off = o => Math.abs(o.sum / o.items.length - mid);      // 이름의 평균 색 차가 띠 가운데에서 얼마나 먼가
+        const off = o => Math.abs(o.sum / o.items.length - mid);
         let names = Object.keys(byName).map(k => byName[k]).sort((x, y) => y.ids.size - x.ids.size || off(x) - off(y));
-        if (key === 'bold' && lack) { const dn = o => Math.min(...o.items.map(c => seatWallDE(lack.t, c))); names = names.slice().sort((x, y) => dn(x) - dn(y)); }      // 209번: 목표 색에 가까운 이름부터
-        const top = names.find(o => !used.has(o.name));      // 앞 세기에서 쓴 이름은 얼굴로 안 씀
+        if (key === 'bold' && lack) { const dn = o => Math.min(...o.items.map(c => seatWallDE(lack.t, c))); names = names.slice().sort((x, y) => dn(x) - dn(y)); }
+        const top = names.find(o => !used.has(o.name));
         if (!top) return null;
         used.add(top.name);
-        // 원단마다 한 번: 얼굴 이름 색 먼저, 그다음 다른 이름(위 차례). 이름 안에서는 띠 가운데에 가까운 색부터 — 열림에서 넘기는 순서
         const items = [], fids = new Set();
         [top].concat(names.filter(o => o !== top)).forEach(o => o.items
             .slice().sort((x, y) => Math.abs(x.e - mid) - Math.abs(y.e - mid))
             .forEach(c => { if (!fids.has(c.id)) { fids.add(c.id); items.push(Object.assign({}, c, { d: items.length })); } }));
-        const out = seatOut(key, label, 'strength', { name: top.name, n: items.length, items, rep: items[0] }, room);
-        return out;
+        return seatOut(key, label, 'strength', { name: top.name, n: items.length, items, rep: items[0] }, room);
     });
 }
-// 220번: 겉지 포인트 방식 자리 — seatPoint와 같은 후보 색을 세기가 아니라 방식(기법)마다 묶음. 손님이 방식을 먼저 고름(11-11 결정)
-//  색 있는 집: 톤인톤·유사색·채도 대비·분열보색·보색 / 무채색·중성 집(1109g): 숨은 기운 쪽(웜·쿨 포인트, 기운이 없으면 톤인톤)·반대 온도·밝기 대비
-//  → { feel: 'point', house, seats: [{ key: 방식, name: 방식 이름, hex·L·a·b: 가장 또렷한 색, fabrics }], at: 0 } · 후보가 없으면 null. 원단은 방식마다 한 번(가장 또렷한 색)
-function seatDrapeTechs(room, cat) {      // 298번: cat '블라인드'면 블라인드 원단으로(없으면 겉지)
+// 394번: 새 포인트 4축 자리 — 실패 적은 순(deep · muted · temp · vivid), 후보 0색 축 자동 숨김
+function seatDrapeTechs(room, cat) {
     const mc = room && room.measuredColor;
     if (!mc || !seatLabOk(mc.wall) || !seatLabOk(mc.floor)) return null;
-    let r = null;
-    try { r = colorTechCounts(mc); } catch (e) { r = null; }
-    if (!r) return null;
-    const pool = (seatPoint(mc, seatPoolColors(cat || '겉지', room), room, true) || []).filter(c => c && c.e >= SEAT_CFG.pointDE[0]      // 221번: 벽과의 색 차 15 아래는 스며들게 몫이라 뺌(193번 세기 방식과 같은 거름)
-        && (pointVivid(c) || (mc.wall.L - c.L) >= SEAT_CFG.pointDeepL));      // 285번(결정 #421): 또렷하거나, 벽보다 눈에 띄게 짙은 색만 포인트
-    const ORDER = ['tint', 'warm', 'cool', 'analog', 'sat', 'opp', 'split', 'comp', 'value'];      // 순한 것부터 (120번 차례에 맞춤)
-    const seats = ORDER.map(k => {
-        const all = pool.filter(c => c.tech === k).sort((x, y) => Math.hypot(y.a, y.b) - Math.hypot(x.a, x.b));      // 또렷한 순 (160번)
+    const hInfo = houseTypeOf(mc, room);
+    const cols = seatPoolColors(cat || '겉지', room);
+    const byAxis = { deep: [], muted: [], temp: [], vivid: [] };
+    cols.forEach(c => {
+        const ax = pointAxisMatches(mc, c, room, hInfo);
+        POINT_AXIS_ORDER.forEach(k => {
+            if (ax[k]) byAxis[k].push(Object.assign({}, c, { tech: k, e: ax.deWall }));
+        });
+    });
+    const seats = POINT_AXIS_ORDER.map(k => {
+        const all = byAxis[k].slice().sort((x, y) => pointAxisScore(k, x) - pointAxisScore(k, y));
         const items = [], fids = new Set();
         all.forEach(c => { if (!fids.has(c.id)) { fids.add(c.id); items.push(Object.assign({}, c, { d: items.length })); } });
         if (!items.length) return null;
         return seatOut(k, POINT_TECH_TERM[k], 'tech', { name: POINT_TECH_TERM[k], n: items.length, items, rep: items[0] }, room);
     }).filter(Boolean);
-    return seats.length ? { feel: 'point', house: r.house, seats, at: 0 } : null;
+    return seats.length ? { feel: 'point', house: hInfo.houseType, baseTemp: hInfo.baseTemp, seats, at: 0 } : null;
 }
 // 겉지 세 자리. room: 공간(measuredColor 벽·바닥 필요), feel: 'calm' | 'weight' | 'point'(없으면 room.ownPres)
 //  → { feel, house, seats: [자리…](못 채운 자리는 빼서 두 장일 수 있음), gaps: [못 채운 자리 이름], at: 첫 장 번호 }. 못 하면 null
@@ -1895,7 +1968,7 @@ function seatDrape(room, feel, cat) {      // 298번: cat '블라인드'면 블�
 //  거름: 판매가·색값·손님 추천 숨김은 categoryPool, 겉지 "완전히 어둡게요"는 seatPoolColors(181번), 겉지는 빛 가림 표(SEAT_BLOCK)에서 음수인 원단도 뺌.
 //  "완전히 어둡게요"면 속지는 쓰지 않음(속지 커튼 카드 없음). 블라인드 종류 거름(blindKindPool)은 아직 종류를 안 골랐으니 쓰지 않음
 // ==============================================================
-const CF_NEAR = 10;      // 228번: 구성 카드 원단이 색 칸에서 이만큼(ΔE) 안일 때만 (14_색_원리 "10 아래 비슷". 11-13 시험 집 셋에서 6~12 사이 카드 수 차이가 작음)
+const CF_NEAR = 8;      // 394번: 색으로 고르기 근접 매칭(CIEDE2000 <= 8)
 const CF_COMPS = [['double', 'drape'], ['drape_only', 'drape'], ['sheer_only', 'sheer'], ['blind_only', 'blind']];      // 구성 → 원단 겹 (색 차가 같을 때 이 차례)
 function colorFirstCols(room) {
     const t = SEAT_BLOCK[room && room.lightBlock];
@@ -1904,46 +1977,37 @@ function colorFirstCols(room) {
     const blind = seatPoolColors('블라인드', room);
     return { drape, sheer, blind };
 }
-// 색 하나(c: L·a·b)가 이 집 벽·바닥과 어떤 관계인지 — 지금 엔진 자리의 이유 문장을 빌리려고 나눔. → { feel, key, tech, house } (벽·바닥 색이 없으면 null)
-//  calm(스며들게: 벽–바닥 선 가까이 또는 벽과 색 차 15 아래, key light·mid·deep) · weight(무게감: 어두운 쪽보다 짙고 흐린 색, key warm·house·cool)
-//  point(포인트: seatPoint 후보와 같은 채도·또렷함, key = 기법) · none(어느 자리에도 안 듦: key strong = 채도가 높음 / other = 그 밖)
+// 색 하나(c: L·a·b)와 이 집 벽·바닥의 관계 (394번): 새 포인트 4축 통합 + 일상 회색·그레이지 오경고 구제 B안
 function colorFirstSeat(mc, c, room) {
     if (!mc || !seatLabOk(mc.wall) || !seatLabOk(mc.floor) || !c || typeof c.L !== 'number' || typeof c.a !== 'number' || typeof c.b !== 'number') return null;
-    let r = null;
-    try { r = colorTechCounts(mc); } catch (e) { r = null; }
-    const house = r ? r.house : null;
-    const w = mc.wall, fl = mc.floor, br = seatBridge(mc), C = Math.hypot(c.a, c.b);
+    const hInfo = houseTypeOf(mc, room);
+    const house = hInfo.houseType, baseTemp = hInfo.baseTemp;
+    const w = mc.wall, br = seatBridge(mc), C = Math.hypot(c.a, c.b);
     const onLine = roomLinkDistance(c, Object.assign({}, mc, { bridge: br }), 'bridge') != null;
-    if (onLine || seatWallDE(w, c) < SEAT_CFG.pointDE[0]) {
-        return { feel: 'calm', key: c.L >= br.L + 4 ? 'light' : (c.L <= br.L - 4 ? 'deep' : 'mid'), tech: null, house };
+    const deWall = techDE2000(w, c);
+    if (onLine || deWall < POINT_CFG.deMin) {
+        return { feel: 'calm', key: c.L >= br.L + 4 ? 'light' : (c.L <= br.L - 4 ? 'deep' : 'mid'), tech: null, house, baseTemp };
     }
-    const Lt = Math.max(32, Math.min(w.L, fl.L, 48) - 3);
-    if (c.L <= Lt + 6 && C <= 15) {      // seatWeight의 목표 밝기 근처 · 흐린 색
-        const ch = Math.hypot(br.a, br.b), hs = ch > 2 ? { a: br.a / ch * 6, b: br.b / ch * 6 } : { a: 0, b: 0 };
-        const T3 = [['warm', { a: 5, b: 12 }], ['house', hs], ['cool', { a: -2, b: -10 }]];
-        const key = T3.slice().sort((x, y) => Math.hypot(c.a - x[1].a, c.b - x[1].b) - Math.hypot(c.a - y[1].a, c.b - y[1].b))[0][0];
-        return { feel: 'weight', key, tech: null, house };
+    const ax = pointAxisMatches(mc, c, room, hInfo);
+    if (c.L <= POINT_CFG.weightLMax && C <= POINT_CFG.weightCMax) {
+        return { feel: 'weight', key: c.b <= -3 ? 'cool' : (c.b >= 4 ? 'warm' : 'house'), tech: null, house, baseTemp };
     }
-    if (!r) return { feel: 'none', key: 'other', tech: null, house };
-    const T = colorTechCfg(), hue = x => (Math.atan2(x.b, x.a) * 180 / Math.PI + 360) % 360;
-    const hd = (x, y) => { const d = Math.abs(x - y) % 360; return d > 180 ? 360 - d : d; };
-    if (house === 'color') {
-        if (C > SEAT_CFG.pointCMax) return { feel: 'none', key: 'strong', tech: null, house };
-        if (!pointVivid(c, T)) return { feel: 'none', key: 'other', tech: null, house };
-        const dh = hd(hue(c), hue(r.ref)), refC = Math.hypot(r.ref.a, r.ref.b);
-        const tech = dh <= T.toneHue ? (C - refC >= T.satDC ? 'sat' : 'tint') : (dh < 97.5 ? 'analog' : (dh < 150 ? 'split' : 'comp'));
-        return { feel: 'point', key: tech, tech, house };
+    if (ax.deep) return { feel: 'point', key: 'deep', tech: 'deep', house, baseTemp };
+    if (ax.muted) return { feel: 'point', key: 'muted', tech: 'muted', house, baseTemp };
+    if (ax.temp) return { feel: 'point', key: 'temp', tech: 'temp', house, baseTemp };
+    if (ax.vivid) return { feel: 'point', key: 'vivid', tech: 'vivid', house, baseTemp };
+    if (C > POINT_CFG.vividCMax) return { feel: 'none', key: 'strong', tech: null, house, baseTemp };
+    // B안 보완 (394번): 일상 무채색·저채도 중성 톤은 오경고 대신 차분한 무난 톤(calm:neutral)으로 구제
+    if (((!POINT_CHROMATIC_FAMS.includes(ax.fam) || (ax.h >= 40 && ax.h <= 100)) && C < 12) || C < POINT_CFG.mutedCMin) {
+        return { feel: 'calm', key: 'neutral', tech: null, house, baseTemp };
     }
-    if (C > SEAT_CFG.grayCMax) return { feel: 'none', key: 'strong', tech: null, house };
-    const p = (seatPoint(mc, [Object.assign({ id: '_cf', color: '_cf' }, c)], room, true) || [])[0];      // 무채색·중성 집: seatPoint 후보 규칙 그대로(채도 12~40 · 또렷함 → 밝기 대비·웜·쿨·톤인톤·반대 온도)
-    if (p && p.tech) return { feel: 'point', key: p.tech, tech: p.tech, house };
-    return { feel: 'none', key: 'other', tech: null, house };
+    return { feel: 'none', key: 'other', tech: null, house, baseTemp };
 }
-// 색 칸 하나의 구성 카드: 구성마다 가장 가까운 원단 하나 · 색이 가까운 순
+// 색 칸 하나의 구성 카드: 구성마다 가장 가까운 원단 하나 · CIEDE2000 가까운 순 (394번)
 function colorFirstComps(cols, p) {
     const best = list => {
         let b = null;
-        list.forEach(c => { const d = colorDistance(c, p); if (d <= CF_NEAR && (!b || d < b.d)) b = { id: c.id, color: c.color, hex: c.hex, L: c.L, a: c.a, b: c.b, d }; });
+        list.forEach(c => { const d = techDE2000(c, p); if (d <= CF_NEAR && (!b || d < b.d)) b = { id: c.id, color: c.color, hex: c.hex, L: c.L, a: c.a, b: c.b, d }; });
         return b;
     };
     const got = { drape: best(cols.drape), sheer: best(cols.sheer), blind: best(cols.blind) };
@@ -1964,7 +2028,7 @@ function colorFirstChips(room) {
     let chips = Object.keys(groups).map(k => {
         const g = groups[k], rep = g.items.slice().sort((x, y) => colorDistance(x, g.ref) - colorDistance(y, g.ref))[0];      // 칸 색 = 그 이름 기준 색에 가장 가까운 실제 원단 색
         const seat = colorFirstSeat(mc, rep, room);
-        return { name: g.name, hex: rep.hex || '#efece6', L: rep.L, a: rep.a, b: rep.b, seat, front: !!seat && seat.feel === 'calm', link: roomLinkDistance(rep, mcB, 'bridge'), comps: colorFirstComps(cols, rep) };
+        return { name: g.name, hex: rep.hex || '#efece6', L: rep.L, a: rep.a, b: rep.b, seat, front: !!seat && seat.feel === 'calm' && seat.key !== 'neutral', link: roomLinkDistance(rep, mcB, 'bridge'), comps: colorFirstComps(cols, rep) };      // 394번
     }).filter(x => x.comps.length);
     if (!chips.length) return null;
     const hue = x => (Math.atan2(x.b, x.a) * 180 / Math.PI + 360) % 360, gray = x => (Math.hypot(x.a, x.b) < 8 ? 1 : 0);
@@ -1981,7 +2045,7 @@ function colorFirstNear(room, kind, cf) {
     if (!cf || typeof cf.L !== 'number') return [];
     const cols = colorFirstCols(room)[kind] || [];
     const best = {};
-    cols.forEach(c => { const d = colorDistance(c, cf); if (d <= CF_NEAR && (!best[c.id] || d < best[c.id].d)) best[c.id] = Object.assign({}, c, { d }); });
+    cols.forEach(c => { const d = techDE2000(c, cf); if (d <= CF_NEAR && (!best[c.id] || d < best[c.id].d)) best[c.id] = Object.assign({}, c, { d }); });
     const mine = cols.find(c => c.id === cf.fabricId && c.color === cf.colorName);
     if (mine) best[mine.id] = Object.assign({}, mine, { d: -1 });
     return Object.keys(best).map(k => best[k]).sort((x, y) => x.d - y.d)
@@ -2054,7 +2118,7 @@ function pointWantColor(w, fam, m) {
 // 집의 색 방향(색상각): 색 있는 집 = 기준색(colorTechCounts ref), 무채색·중성 집 = 포인트 숨은 기운(seatPoint와 같은 식: 웜·중립 95° · 쿨 250°)
 function pointHouseHue(mc, room, r) {
     const hue = c => (Math.atan2(c.b, c.a) * 180 / Math.PI + 360) % 360;
-    if (r.house === 'color') return hue(r.ref);
+    if (r.house === 'color' || r.houseType === 'vivid_wall') return hue(r.ref);
     const w = mc.wall, v = Math.hypot(w.a, w.b) >= 2 ? w : mc.floor;
     let tone = v.b < 0 ? 'cool' : (Math.hypot(v.a, v.b) >= 1.5 ? 'warm' : 'neutral');
     if (windowDirOf(room && room.windowDir).includes('N')) tone = tone === 'warm' ? 'neutral' : 'cool';
@@ -2127,25 +2191,32 @@ function colorPlanMode(room, category) {
     return room.linkDir ? 'harmony' : null;
 }
 let colorPointMemo = { key: '', t: 0, set: null };
-function colorPointSet(mc, accent, side, room) {      // 222번: room(창 방향) — 블라인드 무채색·중성 집
+function colorPointSet(mc, accent, side, room) {      // 394번: categoryPool 순회(캐시 오염 방지) · weight('value') 전용 분기 · 새 4축 통합
     side = side || 'drape';
     const key = JSON.stringify([mc.wall, mc.floor, mc.bridge, mc.bridgeK, mc.furniture, accent, side, windowDirOf(room && room.windowDir)]);
-    if (colorPointMemo.key === key && Date.now() - colorPointMemo.t < 5000) return colorPointMemo.set;      // 한 화면 그리는 동안만 기억
+    if (colorPointMemo.key === key && Date.now() - colorPointMemo.t < 5000) return colorPointMemo.set;
     const set = new Set();
-    let keys = COLOR_ACCENT_TECHS[accent] || [];
-    let r = null;
-    try { r = colorTechCounts(mc); } catch (e) { r = null; }
-    const gp = side === 'blind' ? blindGrayPool(mc, room) : null;      // 222번: 블라인드 무채색·중성 집 = 커튼 겉지와 같은 방식 묶음. 맡김이면 모든 방식
-    if (gp) {
-        const ks = (accent === 'point' || accent === 'color') ? BLIND_GRAY_TECHS : [accent];
-        gp.filter(c => ks.includes(c.tech)).forEach(c => set.add(c.id + '__' + c.color));
-        colorPointMemo = { key, t: Date.now(), set };
-        return set;
+    const cat = side === 'blind' ? '블라인드' : (side === 'sheer' ? '속지' : '겉지');
+    let pool = [];
+    try { pool = window.concierge && window.concierge.categoryPool ? window.concierge.categoryPool(cat) : []; } catch (e) { pool = []; }
+    if (mc && seatLabOk(mc.wall) && seatLabOk(mc.floor)) {
+        if (accent === 'value') {      // 차분하게요(pres==='weight') 전용: seatWeight 기준(L <= Lt+6, C <= 12)과 정렬
+            const maxL = Math.max(32, Math.min(mc.wall.L, mc.floor.L, 45) - 3) + 6;
+            pool.forEach(f => getFabricColors(f.id).filter(colorHasLab).forEach(c => {
+                if (c.light <= maxL && Math.hypot(c.a, c.b) <= POINT_CFG.weightCMax) set.add(f.id + '__' + c.name);
+            }));
+        } else {
+            const keys = COLOR_ACCENT_TECHS[accent] || (normPointTech(accent) ? [normPointTech(accent)] : POINT_AXIS_ORDER);
+            const hInfo = houseTypeOf(mc, room);
+            pool.forEach(f => {
+                const isWood = side === 'blind' && typeof blindKind === 'function' && blindKind(f) === 'wood';
+                getFabricColors(f.id).filter(colorHasLab).forEach(c => {
+                    const ax = pointAxisMatches(mc, { L: c.light, a: c.a, b: c.b, isWood }, room, hInfo);
+                    if (keys.some(k => ax[k])) set.add(f.id + '__' + c.name);
+                });
+            });
+        }
     }
-    if (r && accent === 'point') {
-        keys = r.gray ? ['warm', 'cool'] : (r.house === 'neutral' ? ['opp', 'tint'] : ['comp', 'split', 'analog', 'sat', 'tint']);
-    }
-    if (r) r.rows.filter(x => keys.includes(x.key)).forEach(x => (x[side] || []).forEach(c => set.add(c.id + '__' + c.color)));
     colorPointMemo = { key, t: Date.now(), set };
     return set;
 }

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261423';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261424';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -192,8 +192,8 @@ function ticketToneWord(r, c) {
         const dL = Math.abs(fab.L - w.L), dC = Math.abs(fab.C - w.C);
         let dh = Math.abs(Math.atan2(fab.b, fab.a) - Math.atan2(w.b, w.a)) * 180 / Math.PI; if (dh > 180) dh = 360 - dh;
         const same = (fab.C < 6 && w.C < 6) || (fab.C >= 6 && w.C >= 6 && dh <= 30);
-        if (same) return dL >= 8 ? `${word}과 톤온톤` : `${word}과 비슷한 색`;
-        if (fab.C >= 6 && w.C >= 6 && dL < 10 && dC < 10) return `${word}과 톤인톤`;
+        if (same) return dL >= 8 ? `${word}과 같은 계열의 다른 밝기` : `${word}과 비슷한 색`;      // 394번
+        if (fab.C >= 6 && w.C >= 6 && dL < 10 && dC < 10) return `${word}과 비슷한 밝기의 다른 색`;
     }
     return '';
 }
@@ -1250,7 +1250,7 @@ function houseDiagnosis(s, raw, sameAs) {
 // 분위기 말 (118번): 커튼 느낌(pres) × 겉지 결(tex). 겉지가 없으면 커튼 느낌만. 답이 없으면 빈 말
 const HOUSE_MOOD_WORD = {
     calm:   { smooth: '은은하고 차분한', fluffy: '은은하고 포근한', texture: '은은하고 자연스러운', '': '은은한' },
-    weight: { smooth: '단정하고 깊은', fluffy: '아늑하고 묵직한', texture: '깊고 자연스러운', '': '차분하고 깊은' },
+    weight: { smooth: '단정하고 깊은', fluffy: '아늑하고 차분한', texture: '깊고 자연스러운', '': '차분하고 깊은' },      // 394번
     point:  { smooth: '산뜻하고 또렷한', fluffy: '따뜻하고 생기 있는', texture: '생기 있고 자연스러운', '': '또렷한' }
 };
 function houseMoodWord(pres, tex, hasDrape) {
@@ -1377,7 +1377,7 @@ function houseBrief(sp) {
 //  이름표는 명조 17 이름 + 고딕 15 색 이름(muted), 조각·다른 이름표와 겹치지 않는 자리로. 900×520 좌표, ctx는 미리 옮기고 늘려 둠
 const HOUSE_MAP_W = 900, HOUSE_MAP_H = 520;
 const HOUSE_LINE_NEAR = 7;       // 원단이 벽–바닥 선에서 이 안(밝기·따뜻함 칸 거리)이면 "선 가까이"
-const HOUSE_MAP_LEAD = '선은 공간마다 벽 색과 바닥 색을 이어, 두 색의 관계를 보여 줍니다. 커튼이 선 가까이 있으면 벽과 바닥을 자연스럽게 잇고, 선에서 멀어지면 무게나 포인트가 됩니다.';      // 148번
+const HOUSE_MAP_LEAD = '선은 공간마다 벽 색과 바닥 색을 이어, 두 색의 관계를 보여 줍니다. 커튼이 선 가까이 있으면 벽과 바닥을 자연스럽게 잇고, 선에서 멀어질수록 공간이 차분하고 깊어지거나 창가가 포인트가 됩니다.';      // 148·394번
 //  o.sel (141번): 고른 공간 번호 — 그 공간만 조각·선이 진하고 이름표(품목 + 색 이름), 나머지는 흐리게(18%) 자리만. 누를 자리 [{x1,y1,x2,y2,room}]를 돌려줌
 //  o: { W, H, nf, cf } — 저장 이미지는 지도를 줄이지 않고 종이 글자(75번 F4)로 그림. 없으면 화면 크기(900×520 · 17 · 15)
 function drawHouseMap(ctx, sp, bg, o) {
@@ -1527,8 +1527,8 @@ function houseRoomLines(sp) {
             }
             if (Math.abs(dL) >= Math.abs(db)) {
                 if (dL < 0 && typeof pointVivid === 'function' && pointVivid(f.lab)) return '짙고 또렷한 색이라, 창가에 포인트가 됩니다.';      // 183번: 와인처럼 또렷한 짙은 색은 무게가 아니라 포인트 (차콜과 같은 말이 되지 않게)
-                if (dL < 0) return f.lab.L < fl.L ? '바닥보다 짙은 색이라, 공간이 묵직해 보입니다.' : '선보다 짙은 쪽이라, 공간이 차분해 보입니다.';
-                return f.lab.L > w.L ? '벽보다 밝은 색이라, 닫아 두면 창 쪽이 환하게 보입니다.' : '선보다 밝은 쪽이라, 창 쪽이 가볍게 보입니다.';
+                if (dL < 0) return f.lab.L < fl.L ? '바닥보다 짙은 색이라, 창가가 깊이감 있게 중심을 잡아 줍니다.' : '벽·바닥보다 짙은 색이라, 공간이 차분해 보입니다.';      // 394번
+                return f.lab.L > w.L ? '벽보다 밝은 색이라, 닫아 두면 창 쪽이 환하게 보입니다.' : '벽·바닥보다 밝은 색이라, 창 쪽이 환해 보입니다.';
             }
             if (typeof pointVivid === 'function' && !pointVivid(f.lab)) return `벽과 바닥보다 ${db > 0 ? '따뜻한' : '차가운'} 쪽이지만 색이 옅어, 공간이 ${db > 0 ? '포근해' : '차분해'} 보입니다.`;      // 160번: 회색을 포인트라 하지 않음
             return `벽과 바닥보다 ${db > 0 ? '따뜻한' : '차가운'} 색이라, 창가에 포인트가 됩니다.`;
