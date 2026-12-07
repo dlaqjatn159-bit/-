@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261426';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261427';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // final.js — 고객 화면 최종 제안: 도록(76번)·조각보·쇼룸 시트·종이 쪽 넘기기·크게 보기 (130-4③에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -318,11 +318,11 @@
         let h = '<div class="fin-ed-bar">';
         h += '<button type="button" class="fin-ed-back" onclick="window.concierge.goToSpaceCanvas()">← 공간 추가·수정</button>';
         h += '<nav class="fin-ed-nav" aria-label="제안서 목차">';
-        // 345번(결정 #540): 목차의 '공간의 색과 빛' 칸은 없앰 — '공간 제안'과 합쳐 공간마다 한 장
-        if (configuredRooms.length) h += '<button type="button" data-sec="finSecWhy" onclick="window.concierge.scrollFinalSec(\'finSecWhy\')">공간 제안</button>';
-        h += '<button type="button" data-sec="finSecEst" onclick="window.concierge.scrollFinalSec(\'finSecEst\')">견적서</button>';
+        // 345·397번(결정 #540·#647): 공간 제안 → 밤에는 이렇게 보입니다 → 견적서 순서
         const night = (typeof houseNightOf === 'function') ? houseNightOf(data) : null;      // 131번
+        if (configuredRooms.length) h += '<button type="button" data-sec="finSecWhy" onclick="window.concierge.scrollFinalSec(\'finSecWhy\')">공간 제안</button>';
         if (night) h += '<button type="button" data-sec="finSecNight" onclick="window.concierge.scrollFinalSec(\'finSecNight\')">밤에는 이렇게 보입니다</button>';
+        h += '<button type="button" data-sec="finSecEst" onclick="window.concierge.scrollFinalSec(\'finSecEst\')">견적서</button>';
         // 334번: 막대의 [시공 날짜] · [계약]은 뺌 — 견적서 끝 [계약하기 →] 흐름(333번)이 금액 · 동의 · 시공 가능일을 한 줄로 맡음
         h += '<button type="button" class="is-save" onclick="window.concierge.saveQuote()">견적서 저장</button>';
         h += '</nav></div>';
@@ -384,7 +384,26 @@
             h += '</section>';
         }
 
-        // [마지막 섹션] 호텔 인보이스 스타일 견적서 (0.5px 초세선, 76번)
+        // [밤에는 이렇게 보입니다] 397번(결정 #647): 견적서 바로 앞 · 밝은 종이 톤 · 대표 공간 입체 방 밤 그림 2장(하얀 천장등 vs 추천 색온도 간접조명 · 못 그리면 조각보 fallback)
+        if (night) {
+            const cv = cells => '<div class="jg-cv">' + cells.map(c => `<span class="jg-c" style="left:calc(${c.x / 16 * 100}% + 1.5px);top:calc(${c.y / 10 * 100}% + 1.5px);width:calc(${c.w / 16 * 100}% - 3px);height:calc(${c.h / 10 * 100}% - 3px);background:${c.hex}"></span>`).join('') + '</div>';
+            h += '<section class="fin-night" id="finSecNight">';
+            h += `<div class="jg-sec-head fin-night-top"><h2 class="jg-sec-ttl font-serif-kr">밤에는 이렇게 보입니다</h2><span class="fin-night-sub">${esc(night.room)} 기준 · 추천 색온도 <em>${esc(night.k)}K</em></span></div>`;
+            h += '<div class="fin-night-pair">' + [['ceil', night.before], ['cove', night.after]].map(([mode, cells], i) => `<figure><div class="fin-night-q" data-night-still="${mode}" data-night-room="${esc(night.room)}" data-night-k="${esc(night.k)}">${cv(cells)}</div><figcaption>${esc(night.caps[i])}</figcaption></figure>`).join('') + '</div>';
+            h += '<div class="fin-night-times">' + night.times.map(t => `<div><h3 class="font-serif-kr">${esc(t.t)}</h3><p class="font-serif-kr">${esc(t.p)}</p></div>`).join('') + '</div>';
+            const spec = night.lamp.spec.map(x => x === night.lamp.kTxt ? `<em>${esc(x)}</em>` : esc(x)).join(' · ');
+            const lampSvg = '<svg viewBox="0 0 44 64" aria-hidden="true"><path d="M12 10 L32 10 L27 18 L17 18 Z" fill="none" stroke="currentColor" stroke-width="1.2"/><line x1="22" y1="18" x2="22" y2="60" stroke="currentColor" stroke-width="1.2"/><line x1="15" y1="60" x2="29" y2="60" stroke="currentColor" stroke-width="1.2"/><path d="M14 6 L22 1 L30 6" fill="none" stroke="#c7853a" stroke-width="1.2"/></svg>';      // 136·397번: 밝은 종이 위 금빛 선
+            const A = night.lamp.alt;
+            const lineSvg = '<svg viewBox="0 0 44 64" aria-hidden="true"><rect x="4" y="6" width="36" height="8" fill="none" stroke="currentColor" stroke-width="1.2"/><line x1="7" y1="17" x2="37" y2="17" stroke="#c7853a" stroke-width="1.8"/><path d="M10 21 L6 58 M22 21 L22 58 M34 21 L38 58" stroke="#c7853a" stroke-width="1" opacity=".55"/></svg>';
+            const aSpec = A ? A.spec.map(x => x === A.kTxt ? `<em>${esc(x)}</em>` : esc(x)).join(' · ') : '';
+            h += `<div class="fin-night-base"><div class="fin-night-cards"><div class="fin-night-card">${lampSvg}<div><div class="font-serif-kr">${esc(night.lamp.title)}</div><div class="fin-night-spec">${spec}</div></div></div>`;
+            if (A) h += `<div class="fin-night-card">${lineSvg}<div><div class="font-serif-kr">${esc(A.title)}</div><div class="fin-night-spec">${aSpec}</div><p class="fin-night-say">${esc(A.say)}</p></div></div>`;
+            h += '</div>';
+            h += `<dl>${night.lamp.rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`;
+            h += '</section>';
+        }
+
+        // [마지막 섹션] 호텔 인보이스 스타일 견적서 (0.5px 초세선, 76·397번)
         h += '<section class="jg-invoice-sec" id="finSecEst">';
         h += '<div class="jg-sec-head" style="margin-bottom:2rem;"><h2 class="jg-sec-ttl font-serif-kr">견적서</h2></div>';
         h += `<div class="fin-est-meta"><span class="font-serif-kr">${esc(data.recipient)}</span><span class="fin-est-date">${esc(String(data.date || '').replace(/\./g, '. '))}${data.validText ? ' · ' + esc(data.validText) : ''}</span></div><div class="fin-est-table">`;
@@ -432,27 +451,7 @@
         if (window.redamFlow && window.redamFlow.ready() && estRooms.length) h += '<div class="fin-est-book"><button type="button" class="cf-link" onclick="window.redamFlow.open(\'quote\')">견적만 보내기</button><button type="button" class="cf-link is-main" onclick="window.redamFlow.open(\'contract\')">계약하기 →</button></div>';
         h += '</div></section>';
 
-        // [이 집의 밤] 131번: 표지 조각보를 지금의 방등 / 권하는 빛 아래 두 장 + 시간 순서 글 + 제품 카드 (ticket.js houseNightOf, 저장 이미지와 같은 글)
-        if (night) {
-            const cv = cells => '<div class="jg-cv">' + cells.map(c => `<span class="jg-c" style="left:calc(${c.x / 16 * 100}% + 1.5px);top:calc(${c.y / 10 * 100}% + 1.5px);width:calc(${c.w / 16 * 100}% - 3px);height:calc(${c.h / 10 * 100}% - 3px);background:${c.hex}"></span>`).join('') + '</div>';
-            h += '<section class="fin-night" id="finSecNight">';
-            h += `<div class="fin-night-top"><h2 class="fin-night-ttl font-serif-kr">밤에는 이렇게 보입니다</h2></div>`;
-            h += '<div class="fin-night-pair">' + [night.before, night.after].map((cells, i) => `<figure><div class="fin-night-q">${cv(cells)}</div><figcaption>${esc(night.caps[i])}</figcaption></figure>`).join('') + '</div>';
-            h += '<div class="fin-night-times">' + night.times.map(t => `<div><h3 class="font-serif-kr">${esc(t.t)}</h3><p class="font-serif-kr">${esc(t.p)}</p></div>`).join('') + '</div>';
-            const spec = night.lamp.spec.map(x => x === night.lamp.kTxt ? `<em>${esc(x)}</em>` : esc(x)).join(' · ');
-            const lampSvg = '<svg viewBox="0 0 44 64" aria-hidden="true"><path d="M12 10 L32 10 L27 18 L17 18 Z" fill="none" stroke="currentColor" stroke-width="1.2"/><line x1="22" y1="18" x2="22" y2="60" stroke="currentColor" stroke-width="1.2"/><line x1="15" y1="60" x2="29" y2="60" stroke="currentColor" stroke-width="1.2"/><path d="M14 6 L22 1 L30 6" fill="none" stroke="#e9a868" stroke-width="1"/></svg>';      // 136번: 상향식 스탠드 그림 (131 시안)
-            const A = night.lamp.alt;      // 146번: 라인조명 카드 (스탠드 아래 한 자리)
-            const lineSvg = '<svg viewBox="0 0 44 64" aria-hidden="true"><rect x="4" y="6" width="36" height="8" fill="none" stroke="currentColor" stroke-width="1.2"/><line x1="7" y1="17" x2="37" y2="17" stroke="#e9a868" stroke-width="1.6"/><path d="M10 21 L6 58 M22 21 L22 58 M34 21 L38 58" stroke="#e9a868" stroke-width="1" opacity=".5"/></svg>';
-            const aSpec = A ? A.spec.map(x => x === A.kTxt ? `<em>${esc(x)}</em>` : esc(x)).join(' · ') : '';
-            h += `<div class="fin-night-base"><div class="fin-night-cards"><div class="fin-night-card">${lampSvg}<div><div class="font-serif-kr">${esc(night.lamp.title)}</div><div class="fin-night-spec">${spec}</div></div></div>`;
-            if (A) h += `<div class="fin-night-card">${lineSvg}<div><div class="font-serif-kr">${esc(A.title)}</div><div class="fin-night-spec">${aSpec}</div><p class="fin-night-say">${esc(A.say)}</p></div></div>`;
-            h += '</div>';
-            h += `<dl>${night.lamp.rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`;      // 136번: 색온도·연색성 풀이 + 구매·맡기기
-            h += '</section>';
-        }
-
-        // [맺음] 132번: 견적서 아래 시를 떼어 어두운 바탕 한 장으로 — 금액이 마지막 인상이 되지 않게
-        h += '<footer class="fin-ed-closing"><div class="fin-closing-poem font-serif-kr">빛을,<br>다시 담습니다</div><div class="fin-closing-mark font-serif-kr">' + redamLogoSVG() + '</div></footer>';
+        // 397번(결정 #647): 밤 제안은 견적서 앞으로 옮기고, 어두운 바탕 맺음 장(.fin-ed-closing)은 제거
         // 148번: 맺음 아래 "카톡 글 복사" 줄과 그 위 선을 뺌 (저장 이미지가 메인)
         h += '</article>';
 
@@ -484,15 +483,62 @@
         return ROOM_STILL.get(key);
     }
     window.roomStillUrl = roomStillUrl;
+    // 397번(결정 #647): 대표 공간 입체 방 밤 그림 2장(하얀 천장등 6500K vs 추천 색온도 커튼박스 간접등). 화면과 저장 이미지가 같은 캐시 공유
+    const NIGHT_STILL = new Map();
+    let stillGen = 0;      // 397번 검토 보완: 화면 재렌더 시 이전 비동기 결과의 stale 덮어쓰기 방지
+    function roomNightStillUrls(name, kelvin, want) {
+        const R3 = window.RedamRoom3D, r = (state.roomsCart || []).find(x => x.name === name && x.isConfigured);
+        if (!r || !R3 || !R3.still || !cz.room3dFabricOf) return Promise.resolve(null);
+        const cs = r.curtains || [];
+        if (want && cs.filter(c => c.fabricId).map(c => c.fabricId + '__' + (c.colorName || '')).sort().join('|') !== want.slice().sort().join('|')) return Promise.resolve(null);
+        const fit = cs.some(c => c.hotelFit), measure = cz.room3dMeasure ? cz.room3dMeasure(r) : null, mc = r.measuredColor || {};
+        const ht = (typeof getHouseTaste === 'function' ? getHouseTaste() : null) || {}, peers = (state.roomsCart || []).map(x => [x.id, x.name || '', x.windowDir || null, x.room3d && x.room3d.A && x.room3d.A.dir || null, x.room3d && x.room3d.C && x.room3d.C.scn || null, x.room3d && x.room3d.C && x.room3d.C.side || null]);
+        const kNum = Number(kelvin) || 3000, kIdx = kNum <= 2700 ? 0 : (kNum <= 3000 ? 1 : 2);
+        const key = JSON.stringify(['night', r.id, r.roomType || '', kNum, cs.map(c => [c.presetType, c.fabricId, c.colorName, !!c.leadBand, c.width, c.height, Number(c.shapeFee) > 0, c.pleat || '', c.pleatType || '', c.openDir || '', c.pok || 0]), r.width, r.height, fit, mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, mc.sash && mc.sash.hex, mc.furniture || 0, r.room3d || 0, measure || 0, ht.view || null, ht.floor || null, ht.mainDir || null, ht.sash || null, ht.dirView || null, peers]);
+        if (!NIGHT_STILL.has(key)) {
+            const base = { room: r, items: cs, measure, fabricOf: cz.room3dFabricOf, fit, open: 0.15 };
+            const p = Promise.all([
+                R3.still(Object.assign({}, base, { lt: { hr: 21, on: true, k: 5, cove: false, br: 1 } })).catch(() => null),
+                R3.still(Object.assign({}, base, { lt: { hr: 21, on: false, k: kIdx, cove: true, br: 1.15 } })).catch(() => null)
+            ]).then(([ceil, cove]) => {
+                // 2장 모두 성공했을 때만 사용(1장만 성공해 3D/조각보 혼종이 영구 캐시되는 현상 차단)
+                if (!ceil || !cove) { if (NIGHT_STILL.get(key) === p) NIGHT_STILL.delete(key); return null; }
+                return { ceil, cove };
+            }).catch(() => { if (NIGHT_STILL.get(key) === p) NIGHT_STILL.delete(key); return null; });
+            NIGHT_STILL.set(key, p); if (NIGHT_STILL.size > 6) NIGHT_STILL.delete(NIGHT_STILL.keys().next().value);
+        }
+        return NIGHT_STILL.get(key);
+    }
+    window.roomNightStillUrls = roomNightStillUrls;
     function roomStills(box) {
+        const gen = String(++stillGen);
+        box.dataset.stillGen = gen;
         box.querySelectorAll('[data-still-room]').forEach(el => {
             const name = el.dataset.stillRoom;
             roomStillUrl(name).then(url => {
                 if (!url) return;
-                const cur = [...document.querySelectorAll('[data-still-room]')].find(x => x.dataset.stillRoom === name);      // 그리는 동안 화면을 다시 그렸으면 새 칸에
+                const liveBox = document.getElementById('finEditorial');
+                if (!liveBox || liveBox.dataset.stillGen !== gen) return;
+                const cur = [...liveBox.querySelectorAll('[data-still-room]')].find(x => x.dataset.stillRoom === name);
                 if (cur && !cur.classList.contains('has-still')) { cur.classList.add('has-still'); cur.innerHTML = '<img alt="" src="' + url + '">'; }
             });
         });
+        const firstNight = box.querySelector('[data-night-still]');
+        if (firstNight) {
+            const nRoom = firstNight.dataset.nightRoom, nK = Number(firstNight.dataset.nightK) || 3000;
+            roomNightStillUrls(nRoom, nK).then(res => {
+                if (!res || !res.ceil || !res.cove) return;
+                const liveBox = document.getElementById('finEditorial');
+                if (!liveBox || liveBox.dataset.stillGen !== gen) return;
+                ['ceil', 'cove'].forEach(mode => {
+                    const cur = liveBox.querySelector('[data-night-still="' + mode + '"]');
+                    if (cur && cur.dataset.nightRoom === nRoom && Number(cur.dataset.nightK) === nK && !cur.classList.contains('has-still')) {
+                        cur.classList.add('has-still');
+                        cur.innerHTML = '<img alt="" src="' + res[mode] + '">';
+                    }
+                });
+            });
+        }
     }
 
     // ---- 최종 제안의 종이: 저장·인쇄되는 이미지를 한 쪽씩 보여 줌 (app.js makeTicketBlobs) ----
@@ -522,9 +568,9 @@
         imgs.forEach((im, k) => im.classList.toggle('is-on', k === finalPage));
         if (finalPage !== before) { const st = document.querySelector('.fin-stage'); if (st) st.scrollTop = 0; }      // 세로에서 아래까지 읽다 넘기면 새 쪽 맨 위부터 (39번)
         const n = imgs.length, onCard = finalCardCount > 0 && finalPage < finalCardCount;
-        // 쪽 묶음 (37번): [0, house) = 우리 집 색 · [house, card) = 원단을 고른 이유 · [card, n) = 견적서
-        const groupOf = k => k < finalHouseCount ? 'house' : (k < finalCardCount ? 'why' : (finalNightAt >= 0 && k >= finalNightAt ? 'night' : 'ticket'));      // 131번: 밤 장부터 끝(맺음)까지 'night'
-        const nextWord = { why: '공간 제안', ticket: '견적서 보기', night: '밤에는 이렇게 보입니다' }, prevWord = { house: '표지', why: '공간 제안', ticket: '견적서' };      // 395번
+        // 쪽 묶음 (37·397번): [0, house) = 표지 · [house, nightAt|card) = 공간 제안 · [nightAt, card) = 밤에는 이렇게 보입니다 · [card, n) = 견적서
+        const groupOf = k => k < finalHouseCount ? 'house' : (finalNightAt >= 0 && k >= finalNightAt && k < finalCardCount ? 'night' : (k < finalCardCount ? 'why' : 'ticket'));      // 397번(결정 #647)
+        const nextWord = { why: '공간 제안', night: '밤에는 이렇게 보입니다', ticket: '견적서 보기' }, prevWord = { house: '표지', why: '공간 제안', night: '밤에는 이렇게 보입니다', ticket: '견적서' };      // 395·397번
         const pager = document.getElementById('finPager');
         if (pager) {
             // 세로 모드에서는 [← 이전 (맨 왼쪽)] · [쪽 번호 + 크게 보기 (가운데)] · [다음 → (맨 오른쪽)] 자리가 고정됨 (39번)
@@ -559,7 +605,7 @@
             finalNightAt = typeof nightAt === 'number' ? nightAt : -1;
             canvases.forEach((c, k) => {
                 const img = document.createElement('img');
-                img.alt = k < finalHouseCount ? '표지' : ((k < finalCardCount) ? '공간 제안' : (finalNightAt >= 0 && k >= finalNightAt ? '밤에는 이렇게 보입니다' : '견적서'));      // 395번
+                img.alt = k < finalHouseCount ? '표지' : (finalNightAt >= 0 && k >= finalNightAt && k < finalCardCount ? '밤에는 이렇게 보입니다' : (k < finalCardCount ? '공간 제안' : '견적서'));      // 395·397번
                 img.src = c.toDataURL('image/png');
                 box.appendChild(img);
             });

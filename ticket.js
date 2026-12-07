@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261426';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261427';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -251,16 +251,33 @@ async function loadTicketPhotos(data) {
 }
 // 269번(결정 #419): 공간의 색과 빛 — 손님이 걸어 본 그 방 그림(final.js roomStillUrl, 화면 최종 제안과 같은 한 장)을 data.stills[공간 이름]에
 //  그림은 한 장씩 차례로 그려져서 기다리는 시간은 8초 + 공간마다 3초. 그림이 없으면(고객 화면 공간이 아님 · 원단이 다름 · 입체 방을 못 그림) 그 공간은 창가 그림 그대로
-async function loadTicketStills(data) {
+async function loadTicketStills(data, opts) {
     data.stills = {};
-    if (typeof window.roomStillUrl !== 'function') return data;
-    const late = new Promise(r => setTimeout(() => r(null), 8000 + 3000 * data.rooms.length));
-    await Promise.all(data.rooms.map(async room => {
-        const want = room.items.filter(it => it.fabricId).map(it => it.photoKey);      // 견적서 품목의 '원단__색'
-        const url = await Promise.race([window.roomStillUrl(room.name, want).catch(() => null), late]);
-        const img = url ? await loadImage(url, 3000) : null;
-        if (img) data.stills[room.name] = img;
-    }));
+    data.nightStills = null;
+    if (opts && opts.noCard) return data;      // 397번: 견적서만 만들 때는 입체 방 그림 건너뜀
+    const roomLate = new Promise(r => setTimeout(() => r(null), 8000 + 3000 * data.rooms.length));
+    if (typeof window.roomStillUrl === 'function') {
+        await Promise.all(data.rooms.map(async room => {
+            const want = room.items.filter(it => it.fabricId).map(it => it.photoKey);      // 견적서 품목의 '원단__색'
+            const url = await Promise.race([window.roomStillUrl(room.name, want).catch(() => null), roomLate]);
+            const img = url ? await loadImage(url, 3000) : null;
+            if (img) data.stills[room.name] = img;
+        }));
+    }
+    // 397번(결정 #647 · 검토 보완): 다공간 콜드 캐시에서도 굶주리지 않도록 밤 그림 2장에 독립 12초 예산 부여, 2장 모두 성공 시에만 반영
+    if (typeof window.roomNightStillUrls === 'function' && typeof houseNightOf === 'function') {
+        const N = houseNightOf(data, opts);
+        if (N && N.room) {
+            const mainRm = (data.rooms || []).find(rm => rm.name === N.room);
+            const want = mainRm ? mainRm.items.filter(it => it.fabricId).map(it => it.photoKey) : null;
+            const nightLate = new Promise(r => setTimeout(() => r(null), 12000));
+            const res = await Promise.race([window.roomNightStillUrls(N.room, N.k, want).catch(() => null), nightLate]);
+            if (res && res.ceil && res.cove) {
+                const [ceil, cove] = await Promise.all([loadImage(res.ceil, 3000), loadImage(res.cove, 3000)]);
+                if (ceil && cove) data.nightStills = { room: N.room, k: N.k, ceil, cove };
+            }
+        }
+    }
     return data;
 }
 
@@ -2071,15 +2088,16 @@ function buildShowroomCanvas(data, pr, pageNo, total) {
 //  머리글 → 집 전체 총평 → 공간마다 [방 그림(16:9) → 본 것 한 줄 → 이름 · 메타 → 들은 말 → 고른 것 → 원단 줄(견본 색 · 종류 · 이름 · 이유 · 안내) → 밤 안내] → 잰 값 한 줄
 //  글은 화면과 같은 함수(final.js showroomRowsOf의 paraParts · fabs)에서 — 여기서 문장을 고르거나 만들지 않음. 방 그림은 loadTicketStills가 실어 둔 data.stills(없으면 창가 그림)
 //  예전 두 장(planHouse '공간의 색과 빛' · buildShowroomCanvas)은 남겨 둠 — 고객 화면 파일이 없을 때(buildWhyCanvases 길)와 되돌릴 때 씀
-function buildOneRoomCanvas(data, pr, pageNo, total) {
+// 397번(결정 #647): 공간 제안 저장 이미지를 공간마다 1장씩 분리(카톡 묶음에서 옆으로 넘겨 보기)
+//  첫 공간 장에 집 전체 총평(brief), 마지막 공간 장에 정밀 측정 안내(HOUSE_MEASURED_NOTE)를 붙임
+function buildOneRoomCanvases(data, pr, before, total, rowsIn) {
     const C = window.concierge;
-    if (!C || typeof C.showroomRows !== 'function') return null;
-    const rows = C.showroomRows(data);
-    if (!rows.length) return null;
+    const rows = Array.isArray(rowsIn) ? rowsIn : (C && typeof C.showroomRows === 'function' ? C.showroomRows(data) : []);
+    if (!rows.length) return [];
     const W = PAPER_W, CX = TICKET_PAD, RX = W - TICKET_PAD, CW = RX - CX;
     const DARK = '#2a2723', MUTED = '#66615b', LINE = '#dfdbd4';
     const F4 = PAPER_F4, F3 = PAPER_F3, F2 = PAPER_F2, LH4 = 34, LH3 = 40;
-    const PICH = Math.round(CW * 9 / 16), CHW = 44, CHH = 56, DX = CX + CHW + 20, DW = RX - DX;      // 방 그림 높이 · 견본 색 칸(화면 44 × 56) · 원단 글 자리
+    const PICH = Math.round(CW * 9 / 16), CHW = 44, CHH = 56, DX = CX + CHW + 20, DW = RX - DX;
     const fSans = `400 ${F4}px ${PAPER_SANS}`, fBody = `400 ${F3}px ${PAPER_SERIF}`, fName = `400 ${F2}px ${PAPER_SERIF}`;
     const meas = document.createElement('canvas').getContext('2d');
     const wrap = (str, maxW, font) => {
@@ -2094,16 +2112,19 @@ function buildOneRoomCanvas(data, pr, pageNo, total) {
         return lines;
     };
     const fabsOf = r => r.fabs || (r.sets || []).map(s => ({ it: s.it, lines: s.lines || [], note: s.note || '' }));
-    // 총평 · 잰 값 한 줄: 화면과 같은 조건(houseShows · 벽과 바닥을 둘 다 잰 공간이 하나라도)
     const sp = (typeof houseShows === 'function' && houseShows(data)) ? houseSpacesOf(data) : [];
     const brief = sp.length ? houseBrief(sp) : [];
     const hasMeasured = sp.some(s => s.wall && s.floor);
-    // 미리 자리 재기 — y는 방금 놓은 글줄(또는 그림 · 칸의 아래)
-    let y = TICKET_HEAD_Y;
-    const bLines = brief.length ? wrap(brief.join(' '), CW, fBody) : [];
-    const bY = y + 30 + F3;
-    if (bLines.length) y = bY + (bLines.length - 1) * LH3 + 34;
-    const plans = rows.map(r => {
+    const bLinesAll = brief.length ? wrap(brief.join(' '), CW, fBody) : [];
+    const noteLinesAll = hasMeasured ? wrap(HOUSE_MEASURED_NOTE, CW, fSans) : [];
+
+    return rows.map((r, ri) => {
+        const isFirst = ri === 0, isLast = ri === rows.length - 1;
+        const bLines = isFirst ? bLinesAll : [];
+        const noteLines = isLast ? noteLinesAll : [];
+        let y = TICKET_HEAD_Y;
+        const bY = y + 30 + F3;
+        if (bLines.length) y = bY + (bLines.length - 1) * LH3 + 34;
         const P = { r, top: y, texts: [] };
         const put = (lines, font, color, lh, gap, size) => lines.forEach((ln, i) => { y += i === 0 ? gap + size : lh; P.texts.push({ ln, x: CX, y, font, color }); });
         const para = k => ((r.paraParts || []).find(p => p.k === k) || {}).t || '';
@@ -2124,39 +2145,36 @@ function buildOneRoomCanvas(data, pr, pageNo, total) {
             tput(wrap(f.it.name, DW, fBody), fBody, DARK, 34, hideKind ? 0 : 6, F3);
             if (f.lines.length) tput(wrap(f.lines.join(' '), DW, fSans), fSans, DARK, LH4, 10, F4);
             if (f.note) String(f.note).split('\n').filter(Boolean).forEach(ln => tput(wrap(ln, DW, fSans), fSans, MUTED, LH4, 8, F4));      // 395번(결정 #649)
-            y = Math.max(ty + 6, y + 3 + CHH);      // 글이 짧으면 견본 색 칸 아래까지
+            y = Math.max(ty + 6, y + 3 + CHH);
             return b;
         });
         if (r.night) put(wrap(SHEER_NIGHT_NOTE, CW, fSans), fSans, MUTED, LH4, 22, F4);
-        y += 44;
-        return P;
-    });
-    const noteLineY = y, noteY = y + 24 + F4;
-    const noteLines = hasMeasured ? wrap(HOUSE_MEASURED_NOTE, CW, fSans) : [];      // 395번: 긴 측정 안내 줄바꿈
-    if (noteLines.length) y = noteY + (noteLines.length - 1) * LH4 + 6;
-    const H = Math.ceil(y + 84);
-    const { canvas, ctx } = paperCanvas(H, pr);
-    const t = drawWhy(ctx, data, W, false, '공간 제안');
-    t.hdr();
-    const text = (s, x, yy, color, font) => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.fillText(s, x, yy); };
-    const hline = yy => { ctx.strokeStyle = LINE; ctx.lineWidth = PAPER_HL; ctx.beginPath(); ctx.moveTo(CX, yy); ctx.lineTo(RX, yy); ctx.stroke(); };
-    bLines.forEach((ln, i) => text(ln, CX, bY + i * LH3, DARK, fBody));
-    plans.forEach((P, i) => {
-        if (i > 0 || bLines.length) hline(P.top);      // 첫 공간의 윗선은 총평이 없으면 머리글 굵은 선과 겹침
+        y += 38;
+        const noteLineY = y, noteY = y + 24 + F4;
+        if (noteLines.length) y = noteY + (noteLines.length - 1) * LH4 + 6;
+        const H = Math.ceil(y + 84);
+        const { canvas, ctx } = paperCanvas(H, pr);
+        const t = drawWhy(ctx, data, W, false, '공간 제안');
+        t.hdr();
+        const text = (s, x, yy, color, font) => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.fillText(s, x, yy); };
+        const hline = yy => { ctx.strokeStyle = LINE; ctx.lineWidth = PAPER_HL; ctx.beginPath(); ctx.moveTo(CX, yy); ctx.lineTo(RX, yy); ctx.stroke(); };
+        bLines.forEach((ln, i) => text(ln, CX, bY + i * LH3, DARK, fBody));
+        if (bLines.length) hline(P.top);
         const still = data.stills && data.stills[P.r.name];
-        if (still) {      // 그 방 그림: 가운데를 16:9로 잘라 넣음(화면과 같음)
+        if (still) {
             const sw = still.naturalWidth || still.width, sh = still.naturalHeight || still.height, k = Math.max(CW / sw, PICH / sh), cw = CW / k, ch = PICH / k;
             ctx.drawImage(still, (sw - cw) / 2, (sh - ch) / 2, cw, ch, CX, P.picY, CW, PICH);
-        } else drawHouseScene(ctx, P.r.space || { name: P.r.name, wall: null, floor: null, fabs: [] }, CX, P.picY, CW, PICH);      // 못 그리면 창가 그림(색을 모르면 무채색)
+        } else drawHouseScene(ctx, P.r.space || { name: P.r.name, wall: null, floor: null, fabs: [] }, CX, P.picY, CW, PICH);
         P.texts.forEach(x => text(x.ln, x.x, x.y, x.color, x.font));
         P.fabs.forEach(b => {
             paperSwatch(ctx, b.it, data.photos, CX, b.y0 + 3, CHW, CHH);
             b.texts.forEach(x => text(x.ln, x.x, x.y, x.color, x.font));
         });
+        if (noteLines.length) { hline(noteLineY); noteLines.forEach((ln, i) => text(ln, CX, noteY + i * LH4, MUTED, fSans)); }
+        t.pageLabel(before + ri, total, H);
+        canvas._tag = r.name || ('공간' + (ri + 1));
+        return canvas;
     });
-    if (noteLines.length) { hline(noteLineY); noteLines.forEach((ln, i) => text(ln, CX, noteY + i * LH4, MUTED, fSans)); }
-    t.pageLabel(pageNo, total, H);
-    return canvas;
 }
 // 로고 "Re.dam"을 오른쪽 끝(rx)에 맞춰 그림: 점만 따로 색 (78번 → 150번 새 글씨 로고)
 function paperLogo(ctx, rx, y, size, ink, dot) {
@@ -2286,13 +2304,13 @@ function ticketMoveOf() {
         .map(it => Object.assign({ sampleOnly: false, photoKey: '', fabricId: '', colorName: '', opts: [] }, it));
     return { name: '이전설치', total: M.total, sampleOnly: false, items, isLight: true, isMove: true };
 }
-// [이 집의 밤] 저장 이미지 한 장 (어두운 바탕: #2a2723 · 글씨 #EFE6DA · 흐린 글 #b9b3aa · 색온도 #FFC489)
-function buildNightCanvas(data, pr, N) {
+// [밤에는 이렇게 보입니다] 397번(결정 #647): 밝은 종이 톤(#fdfcfa) + 대표 공간 입체 방 밤 그림 2장(못 그리면 조각보 fallback) + 견적서 바로 앞
+function buildNightCanvas(data, pr, N, pageNo, total) {
     if (!N) return null;
-    const CX = TICKET_PAD, RX = PAPER_W - TICKET_PAD, CW = RX - CX;
-    const ON = '#efe6da', MUTE = '#b9b3aa', KC = '#ffc489', LINE = 'rgba(239,230,218,0.2)';
-    const F1 = PAPER_F1, F2 = PAPER_F2, F3 = PAPER_F3, F4 = PAPER_F4;
-    const fT = `400 ${F2}px ${PAPER_SERIF}`, fK = `400 ${F1}px ${PAPER_SERIF}`, fP = `400 ${F3}px ${PAPER_SERIF}`, fS = `400 ${F4}px ${PAPER_SANS}`;
+    const W = PAPER_W, CX = TICKET_PAD, RX = W - TICKET_PAD, CW = RX - CX;
+    const INK = '#2a2723', MUTE = '#66615b', KC = '#8f591e', WARM = '#c7853a', LINE = '#dfdbd4';      // 397번 검토 보완: KC 대비 5.66:1 (WCAG AA 충족)
+    const F2 = PAPER_F2, F3 = PAPER_F3, F4 = PAPER_F4;
+    const fT = `400 ${F2}px ${PAPER_SERIF}`, fP = `400 ${F3}px ${PAPER_SERIF}`, fS = `400 ${F4}px ${PAPER_SANS}`;
     const meas = document.createElement('canvas').getContext('2d');
     const wrap = (str, maxW, font) => {
         meas.font = font;
@@ -2305,56 +2323,72 @@ function buildNightCanvas(data, pr, N) {
         if (cur) lines.push(cur);
         return lines;
     };
-    const GAP = 20, QW = (CW - GAP) / 2, QH = Math.round(QW * 10 / 16), LHP = Math.round(F3 * 1.8), LHS = Math.round(F4 * 1.65);
-    // 자리 재기: 제목·색온도 → 조각보 두 장 + 아래 이름 → 시간 순서 세 칸 → 제품 카드 → 구매하실 때 / 맡기실 때
-    let y = TICKET_PAD + F1;
-    const headY = y;
-    const qY = (y += 36);
+    const GAP = 20, QW = (CW - GAP) / 2, QH = Math.round(QW * 10 / 16), LHP = Math.round(F3 * 1.75), LHS = Math.round(F4 * 1.65);
+    let y = TICKET_HEAD_Y;
+    const subY = (y += 30 + F4);
+    const qY = (y += 22);
     y += QH;
     const capY = (y += 14 + F4);
     const times = N.times.map(t => ({ t: t.t, lines: wrap(t.p, CW, fP) }));
-    y += 30;
-    times.forEach(t => { t.lineY = y; t.tY = y + 30 + F2; t.pY = t.tY + 14 + F3; y = t.pY + (t.lines.length - 1) * LHP + 30; });
+    y += 28;
+    times.forEach(t => { t.lineY = y; t.tY = y + 26 + F2; t.pY = t.tY + 12 + F3; y = t.pY + (t.lines.length - 1) * LHP + 28; });
     const baseY = y + 6;
-    const IS = PAPER_F3 / 17, IW = Math.round(58 * IS);      // 136번: 스탠드 그림 자리(화면 44 + 간격 14를 글자 비율만큼 키움)
+    const IS = PAPER_F3 / 17, IW = Math.round(58 * IS);
     const titleLines = wrap(N.lamp.title, CW - IW, fP);
     const cardY = baseY + 30 + F3;
     const specY = cardY + (titleLines.length - 1) * LHP + 12 + F4;
-    const DLX = CX + 150, rows = N.lamp.rows.map(r => [r[0], wrap(r[1], RX - DLX, fS)]);      // 136번: 색온도 · 연색성 · 구매하실 때 · 맡기실 때
-    // 146번: 라인조명 카드 (스탠드 카드 아래 한 자리, 그림 + 이름 + 사양 + 한 줄)
+    const DLX = CX + 150, rows = N.lamp.rows.map(r => [r[0], wrap(r[1], RX - DLX, fS)]);
     const A = N.lamp.alt, aTop = Math.max(specY + 28, baseY + 30 + 64 * IS + 20);
     const aTitleY = aTop + F3, aSpecY = aTitleY + 12 + F4;
     const aSay = A ? wrap(A.say, CW - IW, fS) : [];
     const aEnd = A ? Math.max(aSpecY + 10 + aSay.length * LHS, aTop + 64 * IS) : specY;
-    let ry = A ? aEnd + 30 + F4 : Math.max(specY + 30 + F4, baseY + 30 + 64 * IS + 24 + F4);      // 136번: 스탠드 그림 아래로 띄움
+    let ry = A ? aEnd + 28 + F4 : Math.max(specY + 28 + F4, baseY + 30 + 64 * IS + 24 + F4);
     rows.forEach(r => { r.y = ry; ry += r[1].length * LHS + 8; });
-    const H = Math.ceil(ry - 8 + TICKET_PAD);
+    const H = Math.ceil(ry - 8 + 84);
     const { canvas, ctx } = paperCanvas(H, pr);
-    ctx.fillStyle = '#2a2723'; ctx.fillRect(0, 0, PAPER_W, H);
+    const t = drawWhy(ctx, data, W, false, '밤에는 이렇게 보입니다');
+    t.hdr();
     const text = (s, x, yy, color, font, align) => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.fillText(s, x, yy); };
     const hline = yy => { ctx.strokeStyle = LINE; ctx.lineWidth = PAPER_HL; ctx.beginPath(); ctx.moveTo(CX, yy); ctx.lineTo(RX, yy); ctx.stroke(); };
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
-    text('밤에는 이렇게 보입니다', CX, headY, MUTE, fT);      // 146번: '이 집' 대신 '공간'
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-    [N.before, N.after].forEach((cells, i) => {
-        const x0 = CX + i * (QW + GAP), G = 3;
-        cells.forEach(c => { ctx.fillStyle = c.hex; ctx.fillRect(x0 + c.x / 16 * QW + G / 2, qY + c.y / 10 * QH + G / 2, c.w / 16 * QW - G, c.h / 10 * QH - G); });
+    // 대표 공간 · 추천 색온도 한 줄 (긴 공간명은 말줄임 처리해 우측 잘림 방지)
+    ctx.font = fS; ctx.textAlign = 'left';
+    const sufTxt = ' 기준 · 추천 색온도 ', kTxt = `${N.k}K`;
+    const maxRoomW = Math.max(60, CW - ctx.measureText(sufTxt + kTxt).width);
+    let roomLbl = String(N.room || '');
+    if (ctx.measureText(roomLbl).width > maxRoomW) {
+        while (roomLbl.length > 1 && ctx.measureText(roomLbl + '…').width > maxRoomW) roomLbl = roomLbl.slice(0, -1);
+        roomLbl += '…';
+    }
+    const preTxt = roomLbl + sufTxt;
+    ctx.fillStyle = MUTE; ctx.fillText(preTxt, CX, subY);
+    ctx.fillStyle = KC; ctx.fillText(kTxt, CX + ctx.measureText(preTxt).width, subY);
+    // 대표 공간 입체 방 밤 그림 2장 (2장 모두 성공 시 3D, 아니면 양쪽 모두 조각보 fallback으로 통일)
+    const ns = (data.nightStills && data.nightStills.room === N.room && data.nightStills.ceil && data.nightStills.cove) ? data.nightStills : null;
+    [[ns && ns.ceil, N.before], [ns && ns.cove, N.after]].forEach(([img, cells], i) => {
+        const x0 = CX + i * (QW + GAP);
+        if (img) {
+            const sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height, k = Math.max(QW / sw, QH / sh), cw = QW / k, ch = QH / k;
+            ctx.drawImage(img, (sw - cw) / 2, (sh - ch) / 2, cw, ch, x0, qY, QW, QH);
+            ctx.strokeStyle = 'rgba(42,39,35,0.14)'; ctx.lineWidth = PAPER_HL;
+            ctx.strokeRect(x0 + PAPER_HL / 2, qY + PAPER_HL / 2, QW - PAPER_HL, QH - PAPER_HL);
+        } else {
+            const G = 3;
+            cells.forEach(c => { ctx.fillStyle = c.hex; ctx.fillRect(x0 + c.x / 16 * QW + G / 2, qY + c.y / 10 * QH + G / 2, c.w / 16 * QW - G, c.h / 10 * QH - G); });
+        }
         text(N.caps[i], x0, capY, MUTE, fS);
     });
-    times.forEach((t, i) => {
-        if (i > 0) hline(t.lineY);
-        text(t.t, CX, t.tY, ON, fT);
-        t.lines.forEach((ln, k) => text(ln, CX, t.pY + k * LHP, ON, fP));
+    times.forEach((tm, i) => {
+        if (i > 0) hline(tm.lineY);
+        text(tm.t, CX, tm.tY, INK, fT);
+        tm.lines.forEach((ln, k) => text(ln, CX, tm.pY + k * LHP, INK, fP));
     });
     hline(baseY);
-    // 스탠드 그림 (화면 카드와 같은 선, 44×64)
-    ctx.save(); ctx.translate(CX, baseY + 30); ctx.scale(IS, IS); ctx.lineWidth = 1.2; ctx.strokeStyle = ON;
+    ctx.save(); ctx.translate(CX, baseY + 30); ctx.scale(IS, IS); ctx.lineWidth = 1.2; ctx.strokeStyle = INK;
     ctx.beginPath(); ctx.moveTo(12, 10); ctx.lineTo(32, 10); ctx.lineTo(27, 18); ctx.lineTo(17, 18); ctx.closePath();
     ctx.moveTo(22, 18); ctx.lineTo(22, 60); ctx.moveTo(15, 60); ctx.lineTo(29, 60); ctx.stroke();
-    ctx.lineWidth = 1; ctx.strokeStyle = '#e9a868'; ctx.beginPath(); ctx.moveTo(14, 6); ctx.lineTo(22, 1); ctx.lineTo(30, 6); ctx.stroke();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = WARM; ctx.beginPath(); ctx.moveTo(14, 6); ctx.lineTo(22, 1); ctx.lineTo(30, 6); ctx.stroke();
     ctx.restore();
-    titleLines.forEach((ln, k) => text(ln, CX + IW, cardY + k * LHP, ON, fP));
-    // 사양 줄: 색온도만 따뜻한 색
+    titleLines.forEach((ln, k) => text(ln, CX + IW, cardY + k * LHP, INK, fP));
     ctx.font = fS; ctx.textAlign = 'left';
     let sx = CX + IW;
     N.lamp.spec.forEach((part, k) => {
@@ -2362,13 +2396,13 @@ function buildNightCanvas(data, pr, N) {
         if (seg) { ctx.fillStyle = MUTE; ctx.fillText(seg, sx, specY); sx += ctx.measureText(seg).width; }
         ctx.fillStyle = part === N.lamp.kTxt ? KC : MUTE; ctx.fillText(part, sx, specY); sx += ctx.measureText(part).width;
     });
-    if (A) {      // 146번: 라인조명 그림 (커튼박스 + 숨은 줄 빛 + 아래로 퍼지는 빛)
-        ctx.save(); ctx.translate(CX, aTop); ctx.scale(IS, IS); ctx.lineWidth = 1.2; ctx.strokeStyle = ON;
+    if (A) {
+        ctx.save(); ctx.translate(CX, aTop); ctx.scale(IS, IS); ctx.lineWidth = 1.2; ctx.strokeStyle = INK;
         ctx.strokeRect(4, 6, 36, 8);
-        ctx.strokeStyle = '#e9a868'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(7, 17); ctx.lineTo(37, 17); ctx.stroke();
-        ctx.globalAlpha = 0.5; ctx.lineWidth = 1; ctx.beginPath(); [[10, 6], [22, 22], [34, 38]].forEach(([x0, x1]) => { ctx.moveTo(x0, 21); ctx.lineTo(x1, 58); }); ctx.stroke();
+        ctx.strokeStyle = WARM; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(7, 17); ctx.lineTo(37, 17); ctx.stroke();
+        ctx.globalAlpha = 0.55; ctx.lineWidth = 1; ctx.beginPath(); [[10, 6], [22, 22], [34, 38]].forEach(([x0, x1]) => { ctx.moveTo(x0, 21); ctx.lineTo(x1, 58); }); ctx.stroke();
         ctx.restore();
-        text(A.title, CX + IW, aTitleY, ON, fP);
+        text(A.title, CX + IW, aTitleY, INK, fP);
         ctx.font = fS; ctx.textAlign = 'left';
         let ax = CX + IW;
         A.spec.forEach((part, k) => {
@@ -2380,8 +2414,10 @@ function buildNightCanvas(data, pr, N) {
     }
     rows.forEach(r => {
         text(r[0], CX, r.y, MUTE, fS);
-        r[1].forEach((ln, k) => text(ln, DLX, r.y + k * LHS, ON, fS));
+        r[1].forEach((ln, k) => text(ln, DLX, r.y + k * LHS, INK, fS));
     });
+    if (typeof pageNo === 'number' && typeof total === 'number') t.pageLabel(pageNo, total, H);
+    canvas._tag = '밤조명';
     return canvas;
 }
 // [맺음] 132번: 견적서 아래 마무리 시를 떼어 맨 끝 어두운 장 한 장으로 (02 로고 규칙의 어두운 바탕: #2a2723 · 글씨 #EFE6DA · 점 #d6a466)
@@ -2409,42 +2445,44 @@ function buildTicketCanvases(opts, preparedData) {
     const plan = planTicket(data, PAPER_K, slim);
     const { s, W, BOTTOM, F, pages } = plan;
     const cover = opts.noCard ? null : buildCoverCanvas(data, pr);
+    if (cover) cover._tag = '표지';
     const cn = cover ? 1 : 0;
-    const house = hasShowroom ? { count: 0, draw: () => [] } : buildHouseCanvases(data, opts), hn = house.count;      // 346번(결정 #540): '공간의 색과 빛' 장은 공간 제안 장(buildOneRoomCanvas)에 합침 — 고객 화면 파일이 없을 때만 예전 장
-    // 쇼룸 시트를 그릴 수 없을 때(고객 화면 파일이 없을 때)만 예전 "원단을 고른 이유" 카드
-    const sn = hasShowroom ? 1 : 0;
-    const night = buildNightCanvas(data, pr, houseNightOf(data, opts));      // 131번: 견적서 다음 이 집의 밤
-    const closing = opts.noCard ? null : buildClosingCanvas(pr);      // 132번: 맨 끝 맺음 장 (쪽 번호는 적지 않지만 전체 쪽 수에는 셈)
-    const en = (closing ? 1 : 0) + (night ? 1 : 0);
-    const total = n => cn + hn + n + pages.length + en;
+    const house = hasShowroom ? { count: 0, draw: () => [] } : buildHouseCanvases(data, opts), hn = house.count;
+    const nightData = houseNightOf(data, opts);      // 397번(결정 #647): 밤 제안은 견적서 바로 앞 · 어두운 맺음 장 제거
+    const nn = nightData ? 1 : 0;
+    const srRows = (!opts.noCard && hasShowroom) ? (window.concierge.showroomRows(data) || []) : [];
+    const total = n => cn + hn + n + nn + pages.length;
     const whyPages = opts.noCard ? [] : (hasShowroom
-        ? [buildOneRoomCanvas(data, pr, cn + hn, total(sn))].filter(Boolean)      // 346번: 공간마다 한 장(방 그림 + 글 + 원단 줄)
+        ? buildOneRoomCanvases(data, pr, cn + hn, total(srRows.length), srRows)      // 397번(결정 #647): 공간마다 1장씩 분리
         : buildWhyCanvases(data, opts, total, cn + hn));
     const housePages = house.draw(opts, total(whyPages.length), cn);
-    const off = cn + hn + whyPages.length;
+    const nightAt = nn ? cn + hn + whyPages.length : -1;
+    const night = nightData ? buildNightCanvas(data, pr, nightData, nightAt, total(whyPages.length)) : null;
+    const off = cn + hn + whyPages.length + (night ? 1 : 0);
 
     const ticketPages = pages.map((p, pi) => {
         const isLast = pi === pages.length - 1;
-        const Hc = Math.ceil(p.y + (isLast ? F.h : BOTTOM));   // 아주 긴 방 하나일 때만 늘어남 (화면 좌표)
-        const H = isLast ? Math.max(Hc, Math.ceil(plan.minY + F.h)) : Hc;      // 145번: 품목이 적어도 공간 3개만큼 — 합계·안내는 아래쪽에 붙고 가운데는 빈 칸
+        const Hc = Math.ceil(p.y + (isLast ? F.h : BOTTOM));
+        const H = isLast ? Math.max(Hc, Math.ceil(plan.minY + F.h)) : Hc;
         const canvas = document.createElement('canvas');
         canvas.width = TICKET_W * pr; canvas.height = Math.round(H * s * pr);
         const ctx = canvas.getContext('2d');
-        ctx.scale(s * pr, s * pr);                                                        // 이후는 모두 "늘리거나 줄이기 전" 좌표
-        ctx.fillStyle = '#fdfcfa'; ctx.fillRect(0, 0, W, H);                    // 종이 색 (고객 화면 바탕 #f7f5f1보다 조금 밝게 → 화면에서 종이 한 장으로 보임)
+        ctx.scale(s * pr, s * pr);
+        ctx.fillStyle = '#fdfcfa'; ctx.fillRect(0, 0, W, H);
         ctx.textBaseline = 'alphabetic';
         const t = drawTicket(ctx, data, W, slim);
         t.hdr();
         p.items.forEach(it => t.drawRoom(it.L, it.y));
         if (isLast) {
-            t.drawFooter(F, Math.max(p.y, H - F.h));      // 마무리 시는 맨 끝 맺음 장으로 옮김 (132번)
+            t.drawFooter(F, Math.max(p.y, H - F.h));
         }
-        t.pageLabel(pi + off, pages.length + off + en, H);
+        t.pageLabel(pi + off, off + pages.length, H);
+        canvas._tag = pages.length > 1 ? ('견적서_' + (pi + 1)) : '견적서';
         return canvas;
     });
-    const all = (cover ? [cover] : []).concat(housePages, whyPages, ticketPages, night ? [night] : [], closing ? [closing] : []);
-    all.cardCount = off;
-    all.nightAt = night ? off + ticketPages.length : -1;      // 131번: 밤 장의 쪽 자리 (쪽 넘기기 단추 이름)          // 견적서 앞 쪽 수 (표지 + 공간의 색과 빛 + 쇼룸 시트)
+    const all = (cover ? [cover] : []).concat(housePages, whyPages, night ? [night] : [], ticketPages);
+    all.cardCount = off;      // 견적서 앞 쪽 수 (표지 + 공간별 장들 + 밤 장)
+    all.nightAt = night ? (cn + hn + whyPages.length) : -1;      // 397번: 밤 장은 견적서 바로 앞
     all.houseCount = cn + hn;
     return all;
 }
@@ -2466,13 +2504,13 @@ async function makeTicketBlobs(opts) {
         }
     } catch (e) {}
     const data = await loadTicketPhotos(ticketData());
-    await loadTicketStills(data);      // 269번: 공간의 색과 빛에 그 방 그림
-    const canvases = buildTicketCanvases(opts, data);      // 334번: 계약 장(244번)은 뺌
+    await loadTicketStills(data, opts);      // 269·397번: 공간 그림 + 대표 공간 밤 그림 2장
+    const canvases = buildTicketCanvases(opts, data);      // 334·397번
     if (!canvases.length) throw new Error('견적서를 만들 수 없음');
     if (opts.canvasOnly) return { canvases, blobs: [], type: null, cardCount: canvases.cardCount || 0, houseCount: canvases.houseCount || 0, nightAt: canvases.nightAt };      // 화면에 띄우기만 할 때 (고객 화면 최종 제안)
     const type = opts.type || 'image/png';
     const blobs = await Promise.all(canvases.map(c => new Promise(res => c.toBlob(res, type, 0.95))));
-    return { canvases, blobs, type, cardCount: canvases.cardCount || 0, houseCount: canvases.houseCount || 0 };
+    return { canvases, blobs, type, cardCount: canvases.cardCount || 0, houseCount: canvases.houseCount || 0, nightAt: canvases.nightAt };
 }
 // 파일 이름. asciiOnly는 휴대폰 공유 창이 한글 이름을 못 읽는 경우를 피하기 위한 영문 이름
 function ticketFileNames(count, ext, asciiOnly, contract) {      // 244번: contract면 계약 장 이름
@@ -2487,7 +2525,7 @@ function saveBlobAsFile(blob, name) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);      // 397번: 여러 장 순차 저장 시 껍데기 비동기 읽기 여유 확보
 }
 
 // 여러 쪽(우리 집 색 → 이유 카드 → 견적서)을 세로로 이어 붙여 긴 한 장으로 (68번)
@@ -2543,13 +2581,25 @@ async function saveTicketImage() {      // 334번: 늘 전체 제안(계약 장 
     showToast("견적서 만드는 중...", "info");
     try {
         const { canvases } = await makeTicketBlobs({ canvasOnly: true });
-        const one = joinTicketCanvases(canvases);      // 여러 쪽도 긴 한 장으로 (68번)
-        const blob = await new Promise(res => one.toBlob(res, 'image/jpeg', 0.95));
-        if (!blob) throw new Error('견적서 그림을 만들지 못함');
-        saveBlobAsFile(blob, ticketFileNames(1, 'jpg', false)[0]);
-        // 321번: 견적앱(탭) 안이면 저장 뒤 바로 카카오톡 '보낼 대상 고르기'(받는 사람은 사장님이 카톡에서 고름). 크롬 · 옛 앱은 지금처럼 저장만
-        if (window.RedamShare && await sendTicketToKakao(blob)) showToast("저장했습니다. 카카오톡에서 보낼 대화방을 골라 주세요.", "success");
-        else showToast("한 장으로 저장했습니다. 카카오톡 → 사진(갤러리)에서 골라 보내 주세요.", "success");
+        const blobs = await Promise.all(canvases.map(c => new Promise(res => c.toBlob(res, 'image/jpeg', 0.95))));
+        if (!blobs.length || blobs.some(b => !b)) throw new Error('견적서 그림을 만들지 못함');
+        if (blobs.length === 1) {
+            saveBlobAsFile(blobs[0], ticketFileNames(1, 'jpg', false)[0]);
+            if (window.RedamShare && await sendTicketToKakao(blobs[0])) showToast("저장했습니다. 카카오톡에서 보낼 대화방을 골라 주세요.", "success");
+            else showToast("저장했습니다. 카카오톡 → 사진(갤러리)에서 골라 보내 주세요.", "success");
+        } else {
+            // 397번(결정 #647): 표지 · 공간별 · 밤 조명 · 견적서를 장별로 나눠 저장 (카톡 묶음에서 옆으로 넘겨 보기 · RedamApp 껍데기 MediaStore 순차 저장 260ms 간격)
+            const custName = ((document.getElementById('custName') || {}).value || '').trim().replace(/[\\/:*?"<>|\s]+/g, '_');
+            const base = `${custName ? custName + '_' : ''}맞춤견적서`;
+            for (let i = 0; i < blobs.length; i++) {
+                const rawTag = String(canvases[i]._tag || '').trim().replace(/[\\/:*?"<>|\s]+/g, '_');
+                const num = String(i + 1).padStart(2, '0');
+                const fname = `${base}_${num}${rawTag ? '_' + rawTag : ''}.jpg`;
+                saveBlobAsFile(blobs[i], fname);
+                if (i < blobs.length - 1) await new Promise(r => setTimeout(r, 260));
+            }
+            showToast(`${blobs.length}장으로 나눠 저장했습니다. 카카오톡 → 사진(갤러리)에서 순서대로 골라 묶어 보내 주세요.`, "success");
+        }
         if (typeof queueNotionLedger === 'function') queueNotionLedger();      // 201번
     } catch (err) {
         console.error(err);
