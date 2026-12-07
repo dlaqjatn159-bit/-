@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261431';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261432';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -3123,6 +3123,14 @@
             state.roomsCart = merged;
             state.installFee = installFee;
             if (state.step === "0-Welcome" || state.step === "1-Space" || state.step === "7-Final-Dossier") render();
+        },
+        // 402번(#243 · 결정 #666): 직원 상담란에서 특정 공간(둘째 후보 비교 등)을 고객 공간 화면으로 바로 열기
+        focusSpaceByName: function(roomName, masterRooms, installFee) {
+            window.concierge.loadFromMaster(masterRooms, installFee);
+            stepHistory.length = 0;
+            const target = state.roomsCart.find(r => r.name === roomName) || state.roomsCart[0];
+            if (target) { state.activeSpaceId = target.id; state.spaceViewAll = false; }
+            goToStep("1-Space", false);
         },
         // 직원 화면(B)에서 만든 견적을 고객용 제안서 화면으로 보여주기
         showProposalFromRooms: function(masterRooms, installFee) {

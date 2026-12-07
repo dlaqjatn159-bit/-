@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261431';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261432';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // survey.js — 직원 화면 상담란(설문, 115~116번): 우리 집 취향·공간별 생활 답·견적란 자동 채움·세 방향 바꾸기 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -634,6 +634,12 @@ function renderSurvey() {
                 <button type="button" class="survey-opt dim ${houseTaste.sheer === 'unknown' ? 'on' : ''}" onclick="setHouseTaste('sheer', 'unknown')">잘 모르겠어요</button>
             </div>
         </div>` : ''}
+        <div class="survey-row">
+            <div class="k">고민 메모</div>
+            <div class="survey-memo-wrap">
+                <input type="text" id="surveyChoiceMemoInput" maxlength="140" value="${esc(typeof consultChoiceMemo === 'string' ? consultChoiceMemo : '')}" placeholder="고민했던 선택 1줄 (사례 비교용 · 손님 화면 미노출)" oninput="setConsultChoiceMemo(this.value)">
+            </div>
+        </div>
     `;
 
     // 2. 공간별 카드 렌더링
@@ -649,7 +655,8 @@ function renderSurvey() {
         const czc = window.conciergeCore || {}, alt = room.altLine;
         const altNames = alt ? (alt.curtains || []).map(c => (typeof ticketBookName === 'function') ? (typeof ticketBookNameStaff === 'function' ? ticketBookNameStaff : ticketBookName)(c) : (c.label || '')).filter(Boolean).join(' · ') : '';
         const altComp = alt && czc.COMP_NAMES && czc.roomComp ? (czc.COMP_NAMES[czc.roomComp(alt)] || '') : '';
-        const altHtml = alt ? `<p class="survey-alt">다른 후보: ${esc([altComp, altNames].filter(Boolean).join(' · '))} (${room.pickPending ? '고르기 전' : '안 고름'})</p>` : '';
+        const altNameArg = esc(JSON.stringify(room.name || ''));
+        const altHtml = alt ? `<div class="survey-alt-row"><p class="survey-alt">다른 후보: ${esc([altComp, altNames].filter(Boolean).join(' · '))} (${room.pickPending ? '고르기 전' : '안 고름'})</p><button type="button" class="survey-alt-cmp" onclick="openAltCompareInCustomer(${altNameArg})">공간 화면에서 비교 →</button></div>` : '';
         // 벽·바닥·가구 색 묶음 (벽 바닥 하나로 묶기)
         const hasWall = mc.wall && mc.wall.hex;
         const hasFloor = mc.floor && mc.floor.hex;

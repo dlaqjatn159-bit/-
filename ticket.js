@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261431';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261432';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -335,8 +335,8 @@ function ticketContractWhy(c) {      // 직원 화면에 보이는 '계약 장�
     c = c || ticketData().contract;
     if (c && c.ok) return '';
     return ({
-        none: '상담 결과를 "계약"으로 남기면 계약 장이 생깁니다 (상담 끝내기).',
-        stale: '계약을 남긴 뒤 견적이 바뀌었어요. 상담 끝내기에서 받기로 한 금액을 다시 확인해 주세요.',
+        none: '상담 결과를 "계약"으로 남기면 계약 장이 생깁니다 (상담 마무리).',
+        stale: '계약을 남긴 뒤 견적이 바뀌었어요. 상담 마무리에서 받기로 한 금액을 다시 확인해 주세요.',
         sample: '실물 견본 품목 금액이 아직 없어요. 견본을 고르고 금액을 넣은 뒤 계약 장을 만들 수 있습니다.'
     })[c && c.why] || '계약 장을 만들 수 없어요.';
 }

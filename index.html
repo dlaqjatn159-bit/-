@@ -108,7 +108,7 @@
                 </nav>
                 <div class="staff-side-foot">
                     <button type="button" class="btn-new" onclick="startNewConsultation()">+ 새 상담</button>
-                    <button type="button" onclick="endConsultation()">상담 끝내기</button>
+                    <button type="button" onclick="endConsultation()">상담 마무리</button>
                     <button type="button" onclick="lockStaff()">지금 잠그기</button>
                     <button type="button" onclick="exitStaffMode()">잠그고 나가기</button>
                     <div class="lock-hint" id="lockHint">15분 동안 손대지 않으면 잠깁니다</div>
@@ -121,7 +121,7 @@
                     <span data-redam-logo>Re.dam</span>
                     <span class="staff-topbar-acts">
                         <button type="button" onclick="startNewConsultation()">새 상담</button>
-                        <button type="button" onclick="endConsultation()">상담 끝내기</button>
+                        <button type="button" onclick="endConsultation()">상담 마무리</button>
                         <button type="button" onclick="lockStaff()">지금 잠그기</button>
                         <button type="button" onclick="exitStaffMode()">잠그고 나가기</button>
                     </span>
@@ -921,31 +921,31 @@
     </div>
 
     <!-- 순서 중요: 계산 엔진 → 데이터 → 화면 -->
-    <script src="logo.js?v=20261431"></script> <!-- 150번: 새 글씨 로고 -->
-    <script src="pricing.js?v=20261431"></script>
-    <script src="costing.js?v=20261431"></script>
-    <script src="data.js?v=20261431"></script>
-    <script src="calculator.js?v=20261431"></script>
-    <script src="concierge.js?v=20261431"></script>
-    <script src="intro.js?v=20261431"></script>
-    <script src="fabric-pick.js?v=20261431"></script>
-    <script src="color-pick.js?v=20261431"></script> <!-- 189번: 커튼 원단 고르기 새 화면 -->
-    <script src="space.js?v=20261431"></script>
-    <script src="final.js?v=20261431"></script>
-    <script src="app.js?v=20261431"></script>
-    <script src="more.js?v=20261431"></script>
-    <script src="survey.js?v=20261431"></script>
-    <script src="ticket.js?v=20261431"></script>
-    <script src="color-dict.js?v=20261431"></script>
-    <script src="fabrics.js?v=20261431"></script>
-    <script src="finder.js?v=20261431"></script>
-    <script src="settings.js?v=20261431"></script>
-    <script src="book-order.js?v=20261431"></script>
-    <script src="room-color.js?v=20261431"></script>
-    <script src="room3d.js?v=20261431"></script> <!-- 258번: 입체 방 -->
-    <script src="booking.js?v=20261431"></script> <!-- 202번: 시공 날짜 잡기 -->
-    <script src="contract-send.js?v=20261431"></script> <!-- 319번: 계약서 판 → 손님 동의 -->
-    <script src="contract-flow.js?v=20261431"></script> <!-- 333번: 계약 흐름 한 줄(금액 → 동의 → 시공 가능일 → 끝) -->
+    <script src="logo.js?v=20261432"></script> <!-- 150번: 새 글씨 로고 -->
+    <script src="pricing.js?v=20261432"></script>
+    <script src="costing.js?v=20261432"></script>
+    <script src="data.js?v=20261432"></script>
+    <script src="calculator.js?v=20261432"></script>
+    <script src="concierge.js?v=20261432"></script>
+    <script src="intro.js?v=20261432"></script>
+    <script src="fabric-pick.js?v=20261432"></script>
+    <script src="color-pick.js?v=20261432"></script> <!-- 189번: 커튼 원단 고르기 새 화면 -->
+    <script src="space.js?v=20261432"></script>
+    <script src="final.js?v=20261432"></script>
+    <script src="app.js?v=20261432"></script>
+    <script src="more.js?v=20261432"></script>
+    <script src="survey.js?v=20261432"></script>
+    <script src="ticket.js?v=20261432"></script>
+    <script src="color-dict.js?v=20261432"></script>
+    <script src="fabrics.js?v=20261432"></script>
+    <script src="finder.js?v=20261432"></script>
+    <script src="settings.js?v=20261432"></script>
+    <script src="book-order.js?v=20261432"></script>
+    <script src="room-color.js?v=20261432"></script>
+    <script src="room3d.js?v=20261432"></script> <!-- 258번: 입체 방 -->
+    <script src="booking.js?v=20261432"></script> <!-- 202번: 시공 날짜 잡기 -->
+    <script src="contract-send.js?v=20261432"></script> <!-- 319번: 계약서 판 → 손님 동의 -->
+    <script src="contract-flow.js?v=20261432"></script> <!-- 333번: 계약 흐름 한 줄(금액 → 동의 → 시공 가능일 → 끝) -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });

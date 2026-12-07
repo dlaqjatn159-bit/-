@@ -3700,4 +3700,19 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .survey-box-sum.is-warn { color: #b91c1c; font-weight: 700; }
 .survey-box-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
 
+/* 402번(#243 · 결정 #666): 상담 마무리 고민 메모 · 상담 기록 표시 · 둘째 후보 비교 이동 */
+.outcome-choice-wrap { margin-top: 0.35rem; padding-top: 0.6rem; border-top: 1px solid #efebe4; }
+.outcome-choice-label { font-size: 0.78rem; font-weight: 700; color: #2a2723; margin: 0 0 0.25rem; }
+.outcome-choice-label small { font-weight: 400; color: #78716c; }
+.outcome-choice-hint { font-size: 0.72rem; color: #92400e; margin: 0 0 0.35rem; }
+.history-memo { font-size: 11px; color: #57534e; margin-top: 2px; line-height: 1.4; }
+.history-alt-badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 10px; font-weight: 700; vertical-align: middle; }
+.survey-memo-wrap { flex: 1; min-width: 0; }
+.survey-memo-wrap input { width: 100%; padding: 6px 10px; border: 1px solid #dfdbd4; border-radius: 9px; font-size: 12px; color: #2a2723; background: #fff; outline: none; }
+.survey-memo-wrap input:focus { border-color: #b45309; }
+.survey-alt-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.survey-alt-row .survey-alt { margin: 0; }
+.survey-alt-cmp { border: 1px solid #d97706; background: #fffbeb; color: #92400e; border-radius: 7px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.survey-alt-cmp:hover { background: #fef3c7; }
+
 

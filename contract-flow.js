@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261431';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261432';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 333번(설계요청 문서 #741 · 결정 #528 · AI 할 일 #160): 계약 흐름 한 줄
 //  최종 제안 견적서 끝 [계약하기 →] → ① 계약 금액 → ② 견적과 계약 안내 · 동의(새 탭 없이 이 화면에서) → ③ 시공 가능일 → ④ 끝
@@ -82,16 +82,24 @@
     }
     function back() {
         if (!S.open || S.busy) return;
-        if (S.step === 4) return done();
+        if (S.step === 4) return doneKeep();      // 402번(#243 · 결정 #666): 뒤로가기는 제안서로 복귀(실수로 화면 비우지 않게)
         if (S.step === 3) { S.step = 2; S.msg = ''; return render(); }
         if (S.step === 2) { S.step = 1; S.msg = ''; return render(); }
         leaveAsk(S.amt !== S.amt0 || !!S.sheet, () => close(false));      // 343번: 금액을 바꿨거나 한 번 보냈으면(②에 다녀옴) 먼저 물음. 그대로면 지금처럼 바로 닫고 견적서로
     }
-    function done() {      // [마치기] — 상담 결과는 ①에서 이미 계약 / 보류(견적만)로 바뀜. 서버 장부에도 다시
+    function doneKeep() {      // 402번: [제안서 다시 보기] — 결과·서버 저장만 하고 방금 제안서 화면으로 돌아감
         const o = consultOutcome;
         saveDraftTick(); queueNotionLedger(); refreshDeposit();
         close(true);
         if (o && typeof outcomeText === 'function') showToast('상담 결과를 남겼습니다: ' + outcomeText(o), 'info');
+    }
+    function doneClose() {      // 402번(#243 · 결정 #666): [상담 마치고 첫 화면으로] — 서버 저장 · 상담 기록 보관 · 화면 비우고 시작 화면으로
+        const o = consultOutcome;
+        saveDraftTick(); refreshDeposit();
+        close(true);
+        const msg = (o && typeof outcomeText === 'function') ? '상담을 마무리하고 기록에 보관했습니다: ' + outcomeText(o) : '상담을 마무리하고 첫 화면으로 돌아왔습니다.';
+        if (typeof window.finishAndCloseConsultation === 'function') window.finishAndCloseConsultation({ toast: msg });
+        else { queueNotionLedger(); showToast(msg, 'info'); }
     }
     function refreshDeposit() {      // 최종 제안 화면의 계약금 줄(깎았으면 빠짐)
         const el = document.getElementById('finEdDeposit');
@@ -415,7 +423,7 @@
             h('main', { class: 'cf-main cf-done' }, h('div', { class: 'cf-done-box' }, h('h1', { class: 'cf-done-ttl' }, title),
                 h('dl', { class: 'cf-done-dl' }, rows.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))),
                 h('p', { class: 'cf-done-note' }, note))),
-            h('footer', { class: 'cf-foot' }, f.주소 ? link(S.copied ? '링크를 복사했습니다' : '카톡으로도 보내기', copyLink) : null, link('마치기', done, { main: true }))
+            h('footer', { class: 'cf-foot' }, f.주소 ? link(S.copied ? '링크를 복사했습니다' : '카톡으로도 보내기', copyLink) : null, link('제안서 다시 보기', doneKeep), link('상담 마치고 첫 화면으로', doneClose, { main: true }))
         ];
     }
 

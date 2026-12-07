@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261431';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261432';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261431';
+const REDAM_BUILD = '20261432';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js'];
     const reg = window.REDAM_FILES || {};
@@ -205,7 +205,7 @@ function enterStaffMode() {
     if (window.redamPackSync && redamPackSync.onEnterStaff) redamPackSync.onEnterStaff();      // 301번: 미뤄 둔 새 판 넣기
 }
 
-function exitStaffMode(toastMsg, goToProposal) {
+function exitStaffMode(toastMsg, goToProposal, opts) {
     stopIdleWatch();
     if (staffLocked) { staffLocked = false; RedamAuth.dismiss(); }      // 잠긴 채로 나갈 때는 잠금 창도 닫음
     setFinderOnly(false);
@@ -218,9 +218,10 @@ function exitStaffMode(toastMsg, goToProposal) {
     if (outDoc) outDoc.value = '';
     renderDbTable();
     switchMainTrack('curation');          // 이 안에서 원가 없는 상태로 다시 계산됨
-    // 직원 화면에서 바꾼 내용을 고객 화면에도 반영
-    if (window.concierge) {
-        if (goToProposal) window.concierge.showProposalFromRooms(rooms, globalInstallFee);
+    // 직원 화면에서 바꾼 내용을 고객 화면에도 반영 (402번: skipLoad면 빈 시작 화면 유지, focusRoom이면 그 공간 비교 화면으로)
+    if (window.concierge && !(opts && opts.skipLoad)) {
+        if (opts && opts.focusRoom && typeof window.concierge.focusSpaceByName === 'function') window.concierge.focusSpaceByName(opts.focusRoom, rooms, globalInstallFee);
+        else if (goToProposal) window.concierge.showProposalFromRooms(rooms, globalInstallFee);
         else window.concierge.loadFromMaster(rooms, globalInstallFee);
     }
     if (toastMsg) showToast(toastMsg, 'info');
@@ -300,6 +301,7 @@ function formatPhone(v) {
 let quoteValidOverride = null;      // 이 상담만의 유효기간(일). null이면 설정 값 (85번)
 let quoteDate = null;      // 견적을 처음 만든 날 'YYYY-MM-DD' — 상담에 저장, 불러와도 안 바뀜 (85번)
 let consultOutcome = null;      // { result: 'won'|'hold'|'lost', reasons: [], note: '', at: 시각 } · 244번: 계약이면 agreed(받기로 한 금액) · listAt(그때 견적 합계). 깎은 뒤 남는 돈은 서버가 셈
+let consultChoiceMemo = '';      // 402번(#243 · 결정 #666): 고민했던 선택 1줄 메모 (시공 사례 비교 2컷 연결용 · 직원 화면 전용)
 let bookingPick = null;      // 시공 날짜 잡기에서 고른 시간 { start, minutes, travel, confirmed } (202번)
 let consultId = null;      // 237번: 상담 한 건의 번호(리담 서버가 같은 상담을 알아봄). 새 상담에서 처음 저장할 때 만들고, 불러오면 그 번호 그대로
 function ensureConsultId() { if (!consultId) consultId = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); return consultId; }
@@ -309,7 +311,7 @@ window.redamAgreedNow = () => {      // 244번: 지금 상담 결과가 '계약'
     const o = consultOutcome;      // 333번: 계약 흐름의 '견적만 보내기'(보류 + quote)도 그 금액으로 판을 만듦
     return (o && (o.result === 'won' || (o.result === 'hold' && o.quote)) && Number(o.agreed) > 0) ? { agreed: Math.round(Number(o.agreed)), listAt: Math.round(Number(o.listAt) || 0), at: o.at || Date.now() } : null;
 };
-const OUTCOME_LABEL = { won: '계약', hold: '생각해 보신다', lost: '안 됨' };
+const OUTCOME_LABEL = { won: '계약', hold: '보류(생각해 보신다)', lost: '안 됨' };
 const OUTCOME_REASONS = ['가격', '다른 업체', '시기 미룸', '색·디자인', '연락 끊김', '기타'];
 function outcomeText(o) {
     if (!o || !OUTCOME_LABEL[o.result]) return '';
@@ -317,16 +319,56 @@ function outcomeText(o) {
     const amt = ((o.result === 'won' || o.quote) && Number(o.agreed) > 0) ? ' · ' + Number(o.agreed).toLocaleString() + '원' : '';      // 244번: 받기로 한 금액
     return OUTCOME_LABEL[o.result] + amt + (why ? ' — ' + why : '');
 }
-// 결과 고르기 창. opts: { initial, skipLabel, onSave(outcome), onSkip() } · 244번: listTotal(견적 합계) · margin(견적 그대로 남는 돈, 없으면 null) · vat
+// 402번(#243 · 결정 #666): 고민했던 선택 1줄 메모 입력 · 둘째 후보 자동 초안 · 진행 중 상담 여부 판정
+function setConsultChoiceMemo(val) {
+    consultChoiceMemo = String(val == null ? '' : val).slice(0, 140);
+    saveDraftTick();
+}
+function choiceLineLabel(curtains) {
+    const cs = Array.isArray(curtains) ? curtains : [];
+    const names = cs.map(c => {
+        if (typeof ticketBookNameStaff === 'function') return ticketBookNameStaff(c);
+        const f = (typeof Pricing !== 'undefined' && typeof FABRIC_DB !== 'undefined') ? Pricing.pickFabric(FABRIC_DB, c.fabricId) : null;
+        return f ? (f.name + (c.colorName ? ' ' + c.colorName : '')) : (c.label || '');
+    }).filter(Boolean);
+    return names.join('+') || '후보';
+}
+function buildChoiceMemoDraft(roomsList) {
+    const list = Array.isArray(roomsList) ? roomsList : [];
+    const parts = [];
+    list.forEach(r => {
+        if (!r || !r.altLine || !Array.isArray(r.altLine.curtains) || !r.altLine.curtains.length) return;
+        const curTxt = choiceLineLabel(r.curtains);
+        const altTxt = choiceLineLabel(r.altLine.curtains);
+        if (!curTxt || !altTxt || curTxt === altTxt) return;
+        parts.push(`${r.name || '공간'}: ${curTxt} vs ${altTxt} → ${curTxt} 선택`);
+    });
+    return parts.join(' / ').slice(0, 140);
+}
+function hasMeaningfulConsultation() {
+    const snap = collectConsultation();
+    if (snap.rooms && snap.rooms.length > 0) return true;
+    if (snap.name || snap.phone || snap.outcome || (snap.choiceMemo && snap.choiceMemo.trim())) return true;
+    if (window.concierge && typeof window.concierge.cartCount === 'function' && window.concierge.cartCount() > 0) return true;
+    const ht = snap.houseTaste || {};
+    if (ht.pres || ht.tex || ht.sheer) return true;
+    if (snap.lightStand || (snap.lineLight && (snap.lineLight.price || snap.lineLight.fee)) || (snap.move && snap.move.count > 0)) return true;
+    return false;
+}
+function openAltCompareInCustomer(roomName) {
+    exitStaffMode(null, false, { focusRoom: roomName });
+}
+// 결과·메모 고르기 창. opts: { title, saveLabel, initial, choiceMemo, autoDrafted, skipLabel, onSave(outcome, choiceMemo), onSkip() } · 244·402번
 function openOutcomeDialog(opts) {
     const old = document.getElementById('outcomeDialog'); if (old) old.remove();
     const cur = opts.initial || {};
     let result = OUTCOME_LABEL[cur.result] ? cur.result : null;
     const reasons = new Set(cur.reasons || []);
+    const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     const wrap = document.createElement('div');
     wrap.id = 'outcomeDialog'; wrap.className = 'outcome-dialog';
-    wrap.innerHTML = `<div class="outcome-card" role="dialog" aria-label="상담 결과">
-        <h3>상담 결과</h3>
+    wrap.innerHTML = `<div class="outcome-card" role="dialog" aria-label="${esc(opts.title || '상담 마무리')}">
+        <h3>${esc(opts.title || '상담 마무리')}</h3>
         <p class="outcome-sub">이 기록은 직원 화면에만 남고, 손님 화면·견적서에는 나오지 않습니다.</p>
         <div class="outcome-row" data-grp="result">${Object.keys(OUTCOME_LABEL).map(k => `<button type="button" data-v="${k}">${OUTCOME_LABEL[k]}</button>`).join('')}</div>
         <div class="outcome-won" hidden>
@@ -339,13 +381,19 @@ function openOutcomeDialog(opts) {
             <div class="outcome-row" data-grp="reason">${OUTCOME_REASONS.map(r => `<button type="button" data-v="${r}">${r}</button>`).join('')}</div>
             <input type="text" class="outcome-note" maxlength="60" placeholder="기타 — 한 줄로 적기" autocomplete="off">
         </div>
+        <div class="outcome-choice-wrap">
+            <p class="outcome-choice-label">고민했던 선택 1줄 메모 <small>(선택 · 사례 비교용)</small></p>
+            ${opts.autoDrafted ? '<p class="outcome-choice-hint">둘째 후보에서 초안을 채워 두었어요 — 필요하면 다듬어 주세요</p>' : ''}
+            <input type="text" class="outcome-note outcome-choice" maxlength="140" placeholder="예: 거실 화이트 쉬폰 vs 아이보리 린넨 → 린넨 선택" autocomplete="off">
+        </div>
         <div class="outcome-acts">
-            ${opts.skipLabel ? `<button type="button" data-act="skip">${opts.skipLabel}</button>` : ''}
+            ${opts.skipLabel ? `<button type="button" data-act="skip">${esc(opts.skipLabel)}</button>` : ''}
             <button type="button" data-act="cancel">닫기</button>
-            <button type="button" data-act="save" class="primary">저장</button>
+            <button type="button" data-act="save" class="primary">${esc(opts.saveLabel || '저장')}</button>
         </div></div>`;
     document.body.appendChild(wrap);
     const note = wrap.querySelector('.outcome-why .outcome-note'); note.value = cur.note || '';      // 244번: 금액 칸도 같은 모양(outcome-note)이라 안 된 이유 쪽으로 좁힘
+    const choiceIn = wrap.querySelector('.outcome-choice'); choiceIn.value = String(opts.choiceMemo || '').slice(0, 140);      // 402번: 고민했던 선택 1줄 메모
     // 244번: 계약 — 받기로 한 금액(처음엔 견적 합계, 지난번 값은 그때 견적 합계가 같을 때만) · 남는 돈 미리 보기(직원 화면, 원가 있을 때만)
     const list = Math.round(Number(opts.listTotal) || 0);
     const margin0 = (typeof opts.margin === 'number' && Number.isFinite(opts.margin)) ? Math.round(opts.margin) : null;
@@ -377,43 +425,31 @@ function openOutcomeDialog(opts) {
         else if (b.dataset.act === 'cancel') close();
         else if (b.dataset.act === 'skip') { close(); opts.onSkip && opts.onSkip(); }
         else if (b.dataset.act === 'save') {
-            if (!result) { showToast('결과를 하나 골라 주세요.', 'error'); return; }
+            const memo = String(choiceIn.value || '').trim().slice(0, 140);
+            if (!result) {
+                if (opts.allowMemoOnly) { close(); opts.onSave && opts.onSave(null, memo); return; }
+                showToast('결과를 하나 골라 주세요.', 'error'); return;
+            }
             const out = { result, reasons: result === 'lost' ? OUTCOME_REASONS.filter(r => reasons.has(r)) : [], note: result === 'lost' ? note.value.trim() : '', at: Date.now() };
+            if (result === 'hold' && cur.result === 'hold' && cur.quote) {      // 402번: 견적만 보내기(보류 + 보낸 금액) 기록의 금액 보존
+                out.quote = true;
+                if (Number(cur.agreed) > 0) out.agreed = cur.agreed;
+                if (Number(cur.listAt) > 0) out.listAt = cur.listAt;
+            }
             if (result === 'won' && list > 0) {      // 244번: 받기로 한 금액 — 견적 합계보다 많을 수 없음
                 const n = agreedNum();
                 if (!n || n > list) { showToast(`받기로 한 금액을 견적 합계(${list.toLocaleString()}원) 안에서 넣어 주세요.`, 'error'); return; }
                 out.agreed = n; out.listAt = list;
             }
-            close(); opts.onSave && opts.onSave(out);
+            close(); opts.onSave && opts.onSave(out, memo);
         }
     });
     paint();
 }
-// [상담 끝내기]: 지금 상담의 결과를 남김 (새 상담을 누를 때 다시 묻지 않음)
-function endConsultation() {
-    if (collectConsultation().rooms.length === 0) { showToast('남길 상담이 없습니다.', 'info'); return; }
-    openOutcomeDialog({ initial: consultOutcome, listTotal: notionLedgerTotalNow(), margin: notionLedgerMarginNow(), vat: globalVatOption, onSave: out => {      // 244번: 받기로 한 금액 칸의 견적 합계 · 남는 돈
-        consultOutcome = out; saveDraftTick();
-        queueNotionLedger();      // 201번
-        showToast('상담 결과를 남겼습니다: ' + outcomeText(out), 'info');
-        // 334번: 계약은 견적서 끝 [계약하기 →] 흐름이 판을 보내고 동의까지 받음 — 상담 끝내기에서 조용히 판 보내기 · 계약 장 열기는 뺌(같은 판을 또 만들면 손님 링크가 옛 판이 됨)
-    } });
-}
-
-// 새 상담 시작: 이전 고객의 입력을 전부 비움
-function startNewConsultation() {
-    if (finderGate(startNewConsultation)) return;
-    if (!consultOutcome && collectConsultation().rooms.length > 0) {      // 결과를 안 남긴 상담이면 먼저 물음 (건너뛰기 가능)
-        openOutcomeDialog({ skipLabel: '건너뛰고 새 상담', listTotal: notionLedgerTotalNow(), margin: notionLedgerMarginNow(), vat: globalVatOption, onSave: out => { consultOutcome = out; saveDraftTick(); queueNotionLedger(); startNewConsultationConfirmed(); }, onSkip: startNewConsultationConfirmed });
-        return;
-    }
-    startNewConsultationConfirmed();
-}
-async function startNewConsultationConfirmed() {      // 253번
-    if (!(await askConfirm('현재 견적과 고객 입력을 모두 지우고 새 상담을 시작할까요?\n(지금 상담은 "상담 이력"에 보관됩니다)', { danger: true }))) return;
-    archiveConsultation(collectConsultation(), Date.now());
+// 402번(#243 · 결정 #666): 현재 상담을 깨끗이 비움(toStart=true면 고객 시작 화면 0-Start로 복귀)
+function resetConsultationToBlank(opts) {
     clearDraft();
-    consultOutcome = null; quoteDate = null; quoteValidOverride = null; bookingPick = null; consultId = null;      // 237번: 새 상담은 새 번호
+    consultOutcome = null; consultChoiceMemo = ''; quoteDate = null; quoteValidOverride = null; bookingPick = null; consultId = null;      // 237·402번: 새 상담은 새 번호 · 메모 초기화
     const qv0 = document.getElementById('quoteValidOverrideInput'); if (qv0) qv0.value = '';
     initDefaultRooms();
     collapsedRooms.clear(); openCurtainDetails.clear();
@@ -428,18 +464,93 @@ async function startNewConsultationConfirmed() {      // 253번
     const lt0 = document.getElementById('expressLightStand'); if (lt0) lt0.value = '';
     const fee = document.getElementById('expressInstallFee'); if (fee) fee.value = globalInstallFee;
     const vat = document.getElementById('expressVatOption'); if (vat) vat.value = globalVatOption;
-    if (window.concierge) window.concierge.resetAll();
     houseTaste = emptyHouseTaste();
     const expressCust = document.getElementById('expressCustName'); if (expressCust) expressCust.value = '';
     const expressPhone = document.getElementById('expressCustPhone'); if (expressPhone) expressPhone.value = '';
     const surveyCust = document.getElementById('surveyCustName'); if (surveyCust) surveyCust.value = '';
     const surveyPhone = document.getElementById('surveyCustPhone'); if (surveyPhone) surveyPhone.value = '';
+    const custN = document.getElementById('custName'); if (custN) custN.value = '';
+    const custP = document.getElementById('custPhone'); if (custP) custP.value = '';
     renderSideCust();
     renderRooms();
     renderSurvey();
     calculateAll();
     renderHistory();
-    showToast('새 상담을 시작합니다.');
+    if (opts && opts.toStart) {
+        if (appMode === 'staff') exitStaffMode(null, false, { skipLoad: true });
+        if (window.concierge) window.concierge.resetAll();
+    } else {
+        if (window.concierge) window.concierge.resetAll();
+    }
+}
+// 402번(#243 · 결정 #666): 상담 마무리 공통 실행 — 서버 저장 · 상담 기록 보관 · 화면 비우고 시작 화면으로 닫음
+function finishAndCloseConsultation(opts) {
+    const snap = collectConsultation();
+    const archived = !!(snap.rooms && snap.rooms.length > 0);
+    if (archived) {
+        queueNotionLedger(snap);
+        archiveConsultation(snap, Date.now());
+    }
+    resetConsultationToBlank({ toStart: true });
+    showToast(archived ? ((opts && opts.toast) || '상담을 마무리하고 기록에 보관했습니다.') : '입력을 정리하고 시작 화면으로 돌아왔습니다.', 'info');
+}
+window.finishAndCloseConsultation = finishAndCloseConsultation;
+
+// [상담 마무리](402번): 결과 + 고민했던 선택 1줄 메모 저장 → 서버 전송 · 기록 보관 · 시작 화면으로 닫음
+function endConsultation() {
+    if (!hasMeaningfulConsultation()) { showToast('마무리할 상담이 없습니다.', 'info'); return; }
+    const curRooms = collectConsultation().rooms;
+    const autoDraft = buildChoiceMemoDraft(curRooms);
+    const initialMemo = (consultChoiceMemo && consultChoiceMemo.trim()) ? consultChoiceMemo.trim() : autoDraft;
+    openOutcomeDialog({
+        title: '상담 마무리', saveLabel: '마무리하고 닫기',
+        initial: consultOutcome, choiceMemo: initialMemo, autoDrafted: !(consultChoiceMemo && consultChoiceMemo.trim()) && !!autoDraft,
+        listTotal: notionLedgerTotalNow(), margin: notionLedgerMarginNow(), vat: globalVatOption,
+        onSave: (out, memo) => {
+            consultOutcome = out; consultChoiceMemo = memo;
+            finishAndCloseConsultation({ toast: '상담을 마무리하고 기록에 보관했습니다: ' + outcomeText(out) });
+            // 334번: 계약은 견적서 끝 [계약하기 →] 흐름이 판을 보내고 동의까지 받음 — 상담 마무리에서 조용히 판 보내기 · 계약 장 열기는 뺌
+        }
+    });
+}
+
+// 새 상담 시작(402번): 빈 화면이면 경고 없이 바로 시작 · 진행 중이면 먼저 마무리 안내
+async function startNewConsultation() {
+    if (finderGate(startNewConsultation)) return;
+    if (!hasMeaningfulConsultation()) {
+        resetConsultationToBlank({ toStart: false });
+        showToast('새 상담을 시작합니다.');
+        return;
+    }
+    if (!consultOutcome) {
+        const curRooms = collectConsultation().rooms;
+        const autoDraft = buildChoiceMemoDraft(curRooms);
+        const initialMemo = (consultChoiceMemo && consultChoiceMemo.trim()) ? consultChoiceMemo.trim() : autoDraft;
+        openOutcomeDialog({
+            title: '지금 상담을 먼저 마무리할까요?', saveLabel: '마무리하고 새 상담', skipLabel: '결과 없이 새 상담',
+            choiceMemo: initialMemo, autoDrafted: !(consultChoiceMemo && consultChoiceMemo.trim()) && !!autoDraft,
+            listTotal: notionLedgerTotalNow(), margin: notionLedgerMarginNow(), vat: globalVatOption,
+            onSave: (out, memo) => {
+                consultOutcome = out; consultChoiceMemo = memo;
+                const snap = collectConsultation();
+                queueNotionLedger(snap); archiveConsultation(snap, Date.now());
+                resetConsultationToBlank({ toStart: false });
+                showToast('이전 상담을 보관하고 새 상담을 시작합니다.');
+            },
+            onSkip: () => {
+                const snap = collectConsultation();
+                archiveConsultation(snap, Date.now());
+                resetConsultationToBlank({ toStart: false });
+                showToast('이전 상담을 보관하고 새 상담을 시작합니다.');
+            }
+        });
+        return;
+    }
+    if (!(await askConfirm('지금 상담을 상담 기록에 보관하고 새 상담을 시작할까요?'))) return;
+    const snap = collectConsultation();
+    queueNotionLedger(snap); archiveConsultation(snap, Date.now());
+    resetConsultationToBlank({ toStart: false });
+    showToast('이전 상담을 보관하고 새 상담을 시작합니다.');
 }
 
 // ==============================================================
@@ -758,6 +869,7 @@ function collectConsultation() {
         picks: finderPicks.slice(),         // 원단 찾기에서 별표한 후보 색 (상담 기록에서 다시 열면 그대로)
         quoteDate: quoteDate || null, quoteValid: quoteValidOverride,      // 견적 날짜 (85번)
         outcome: consultOutcome || null,     // 상담 결과 (84번)
+        choiceMemo: String(consultChoiceMemo || '').trim().slice(0, 140),     // 402번(#243 · 결정 #666): 고민했던 선택 1줄 메모
         quoteTotal: notionLedgerTotalNow(),   // 견적서 합계(빛·시공비·부가세 포함, 화면의 최종 금액) — 장부로 보내기 (201번)
         marginTotal: notionLedgerMarginNow(),   // 남는 돈 = 직원 화면 '예상 순이익'(원가 있을 때만, 없으면 null) — 201번 보완
         bookingPick: bookingPick || null   // 시공 날짜 잡기 (202번)
@@ -853,6 +965,7 @@ function applySnapshot(snap) {
     quoteValidOverride = (Number.isFinite(snap.quoteValid) && snap.quoteValid >= 0) ? Math.min(365, Math.round(snap.quoteValid)) : null;
     const qv1 = document.getElementById('quoteValidOverrideInput'); if (qv1) qv1.value = quoteValidOverride === null ? '' : quoteValidOverride;
     consultOutcome = (snap.outcome && OUTCOME_LABEL[snap.outcome.result]) ? snap.outcome : null;      // 84번
+    consultChoiceMemo = (typeof snap.choiceMemo === 'string') ? snap.choiceMemo.trim().slice(0, 140) : '';      // 402번(#243)
     bookingPick = (snap.bookingPick && Number.isFinite(snap.bookingPick.start)) ? snap.bookingPick : null;      // 202번
     consultId = (typeof snap.consultId === 'string' && /^[\w-]{4,60}$/.test(snap.consultId)) ? snap.consultId : null;      // 237번: 옛 상담은 번호 없음 → 다음 저장 때 새로
     finderPicks = Array.isArray(snap.picks) ? snap.picks.filter(k => typeof k === 'string').slice(0, FINDER_PICK_MAX) : [];
@@ -894,7 +1007,8 @@ function renderHistory() {
     const q = ((document.getElementById('historySearch') || {}).value || '').trim().toLowerCase(), qDigits = q.replace(/\D/g, '');
     const shown = !q ? list : list.filter(h => {
         const phone = (h.snapshot && h.snapshot.phone) || '';
-        return (h.name || '').toLowerCase().includes(q) || phone.includes(q) || (qDigits.length >= 2 && phone.replace(/\D/g, '').includes(qDigits));
+        const memo = (h.snapshot && h.snapshot.choiceMemo) || '';
+        return (h.name || '').toLowerCase().includes(q) || phone.includes(q) || memo.toLowerCase().includes(q) || (qDigits.length >= 2 && phone.replace(/\D/g, '').includes(qDigits));
     });
     if (shown.length === 0) { box.innerHTML = '<div class="text-xs text-slate-400 py-3 text-center">찾는 상담이 없어요.</div>'; return; }
     const pad = n => String(n).padStart(2, '0');
@@ -903,16 +1017,19 @@ function renderHistory() {
         const when = `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
         const nm = ((h.name || '(이름 없음)') + (h.snapshot && h.snapshot.phone ? ' · ' + h.snapshot.phone : '')).replace(/</g, '&lt;');
         const nRooms = h.snapshot.rooms.length;
+        const hasAlt = (h.snapshot.rooms || []).some(r => r && r.altLine);
         const oc = outcomeText(h.snapshot.outcome).replace(/</g, '&lt;');
         const ocTone = h.snapshot.outcome ? ({ won: 'text-emerald-700', hold: 'text-amber-700', lost: 'text-rose-600' }[h.snapshot.outcome.result] || '') : '';
+        const memo = String((h.snapshot && h.snapshot.choiceMemo) || '').trim().replace(/</g, '&lt;');
         return `<div class="flex items-center justify-between gap-2 py-2 border-b border-slate-100 text-xs">
             <div class="min-w-0">
-                <div class="font-bold text-slate-800 truncate">${nm}</div>
+                <div class="font-bold text-slate-800 truncate">${nm}${hasAlt ? '<span class="history-alt-badge">비교 후보</span>' : ''}</div>
                 <div class="text-[11px] text-slate-400">${when} · 공간 ${nRooms}개 · ${(h.total || 0).toLocaleString()}원</div>
                 <div class="text-[11px] font-bold ${ocTone}">${oc || '<span class="text-slate-300">결과 없음</span>'}</div>
+                ${memo ? `<div class="history-memo">고민 메모: ${memo}</div>` : ''}
             </div>
             <div class="flex gap-1.5 flex-shrink-0">
-                <button onclick="editHistoryOutcome('${h.id}')" class="bg-white hover:bg-slate-50 text-slate-600 border border-slate-300 font-bold px-2.5 py-1.5 rounded-lg whitespace-nowrap">결과</button>
+                <button onclick="editHistoryOutcome('${h.id}')" class="bg-white hover:bg-slate-50 text-slate-600 border border-slate-300 font-bold px-2.5 py-1.5 rounded-lg whitespace-nowrap">결과·메모</button>
                 <button onclick="loadHistoryItem('${h.id}')" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold px-2.5 py-1.5 rounded-lg whitespace-nowrap">불러오기</button>
                 <button onclick="deleteHistoryItem('${h.id}')" class="text-rose-500 hover:bg-rose-50 font-bold px-2 py-1.5 rounded-lg">삭제</button>
             </div>
@@ -920,12 +1037,14 @@ function renderHistory() {
     }).join('');
 }
 
-async function loadHistoryItem(id) {      // 253번
+async function loadHistoryItem(id) {      // 253·402번
     const list = loadHistory();
     const item = list.find(h => h.id === id);
     if (!item) return;
-    if (!(await askConfirm('이 상담을 불러옵니다. 지금 작성 중인 상담은 이력에 보관됩니다.\n(현재 단가표 기준으로 금액을 다시 계산합니다)'))) return;
-    archiveConsultation(collectConsultation(), Date.now());
+    const hasCur = hasMeaningfulConsultation();
+    const msg = hasCur ? '이 상담을 불러옵니다. 지금 작성 중인 상담은 이력에 보관됩니다.\n(현재 단가표 기준으로 금액을 다시 계산합니다)' : '이 상담을 불러옵니다.\n(현재 단가표 기준으로 금액을 다시 계산합니다)';
+    if (!(await askConfirm(msg))) return;
+    if (hasCur) archiveConsultation(collectConsultation(), Date.now());
     saveHistory(loadHistory().filter(h => h.id !== id));       // 불러온 상담은 "진행 중"이 되므로 이력에서 이동
     applySnapshot(item.snapshot);
     finderTarget = null; finderView = 'grid'; resetFinderFilters(true);       // 원단 찾기의 넣을 칸·거름망은 상담 하나 동안만
@@ -936,17 +1055,26 @@ async function loadHistoryItem(id) {      // 253번
     showToast('상담을 불러왔습니다. 현재 단가표 기준으로 다시 계산했습니다.', 'info');
 }
 
-// 상담 기록의 결과 고치기 (보류 → 계약/안 됨 등, 84번)
+// 상담 기록의 결과 · 고민 메모 고치기 (계약 직후 메모 추가, 보류 → 계약/안 됨 등, 84·402번)
 function editHistoryOutcome(id) {
     const item = loadHistory().find(h => h.id === id);
     if (!item) return;
-    openOutcomeDialog({ initial: item.snapshot.outcome, listTotal: item.snapshot.quoteTotal || item.total, margin: item.snapshot.marginTotal, vat: item.snapshot.vat, onSave: out => {      // 244번
-        const list = loadHistory(), t = list.find(h => h.id === id);
-        if (!t) return;
-        t.snapshot.outcome = out; t.updatedAt = Date.now();
-        saveHistory(list); renderHistory();
-        queueNotionLedger(t.snapshot, t.snapshot.quoteTotal || t.total, t.snapshot.consultId || t.id);      // 201번: 옛 기록은 quoteTotal이 없어 기록 합계로 · 237번: 번호 없는 옛 기록은 기록 번호로
-    } });
+    const savedMemo = String((item.snapshot && item.snapshot.choiceMemo) || '').trim();
+    const autoDraft = buildChoiceMemoDraft(item.snapshot && item.snapshot.rooms);
+    const listTotal = (item.snapshot.outcome && Number(item.snapshot.outcome.listAt) > 0) ? item.snapshot.outcome.listAt : (item.snapshot.quoteTotal || item.total);
+    openOutcomeDialog({
+        title: '상담 결과 · 고민 메모', saveLabel: '저장', allowMemoOnly: true,
+        initial: item.snapshot.outcome, choiceMemo: savedMemo || autoDraft, autoDrafted: !savedMemo && !!autoDraft,
+        listTotal, margin: item.snapshot.marginTotal, vat: item.snapshot.vat,
+        onSave: (out, memo) => {      // 244·402번
+            const list = loadHistory(), t = list.find(h => h.id === id);
+            if (!t) return;
+            t.snapshot.outcome = out; t.snapshot.choiceMemo = memo; t.updatedAt = Date.now();
+            saveHistory(list); renderHistory();
+            queueNotionLedger(t.snapshot, t.snapshot.quoteTotal || t.total, t.snapshot.consultId || t.id);      // 201번: 옛 기록은 quoteTotal이 없어 기록 합계로 · 237번: 번호 없는 옛 기록은 기록 번호로
+            showToast(out ? '상담 결과와 메모를 저장했습니다.' : '고민 메모를 저장했습니다.', 'info');
+        }
+    });
 }
 
 async function deleteHistoryItem(id) {      // 253번
