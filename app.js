@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261430';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261431';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261430';
+const REDAM_BUILD = '20261431';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js'];
     const reg = window.REDAM_FILES || {};
@@ -744,6 +744,8 @@ function collectConsultation() {
             pointWant: (typeof pointWantRecord === 'function' && r.measuredColor) ? pointWantRecord(r) : null,      // 포인트 원하는 자리와 실제 얼굴의 비틂 (195번, 구색 신호 · 화면엔 안 씀)
             panes: r.panes || null,      // 216번 (품목의 panes는 아래 curtains 통째 복사에 들어감)
             room3d: r.room3d || null,      // 258번: 입체 방(창 · 박스 · 가구 · 고른 모양) — 금액과 무관
+            boxTops: (typeof normalizeBoxTops === 'function' ? normalizeBoxTops(r.boxTops) : (r.boxTops || null)),      // 401번(#242 · 결정 #665): 커튼박스 높이 3~5곳
+            ...(r.boxTopsCleared ? { boxTopsCleared: true } : {}),
             width: r.width || null, height: r.height || null, spaceWidth: r.spaceWidth || null, spaceHeight: r.spaceHeight || null, sizeMode: r.sizeMode || null, colorSrc: r.colorSrc || null, cardParts: r.cardParts || null, linkDir: r.linkDir || null, windowDir: windowDirOf(r.windowDir),      // 중심 화면: 공간 추가 때 정한 크기·색 출처
             curtains: r.curtains.map(c => { const copy = Object.assign({}, c); delete copy.calc; return copy; })
         })),
@@ -2293,6 +2295,104 @@ function stepCurtainPok(roomId, curtainId, delta) {
     calculateAll();
 }
 
+// 401번(#242 · 결정 #665): 커튼박스 높이 3~5곳 정규화 · 최저값/수평 차이 셈 · 폰 실측 연동 · 직원 화면 표시 (공장 발주서 · 손님 화면 미노출)
+function normalizeBoxTops(raw) {
+    if (!raw) return null;
+    const isObj = !Array.isArray(raw) && typeof raw === 'object';
+    const src = Array.isArray(raw) ? raw : (isObj && Array.isArray(raw.tops) ? raw.tops : null);
+    if (!src) return null;
+    const len = ((isObj && Number(raw.topCount) === 5) || src.length > 3) ? 5 : 3;
+    const out = [];
+    let hasAny = false;
+    for (let i = 0; i < len; i++) {
+        const v = src[i];
+        if (v === '' || v == null) { out.push(null); continue; }
+        const n = Number(v);
+        if (Number.isFinite(n) && n >= 1 && n <= 600) {
+            out.push(Math.round(n * 10) / 10);
+            hasAny = true;
+        } else {
+            out.push(null);
+        }
+    }
+    return hasAny ? out : null;
+}
+function boxTopsStats(raw) {
+    const arr = normalizeBoxTops(raw);
+    if (!arr) return null;
+    const labels = arr.length > 3 ? ['좌', '좌중', '중', '우중', '우'] : ['좌', '중', '우'];
+    const nums = arr.filter(v => v != null);
+    if (!nums.length) return null;
+    const min = Math.min(...nums);
+    const max = Math.max(...nums);
+    const diff = Math.round((max - min) * 10) / 10;
+    return { arr, labels, count: nums.length, min, max, diff, warn: nums.length >= 2 && diff >= 2, minInt: Math.floor(min) };
+}
+function phoneBoxTopsForRoom(roomName) {
+    const nm = String(roomName || '').trim();
+    if (!nm || !window.redamVisit || typeof window.redamVisit.now !== 'function') return null;
+    const v = window.redamVisit.now();
+    const list = (v && Array.isArray(v.measures)) ? v.measures : [];
+    const m = list.find(x => x && String(x.이름 || '').trim() === nm && x.박스 && Array.isArray(x.박스.tops));
+    if (!m) return null;
+    return normalizeBoxTops({ tops: m.박스.tops, topCount: m.박스.topCount });
+}
+function roomBoxTopsInfo(room) {
+    if (!room) return null;
+    const own = normalizeBoxTops(room.boxTops);
+    if (own) return { stats: boxTopsStats(own), fromPhone: false };
+    if (!room.boxTopsCleared) {
+        const ph = phoneBoxTopsForRoom(room.name);
+        if (ph) return { stats: boxTopsStats(ph), fromPhone: true };
+    }
+    return null;
+}
+function applyRoomBoxMinHeight(roomId) {
+    const room = rooms.find(r => r.id === roomId);
+    const info = roomBoxTopsInfo(room);
+    if (!room || !info || !info.stats || !(info.stats.minInt > 0)) return;
+    const minH = info.stats.minInt;
+    let changed = 0;
+    (room.curtains || []).forEach(c => {
+        const fab = Pricing.pickFabric(FABRIC_DB, c.fabricId);
+        const isBlind = (fab && fab.calcType === 'hebe') || c.presetType === 'blind';
+        if (isBlind) return;
+        c.height = minH;
+        if (Number(room.width) > 0) delete c.sizeUnset;
+        changed++;
+    });
+    if (changed > 0) room.height = minH;
+    renderRooms();
+    calculateAll();
+    saveDraftTick();
+    showToast(`[${room.name}] 커튼 높이를 발주 기준(최저) ${minH}cm로 맞췄습니다.`, 'info');
+}
+function staffBoxTopsBarHtml(room) {
+    const info = roomBoxTopsInfo(room);
+    if (!info || !info.stats) {
+        return `<div class="staff-box-bar is-empty"><button type="button" onclick="openSurveySizeModal(${room.id}, true)" class="staff-box-add">+ 커튼박스 높이 3~5곳 기록</button></div>`;
+    }
+    const st = info.stats;
+    const pts = st.arr.map((v, i) => v == null ? '' : `<span class="staff-box-pt${st.count >= 2 && v === st.min ? ' is-min' : ''}">${st.labels[i]} <b>${v}</b></span>`).filter(Boolean).join('');
+    const diffHtml = st.count >= 2 ? `<span class="staff-box-badge${st.warn ? ' is-warn' : ''}">수평 차이 ${st.diff}cm${st.warn ? ' 주의' : ''}</span>` : '';
+    const srcHtml = info.fromPhone ? '<span class="staff-box-src">폰 실측</span>' : '';
+    const needApply = (room.curtains || []).some(c => {
+        const fab = Pricing.pickFabric(FABRIC_DB, c.fabricId);
+        const isBlind = (fab && fab.calcType === 'hebe') || c.presetType === 'blind';
+        return !isBlind && Number(c.height) !== st.minInt;
+    });
+    return `<div class="staff-box-bar"><div class="staff-box-main"><span class="staff-box-k">커튼박스(${st.count}곳)</span>${srcHtml}<span class="staff-box-pts">${pts}</span><span class="staff-box-badge is-min">발주 기준 ${st.min}cm</span>${diffHtml}</div><div class="staff-box-acts">${needApply ? `<button type="button" onclick="applyRoomBoxMinHeight(${room.id})" class="staff-box-apply">최저 ${st.minInt}cm 적용</button>` : ''}<button type="button" onclick="openSurveySizeModal(${room.id}, true)" class="staff-box-edit">수정</button></div></div>`;
+}
+if (typeof document !== 'undefined') {
+    document.addEventListener('redam-visit', () => {
+        if (typeof appMode === 'undefined' || appMode !== 'staff') return;
+        const ae = document.activeElement;
+        if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.closest && ae.closest('#trackExpressSection')) return;
+        renderRooms();
+        calculateAll();
+    });
+}
+
 function renderRooms() {
     const container = document.getElementById('roomsContainer');
     if (!container) return;
@@ -2517,6 +2617,7 @@ function renderRooms() {
                     </button>
                 </div>
             </div>
+            ${staffBoxTopsBarHtml(room)}
             <div class="staff-curtains">${curtainsHtml}</div>
             <div class="staff-room-sum">
                 <span class="truncate mr-2">${room.name} 소계</span>
@@ -2835,6 +2936,8 @@ window.syncFromExternalRooms = function(newRooms, newInstallFee) {
                 altLine: r.altLine ? JSON.parse(JSON.stringify(r.altLine)) : null, lineNo: r.lineNo || 1, pickPending: !!r.pickPending, altBuilding: !!r.altBuilding,      // 둘째 줄 후보 (169번: 직원 화면을 다녀와도 남게)
                 panes: r.panes ? JSON.parse(JSON.stringify(r.panes)) : null,      // 216번
                 room3d: r.room3d || null,      // 258번: 입체 방
+                boxTops: (typeof normalizeBoxTops === 'function' ? normalizeBoxTops(r.boxTops) : (r.boxTops || null)),      // 401번(#242)
+                ...(r.boxTopsCleared ? { boxTopsCleared: true } : {}),
                 width: r.width || null, height: r.height || null, spaceWidth: Number(r.spaceWidth) || null, spaceHeight: Number(r.spaceHeight) || null, sizeMode: r.sizeMode || null, colorSrc: r.colorSrc || null, cardParts: r.cardParts || null, linkDir: r.linkDir || null, windowDir: windowDirOf(r.windowDir),
                 curtains: r.curtains.map((c, cIdx) => {
                     const isBlind = c.presetType === "blind";

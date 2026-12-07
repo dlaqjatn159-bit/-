@@ -3660,4 +3660,44 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .budget-all-save { flex-shrink: 0; font-weight: 700; color: #047857; font-size: 11px; }
 .budget-apply-btn { background: #1e1b4b; color: #fff; border-color: #1e1b4b; font-weight: 700; }
 
+/* 401번(#242 · 결정 #665): 직원 화면 커튼박스 높이 3~5곳 표시 및 치수 팝업 입력 */
+.staff-box-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 7px 10px; border: 1px solid #e7dfd3; border-radius: 10px; background: #faf7f2; font-size: 11px; }
+.staff-box-bar.is-empty { background: transparent; border-style: dashed; border-color: #d6d0c7; padding: 5px 10px; justify-content: flex-start; }
+.staff-box-main { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; min-width: 0; }
+.staff-box-k { font-weight: 700; color: #57534e; white-space: nowrap; }
+.staff-box-src { padding: 1px 6px; border-radius: 999px; background: #e7e5e4; color: #44403c; font-size: 10px; font-weight: 600; white-space: nowrap; }
+.staff-box-pts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.staff-box-pt { display: inline-flex; align-items: baseline; gap: 3px; padding: 1px 6px; border-radius: 6px; background: #fff; border: 1px solid #e5e0d8; color: #57534e; font-size: 11px; font-variant-numeric: tabular-nums; }
+.staff-box-pt b { color: #1c1917; font-weight: 700; }
+.staff-box-pt.is-min { border-color: #d97706; background: #fffbeb; color: #92400e; }
+.staff-box-pt.is-min b { color: #92400e; }
+.staff-box-badge { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #f3f0ea; color: #44403c; font-size: 10px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.staff-box-badge.is-min { background: #fef3c7; color: #92400e; }
+.staff-box-badge.is-warn { background: #fee2e2; color: #b91c1c; font-weight: 700; }
+.staff-box-acts { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.staff-box-add { border: 0; background: none; padding: 2px 0; font-size: 11px; font-weight: 600; color: #78716c; cursor: pointer; }
+.staff-box-add:hover { color: #2a2723; }
+.staff-box-edit { border: 1px solid #d6d0c7; background: #fff; color: #44403c; border-radius: 7px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.staff-box-edit:hover { border-color: #78716c; color: #1c1917; }
+.staff-box-apply { border: 1px solid #d97706; background: #fffbeb; color: #92400e; border-radius: 7px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.staff-box-apply:hover { background: #fef3c7; }
+.staff-box-clear { border: 0; background: none; color: #78716c; font-size: 11px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 2px 4px; }
+.survey-box-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; cursor: pointer; padding: 3px 0; }
+.staff-box-edit-txt { font-size: 11px; font-weight: 600; color: #78716c; text-decoration: underline; text-underline-offset: 3px; margin-left: 2px; }
+.survey-box-sec { padding: 10px 12px; border: 1px solid #e7dfd3; border-radius: 12px; background: #faf7f2; }
+.survey-box-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.survey-box-cnt { display: inline-flex; gap: 4px; }
+.survey-box-cnt button { border: 1px solid #d6d0c7; background: #fff; color: #57534e; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }
+.survey-box-cnt button.on { background: #2a2723; border-color: #2a2723; color: #fff; }
+.survey-box-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.survey-box-cell { display: flex; flex-direction: column; gap: 3px; padding: 6px 7px; border: 1px solid #e5e0d8; border-radius: 9px; background: #fff; }
+.survey-box-cell span { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; color: #57534e; }
+.survey-box-cell input { width: 100%; border: 0; outline: none; font-size: 14px; font-weight: 700; color: #1e1b4b; background: transparent; font-variant-numeric: tabular-nums; padding: 2px 0; }
+.survey-box-cell.is-min { border-color: #d97706; background: #fffbeb; }
+.survey-box-min-tag { font-style: normal; font-size: 10px; font-weight: 700; color: #b45309; }
+.survey-box-sum { margin: 8px 0 0; font-size: 11px; font-weight: 600; color: #44403c; line-height: 1.45; }
+.survey-box-sum.is-empty { font-weight: 400; color: #78716c; }
+.survey-box-sum.is-warn { color: #b91c1c; font-weight: 700; }
+.survey-box-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+
 

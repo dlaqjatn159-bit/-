@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261430';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261431';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -217,6 +217,8 @@
             measuredColor: r.measuredColor || null,      // 직원 화면 "방 색 재기"로 잰 벽·바닥 색 (room-color.js)
             panes: r.panes ? JSON.parse(JSON.stringify(r.panes)) : null,      // 216번: 크기 화면에서 넣은 블라인드 나눔
             room3d: r.room3d || null,      // 258번: 입체 방(금액과 무관)
+            boxTops: (typeof normalizeBoxTops === 'function' ? normalizeBoxTops(r.boxTops) : (Array.isArray(r.boxTops) ? r.boxTops.slice() : null)),      // 401번(#242)
+            ...(r.boxTopsCleared ? { boxTopsCleared: true } : {}),
             width: r.width || null, height: r.height || null, spaceWidth: Number(r.spaceWidth) || null, spaceHeight: Number(r.spaceHeight) || null, sizeMode: r.sizeMode || null, colorSrc: r.colorSrc || null, cardParts: r.cardParts || null, linkDir: r.linkDir || null, windowDir: windowDirOf(r.windowDir),      // 공간 추가 때 정한 크기·색 출처 (중심 화면)
             curtains: r.curtains.map((c, cIdx) => {
                 const isBlind = c.presetType === "blind";
@@ -1135,6 +1137,12 @@
         if (dirs.length && !windowDirOf(d.windowDir).length && !d.dirUnknown) d.windowDir = dirs;      // 색 단계의 방향 단추가 켜진 채로 (눌러서 끄고 바꿀 수 있음)
         const c = m.색 || {}, wall = phoneHex(c.벽), raw = phoneHex(c.바닥), tilted = ['무광', '반광', '유광'].includes(c.바닥광) && phoneHex(c.바닥추천), floor = (raw && tilted) || raw, sash = phoneHex(c.샷시);      // 349번 · 384번
         if (wall || floor || sash) d.phoneColor = { wall, floor, sash: sash || null, floorInfo: floor ? phoneFloorInfo(c, raw) : null };
+        if (m && m.박스 && typeof m.박스 === 'object' && Array.isArray(m.박스.tops)) {      // 401번(#242 · 결정 #665): 폰 실측 커튼박스 높이 3~5곳 보존
+            const bt = (typeof normalizeBoxTops === 'function') ? normalizeBoxTops({ tops: m.박스.tops, topCount: m.박스.topCount }) : null;
+            if (bt) d.boxTops = bt;
+        } else if (m && m.박스 === false) {
+            d.boxTops = null;
+        }
     }
     function seedPhoneColor(room, pc) {      // 259번: 공간을 만든 뒤 — 태블릿에서 재지 않은(비어 있는) 벽·바닥·샷시만 폰 색으로
         const make = window.RoomColor && window.RoomColor.fromHex;
@@ -1201,7 +1209,7 @@
             이름: d.name, 종류: d.roomType, 구성: pm ? pm.구성 : null,
             창: (b.wins || []).map((w, i) => ({ w: keep(w.w, Number(pw[i] && pw[i].w), 1470), h: keep(w.h, Number(pw[i] && pw[i].h), b.room.h - 3 - (w.sill || 0)), sill: w.sill, side: side(i) })),
             전체: pm && pm.전체 ? pm.전체 : null,      // 커튼 전체 크기는 입체 방이 모르는 값 — 폰 값 그대로
-            공간: b.room, 박스: bx ? { top: bx.top, d: bx.d, len: bx.len } : false, 방향: b.dir || [],
+            공간: b.room, 박스: bx ? Object.assign({ top: bx.top, d: bx.d, len: bx.len }, (pm && pm.박스 && Array.isArray(pm.박스.tops)) ? { tops: pm.박스.tops, topCount: pm.박스.topCount } : {}) : false, 방향: b.dir || [],      // 401번(#242): 폰 3~5곳 높이 보존
             커튼벽: builtWall(b, pm),      // 265번: 커튼 기본 크기(벽에서 벽 × 다는 높이)는 이것으로
             색: both ? { 벽: b.wall, 바닥: b.floor, 샷시: sashHex } : (sashHex ? Object.assign({}, (pm && pm.색) || {}, { 샷시: sashHex }) : ((pm && pm.색) || null))
         };
@@ -2306,6 +2314,7 @@
             if (d.phoneSizes) room.phoneSizes = d.phoneSizes;      // 265번: 커튼 · 블라인드 두 기본 크기(구성을 바꾸면 phoneSizeSwap)
             if (d.phoneComp && !room.planComp) { room.planComp = d.phoneComp; room.planPicked = true; room.compOk = false; }      // 259번: 폰에서 들은 구성 — 상품을 다 뺀 공간(215번)처럼 구성 화면에 회색 칸으로 미리, 누르면 확정 · 다른 칸도 그대로
             if (d.room3d) { room.room3d = d.room3d; if (window.RedamRoom3D && window.RedamRoom3D.resign) window.RedamRoom3D.resign(room.room3d, room, []); }      // 263번: 지은 입체 방 — 공간 화면의 '입체 방' 단추가 이어서 엶
+            if (d.boxTops) room.boxTops = (typeof normalizeBoxTops === 'function') ? normalizeBoxTops(d.boxTops) : d.boxTops.slice();      // 401번(#242)
             room.id = newRoomId();
             state.roomsCart.push(room);
             state.activeSpaceId = room.id;
@@ -3097,6 +3106,8 @@
                     spaceWidth: Number(r.spaceWidth) || null, spaceHeight: Number(r.spaceHeight) || null, sizeMode: r.sizeMode || null,
                     panes: r.panes ? JSON.parse(JSON.stringify(r.panes)) : null,      // 216번
                     room3d: r.room3d || null,      // 258번: 입체 방
+                    boxTops: (typeof normalizeBoxTops === 'function' ? normalizeBoxTops(r.boxTops) : (Array.isArray(r.boxTops) ? r.boxTops.slice() : null)),      // 401번(#242)
+                    ...(r.boxTopsCleared ? { boxTopsCleared: true } : {}),
                     colorSrc: r.colorSrc || null, cardParts: r.cardParts || null, linkDir: r.linkDir || null, windowDir: windowDirOf(r.windowDir),
                     isConfigured: r.curtains.length > 0,          // 공간 추가만 하고 아직 상담 전인 공간(커튼 없음)은 "상담하기"로
                     curtains: r.curtains.map(c => ({ ...c })),
@@ -3213,6 +3224,8 @@
                 spaceWidth: r.spaceWidth || null, spaceHeight: r.spaceHeight || null, sizeMode: r.sizeMode || null,
                 panes: r.panes || null,      // 216번
                 room3d: r.room3d || null,      // 258번: 입체 방
+                boxTops: (typeof normalizeBoxTops === 'function' ? normalizeBoxTops(r.boxTops) : (Array.isArray(r.boxTops) ? r.boxTops.slice() : null)),      // 401번(#242)
+                ...(r.boxTopsCleared ? { boxTopsCleared: true } : {}),
                 colorSrc: r.colorSrc || null, cardParts: r.cardParts || null, linkDir: r.linkDir || null, windowDir: windowDirOf(r.windowDir),
                 curtains: r.isConfigured ? r.curtains : []
             }));

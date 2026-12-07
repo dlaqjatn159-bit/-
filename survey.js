@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261430';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261431';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // survey.js — 직원 화면 상담란(설문, 115~116번): 우리 집 취향·공간별 생활 답·견적란 자동 채움·세 방향 바꾸기 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -388,23 +388,119 @@ function addRoomFromSurvey() {
     renderSurvey();
 }
 
-// 상담란 치수 팝업
+// 상담란 치수 · 커튼박스 높이 3~5곳 팝업 (115·401번)
 var surveySizeEditingRoomId = null;
-function openSurveySizeModal(roomId) {
+var surveyBoxTopsCount = 3;
+var surveySizeInitUnset = false;
+var surveySizeInitW = '';
+var surveySizeInitH = '';
+var surveySizeBlindOnly = false;
+function readSurveyBoxTopsInputs() {
+    const out = [];
+    for (let i = 0; i < surveyBoxTopsCount; i++) {
+        const el = document.getElementById('surveyBoxTop_' + i);
+        const v = el ? String(el.value || '').trim() : '';
+        out.push(v === '' ? null : Number(v));
+    }
+    return out;
+}
+function renderSurveyBoxTopsInputs(vals, cnt) {
+    surveyBoxTopsCount = cnt === 5 ? 5 : 3;
+    const labels = surveyBoxTopsCount === 5 ? ['좌', '좌중', '중', '우중', '우'] : ['좌', '중', '우'];
+    const grid = document.getElementById('surveyBoxTopsGrid');
+    if (grid) {
+        grid.className = 'survey-box-grid' + (surveyBoxTopsCount === 5 ? ' is-5' : '');
+        grid.innerHTML = labels.map((lbl, i) => {
+            const v = vals && vals[i] != null && vals[i] !== '' ? vals[i] : '';
+            return `<label class="survey-box-cell" id="surveyBoxCell_${i}"><span>${lbl}<em class="survey-box-min-tag" hidden>최저</em></span><input type="number" step="0.1" min="0" max="600" inputmode="decimal" id="surveyBoxTop_${i}" value="${v}" placeholder="cm" oninput="updateSurveyBoxTopsPreview()"></label>`;
+        }).join('');
+    }
+    const b3 = document.getElementById('surveyBoxCnt3'), b5 = document.getElementById('surveyBoxCnt5');
+    if (b3) b3.classList.toggle('on', surveyBoxTopsCount === 3);
+    if (b5) b5.classList.toggle('on', surveyBoxTopsCount === 5);
+    updateSurveyBoxTopsPreview();
+}
+function setSurveyBoxTopsCount(cnt) {
+    const next = cnt === 5 ? 5 : 3;
+    if (next === surveyBoxTopsCount) return;
+    const cur = readSurveyBoxTopsInputs();
+    const mapped = next === 5
+        ? [cur[0] ?? null, null, cur[1] ?? null, null, cur[2] ?? null]
+        : [cur[0] ?? null, cur[2] ?? null, cur[4] ?? null];
+    renderSurveyBoxTopsInputs(mapped, next);
+}
+function updateSurveyBoxTopsPreview() {
+    const raw = readSurveyBoxTopsInputs();
+    const st = typeof boxTopsStats === 'function' ? boxTopsStats({ tops: raw, topCount: surveyBoxTopsCount }) : null;
+    for (let i = 0; i < surveyBoxTopsCount; i++) {
+        const cell = document.getElementById('surveyBoxCell_' + i);
+        if (!cell) continue;
+        const isMin = !!(st && st.count >= 2 && st.arr[i] != null && st.arr[i] === st.min);
+        cell.classList.toggle('is-min', isMin);
+        const tag = cell.querySelector('.survey-box-min-tag');
+        if (tag) tag.hidden = !isMin;
+    }
+    const sum = document.getElementById('surveyBoxTopsSummary');
+    const applyBtn = document.getElementById('surveyBoxApplyMinBtn');
+    const clearBtn = document.getElementById('surveyBoxClearBtn');
+    if (sum) {
+        if (!st) {
+            sum.className = 'survey-box-sum is-empty';
+            sum.textContent = '바닥 → 커튼박스 안쪽 높이를 여러 곳 재어 적어 두면 발주 기준(최저)과 수평 차이를 바로 확인합니다.';
+        } else {
+            sum.className = 'survey-box-sum' + (st.warn ? ' is-warn' : '');
+            sum.textContent = `발주 기준(최저) ${st.min}cm · ${st.count}곳 측정` + (st.count >= 2 ? ` · 수평 차이 ${st.diff}cm${st.warn ? ' (바닥 끌림 주의)' : ''}` : '');
+        }
+    }
+    if (applyBtn) {
+        applyBtn.hidden = !st || surveySizeBlindOnly;
+        if (st && !surveySizeBlindOnly) applyBtn.textContent = `최저 ${st.minInt}cm 높이에 넣기`;
+    }
+    if (clearBtn) clearBtn.hidden = !st;
+}
+function applySurveyBoxMinToHeight() {
+    const raw = readSurveyBoxTopsInputs();
+    const st = typeof boxTopsStats === 'function' ? boxTopsStats({ tops: raw, topCount: surveyBoxTopsCount }) : null;
+    const inH = document.getElementById('surveySizeHeight');
+    if (!st || !inH) return;
+    inH.value = st.minInt;
+    sizeInputMark(inH);
+    showToast(`높이 칸에 발주 기준(최저) ${st.minInt}cm를 넣었습니다.`, 'info');
+}
+function clearSurveyBoxTops() {
+    renderSurveyBoxTopsInputs(Array(surveyBoxTopsCount).fill(null), surveyBoxTopsCount);
+}
+function openSurveySizeModal(roomId, focusBox) {
     const room = rooms.find(r => r.id === roomId);
     if (!room) return;
     surveySizeEditingRoomId = roomId;
     const w = room.width || (room.curtains[0] && room.curtains[0].width) || 300;
     const h = room.height || (room.curtains[0] && room.curtains[0].height) || 230;
+    surveySizeInitUnset = !room.width && room.curtains.length > 0 && room.curtains.every(c => c.sizeUnset);
+    surveySizeInitW = String(w);
+    surveySizeInitH = String(h);
+    surveySizeBlindOnly = room.curtains.length > 0 && room.curtains.every(c => {
+        const fab = Pricing.pickFabric(FABRIC_DB, c.fabricId);
+        return (fab && fab.calcType === 'hebe') || c.presetType === 'blind';
+    });
     const title = document.getElementById('surveySizeModalTitle');
-    if (title) title.textContent = `${room.name} 치수 입력`;
+    if (title) title.textContent = `${room.name} 치수 · 커튼박스 높이`;
     const inW = document.getElementById('surveySizeWidth');
     const inH = document.getElementById('surveySizeHeight');
     if (inW) inW.value = w;
     if (inH) inH.value = h;
     [inW, inH].forEach(el => { if (el) sizeInputMark(el); });      // 163번: 범위 밖 값이면 열 때부터 빨간 테두리
+    const info = typeof roomBoxTopsInfo === 'function' ? roomBoxTopsInfo(room) : null;
+    const arr = info && info.stats ? info.stats.arr : [null, null, null];
+    renderSurveyBoxTopsInputs(arr, arr.length > 3 ? 5 : 3);
     const modal = document.getElementById('surveySizeModal');
     if (modal) modal.classList.remove('hidden');
+    if (focusBox) {
+        let idx = arr.findIndex(v => v == null);
+        if (idx < 0) idx = 0;
+        const firstBox = document.getElementById('surveyBoxTop_' + idx);
+        if (firstBox) { firstBox.focus(); firstBox.select(); return; }
+    }
     if (inW) { inW.focus(); inW.select(); }
 }
 function closeSurveySizeModal() {
@@ -412,7 +508,7 @@ function closeSurveySizeModal() {
     const modal = document.getElementById('surveySizeModal');
     if (modal) modal.classList.add('hidden');
 }
-async function saveSurveySizeModal() {      // 253번
+async function saveSurveySizeModal() {      // 253·401번
     if (surveySizeEditingRoomId == null) return;
     const room = rooms.find(r => r.id === surveySizeEditingRoomId);
     if (!room) { closeSurveySizeModal(); return; }
@@ -429,23 +525,50 @@ async function saveSurveySizeModal() {      // 253번
     }
     const w = Math.max(10, rawW);
     const h = Math.max(10, rawH);
-    // 163번: 50~800cm 밖이면 한 번 묻기(3600·36 같은 잘못 넣기)
-    if ((sizeOutOfRange(w) || sizeOutOfRange(h)) && !(await askConfirm(`${w} × ${h} cm — ${SIZE_MIN_CM}~${SIZE_MAX_CM}cm 밖입니다. 이대로 저장할까요?`))) return;
-    // 공간 크기를 따라가던 줄(예전 크기와 같은 줄)만 새 크기로. 창이 여럿이라 크기가 다른 줄은 그대로 (115번 고침)
-    const oldW = room.width || (room.curtains[0] && room.curtains[0].width);
-    const oldH = room.height || (room.curtains[0] && room.curtains[0].height);
+    // 401번: 커튼박스 높이 3~5곳 입력 검증(입력된 칸이 1 미만 또는 600 초과면 알림)
+    const boxRaw = [];
+    for (let i = 0; i < surveyBoxTopsCount; i++) {
+        const el = document.getElementById('surveyBoxTop_' + i);
+        const s = el ? String(el.value || '').trim() : '';
+        if (s === '') { boxRaw.push(null); continue; }
+        const n = Number(s);
+        if (!Number.isFinite(n) || n < 1 || n > 600) {
+            showToast('커튼박스 높이는 1~600cm 사이 숫자로 넣어 주세요.', 'error');
+            if (el) el.focus();
+            return;
+        }
+        boxRaw.push(n);
+    }
+    const nextBoxTops = typeof normalizeBoxTops === 'function' ? normalizeBoxTops({ tops: boxRaw, topCount: surveyBoxTopsCount }) : null;
+    // 401번: 미측정(sizeUnset) 공간에서 가로·높이를 건드리지 않고 커튼박스 높이만 기록한 경우 임시값 확정 방지
+    const sizeUntouched = surveySizeInitUnset && String((inW || {}).value || '').trim() === surveySizeInitW && String((inH || {}).value || '').trim() === surveySizeInitH;
     let kept = 0;
-    room.curtains.forEach(c => {
-        if (c.width === oldW && c.height === oldH) { c.width = w; c.height = h; delete c.sizeUnset; }      // 163번: 잰 값
-        else kept++;
-    });
-    room.width = w;
-    room.height = h;
+    if (!sizeUntouched) {
+        // 163번: 50~800cm 밖이면 한 번 묻기(3600·36 같은 잘못 넣기)
+        if ((sizeOutOfRange(w) || sizeOutOfRange(h)) && !(await askConfirm(`${w} × ${h} cm — ${SIZE_MIN_CM}~${SIZE_MAX_CM}cm 밖입니다. 이대로 저장할까요?`))) return;
+        // 공간 크기를 따라가던 줄(예전 크기와 같은 줄)만 새 크기로. 창이 여럿이라 크기가 다른 줄은 그대로 (115번 고침)
+        const oldW = room.width || (room.curtains[0] && room.curtains[0].width);
+        const oldH = room.height || (room.curtains[0] && room.curtains[0].height);
+        room.curtains.forEach(c => {
+            if (c.width === oldW && c.height === oldH) { c.width = w; c.height = h; delete c.sizeUnset; }      // 163번: 잰 값
+            else kept++;
+        });
+        room.width = w;
+        room.height = h;
+    }
+    room.boxTops = nextBoxTops;
+    if (!nextBoxTops && typeof phoneBoxTopsForRoom === 'function' && phoneBoxTopsForRoom(room.name)) room.boxTopsCleared = true;
+    else delete room.boxTopsCleared;
     closeSurveySizeModal();
     renderRooms();      // 상담란도 함께 다시 그림
     calculateAll();
     saveDraftTick();
-    showToast(`[${room.name}] 크기를 ${w} × ${h} cm로 저장했습니다.` + (kept ? ` 크기가 다른 줄 ${kept}개는 그대로 두었습니다.` : ''));
+    const bSt = nextBoxTops && typeof boxTopsStats === 'function' ? boxTopsStats(nextBoxTops) : null;
+    if (sizeUntouched) {
+        showToast(bSt ? `[${room.name}] 커튼박스 높이를 저장했습니다. (최저 ${bSt.min}cm)` : `[${room.name}] 커튼박스 높이를 비웠습니다.`);
+    } else {
+        showToast(`[${room.name}] 크기를 ${w} × ${h} cm로 저장했습니다.` + (bSt ? ` (박스 최저 ${bSt.min}cm)` : '') + (kept ? ` 크기가 다른 줄 ${kept}개는 그대로 두었습니다.` : ''));
+    }
 }
 
 function renderSurvey() {
@@ -584,6 +707,18 @@ function renderSurvey() {
         const ownShowPres = !roomKnown || roomGroups.has('drape') || roomGroups.has('blind');
         const ownShowTex = !roomKnown || roomGroups.has('drape');
 
+        // 401번(#242 · 결정 #665): 커튼박스 높이 3~5곳 요약 · 수정 줄 (직원 화면 상담란)
+        const boxInfo = typeof roomBoxTopsInfo === 'function' ? roomBoxTopsInfo(room) : null;
+        let boxRowHtml = '';
+        if (boxInfo && boxInfo.stats) {
+            const st = boxInfo.stats;
+            const pts = st.arr.map((v, i) => v == null ? '' : `<span class="staff-box-pt${st.count >= 2 && v === st.min ? ' is-min' : ''}">${st.labels[i]} <b>${v}</b></span>`).filter(Boolean).join('');
+            const diffBadge = st.count >= 2 ? `<span class="staff-box-badge${st.warn ? ' is-warn' : ''}">차이 ${st.diff}cm${st.warn ? ' 주의' : ''}</span>` : '';
+            boxRowHtml = `<div class="survey-row"><div class="k">커튼박스</div><div class="survey-box-inline" onclick="openSurveySizeModal(${room.id}, true)" title="눌러서 커튼박스 높이 3~5곳 수정">${boxInfo.fromPhone ? '<span class="staff-box-src">폰 실측</span>' : ''}${pts}<span class="staff-box-badge is-min">최저 ${st.min}cm</span>${diffBadge}<span class="staff-box-edit-txt">수정</span></div></div>`;
+        } else {
+            boxRowHtml = `<div class="survey-row"><div class="k">커튼박스</div><div class="survey-opts"><button type="button" class="survey-empty-chip" onclick="openSurveySizeModal(${room.id}, true)">+ 높이 3~5곳 기록</button></div></div>`;
+        }
+
         // 자동 추천 원단 요약 줄 (116번: 설문·방 색에 따라 채워진 원단을 상담란에서도 바로 보고 찾기·견적란으로 이동)
         const recPills = (room.curtains || []).map(c => {
             const fab = Pricing.pickFabric(FABRIC_DB, c.fabricId);
@@ -605,7 +740,7 @@ function renderSurvey() {
                     </div>
                 </h2>
 
-                ${altHtml}<div class="survey-row"><div class="k">벽·바닥</div>
+                ${altHtml}${boxRowHtml}<div class="survey-row"><div class="k">벽·바닥</div>
                     <div class="survey-sw">${colorBundleHtml}</div>
                 </div>
 

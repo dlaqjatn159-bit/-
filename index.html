@@ -921,31 +921,31 @@
     </div>
 
     <!-- 순서 중요: 계산 엔진 → 데이터 → 화면 -->
-    <script src="logo.js?v=20261430"></script> <!-- 150번: 새 글씨 로고 -->
-    <script src="pricing.js?v=20261430"></script>
-    <script src="costing.js?v=20261430"></script>
-    <script src="data.js?v=20261430"></script>
-    <script src="calculator.js?v=20261430"></script>
-    <script src="concierge.js?v=20261430"></script>
-    <script src="intro.js?v=20261430"></script>
-    <script src="fabric-pick.js?v=20261430"></script>
-    <script src="color-pick.js?v=20261430"></script> <!-- 189번: 커튼 원단 고르기 새 화면 -->
-    <script src="space.js?v=20261430"></script>
-    <script src="final.js?v=20261430"></script>
-    <script src="app.js?v=20261430"></script>
-    <script src="more.js?v=20261430"></script>
-    <script src="survey.js?v=20261430"></script>
-    <script src="ticket.js?v=20261430"></script>
-    <script src="color-dict.js?v=20261430"></script>
-    <script src="fabrics.js?v=20261430"></script>
-    <script src="finder.js?v=20261430"></script>
-    <script src="settings.js?v=20261430"></script>
-    <script src="book-order.js?v=20261430"></script>
-    <script src="room-color.js?v=20261430"></script>
-    <script src="room3d.js?v=20261430"></script> <!-- 258번: 입체 방 -->
-    <script src="booking.js?v=20261430"></script> <!-- 202번: 시공 날짜 잡기 -->
-    <script src="contract-send.js?v=20261430"></script> <!-- 319번: 계약서 판 → 손님 동의 -->
-    <script src="contract-flow.js?v=20261430"></script> <!-- 333번: 계약 흐름 한 줄(금액 → 동의 → 시공 가능일 → 끝) -->
+    <script src="logo.js?v=20261431"></script> <!-- 150번: 새 글씨 로고 -->
+    <script src="pricing.js?v=20261431"></script>
+    <script src="costing.js?v=20261431"></script>
+    <script src="data.js?v=20261431"></script>
+    <script src="calculator.js?v=20261431"></script>
+    <script src="concierge.js?v=20261431"></script>
+    <script src="intro.js?v=20261431"></script>
+    <script src="fabric-pick.js?v=20261431"></script>
+    <script src="color-pick.js?v=20261431"></script> <!-- 189번: 커튼 원단 고르기 새 화면 -->
+    <script src="space.js?v=20261431"></script>
+    <script src="final.js?v=20261431"></script>
+    <script src="app.js?v=20261431"></script>
+    <script src="more.js?v=20261431"></script>
+    <script src="survey.js?v=20261431"></script>
+    <script src="ticket.js?v=20261431"></script>
+    <script src="color-dict.js?v=20261431"></script>
+    <script src="fabrics.js?v=20261431"></script>
+    <script src="finder.js?v=20261431"></script>
+    <script src="settings.js?v=20261431"></script>
+    <script src="book-order.js?v=20261431"></script>
+    <script src="room-color.js?v=20261431"></script>
+    <script src="room3d.js?v=20261431"></script> <!-- 258번: 입체 방 -->
+    <script src="booking.js?v=20261431"></script> <!-- 202번: 시공 날짜 잡기 -->
+    <script src="contract-send.js?v=20261431"></script> <!-- 319번: 계약서 판 → 손님 동의 -->
+    <script src="contract-flow.js?v=20261431"></script> <!-- 333번: 계약 흐름 한 줄(금액 → 동의 → 시공 가능일 → 끝) -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
@@ -963,6 +963,22 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-500 mb-1">높이 (cm)</label>
                     <input type="number" id="surveySizeHeight" oninput="sizeInputMark(this)" class="w-full px-3 py-2 border rounded-xl text-base font-bold text-indigo-950 bg-white outline-none focus:ring-2 focus:ring-amber-500" placeholder="230">
+                </div>
+            </div>
+            <!-- 401번(#242 · 결정 #665): 커튼박스 높이 3~5곳 직접 입력 · 최저값/수평 차이 확인 -->
+            <div class="survey-box-sec mb-4">
+                <div class="survey-box-head">
+                    <span class="text-xs font-bold text-slate-700">커튼박스 높이 여러 곳 <small class="font-normal text-slate-400">(선택 · 좌~우)</small></span>
+                    <div class="survey-box-cnt" role="group" aria-label="측정 곳 수">
+                        <button type="button" id="surveyBoxCnt3" class="on" onclick="setSurveyBoxTopsCount(3)">3곳</button>
+                        <button type="button" id="surveyBoxCnt5" onclick="setSurveyBoxTopsCount(5)">5곳</button>
+                    </div>
+                </div>
+                <div id="surveyBoxTopsGrid" class="survey-box-grid"></div>
+                <p id="surveyBoxTopsSummary" class="survey-box-sum is-empty"></p>
+                <div class="survey-box-tools">
+                    <button type="button" id="surveyBoxApplyMinBtn" class="staff-box-apply" onclick="applySurveyBoxMinToHeight()" hidden>최저값 높이에 넣기</button>
+                    <button type="button" id="surveyBoxClearBtn" class="staff-box-clear" onclick="clearSurveyBoxTops()" hidden>박스 높이 비우기</button>
                 </div>
             </div>
             <div class="flex justify-end gap-2">
