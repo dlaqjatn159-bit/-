@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261425';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261426';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -370,6 +370,8 @@ function ticketDataBase() {
             const items = r.curtains.map(c => {
                 const calc = c.calc || {};
                 const opts = [];
+                const oneTxt = Pricing.onePanelText ? Pricing.onePanelText(c, calc, Pricing.pickFabric(FABRIC_DB, c.fabricId)) : '';
+                if (oneTxt) opts.push(oneTxt);      // 396번: 한 장이면 '1장 · ○폭 · 왼쪽/오른쪽으로 모음', 양쪽은 지금처럼
                 if (c.pleatType === '평주름' && c.presetType !== 'blind') opts.push('일반 주름');      // 370번: 고른 주름(나비가 기본이라 일반만 적음)
                 if (Pricing.shapeOn(c, FABRIC_DB)) opts.push('형상기억 포함');      // 158번 · 248번
                 if (c.leadBand) opts.push('리드밴드');

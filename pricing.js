@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['pricing.js']='20261425';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['pricing.js']='20261426';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 /* ==========================================================================
    Re.dam 판매가 계산 엔진  (pricing.js)
    - 고객 화면(C)과 직원 화면(B)이 "같은 계산식"을 쓰도록 하나로 통합한 파일입니다.
@@ -51,10 +51,30 @@
         const n = Math.round(Number(c && c.pok) || 0);
         return n > 0 && Number(c.pokW) === Number(c.width) ? n : 0;
     }
-    // 370번: 견적이 스스로 셈하는 폭 수(리담 핏 빼고) — 폭당 원단은 원단 폭으로, 마당 원단은 150 cm 한 폭으로(입체 방 폭 수 · 정한 폭 수와 같은 단위)
+    // 370·396번: 견적이 스스로 셈하는 폭 수(리담 핏 빼고) — priceItem과 4가지 분기(폭당·대폭무이음·대폭이음·소폭이음) 완전 일치
     function autoPokOf(c, fab) {
-        const tw = (Number(c && c.width) || 0) * (parseFloat(c && c.pleat) || 2.0);
-        return Math.ceil(tw / (fab && fab.calcType === 'width' ? (fab.specCm || 152) : 150)) || 1;
+        const width = Number(c && c.width) || 0;
+        const tw = width * (parseFloat(c && c.pleat) || 2.0);
+        if (!fab || fab.calcType === 'hebe') return 1;
+        const spec = fab.specCm || 152;
+        if (fab.calcType === 'width') return Math.ceil(tw / spec) || 1;
+        const isWide = spec >= 200;
+        const actualH = Math.max(0, (Number(c && c.height) || 0) - heightDeduction(c && c.installType) + (parseFloat(c && c.floorGap) || 0));
+        const reqH = actualH + (c && c.leadBand ? 15 : 30);
+        const seamless = isWide && (spec >= reqH);
+        return Math.ceil(tw / (seamless ? 150 : spec)) || 1;
+    }
+    // 396번(AI 할 일 #251): 커튼 여는 방식('both' 양쪽 기본 · 'left' 한 장 왼쪽으로 · 'right' 한 장 오른쪽으로 — 방 안에서 창을 바라볼 때 기준)
+    function openDirOf(c) {
+        if (!c || c.presetType === 'blind' || c.pleat === 'panel' || c.pleatType === '패널' || c.pleatType === '판넬') return 'both';
+        return (c.openDir === 'left' || c.openDir === 'right') ? c.openDir : 'both';
+    }
+    // 396번: 한 장 커튼 표시 문구('1장 · 2폭 · 왼쪽으로 모음'). 양쪽 · 블라인드는 빈 문자열
+    function onePanelText(c, calc, fab) {
+        const d = openDirOf(c);
+        if (d === 'both' || (calc && calc.calcType === 'hebe') || (fab && fab.calcType === 'hebe')) return '';
+        const w = (calc && calc.numWidths > 0) ? calc.numWidths : (handPokOf(c) || autoPokOf(c, fab) || 1);
+        return `1장 · ${w}폭 · ${d === 'left' ? '왼쪽으로 모음' : '오른쪽으로 모음'}`;
     }
 
     function pickFabric(db, fabricId) {
@@ -191,22 +211,22 @@
                         ? `${numWidths}폭 (호텔핏 +1폭 적용·높이:${actualH}cm)`
                         : `${numWidths}폭 (폭당제작·높이:${actualH}cm)`;
                 } else {
-                    // 283번(AI 할 일 #92): 이음 없는 한 장(눕혀 셈)은 대폭만. 소폭은 짧은 창도 폭으로 이어 셈. 대폭도 필요 높이가 그 원단의 실제 폭을 넘으면 옆 잇기(아래 갈래)
-                    const seamW = hp ? Math.max(150, totalW + (hp - (Math.ceil(totalW / 150) || 1)) * 150) : totalW;      // 370번: 정한 폭 수(150 cm 한 폭)면 스스로 셈한 폭 수보다 한 폭마다 천 150 cm 더 · 덜 — 같은 폭 수면 금액 그대로
+                    // 283·370·396번: 대폭 무이음에서 폭수 직접 지정 시 1폭=150cm 기준으로 단조 비례(경계 역전 방지), 미지정 시 기존 totalW 그대로
+                    const seamW = hp ? Math.max(150, hp * 150) : totalW;
                     isSeamless = isWideFabric && (fabricSpec >= requiredH);
                     if (isSeamless) {
                         const extraYards = c.hotelFit ? 2 : 0;
-                        const baseYards = Math.ceil((seamW + 30) / 90) || 1;      // 370번: seamW
+                        const baseYards = Math.ceil((seamW + 30) / 90) || 1;      // 370·396번
                         totalYards = baseYards + extraYards;
                         // 250번: 원가는 공장 원장대로 — 대폭은 (가로×주름 + 10) ÷ 90을 반 마 올림 (판매가 마 수는 위 그대로)
-                        if (isWideFabric) costYards = Math.ceil((seamW + 10) / 90 * 2 - 1e-9) / 2 + extraYards;      // 370번: seamW
-                        numWidths = Math.ceil(seamW / 150) || 1;      // 370번: seamW
+                        if (isWideFabric) costYards = Math.ceil((seamW + 10) / 90 * 2 - 1e-9) / 2 + extraYards;      // 370·396번
+                        numWidths = Math.ceil(seamW / 150) || 1;      // 370·396번
                         fabricSellingCost = (baseYards * (fab.price || 0)) + (extraYards * extraUnit(fab, 'ys'));
                         qtyText = c.hotelFit
                             ? `${totalYards}마 (호텔핏 무이음·높이:${actualH}cm)`
                             : `${totalYards}마 (무이음·높이:${actualH}cm)`;
                     } else {
-                        const baseWidths = Math.ceil(seamW / fabricSpec) || 1;      // 212번: 폭당 원단과 같은 셈 · 370번: seamW(소폭은 정한 폭 수 그대로, 대폭은 그 천을 원단 폭으로 나눔)
+                        const baseWidths = hp || Math.ceil(totalW / fabricSpec) || 1;      // 212·370·396번: 이음 제작(소폭·대폭 모두)은 정한 폭 수 그대로 적용
                         const extraWidths = c.hotelFit ? 1 : 0;
                         numWidths = baseWidths + extraWidths;
                         const yardsPerWidth = Math.ceil((actualH + 30) / 90);
@@ -267,7 +287,7 @@
         return { sellingPrice, vatAmount, finalPrice: sellingPrice + vatAmount };
     }
 
-    const api = { priceItem, totals, pickFabric, heightDeduction, panesOf, panePieces, cleanPanes, paneSplit, PANE_HAND_DEFAULT, shapeAlways, shapeLocked, shapeOn, noSeamFab, handPok: handPokOf, autoPok: autoPokOf };      // 370번: handPok · autoPok      // 216번: 장 셈 도우미 · 248번: 형상기억
+    const api = { priceItem, totals, pickFabric, heightDeduction, panesOf, panePieces, cleanPanes, paneSplit, PANE_HAND_DEFAULT, shapeAlways, shapeLocked, shapeOn, noSeamFab, handPok: handPokOf, autoPok: autoPokOf, openDir: openDirOf, onePanelText };      // 370·396번: handPok · autoPok · openDir · onePanelText      // 216번: 장 셈 도우미 · 248번: 형상기억
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     root.Pricing = api;
 })(typeof window !== 'undefined' ? window : globalThis);

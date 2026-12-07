@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['calculator.js']='20261425';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['calculator.js']='20261426';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // CORE CALCULATION GLUE  (calculator.js)
 // 계산 자체는 pricing.js(판매가)와 costing.js(원가, 직원 모드 전용)가 합니다.
@@ -80,6 +80,15 @@ function calculateAll() {
             if (qtyEl) qtyEl.textContent = c.calc.qtyText;
             if (subEl) subEl.textContent = p.noFabric ? '' : `${p.curtainSubtotal.toLocaleString()}원`;      // 원단 없음은 금액을 비워 둠 (126번)
             if (qtyEl) qtyEl.classList.toggle('no-fabric', !!p.noFabric);
+            const pokEl = document.getElementById(`curtainPok_${c.id}`);
+            if (pokEl && fab && fab.calcType !== 'hebe') {      // 396번: 가로·주름·원단이 바뀔 때 폭수 스테퍼 즉시 동기화
+                const hpNow = Pricing.handPok(c), showPok = hpNow || Pricing.autoPok(c, fab);
+                pokEl.textContent = `${showPok}폭`;
+                pokEl.classList.toggle('text-amber-800', !!hpNow);
+                pokEl.classList.toggle('text-indigo-950', !hpNow);
+                if (pokEl.previousElementSibling) pokEl.previousElementSibling.disabled = showPok <= 1;
+                if (pokEl.nextElementSibling) pokEl.nextElementSibling.disabled = showPok >= 30;
+            }
         });
 
         grandSubtotal += roomSubtotalSum;
@@ -275,7 +284,8 @@ function docOrderRows(dateStr, custName) {
             const fab = FABRIC_DB.find(f => f.id === c.fabricId) || {};
             const fabDisplayName = docFabName(calc, fab, true, c);
             const qtyVal = calc.calcType === 'hebe' ? calc.appliedHebe : (calc.calcType === 'width' ? calc.numWidths : calc.totalYards);
-            const optText = [Pricing.shapeOn(c, FABRIC_DB) ? '형상' : '', c.leadBand ? '리드밴드' : '', ...woodOptList(c)].filter(Boolean).join(' ') || '기본';      // 241번: 우드 옵션 · 248번
+            const oneTxt = Pricing.onePanelText ? Pricing.onePanelText(c, calc, fab) : '';      // 396번: 한 장 커튼 표시
+            const optText = [oneTxt, Pricing.shapeOn(c, FABRIC_DB) ? '형상' : '', c.leadBand ? '리드밴드' : '', ...woodOptList(c)].filter(Boolean).join(' ') || '기본';      // 241·248·396번
             const methodDesc = calc.calcType === 'hebe' ? '블라인드' : (calc.calcType === 'width' ? '폭당완제품' : (calc.isSeamless ? '대폭무이음' : '소폭이음'));
 
             // 216번: 블라인드는 장마다 한 줄 + 손잡이. 금액은 첫 줄에 품목 금액(나머지 장은 빈칸 — 합계가 맞게)
@@ -318,6 +328,8 @@ function generateDoc(type) {
             const fab = FABRIC_DB.find(f => f.id === c.fabricId) || {};
             const fabDisplayName = docFabName(calc, fab, isFactory, c);
             const optionsList = [];
+            const oneTxt = Pricing.onePanelText ? Pricing.onePanelText(c, calc, fab) : '';
+            if (oneTxt) optionsList.push(oneTxt);      // 396번: 한 장이면 '1장 · ○폭 · 왼쪽/오른쪽으로 모음', 양쪽은 지금처럼
             if (Pricing.shapeOn(c, FABRIC_DB)) optionsList.push("형상기억");      // 248번
             if (c.leadBand) optionsList.push("리드밴드");
             optionsList.push(...woodOptList(c));      // 241번: 리본끈 · 35mm 슬랫
@@ -332,7 +344,7 @@ function generateDoc(type) {
             return `    └ ${c.label}\n` +
                    `      • 실측규격: 가로 ${c.width}cm x 세로 ${c.height}cm${paneLines}\n` +
                    `      • 제작규격: 가로 ${c.width}cm x 세로 ${calc.actualCurtainHeight || c.height}cm [${calc.installDesc}, 바닥:${gapStr}]\n` +
-                   `      • 원단/방식: [${calc.fabBook}] ${fabDisplayName} (${methodDesc}, ${c.pleat === 'panel' ? '판넬' : (Pricing.handPok(c) ? '폭 수 지정 ' + Pricing.handPok(c) + '폭(약 ' + (Pricing.handPok(c) * 150 / c.width).toFixed(1) + '배)' : c.pleat + '배') + (c.pleatType === '평주름' ? ' 평주름' : '')})\n` +
+                   `      • 원단/방식: [${calc.fabBook}] ${fabDisplayName} (${methodDesc}, ${c.pleat === 'panel' ? '판넬' : (Pricing.handPok(c) ? '폭 수 지정 ' + Pricing.handPok(c) + '폭' + (c.width > 0 ? '(약 ' + (Pricing.handPok(c) * (calc.isSeamless ? 150 : (fab.specCm || 152)) / c.width).toFixed(1) + '배)' : '') : c.pleat + '배') + (c.pleatType === '평주름' ? ' 평주름' : '')})\n` +
                    `      • 가공옵션: ${optionsStr}\n` +
                    `      • 산출수량: ${calc.qtyText}\n` +
                    `      • 부자재: ${calc.calcType === "hebe" ? "미적용" : (c.hwName + " (" + calc.numJa + "자)")}`;      // 157번: 공장 발주서엔 금액을 적지 않음

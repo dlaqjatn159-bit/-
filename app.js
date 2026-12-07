@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261425';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261426';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261425';
+const REDAM_BUILD = '20261426';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js'];
     const reg = window.REDAM_FILES || {};
@@ -1973,6 +1973,7 @@ function addCurtainToRoom(roomId, presetType = "") {
 
     const refW = room.curtains[0] ? room.curtains[0].width : 250;
     const refH = room.curtains[0] ? room.curtains[0].height : 230;
+    const refOd = (presetType !== 'blind' && presetType !== 'panel') ? (room.curtains.find(x => x.presetType !== 'blind' && x.pleat !== 'panel' && x.pleatType !== '패널' && x.pleatType !== '판넬' && (x.openDir === 'left' || x.openDir === 'right')) || {}).openDir : undefined;      // 396번: 공간 단위 여는 방식 이어받기
 
     room.curtains.push({
         id: curtainIdCounter++,
@@ -1983,6 +1984,7 @@ function addCurtainToRoom(roomId, presetType = "") {
         sizeUnset: room.curtains[0] ? !!room.curtains[0].sizeUnset : true,      // 163번: 첫 줄이 안 잰 값이면 이 줄도
         pleat: pleat,
         pleatType: pleatType,
+        openDir: refOd,      // 396번
         bookFilter: "ALL",
         fabricId: targetFabId,
         installType: installType,
@@ -2057,9 +2059,13 @@ function updateCurtainData(roomId, curtainId, key, val) {
     const prevFabricId = c.fabricId;
     const prevVal = c[key];      // 163번
     c[key] = val;
-    if ((key === 'pleat' || key === 'width') && c.pok) {      // 370번: 직원이 주름 배수나 가로를 바꾸면 손님이 정한 폭 수를 풂(가로를 되돌려도 다시 살아나지 않게) — 가로면 한 줄 알림
-        if (key === 'width') showToast(`손님이 정한 폭 수(${c.pok}폭)를 풀었어요 — 주름 배수로 다시 셉니다`, 'info');
+    if ((key === 'pleat' || key === 'width') && c.pok) {      // 370번: 직원이 주름 배수나 가로를 바꾸면 정한 폭 수를 풂(가로를 되돌려도 다시 살아나지 않게) — 가로면 한 줄 알림
+        if (key === 'width') showToast(`정한 폭 수(${c.pok}폭)를 풀었어요 — 주름 배수로 다시 셉니다`, 'info');
         delete c.pok; delete c.pokW;
+    }
+    if ((key === 'pleat' && (val === 'panel' || prevVal === 'panel')) || (key === 'pleatType' && (val === '패널' || val === '판넬' || prevVal === '패널' || prevVal === '판넬'))) {      // 396번: 패널 전환 시 한 장·폭수 정리 및 커튼 바 갱신
+        if (val === 'panel' || val === '패널' || val === '판넬') { delete c.openDir; delete c.pok; delete c.pokW; }
+        renderRooms();
     }
     if (key === 'width' || key === 'height') {
         delete c.sizeUnset;      // 163번: 손으로 넣은 크기 = 잰 값
@@ -2078,7 +2084,7 @@ function updateCurtainData(roomId, curtainId, key, val) {
                 const firstInBook = FABRIC_DB.find(f => f.book === val);
                 if (firstInBook) {
                     c.fabricId = firstInBook.id;
-                    if (firstInBook.calcType === 'hebe') c.hotelFit = false;
+                    if (firstInBook.calcType === 'hebe') { c.hotelFit = false; delete c.openDir; delete c.pok; delete c.pokW; }      // 396번
                 }
             }
         }
@@ -2086,7 +2092,7 @@ function updateCurtainData(roomId, curtainId, key, val) {
         const selFab = FABRIC_DB.find(f => f.id === val);
         if (selFab) {
             if (selFab.calcType === 'hebe') {
-                c.hotelFit = false;
+                c.hotelFit = false; delete c.openDir; delete c.pok; delete c.pokW;      // 396번
             }
             if (c.bookFilter !== 'ALL' && selFab.book !== c.bookFilter) {
                 c.bookFilter = selFab.book;
@@ -2245,6 +2251,44 @@ function flipStaffPaneHand(roomId, curtainId, i) {
     f.rows[i].hand = f.rows[i].hand === 'L' ? 'R' : 'L';
     staffPaneSave(f.room, f.c, f.rows, true);
 }
+// 396번(AI 할 일 #251): 직원 화면 커튼 여는 방식(양쪽 / 한 장 · 왼쪽 / 한 장 · 오른쪽) + 폭수 직접 정하기(보조 설명 없이 지금 커튼 설정 자리에 짧게)
+function staffCurtainBarHtml(room, c, curFab) {
+    if (!curFab || curFab.calcType === 'hebe' || c.pleat === 'panel' || c.pleatType === '패널' || c.pleatType === '판넬') return '';
+    const od = Pricing.openDir(c);
+    const hp = Pricing.handPok(c), curPok = hp || Pricing.autoPok(c, curFab);
+    const btn = (v, txt) => `<button type="button" onclick="setRoomCurtainOpenDir(${room.id}, '${v}')" class="staff-toggle h-8 px-2.5 border rounded-lg transition${od === v ? ' is-on' : ''}">${txt}</button>`;
+    return `<div class="flex flex-wrap items-center justify-between gap-2">`
+        + `<div class="inline-flex items-center gap-1" role="group" aria-label="여는 방식">${btn('both', '양쪽')}${btn('left', '한 장 · 왼쪽')}${btn('right', '한 장 · 오른쪽')}</div>`
+        + `<div class="inline-flex items-center gap-1" role="group" aria-label="폭수">`
+        + `<button type="button" onclick="stepCurtainPok(${room.id}, ${c.id}, -1)"${curPok <= 1 ? ' disabled' : ''} aria-label="한 폭 줄이기" class="staff-toggle h-8 w-8 border rounded-lg transition flex items-center justify-center">−</button>`
+        + `<span id="curtainPok_${c.id}" class="min-w-[3.2rem] text-center text-xs font-bold ${hp ? 'text-amber-800' : 'text-indigo-950'}">${curPok}폭</span>`
+        + `<button type="button" onclick="stepCurtainPok(${room.id}, ${c.id}, 1)"${curPok >= 30 ? ' disabled' : ''} aria-label="한 폭 늘리기" class="staff-toggle h-8 w-8 border rounded-lg transition flex items-center justify-center">+</button>`
+        + `</div></div>`;
+}
+function setRoomCurtainOpenDir(roomId, dir) {
+    const room = rooms.find(r => r.id === roomId); if (!room) return;
+    const d = (dir === 'left' || dir === 'right') ? dir : undefined;
+    room.curtains.forEach(c => {
+        const fab = Pricing.pickFabric(FABRIC_DB, c.fabricId);
+        if ((fab && fab.calcType === 'hebe') || c.presetType === 'blind' || c.pleat === 'panel' || c.pleatType === '패널' || c.pleatType === '판넬') return;
+        if (d) c.openDir = d; else delete c.openDir;
+    });
+    renderRooms();
+    calculateAll();
+}
+function stepCurtainPok(roomId, curtainId, delta) {
+    const room = rooms.find(r => r.id === roomId); if (!room) return;
+    const c = room.curtains.find(item => item.id === curtainId); if (!c) return;
+    const fab = Pricing.pickFabric(FABRIC_DB, c.fabricId);
+    if (!fab || fab.calcType === 'hebe' || c.pleat === 'panel' || c.pleatType === '패널' || c.pleatType === '판넬') return;
+    const auto = Pricing.autoPok(c, fab);
+    const cur = Pricing.handPok(c) || auto;
+    const next = Math.max(1, Math.min(30, cur + delta));
+    if (next === auto) { delete c.pok; delete c.pokW; }
+    else { c.pok = next; c.pokW = Number(c.width) || 0; }
+    renderRooms();
+    calculateAll();
+}
 
 function renderRooms() {
     const container = document.getElementById('roomsContainer');
@@ -2349,7 +2393,7 @@ function renderRooms() {
                         </div>
                     </div>
 
-                    ${isBlind ? staffPaneHtml(room, c) : ''}
+                    ${isBlind ? staffPaneHtml(room, c) : staffCurtainBarHtml(room, c, curFab)}
                     ${curtainPickBarHtml(room, c, curFab)}
 
                     <div class="min-w-0">
@@ -2590,7 +2634,8 @@ window.syncFromExternalRooms = function(newRooms, newInstallFee) {
                         shapeFee: isBlind ? 0 : (c.shapeFee || 0),
                         leadBand: isBlind ? false : Boolean(c.leadBand),
                         hotelFit: isBlind ? false : Boolean(c.hotelFit),
-                        pok: c.pok || undefined, pokW: c.pokW || undefined,      // 370번: 손님이 정한 폭 수(빠지면 금액이 바뀜)
+                        pok: c.pok || undefined, pokW: c.pokW || undefined,      // 370번: 정한 폭 수(빠지면 금액이 바뀜)
+                        openDir: isBlind ? undefined : (c.openDir === 'left' || c.openDir === 'right' ? c.openDir : undefined),      // 396번: 한 장 커튼 여는 방식
                         woodRibbon: isBlind && !!c.woodRibbon, wood35: isBlind && !!c.wood35, oneCord: isBlind && !!c.oneCord,      // 241번 · 305번: 알루미늄 원코드
                         colorName: c.colorName || '',
                         pickDir: c.pickDir || null, toneStep: c.toneStep || 0,      // 원단을 고른 이유 카드 (28번)
