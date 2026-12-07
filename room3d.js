@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261427';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261428';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -3221,7 +3221,7 @@
   var SHK = {}, SHOFF = false, SHZ = [0.044, 0.05, 0.024], DZB = 0.045;      // SHZ[2] 속지 앞(방 쪽) · DZB 겉지 뒤(창 쪽) — 두 레일 사이(7.5 cm, 커튼박스 6 cm)를 나눠 씀(사장님 12-04 밤 '둘 다 움직이는 동안 살짝씩 뚫림'): 둘을 더해도 레일 사이 − 6 mm
   function zSoft(z, L) { var k = 0.6 * L, a = Math.abs(z); if (a <= k || L <= 0) return z; return (z < 0 ? -1 : 1) * (k + (L - k) * Math.tanh((a - k) / (L - k))); }      // 앞뒤로 L을 넘지 않게 부드럽게 — 0.6L까지는 그대로, 그 너머만 눌림(천이 옆 천에 닿아 밀린 것처럼)
   function sheerK(vw, ns) {      // 다 쳤을 때(한 장 · 주름 ns개) 정면에서 본 평균 기울기의 역수 — 겹침을 넣어도 다 친 커튼 전체의 평균 비침은 고른 단계 그대로
-    var key = vw.toFixed(2) + '|' + ns + '|' + memNow('s') + '|' + FREE.on + '|' + leadAmt('s').toFixed(2) + '|' + C.spleat + '|' + shCloth() + '|' + (procOn() ? 'p' : 'b') /* 373번 · 382번 */; if (SHK[key]) return SHK[key];
+    var key = vw.toFixed(2) + '|' + ns + '|' + memNow('s') + '|' + FREE.on + '|' + leadAmt('s').toFixed(2) + '|' + C.spleat + '|' + shCloth() + '|' + (procOn() ? 'p' : 'b') + '|' + SHZ[0].toFixed(3) + ',' + SHZ[1].toFixed(3) + ',' + SHZ[2].toFixed(3) /* 373 · 382 · 398번 */; if (SHK[key]) return SHK[key];
     var g = bakedSheer(vw, 2.4, ns, 1, 0); if (!g) return 1;
     var a = g.geo.attributes.color.array, s = 0, m = 0, i; for (i = 3; i < a.length; i += 4) { s += Math.max(1 - 0.6 * (1 - a[i]), 0.3); m++; }
     g.geo.dispose(); return (SHK[key] = m / Math.max(1e-6, s));
@@ -3706,7 +3706,7 @@
       }
       var one = c.one, od = c.openDir, sSpan = one ? vw : vw / 2;
       var shem = HEMV > 0.03 ? HEM * HEMV : 0, sdw = Math.min(c.sdw, sSpan), sgt = 1 - sdw / Math.max(0.01, sSpan);      // sdw: 속지 자락의 폭 · sgt: 모인 정도
-      var zg = Math.max(0.02, c.zd - c.zs - 0.006); SHZ = [Math.max(0.01, c.zs - 0.024), Math.max(0.01, c.zd - c.zs - 0.025), 0.35 * zg]; DZB = 0.65 * zg;
+      var hasDrapeRail = c.zd > c.zs + 0.001, shGap = hasDrapeRail ? c.zd - c.zs : 0.075, zg = Math.max(0.02, shGap - 0.006); SHZ = [Math.max(0.01, (hasDrapeRail ? c.zs : Math.min(c.zs, 0.05)) - 0.024), Math.max(0.01, shGap - 0.025), 0.35 * zg]; DZB = 0.65 * zg;      // 398번: 속커튼 단독 시 없는 겉커튼 레일에 눌려 주름이 납작해지고 이중 커튼과 밝기·음영이 달라지는 문제 방지
       var pm = procOn() ? 1 : 0, bsk = C.sopen + '|' + od + '|' + shCloth() + '|' + shWeave() + '|' + pm, bok = C.open + '|' + od + '|' + c.pok + '|' + !!(LAYER.drape && LAYER.drape.blackout === 'full') + '|' + !!(LAYER.drape && LAYER.drape.wide) + '|' + pm;      // 381·382·396번
       if (full || st.bs !== bsk) { st.bs = bsk;      // 381번: 여닫을 때는 바뀐 겹만(겉커튼만 끌면 속커튼은 그대로)
       var sr;
