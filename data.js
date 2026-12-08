@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261451';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261452';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -3661,6 +3661,15 @@ function redamSpotText(fid, color) {
         else { r.min = Math.min(r.min, x.page); r.max = Math.max(r.max, x.page); }
     }));
     return keys.sort((a, b) => by[a].bi - by[b].bi).map(k => { const r = by[k]; return `${r.name} ${r.min}${r.max > r.min ? '~' + r.max : ''}쪽`; }).join(' · ');
+}
+// 422번(결정 #679): 손님 화면에 작고 연하게 표시할 책자 정리 코드(예: '가 12쪽') — 자리 글자가 등록된 책자만 반환, 공장명·실제 책자 이름·원단명은 절대 반환하지 않음
+function redamShelfCode(fid, color) {
+    if (!fid) return '';
+    const sh = redamSpotText(fid, color);
+    if (sh) return sh;
+    const sp = redamSampleSpot(fid, color);
+    if (sp && sp.place) return sp.place + (sp.page ? ' ' + sp.page + '쪽' : '');
+    return '';
 }
 // 아직 어느 책자에도 안 든 것: 원단(색이 하나도 안 놓임) · 색. 리담 번호가 있는 원단만, 같은 원단 묶음은 하나로
 function shelfUnplaced() {

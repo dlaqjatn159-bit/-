@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261451';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261452';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261451';
+const REDAM_BUILD = '20261452';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'furn3d.js', 'outside3d.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js'];      // 409·420번: 입체 방 3D 가구·창밖 무대 세트 모듈 버전 확인 목록
     const reg = window.REDAM_FILES || {};
@@ -194,6 +194,7 @@ function switchMainTrack(track) {
 }
 
 function enterStaffMode() {
+    if (window.RedamRoom3D && typeof window.RedamRoom3D.isOpen === 'function' && window.RedamRoom3D.isOpen()) window.RedamRoom3D.close();      // 422번: 입체 방 열린 채 직원 화면 다녀와도 옛 원단이 남지 않게
     appMode = 'staff';
     document.body.dataset.mode = 'staff';
     if (window.concierge) window.concierge.syncToMaster();   // 고객이 구성한 내용을 직원 화면으로 가져옴
@@ -2239,7 +2240,7 @@ function updateCurtainData(roomId, curtainId, key, val) {
         renderRooms();
     }
     if (c.fabricId !== prevFabricId) {
-        delete budgetUndoMap[c.id];      // 400번: 수동으로 다른 원단을 고르면 이전 실속 되돌리기 기록 제거
+        delete budgetUndoMap[c.id]; delete c.budgetPrev;      // 400·422번: 수동으로 다른 원단을 고르면 이전 실속 비교·되돌리기 기록 제거
         const selFab = FABRIC_DB.find(f => f.id === c.fabricId);
         const ranked = (selFab && typeof rankColorsFor === 'function') ? rankColorsFor(selFab, roomWithSurveyTaste(room), curtainCategoryOf(c)) : [];
         c.colorName = (ranked[0] && ranked[0].name) || '';
@@ -2814,6 +2815,7 @@ function _swapCurtainFabricDirect(room, c, fabricId, colorName) {
             changeReason: c.changeReason || null
         };
     }
+    if (!c.budgetPrev && (c.fabricId !== fabricId || (c.colorName || '') !== (colorName || ''))) c.budgetPrev = { fabricId: c.fabricId, colorName: c.colorName || '' };      // 422번(결정 #679): 입체 방 이전/바꾼 원단 1초 전환 · 나란히 보기용
     const selFab = FABRIC_DB.find(f => f.id === fabricId);
     c.fabricId = fabricId;
     c.colorName = colorName || '';
@@ -2836,6 +2838,7 @@ function _restoreCurtainFromSnap(c, snap) {
     c.staffPicked = !!snap.staffPicked;
     c.staffPick = snap.staffPick ? Object.assign({}, snap.staffPick) : null;
     c.changeReason = snap.changeReason || null;
+    delete c.budgetPrev;      // 422번
 }
 function applyBudgetSwap(roomId, curtainId, fabricId, colorName) {
     const room = rooms.find(r => r.id === roomId);

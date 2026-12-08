@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabric-pick.js']='20261451';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabric-pick.js']='20261452';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // fabric-pick.js — 고객 화면 원단 고르는 화면의 색상 덱·원단 카드·원단 사진 주소 기억·"찾는 중" 화면 (130-4②에서 concierge.js에서 떼어 냄). concierge.js 다음에 읽힘
 
 (function() {
@@ -84,6 +84,7 @@
     function fabricCardHtml(f, best, idx, pick, queueItem, targetCategory) {
         const order = colorDeckOrder(best), n = order.length;
         const { big, small } = custFabParts(f.id, pick, targetCategory === '블라인드' ? 'blind' : '');      // 350번(결정 #554): 원단 이름 대신 큰 글 색 이름 + 작은 글 리담 코드
+        const shelf = (typeof redamShelfCode === 'function' ? redamShelfCode(f.id, pick) : '').replace(/[<>&"]/g, '');      // 422번(결정 #679): 책자 정리 코드
         const isLast = idx === (state.fabPanelCount || 1) - 1;
         let h = `<div class="bookmark-card color-top" data-fab="${f.id}" style="right: 0;" onclick="window.concierge.handleQueueFabricClick('${f.id}')">`;
         h += `<div class="bookmark-bg" style="background: ${swatchOf(f.id, pick)};"></div>`;      // 375번: 실이 섞인 원단은 무늬
@@ -97,7 +98,7 @@
         if (targetCategory === '블라인드') h += hungPhotoHtml(f.id, pick);      // 217번: 블라인드 카드에만
         // 138번: 아래 띠 가로쓰기 — 1줄 이름 + 색 이름(같은 줄), 오른쪽 끝 견본 칩 / 2줄 원단 차이 한 줄
         h += `<div class="fab-band${isLast ? ' is-last' : ''}"><div class="fab-hrow">`;
-        h += `<h3 class="fab-hname font-serif-kr">${big}${small ? ` <span class="fab-hcolor">${small}</span>` : ''}</h3>`;
+        h += `<h3 class="fab-hname font-serif-kr">${big}${small ? ` <span class="fab-hcolor">${small}</span>` : ''}${shelf ? ` <span class="fab-hshelf">${shelf}</span>` : ''}</h3>`;
         if (n > 1) {
             // 견본 칩: 색마다 하나(어울리는 색 순서). 누르면 그 색이 칸에 나옴, 지금 색은 밑줄. 칸(원단)을 누르면 지금 색으로 고름
             h += '<div class="fab-chips">' + order.map(nx => {

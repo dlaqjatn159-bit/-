@@ -3117,6 +3117,7 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .fab-hrow { display: flex; align-items: flex-end; min-width: 0; }
 .fab-hname { position: relative; flex: 0 1 auto; min-width: 0; margin: 0; padding-bottom: 9px; font-family: var(--serif); font-size: 24px; font-weight: 400; line-height: var(--lh-title); color: var(--band-ink); white-space: nowrap; overflow: visible; text-overflow: ellipsis; }
 .fab-hcolor { color: var(--band-sub); }
+.fab-hshelf { font-family: var(--sans); font-size: 0.72em; font-weight: 400; color: var(--band-sub); opacity: 0.65; margin-left: 4px; }      /* 422번(결정 #679): 책자 정리 코드 작고 연하게 */
 .bookmark-stage .fab-hrow .fab-chips { flex: 1 1 0; min-width: 88px; }
 .fab-diff { margin: -1px 0 0 !important; font-family: var(--sans); font-size: 16px; line-height: var(--lh-body); color: var(--band-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bookmark-stage .fab-band > .fab-note { margin-top: 2px !important; }
@@ -3234,6 +3235,8 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .cp-fabric { display: flex; flex-direction: column; gap: 8px; }
 .cp-book { font-size: var(--t-small); line-height: var(--lh-body); }
 .cp-name { font-family: var(--serif); font-size: var(--t-strip-name); line-height: var(--lh-tight); letter-spacing: -0.03em; }
+.cp-shelf { font-size: 13px; line-height: 1.3; opacity: 0.6; letter-spacing: 0.01em; }      /* 422번(결정 #679): 책자 정리 코드 작고 연하게 */
+.cp-shelf-in { font-style: normal; font-size: 0.8em; opacity: 0.62; margin-left: 6px; }
 .cp-fact { font-size: var(--t-base); line-height: var(--lh-body); }
 .cp-fact:first-of-type { margin-top: 4px; }
 .cp-pair { margin-top: 16px; display: flex; align-items: center; gap: 12px; text-align: left; font-size: var(--t-base) !important; line-height: var(--lh-title); }

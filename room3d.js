@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261451';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261452';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -216,6 +216,14 @@
 .r3d .hung .tx { display: flex; flex-direction: column; min-width: 0; }
 .r3d .hung .nm { font-family: var(--serif); font-size: 17px; line-height: 1.35; word-break: keep-all; }
 .r3d .hung .sub { font-size: 15px; color: var(--muted); line-height: 1.35; word-break: keep-all; }
+.r3d .hung .shelf { font-size: 13px; color: var(--muted); opacity: 0.72; line-height: 1.3; margin-top: 2px; }      /* 422번(결정 #679): 책자 정리 코드 작고 연하게 */
+.r3d .gwhy .gshelf { font-family: var(--sans); font-size: 13px; font-weight: 400; color: var(--muted); opacity: 0.72; margin-left: 8px; }
+.r3d .bcmp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0 10px; border-top: 1px solid var(--ink14); }      /* 422번(결정 #679): 실속 원단 이전/바꾼 원단 1초 전환 + 나란히 보기 */
+.r3d .bcmp .bt { height: 34px; padding: 0 11px; border: 1px solid var(--ink14); font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.r3d .bcmp .bt i { width: 12px; height: 12px; flex: none; box-shadow: inset 0 0 0 0.5px var(--ink14); }
+.r3d .bcmp .bt.on { border-color: var(--text); color: var(--text); font-weight: 500; }
+.r3d .bcmp .bside { margin-left: auto; font-size: 13px; color: var(--muted); height: 34px; display: inline-flex; align-items: center; }
+.r3d .bcmp .bside span { border-bottom: 1px solid var(--ink45); }
 .r3d .pdoor { display: flex; justify-content: flex-end; border-top: 1px solid var(--ink14); padding-top: 4px; }
 @keyframes r3d-rise {from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; }}
 @keyframes r3d-fadein {from { opacity: 0; } to { opacity: 1; }}
@@ -1729,7 +1737,7 @@
     };
   })();
   // 258번: 앱에서 받은 것 — HOST 공간 이름 · LAYER 겹마다 고른 원단 { name, hex, density, blindKind, band } · FIXED 품목이 있어 구성을 여기서 바꾸지 않음 · BKFIX 블라인드 종류를 원단이 정함
-  var HOST = { name: '' }, LAYER = { drape: null, sheer: null, blind: null }, FIXED = false, BKFIX = false;
+  var HOST = { name: '' }, LAYER = { drape: null, sheer: null, blind: null }, LAYER_BASE = { drape: null, sheer: null, blind: null }, BPREV = { drape: false, sheer: false, blind: false }, FIXED = false, BKFIX = false;      // 422번: 실속 교체 전/후 전환 상태
   var ALIVE = false, SESSION = 0, SIG = '', MSIG = null, SEED = null, ONFIN = null, DELTA = {};
   var CURI = null;      // 266번: 앱 품목의 커튼 크기 { w, h (m), need: 선택에서 품목 크기로 맞출지, hand: 커튼 크기를 손으로 바꿨는지 }
   var GUEST = null, QUICK = false, QLT = false, FIN = null;      // 260·397번: GUEST 손님용 · QUICK 멈춘 그림 · QLT 멈춘 그림에 빛 조건(밤 비교 등) 적용
@@ -6327,12 +6335,22 @@
       layout();
     }
   }
-  function hungHtml(ly) {      // 258번: 걸린 원단 한 줄(색 · 이름) + '원단 바꾸기' — 누르면 입체 방을 닫고 앱의 원단 고르기로(어디로 갈지는 공간 화면이 정한다)
-    var f = LAYER[ly], sh = ly === 'sheer', lv = lvNow();
+  function hungHtml(ly) {      // 258·422번: 걸린 원단 한 줄(색 · 이름 · 책자 정리 코드) + 실속 이전/바꾼 원단 전환 + '원단 바꾸기'
+    var f = LAYER[ly], base = LAYER_BASE[ly] || f, sh = ly === 'sheer', lv = lvNow();
     var sw = sh ? '<i class="sw">' + lvIcon(lv) + '</i>' : '<i class="sw" style="background:' + (f && f.hex ? f.hex : 'var(--hatch), var(--bg)') + '"></i>';
     var sub = sh ? LV[lv] : ly === 'blind' ? BK[bkNow()].n : '';
-    return '<div class="hung">' + sw + '<span class="tx"><span class="nm">' + (f && f.name ? esc(f.name) : '아직 원단을 고르지 않았습니다') + '</span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + '</span></div>'
-      + finCands(ly) + '<div class="pdoor"><button type="button" class="act next quiet" data-gofab="' + ly + '"><span>원단 바꾸기 →</span></button></div>';      // 296번: 마무리면 이유 한 줄 · 후보 줄
+    var shelf = f && f.shelf ? '<span class="shelf">' + esc(f.shelf) + '</span>' : '';
+    var cmp = '';
+    if (base && base.prev && !FIN) {
+      var onP = !!BPREV[ly], ph = hexOk(base.prev.hex) || '#ddd', ch = hexOk(base.hex) || '#ddd';
+      cmp = '<div class="bcmp">'
+        + '<button type="button" class="bt' + (onP ? ' on' : '') + '" data-bcmp="' + ly + ':prev"><i style="background:' + ph + '"></i>이전 원단</button>'
+        + '<button type="button" class="bt' + (!onP ? ' on' : '') + '" data-bcmp="' + ly + ':cur"><i style="background:' + ch + '"></i>바꾼 원단</button>'
+        + (OPTS && typeof OPTS.onCompare === 'function' ? '<button type="button" class="bside" data-bside="' + ly + '"><span>나란히 보기 →</span></button>' : '')
+        + '</div>';
+    }
+    return '<div class="hung">' + sw + '<span class="tx"><span class="nm">' + (f && f.name ? esc(f.name) : '아직 원단을 고르지 않았습니다') + '</span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + shelf + '</span></div>'
+      + cmp + finCands(ly) + '<div class="pdoor"><button type="button" class="act next quiet" data-gofab="' + ly + '"><span>원단 바꾸기 →</span></button></div>';      // 296·422번
   }
   function paintTray() {
     var h = '', lay = '', kh = '', it = selItem(), b, k = kindNow(), sm = sheerMode(), cur = S.step === 'cur' && roomReady() && !!k;
@@ -7143,7 +7161,7 @@
         zz.mode = key; zz.full = key === 'wall';
       }
       else {      // 바닥까지: 바닥 위 1 cm로(이미 바닥까지면 그대로) · 창 아래: 앞서 고친 길이(처음 20 cm)
-        if (key === 'floor' && !(cb1.hem === 'floor' && cb1.gap < 0.1)) zz.gap = 0.01;
+        if (key === 'floor') zz.gap = 0.01;      // 422번(결정 #679): 바닥까지 기준은 항상 바닥에서 1cm 뜨는 기본값
         zz.hem = key; zz.bot = null; if (key === 'win' && S.view === 'hem') setView('eye');      // 밑단 가까이 보기 줄이 '창 아래' 줄로 바뀌므로 눈높이로
       }
       track(s1); layout();
@@ -7474,6 +7492,8 @@
     if (GUEST) { var gt = e.target.closest('[data-g], [data-gk]'); if (gt) guestTap(gt); return; }      // 260번: 손님용
     var t = e.target, kn = t.closest('[data-nudge]'), v = t.closest('[data-view]'), st = t.closest('.steps [data-step]'), pk = t.closest('[data-pok]'), op = t.closest('[data-opt]'), ky = t.closest('[data-key]'), fl = t.closest('[data-fld]'), rc = t.closest('[data-rec]'), gf = t.closest('[data-gofab]');
     var fk = t.closest('[data-fk]'); if (fk && FIN) { finCand(fk.dataset.fk, +fk.dataset.fi); return; }      // 296번: 후보 바꿔 걸기
+    var bc = t.closest('[data-bcmp]'); if (bc) { var bp = bc.dataset.bcmp.split(':'), bly = bp[0], useP = bp[1] === 'prev', bb0 = LAYER_BASE[bly]; if (bb0 && bb0.prev) { BPREV[bly] = useP; LAYER[bly] = useP ? bb0.prev : bb0; if (bly === 'sheer' && LAYER.sheer && LVD[LAYER.sheer.density] != null) C.sl = LVD[LAYER.sheer.density]; openGeo(); sharesDirty = true; render(); } return; }      // 422번: 이전/바꾼 원단 1초 전환
+    var bs = t.closest('[data-bside]'); if (bs && OPTS && typeof OPTS.onCompare === 'function') { var bly2 = bs.dataset.bside, bb2 = LAYER_BASE[bly2]; if (bb2 && bb2.prev) OPTS.onCompare(bly2, bb2, bb2.prev); return; }      // 422번: 기존 나란히 보기 연결
     var fgb = t.closest('[data-fgrp]'); if (fgb) { FGRP = +fgb.dataset.fgrp; paintPanel(); return; }      // 363번: 가구 묶음 바꾸기(방은 그대로)
     if (gf) { finish(true, gf.dataset.gofab); return; }      // 258번: 원단 바꾸기 — 고친 것은 품목에 넣고 닫은 뒤, 앱이 그 겹의 원단 고르기로
     if (kn) { if (e.detail === 0) { keep(); nudge(kn.dataset.nudge, +kn.dataset.d); } return; }      // 자판으로 누른 것만 여기서(손가락 · 마우스는 누르는 순간에)
@@ -7565,7 +7585,7 @@
     return out;
   }
   // ───── 260번: 손님용 — 고를 때 본 후보만 바꿔 걸어 보기(겉지 세 자리 · 속지 네 폭). 크기 · 모양은 손대지 않는다 ─────
-  function gFab(c) { return enrichAppFab({ name: c.name || '', hex: hexOk(c.hex), density: c.density || null, gsm: c.gsm || null, blackout: c.blackout || null, blindKind: null, band: null }, c); }
+  function gFab(c) { return enrichAppFab({ name: c.name || '', shelf: c.shelf || '', hex: hexOk(c.hex), density: c.density || null, gsm: c.gsm || null, blackout: c.blackout || null, blindKind: null, band: null }, c); }      // 422번: shelf 보존
   function guestSetup(G) {
     GUEST = { d: G.drape ? G.drape.list : [], s: G.sheer ? G.sheer.list : [], di: G.drape ? G.drape.at : -1, si: G.sheer ? G.sheer.at : -1, last: null, still: !!G.still };
     GUEST.d0 = GUEST.di; GUEST.s0 = GUEST.si; GUEST.last = GUEST.d.length ? 'drape' : GUEST.s.length ? 'sheer' : kindNow() === 'sheer' ? 'sheer' : kindNow() === 'blind' ? 'blind' : 'drape';      // 273번: 블라인드 공간은 블라인드
@@ -7591,7 +7611,7 @@
     }
     var last = GUEST.last === 'blind' ? (LAYER.blind && LAYER.blind.name ? LAYER.blind : null) : GUEST.last === 'sheer' ? GUEST.s[GUEST.si] : GUEST.d[GUEST.di], lk = GUEST.last === 'blind' ? '블라인드' : GUEST.last === 'sheer' ? '속커튼' : '겉커튼';      // 273번: 블라인드는 고른 블라인드 이름(후보 줄은 없음)
     var h = '<div class="grows">' + row('drape', '겉커튼', GUEST.d, GUEST.di, GUEST.d0) + row('sheer', '속커튼', GUEST.s, GUEST.si, GUEST.s0) + '</div>'
-      + '<div class="gwhy">' + (last ? '<h3>' + lk + ' · ' + esc(last.name) + '</h3>' + (last.why ? '<p>' + esc(last.why) + '</p>' : '') : '')
+      + '<div class="gwhy">' + (last ? '<h3>' + lk + ' · ' + esc(last.name) + (last.shelf ? '<span class="gshelf">' + esc(last.shelf) + '</span>' : '') + '</h3>' + (last.why ? '<p>' + esc(last.why) + '</p>' : '') : '')
       + '<button type="button" class="gfab" data-g="fabric"><span>다른 원단은 원단 고르기에서 →</span></button></div>'
       + '<button type="button" class="gok" data-g="ok"><span>이걸로 할게요</span></button>';
     if (band.innerHTML !== h) band.innerHTML = h;
@@ -7696,7 +7716,7 @@
   function start(I, done) {      // 열기 — 받은 값으로 짓거나(새로) 저장한 입체 방을 되살린다(크기가 같으면)
     SESSION++; ALIVE = true; LIVE = 0; ONFIN = done || null;
     HOST.name = I.name || '공간'; PEER = { id: I.roomId != null ? I.roomId : null, name: HOST.name, peers: Array.isArray(I.peers) ? I.peers : [] };
-    LAYER = I.layers || {}; MEMI = { d: !!(LAYER.drape && LAYER.drape.shape), s: !!(LAYER.sheer && LAYER.sheer.shape) } /* 371번 */; FIXED = !!I.fixed; BKFIX = !!I.bkFixed; SIG = I.sig || ''; MSIG = I.msig || null; SEED = I.seed || null;
+    LAYER = I.layers || {}; LAYER_BASE = { drape: LAYER.drape || null, sheer: LAYER.sheer || null, blind: LAYER.blind || null }; BPREV = { drape: false, sheer: false, blind: false }; MEMI = { d: !!(LAYER.drape && LAYER.drape.shape), s: !!(LAYER.sheer && LAYER.sheer.shape) } /* 371·422번 */; FIXED = !!I.fixed; BKFIX = !!I.bkFixed; SIG = I.sig || ''; MSIG = I.msig || null; SEED = I.seed || null;
     SURFS.wall = (I.wall ? [I.wall] : []).concat(SAMPLES.wall); SURFS.floor = (I.floor ? [I.floor] : []).concat(SAMPLES.floor);
     tweens.length = 0; glideId++; GT = null; NUDGE = null; drag = null; BEAT = false; clearTimeout(advT); FGRP = null;      // 363번
     unpack(DEF); P = {}; DELTA = {};
@@ -7930,7 +7950,8 @@
       l2s: function (wall, x, y, z) { WG[wall].updateMatrixWorld(); var q = L2W(wall, x, y, z).clone().project(cam), r = stage.getBoundingClientRect(); return { x: r.left + (q.x * 0.5 + 0.5) * r.width, y: r.top + (-q.y * 0.5 + 0.5) * r.height }; } };
   }
   DEF = pack(true);
-  return { settled: settled, snap: snapShot, start: start, stop: stop, back: goBack, finish: finish, key: onKey, blur: function () { nudgeStop(); PINCH.clear(); pinch0 = null; DN_DRAG = null; dnClear(); tmWheelStopDrag(); if (LTH) { LTH.el.classList.remove('hold'); LTH = null; } PBR_OPT.setDragging(false); }, alive: function () { return ALIVE; }, info: info, peek: peek };
+  function setLayerLive(ly, fObj) { if (!ALIVE || !ly) return; var ef = fObj ? enrichAppFab(Object.assign({}, fObj), { fabricId: fObj.id || '', colorName: fObj.colorName || '' }) : null; LAYER[ly] = ef; LAYER_BASE[ly] = ef; BPREV[ly] = false; if (ly === 'sheer' && ef && LVD[ef.density] != null) C.sl = LVD[ef.density]; openGeo(); sharesDirty = true; render(); }
+  return { settled: settled, snap: snapShot, start: start, stop: stop, back: goBack, finish: finish, setLayer: setLayerLive, key: onKey, blur: function () { nudgeStop(); PINCH.clear(); pinch0 = null; DN_DRAG = null; dnClear(); tmWheelStopDrag(); if (LTH) { LTH.el.classList.remove('hold'); LTH = null; } PBR_OPT.setDragging(false); }, alive: function () { return ALIVE; }, info: info, peek: peek };
   }      // makeEngine 끝
 
   // ───────── 앱 → 입체 방: 받은 값 읽기(258번) — 크기는 폰 실측 → 앱의 크기 → 기본값(측정에서 확인) 순 ─────────
@@ -8259,7 +8280,8 @@
       var c = by[k], f = null; if (!c) return null;
       try { f = fo(c); } catch (e) { f = null; }
       if (!f) return enrichAppFab({ name: '', hex: null, density: null, blindKind: null, band: null }, c);
-      return enrichAppFab({ id: f.id || null, name: clean(f.name), hex: hexOk(f.hex), density: f.density || null, blackout: f.blackout || null, wide: f.wide != null ? !!f.wide : null, blindKind: f.blindKind || null, texture: f.texture || null, material: f.material || null, gloss: f.gloss || null, optics: f.optics || null, blindLight: f.blindLight || null, aluKind: f.aluKind || null, woodFinish: f.woodFinish || null, weave: weaveOf(f.weave), weaveRaw: f.weave || null, pat: patOf(f.pat), band: Array.isArray(f.band) && f.band[0] > 0 && f.band[1] > 0 ? [f.band[0], f.band[1]] : null, slat: num(f.slat) && f.slat >= 0.01 && f.slat <= 0.1 ? +f.slat : null }, c);
+      var prevObj = f.prev ? enrichAppFab({ id: f.prev.id || null, colorName: f.prev.colorName || '', name: clean(f.prev.name), shelf: clean(f.prev.shelf || ''), hex: hexOk(f.prev.hex), density: f.prev.density || null, blackout: f.prev.blackout || null, wide: f.prev.wide != null ? !!f.prev.wide : null, blindKind: f.prev.blindKind || null, weave: weaveOf(f.prev.weave), weaveRaw: f.prev.weave || null, pat: patOf(f.prev.pat), band: Array.isArray(f.prev.band) && f.prev.band[0] > 0 && f.prev.band[1] > 0 ? [f.prev.band[0], f.prev.band[1]] : null, slat: num(f.prev.slat) && f.prev.slat >= 0.01 && f.prev.slat <= 0.1 ? +f.prev.slat : null }, { fabricId: f.prev.id || '', colorName: f.prev.colorName || '' }) : null;
+      return enrichAppFab({ id: f.id || null, colorName: f.colorName || (c && c.colorName) || '', name: clean(f.name), shelf: clean(f.shelf || ''), hex: hexOk(f.hex), density: f.density || null, blackout: f.blackout || null, wide: f.wide != null ? !!f.wide : null, blindKind: f.blindKind || null, texture: f.texture || null, material: f.material || null, gloss: f.gloss || null, optics: f.optics || null, blindLight: f.blindLight || null, aluKind: f.aluKind || null, woodFinish: f.woodFinish || null, weave: weaveOf(f.weave), weaveRaw: f.weave || null, pat: patOf(f.pat), band: Array.isArray(f.band) && f.band[0] > 0 && f.band[1] > 0 ? [f.band[0], f.band[1]] : null, slat: num(f.slat) && f.slat >= 0.01 && f.slat <= 0.1 ? +f.slat : null, prev: prevObj }, c);
     }
     var layers = { drape: fab('drape'), sheer: fab('sheer'), blind: fab('blind') };
     var PR = window.Pricing, SDB = typeof FABRIC_DB !== 'undefined' ? FABRIC_DB : null;
@@ -8400,5 +8422,6 @@
   function stats() { var s = { open: OPEN, inBody: !!(ROOT && ROOT.parentNode), roots: document.querySelectorAll('.r3d').length, styles: document.querySelectorAll('#r3d-style').length, engine: !!ENG }, i, k; if (ENG) { i = ENG.info(); for (k in i) s[k] = i[k]; } return s; }      // 시험용 — 열고 닫기를 되풀이해도 늘지 않는지
   function resign(pack, room, items) { if (pack && typeof pack === 'object') { pack.sig = sigOf(room); pack.seed = seedOf(items); } return pack; }      // 완료로 앱의 크기를 바꾼 뒤 공간 화면이 부름 — 바뀐 크기를 '그대로'로 적어 다음에 되살린다
   window.RedamWeave = { css: weaveCss, of: weaveOf };      // 375번: 원단 고르기 견본 칩 · 카드 바탕(fabric-pick.js)이 씀
-  window.RedamRoom3D = { open: open, still: still, close: close, isOpen: isOpen, back: back, stats: stats, resign: resign, _peek: function () { return ENG && ENG.alive() ? ENG.peek() : null; } };
+  function setLayer(ly, fObj) { if (OPEN && ENG && ENG.alive() && ENG.setLayer) ENG.setLayer(ly, fObj); }
+  window.RedamRoom3D = { open: open, still: still, close: close, isOpen: isOpen, back: back, setLayer: setLayer, stats: stats, resign: resign, _peek: function () { return ENG && ENG.alive() ? ENG.peek() : null; } };
 })();

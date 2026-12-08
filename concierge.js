@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261451';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261452';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -1070,7 +1070,7 @@
     function phoneSizeOf(m, comp) {
         const d = {};
         const wall = phoneWallSize(m, phoneWins(m));
-        if (wall && comp !== 'blind_only' && COMP_KINDS[comp]) return { sizeMode: 'full', spaceWidth: wall.w, spaceHeight: wall.h, width: wall.w, height: wall.h, partWidth: 0, partHeight: 0, paneBase: 0, panes: null };      // 커튼만 걸리는 공간이라 블라인드 나눔 · 손잡이는 넣지 않음
+        if (wall && comp !== 'blind_only' && COMP_KINDS[comp]) return { sizeMode: 'full', spaceWidth: wall.w, spaceHeight: wall.h, width: wall.w, height: Math.max(10, wall.h - 1), partWidth: 0, partHeight: 0, paneBase: 0, panes: null };      // 422번(결정 #679): 커튼 기본 높이는 천장·박스 안쪽 높이에서 1cm 뜬 값
         const hand = s => s === '좌' ? 'L' : (s === '우' ? 'R' : Pricing.PANE_HAND_DEFAULT);
         const ws = phoneWins(m);
         const full = (m.전체 && cmInt(m.전체.w) > 0) ? { w: cmInt(m.전체.w), h: cmInt(m.전체.h) } : null;
@@ -2293,8 +2293,8 @@
             const isPart = d.sizeMode === 'part' && ((d.partWidth > 0) || (d.width > 0));
             const sW = Number(d.spaceWidth || d.width) || 0;
             const sH = Number(d.spaceHeight || d.height) || 0;
-            const pW = Number(isPart ? (d.partWidth || d.width) : sW) || 0;
-            const pH = Number(isPart ? (d.partHeight || d.height) : sH) || 0;
+            const pW = Number(isPart ? (d.partWidth || d.width) : (d.width || sW)) || 0;
+            const pH = Number(isPart ? (d.partHeight || d.height) : (d.height || sH)) || 0;      // 422번(결정 #679): 바닥 1cm 띄운 커튼 높이(d.height) 보존
             const room = {
                 id: newRoomId(), name: d.name, roomType: d.roomType,
                 sizeMode: isPart ? 'part' : 'full',
@@ -3093,6 +3093,8 @@
         // 아니면(직원 화면에서 돌아올 때 등) 직원 목록에 없는 상담 전 공간을 뒤에 그대로 둠
         loadFromMaster: function(masterRooms, installFee, opts) {
             const replace = !!(opts && opts.replace);
+            const prevAct = !replace ? state.roomsCart.find(r => r.id === state.activeSpaceId) : null;
+            const prevActName = prevAct ? prevAct.name : null;      // 422번: 직원 화면 다녀와도 보던 공간 유지
             if (replace) state.house = null;
             const inProgress = replace ? [] : state.roomsCart.filter(r => !r.isConfigured && !masterRooms.some(m => m.name === r.name));
             const mapped = masterRooms.map((r, i) => {
@@ -3125,6 +3127,11 @@
             }
             state.roomsCart = merged;
             state.installFee = installFee;
+            if (prevActName) { const kept = merged.find(r => r.name === prevActName); if (kept) state.activeSpaceId = kept.id; }      // 422번: 보던 공간(안방 등) 그대로 유지
+            if (!replace && state.editingRoom && !state.editingRoom.addDraft) {
+                const mEd = merged.find(r => r.name === state.editingRoom.name);
+                if (mEd) { state.activeSpaceId = mEd.id; state.editingRoom = null; state.step = "1-Space"; }
+            }
             if (state.step === "0-Welcome" || state.step === "1-Space" || state.step === "7-Final-Dossier") render();
         },
         // 402번(#243 · 결정 #666): 직원 상담란에서 특정 공간(둘째 후보 비교 등)을 고객 공간 화면으로 바로 열기
