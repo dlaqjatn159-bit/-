@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261440';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261441';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -5857,7 +5857,7 @@
           return (mats[key] = m);
         };
         it.n = 4 + i;
-        var f3d = !S.hideFur && window.RedamFurn3D ? window.RedamFurn3D.build(THREE, renderer, it, { shIdx: shIdx(it), furOpt: furOpt(it), picked: picked, matFn: mat, fixedSlot: FURFIX, idMat: idMat(it.n), selMat: selMat, gshAt: gshAt, lift: shapeOf(it).lift || 0, invalidate: function () { if (ALIVE) invalidate(); } }) : null;      // 409번(결정 #670): 핵심 6종(17모양) 정밀 3D 가구 + 구석 그림자 + 공용 PBR 재질
+        var f3d = !S.hideFur && window.RedamFurn3D ? window.RedamFurn3D.build(THREE, renderer, it, { shIdx: shIdx(it), furOpt: furOpt(it), picked: picked, matFn: mat, fixedSlot: FURFIX, idMat: idMat(it.n), selMat: selMat, gshAt: gshAt, lift: shapeOf(it).lift || 0, roomH: R.H, sinkUpper: it.type === 'sink' && shIdx(it) === 0 ? partsOf(it).slice(3) : null, invalidate: function () { if (ALIVE) invalidate(); } }) : null;      // 409번 · 411번(결정 #670): 전체 15종(41모양) 정밀 3D 가구·가전 + 구석 그림자 + 공용 PBR 재질
         if (f3d) {
           g = f3d.g; it.meshes = f3d.meshes; it.is3d = true;
         } else {
