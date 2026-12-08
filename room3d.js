@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261442';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261443';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -2609,13 +2609,13 @@
     var sck = scnDef(k).k;
     C.scn = sck; C.scnHand = true; houseSyncOut(sck, null, null); sceneUse(sck);
     scnPaint(); paintHead(); if (S.step === 'measure') paintPanel();
-    if (ALIVE) { paintSheer(); ltAll(); sceneSync(); invalidate(); }
+    if (ALIVE) { portalSyncVis(); paintSheer(); ltAll(); sceneSync(); invalidate(); }
   }
   function setFloor(k) {
     var flk = flrDef(k).k; if (!flk) return;
     C.flr = flk; if (!C.nlaHand) C.nla = flrDef(flk).nla;
     houseSyncOut(null, flk, null); sceneUse(scnNow()); nlPaint(); LT.sig = ''; if (kindNow() === 'blind') blindsGeo();
-    if (ALIVE) { paintSheer(); ltAll(); sceneSync(); }
+    if (ALIVE) { portalSyncVis(); paintSheer(); ltAll(); sceneSync(); }
     scnPaint(); paintHead(); if (S.step === 'measure') paintPanel(); render(false);
   }
   function setSide(sd) {
@@ -3410,7 +3410,7 @@
       var o = POOL[k];
       if (o.kind === 'set') o.asig = '';
       else if (o.kind === 'glass') {
-        if (o.m && o.m.material) { o.m.material.map = SCN.tex; o.m.material.needsUpdate = true; if (o.m.material.userData.gl) o.m.material.userData.gl.night.value = SCN.ntex; }
+        if (o.pSky && o.pSky.material) { o.pSky.material.map = SCN.tex; o.pSky.material.needsUpdate = true; if (o.pSky.material.userData.gl) o.pSky.material.userData.gl.night.value = SCN.ntex; }      // 413번: 원경 3D 곡면 텍스처 갱신
         if (o.mb && o.mb.material) { o.mb.material.map = SCN.tex; o.mb.material.needsUpdate = true; if (o.mb.material.userData.gl) o.mb.material.userData.gl.night.value = SCN.ntex; }
       }
     }
@@ -3487,9 +3487,22 @@
     if (SCN.nbtex[lv]) return SCN.nbtex[lv];
     var T = SCN.ntile; return (SCN.nbtex[lv] = sceneBlurTile(T, T.width, T.height, LVB[lv] * SCN.KB / 2));
   }
-  function glassMat(isBlur) {      // 383번 · 393번 · 403번 · 408번 · 410번: 창 유리 사진 + 프레넬 + 스텐실 포털 마스크
+  function glassMaskMat(ref) {      // 413번: 창 구멍 전용 스텐실 마스크(색·깊이 기록 없이 창 번호 ref만 기록)
+    return new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: true, side: THREE.FrontSide, stencilWrite: true, stencilRef: ref || 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp });
+  }
+  function glassReflMat(ref) {      // 413번: 3D 난간 앞쪽 유리 프레넬 실내 반사막(밤 실내등 반사가 난간 위에도 자연스럽게 얹힘)
+    var m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: true, toneMapped: false, side: THREE.FrontSide, stencilWrite: true, stencilRef: ref || 1, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.KeepStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp });
+    var U = m.userData.gl = { half: { value: new THREE.Vector2(1, 1) } };
+    m.onBeforeCompile = function (sh) {
+      sh.uniforms.uGlRefl = GLSU.uGlRefl; sh.uniforms.uGlReflK = GLSU.uGlReflK; sh.uniforms.uGlHalf = U.half;
+      sh.vertexShader = 'varying vec2 vGlP;\nvarying vec3 vGlWPos;\nvarying vec3 vGlWNrm;\nuniform vec2 uGlHalf;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvGlP = clamp(position.xy / max(uGlHalf, vec2(0.01)), -1.0, 1.0);\n\tvGlWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n\tvGlWNrm = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));');
+      sh.fragmentShader = 'varying vec2 vGlP;\nvarying vec3 vGlWPos;\nvarying vec3 vGlWNrm;\nuniform vec3 uGlRefl;\nuniform float uGlReflK;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tvec3 gV = normalize(cameraPosition - vGlWPos);\n\tfloat gNdv = clamp(abs(dot(normalize(vGlWNrm), gV)), 0.0, 1.0);\n\tfloat gFres = 0.04 + 0.96 * pow(1.0 - gNdv, 4.0);\n\tfloat gSheen = smoothstep(0.18, 0.88, 0.5 + 0.5 * sin((vGlP.x * 0.7 + vGlP.y * 1.1) * 2.1)) * smoothstep(-0.4, 0.7, vGlP.y);\n\tfloat gA = clamp(gFres * (0.14 + 0.54 * uGlReflK) + gSheen * uGlReflK * 0.10, 0.01, 0.42);\n\tdiffuseColor = vec4(uGlRefl, gA);').replace('#include <colorspace_fragment>', '');
+    };
+    return m;
+  }
+  function glassMat(isBlur, ref) {      // 383번 · 393번 · 403번 · 408번 · 410번 · 413번: 원경 3D 곡면 파노라마(isBlur=false) / 속지 뒤 흐린 유리(isBlur=true)
     var opt = { map: SCN.tex, toneMapped: false };
-    if (!isBlur) { opt.side = THREE.FrontSide; opt.depthWrite = false; opt.stencilWrite = true; opt.stencilRef = 1; opt.stencilFunc = THREE.AlwaysStencilFunc; opt.stencilZPass = THREE.ReplaceStencilOp; opt.stencilFail = THREE.KeepStencilOp; opt.stencilZFail = THREE.KeepStencilOp; }
+    if (!isBlur) { opt.side = THREE.FrontSide; opt.depthTest = false; opt.depthWrite = false; opt.stencilWrite = true; opt.stencilRef = ref || 1; opt.stencilFunc = THREE.EqualStencilFunc; opt.stencilZPass = THREE.KeepStencilOp; opt.stencilFail = THREE.KeepStencilOp; opt.stencilZFail = THREE.KeepStencilOp; }
     var m = flat('#ffffff', opt), U = m.userData.gl = { night: { value: SCN.ntex }, half: { value: new THREE.Vector2(1, 1) }, blur: { value: isBlur ? 1 : 0 } };
     m.onBeforeCompile = function (sh) {
       for (var k in GLSU) sh.uniforms[k] = GLSU[k];
@@ -3497,7 +3510,7 @@
       sh.vertexShader = 'varying vec2 vGlUv;\nvarying vec2 vGlP;\nvarying vec3 vGlWPos;\nvarying vec3 vGlWNrm;\nuniform vec2 uGlHalf;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvGlUv = uv;\n\tvGlP = clamp(position.xy / max(uGlHalf, vec2(0.01)), -1.0, 1.0);\n\tvGlWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n\tvGlWNrm = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));');
       sh.fragmentShader = 'varying vec2 vGlUv;\nvarying vec2 vGlP;\nvarying vec3 vGlWPos;\nvarying vec3 vGlWNrm;\nuniform sampler2D uGlNight;\nuniform vec3 uGlDay;\nuniform float uGlN;\nuniform float uGlWx;\nuniform vec3 uGlNl;\nuniform vec2 uGlNlD;\nuniform vec3 uGlRefl;\nuniform float uGlReflK;\nuniform float uGlBlur;\n'
         + 'vec3 glTone(vec3 x) { return mix(x, 0.85 + 0.15 * (1.0 - exp(-(x - 0.85) / 0.15)), step(vec3(0.85), x)); }\n'
-        + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tvec3 c0 = diffuseColor.rgb;\n\tvec3 glD = c0 * uGlDay;\n\tif (uGlWx > 0.005) {\n\t\tfloat wx1 = clamp(uGlWx, 0.0, 1.0), wx2 = clamp(uGlWx - 1.0, 0.0, 1.0);\n\t\tfloat lum0 = dot(c0, vec3(0.2126, 0.7152, 0.0722));\n\t\tfloat isSky = smoothstep(0.56, 0.80, lum0) * smoothstep(-0.08, 0.03, c0.b - c0.r) * smoothstep(-0.30, 0.35, vGlP.y);\n\t\tfloat cx = vGlUv.x * 18.849556, cy = vGlP.y * 3.2;\n\t\tfloat cld = smoothstep(0.20, 0.84, 0.5 + 0.28 * sin(cx + 0.9 * sin(cy * 1.4)) + 0.14 * cos(cx * 2.1 - cy * 1.8) + 0.08 * sin(cx * 3.5 + cy * 2.6));\n\t\tfloat lumD = dot(glD, vec3(0.2126, 0.7152, 0.0722));\n\t\tglD = mix(glD, vec3(lumD), 0.14 * wx1 + 0.30 * wx2);\n\t\tvec3 cldCol = mix(vec3(0.88, 0.90, 0.92), vec3(0.68, 0.72, 0.76) + vec3(0.08) * cld, wx2) * uGlDay;\n\t\tglD = mix(glD, cldCol, clamp(isSky * (wx1 * (0.28 + 0.36 * cld) * (1.0 - 0.4 * wx2) + wx2 * 0.78), 0.0, 0.92));\n\t\tglD = mix(glD, vec3(0.71, 0.74, 0.77) * uGlDay, (1.0 - isSky) * 0.16 * wx2);\n\t}\n\tvec3 glNt = texture2D(uGlNight, vGlUv).rgb;\n\tvec3 glMix = mix(glD, glNt, uGlN);\n\tfloat glDir = clamp(0.68 + 0.32 * (vGlP.x * uGlNlD.x + vGlP.y * uGlNlD.y), 0.25, 1.15);\n\tvec3 glBase = glMix + uGlNl * glDir;\n\tvec3 gV = normalize(cameraPosition - vGlWPos);\n\tfloat gNdv = clamp(abs(dot(normalize(vGlWNrm), gV)), 0.0, 1.0);\n\tfloat gFres = 0.04 + 0.96 * pow(1.0 - gNdv, 4.0);\n\tfloat gSheen = smoothstep(0.18, 0.88, 0.5 + 0.5 * sin((vGlP.x * 0.7 + vGlP.y * 1.1) * 2.1)) * smoothstep(-0.4, 0.7, vGlP.y);\n\tfloat gRef = (gFres * (0.22 + 0.68 * uGlReflK) + gSheen * uGlReflK * 0.14) * mix(1.0, 0.25, uGlBlur);\n\tdiffuseColor.rgb = glTone(mix(glBase, uGlRefl, clamp(gRef, 0.015, 0.52)));').replace('#include <colorspace_fragment>', '');
+        + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tvec3 c0 = diffuseColor.rgb;\n\tvec3 glD = c0 * uGlDay;\n\tif (uGlWx > 0.005) {\n\t\tfloat wx1 = clamp(uGlWx, 0.0, 1.0), wx2 = clamp(uGlWx - 1.0, 0.0, 1.0);\n\t\tfloat lum0 = dot(c0, vec3(0.2126, 0.7152, 0.0722));\n\t\tfloat isSky = smoothstep(0.56, 0.80, lum0) * smoothstep(-0.08, 0.03, c0.b - c0.r) * smoothstep(-0.30, 0.35, vGlP.y);\n\t\tfloat cx = vGlUv.x * 18.849556, cy = vGlP.y * 3.2;\n\t\tfloat cld = smoothstep(0.20, 0.84, 0.5 + 0.28 * sin(cx + 0.9 * sin(cy * 1.4)) + 0.14 * cos(cx * 2.1 - cy * 1.8) + 0.08 * sin(cx * 3.5 + cy * 2.6));\n\t\tfloat lumD = dot(glD, vec3(0.2126, 0.7152, 0.0722));\n\t\tglD = mix(glD, vec3(lumD), 0.14 * wx1 + 0.30 * wx2);\n\t\tvec3 cldCol = mix(vec3(0.88, 0.90, 0.92), vec3(0.68, 0.72, 0.76) + vec3(0.08) * cld, wx2) * uGlDay;\n\t\tglD = mix(glD, cldCol, clamp(isSky * (wx1 * (0.28 + 0.36 * cld) * (1.0 - 0.4 * wx2) + wx2 * 0.78), 0.0, 0.92));\n\t\tglD = mix(glD, vec3(0.71, 0.74, 0.77) * uGlDay, (1.0 - isSky) * 0.16 * wx2);\n\t}\n\tvec3 glNt = texture2D(uGlNight, vGlUv).rgb;\n\tvec3 glMix = mix(glD, glNt, uGlN);\n\tfloat glDir = clamp(0.68 + 0.32 * (vGlP.x * uGlNlD.x + vGlP.y * uGlNlD.y), 0.25, 1.15);\n\tvec3 glBase = glMix + uGlNl * glDir;\n\tvec3 gV = normalize(cameraPosition - vGlWPos);\n\tfloat gNdv = clamp(abs(dot(normalize(vGlWNrm), gV)), 0.0, 1.0);\n\tfloat gFres = 0.04 + 0.96 * pow(1.0 - gNdv, 4.0);\n\tfloat gSheen = smoothstep(0.18, 0.88, 0.5 + 0.5 * sin((vGlP.x * 0.7 + vGlP.y * 1.1) * 2.1)) * smoothstep(-0.4, 0.7, vGlP.y);\n\tfloat gRef = (gFres * (0.22 + 0.68 * uGlReflK) + gSheen * uGlReflK * 0.14) * (0.25 * uGlBlur);\n\tdiffuseColor.rgb = glTone(mix(glBase, uGlRefl, clamp(gRef, 0.0, 0.32)));').replace('#include <colorspace_fragment>', '');
     };
     return m;
   }
@@ -3560,6 +3573,19 @@
       cx = o.m.position.x; cy = o.m.position.y;
       for (i = 0; i < pa.count; i++) ua.setXY(i, U(cx + pa.getX(i)), Vv(cy + pa.getY(i)));
       ua.needsUpdate = true;
+      if (o.pSky && o.pSky.geometry && o.pSky.geometry.userData && o.pSky.geometry.userData.ang) {      // 413번: 원경 3D 곡면(26m) 실시간 UV 정합(진짜 3D 원근 시차)
+        var sGeo = o.pSky.geometry, sAng = sGeo.userData.ang, sY = sGeo.userData.yy, sU = sGeo.attributes.uv;
+        var eyeBlend = ease(V.t), yLift = (cam.position.y - SCN.EY) * (1 - eyeBlend) * 0.92;
+        var uBase = SCN.W / 2 + SCN.OFF[w.wall] + doff + w.x * 180;
+        var vTopLim = SCN.TOP * 0.24, vBotLim = SCN.TOP + SCN.H - 6;
+        var pyScale = 34.5 * (0.48 + 0.52 * eyeBlend);
+        for (i = 0; i < sAng.length; i++) {
+          var pxS = uBase + sAng[i] * 1160;
+          var pyS = clamp(SCN.TOP + hz - ((sY[i] + yLift) - SCN.EY) * pyScale, vTopLim, vBotLim);
+          sU.setXY(i, pxS / (2 * SCN.W), 1 - pyS / SCN.TH);
+        }
+        sU.needsUpdate = true;
+      }
       cv = o.cov; nq = 0;      // 속지가 가린 자리에는 흐린 그림을 — 걷힌 자리는 또렷하다
       if (cv && o.mb.material.map) {
         E = g.worldToLocal(EYEL.copy(cam.position)); kz = E.z - cv.z > 0.05 ? (E.z - zG) / (E.z - cv.z) : 1;
@@ -3704,13 +3730,82 @@
   var WG = [0, 1, 2, 3].map(function () { var g = new THREE.Group(); scene.add(g); return g; });
   var POOL = {};      // 창마다(유리 · 바닥 빛 · 블라인드) · 벽마다(커튼 한 벌) 만들어 두고 다시 쓴다
   function pool(key, make) { var o = POOL[key]; if (!o) o = POOL[key] = make(); o.live = true; return o; }
-  // 410번(결정 #670): 창밖 스텐실 3D 포털 재질(오직 창문 구멍 stencil=1 안쪽에만 그려짐 — 모형 보기 돌출 0%)
-  var portalRailMat = new THREE.MeshStandardMaterial({ color: '#3E3C39', roughness: 0.44, metalness: 0.52, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.KeepStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp });
-  var portalArchMat = new THREE.MeshStandardMaterial({ color: '#D6D1C8', roughness: 0.88, metalness: 0.0, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.KeepStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp });
+  // 410번 · 413번(결정 #670 · #671): 창밖 스텐실 3D 포털 재질(창별 고유 stencilRef로 ㄱ자 다중 창 겹침 0% · 모형 보기 돌출 0%)
+  var portalMidTex = (function () {      // 413번: 대기 원근감이 스민 아파트 단지 조경 수목 중경 텍스처(1:1 비율 세밀한 다층 잎군)
+    var c = document.createElement('canvas'); c.width = 1024; c.height = 256; var g = c.getContext('2d'), sd = 4137, i, j;
+    function rn() { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }
+    var crowns = [];
+    for (i = 0; i < 24; i++) crowns.push({ x: (i + 0.5) / 24 * 1024 + (rn() - 0.5) * 26, y: 146 + (rn() - 0.5) * 58, rx: 32 + rn() * 34, ry: 26 + rn() * 28 });
+    // 1겹: 먼 대기 안개 낀 뒤쪽 수관
+    crowns.forEach(function (cr) {
+      for (j = 0; j < 42; j++) {
+        var a = rn() * Math.PI * 2, rr = Math.pow(rn(), 0.62), px = cr.x + Math.cos(a) * cr.rx * 1.1 * rr, py = cr.y + Math.sin(a) * cr.ry * rr + 10;
+        var rad = 5 + rn() * 9, lum = 88 + Math.round(rn() * 24);
+        g.fillStyle = 'rgba(' + (lum - 4) + ',' + (lum + 12) + ',' + (lum - 10) + ',0.32)';
+        g.beginPath(); g.ellipse(px, py, rad * 1.15, rad * 0.85, rn() * Math.PI, 0, Math.PI * 2); g.fill();
+      }
+    });
+    // 2겹: 중간 잎 뭉치(자연스러운 세이지·올리브 톤)
+    crowns.forEach(function (cr) {
+      for (j = 0; j < 85; j++) {
+        var a = rn() * Math.PI * 2, rr = Math.pow(rn(), 0.72), px = cr.x + Math.cos(a) * cr.rx * 0.94 * rr, py = cr.y + Math.sin(a) * cr.ry * 0.92 * rr + 14;
+        var rad = 2.6 + rn() * 5.2, sh = clamp((py - (cr.y - cr.ry)) / (cr.ry * 2.1), 0, 1);
+        var r0 = Math.round(108 - sh * 48 + (rn() - 0.5) * 14), g0 = Math.round(128 - sh * 46 + (rn() - 0.5) * 16), b0 = Math.round(86 - sh * 34 + (rn() - 0.5) * 10);
+        g.fillStyle = 'rgba(' + r0 + ',' + g0 + ',' + b0 + ',0.66)';
+        g.beginPath(); g.ellipse(px, py, rad * 1.25, rad * 0.78, rn() * Math.PI, 0, Math.PI * 2); g.fill();
+      }
+    });
+    // 3겹: 햇빛 받은 상단 미세 잎 끝 하이라이트
+    crowns.forEach(function (cr) {
+      for (j = 0; j < 34; j++) {
+        var a = -Math.PI * (0.10 + rn() * 0.80), rr = 0.25 + rn() * 0.68, px = cr.x + Math.cos(a) * cr.rx * 0.84 * rr, py = cr.y + Math.sin(a) * cr.ry * 0.78 * rr + 2;
+        var rad = 2.0 + rn() * 3.8;
+        g.fillStyle = 'rgba(154,172,126,0.46)';
+        g.beginPath(); g.ellipse(px, py, rad * 1.25, rad * 0.76, rn() * Math.PI, 0, Math.PI * 2); g.fill();
+      }
+    });
+    var bgGr = g.createLinearGradient(0, 182, 0, 256); bgGr.addColorStop(0, 'rgba(66,80,56,0)'); bgGr.addColorStop(0.58, 'rgba(58,72,50,0.78)'); bgGr.addColorStop(1, 'rgba(50,62,44,0.88)');
+    g.fillStyle = bgGr; g.fillRect(0, 182, 1024, 74);
+    var tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; tx.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); return tx;
+  })();
+  function mkPortalRailMat(ref) { return new THREE.MeshStandardMaterial({ color: '#3E3C39', roughness: 0.44, metalness: 0.52, stencilWrite: true, stencilRef: ref || 1, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.KeepStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp }); }
+  function mkPortalArchMat(ref) { return new THREE.MeshStandardMaterial({ color: '#D6D1C8', roughness: 0.88, metalness: 0.0, stencilWrite: true, stencilRef: ref || 1, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.KeepStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp }); }
+  function mkPortalMidMat(ref) { return new THREE.MeshBasicMaterial({ map: portalMidTex, color: 0xffffff, transparent: true, opacity: 0.88, depthWrite: false, depthTest: true, toneMapped: false, side: THREE.FrontSide, stencilWrite: true, stencilRef: ref || 1, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.KeepStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp }); }
+  function mkPortalCylGeo(R, arcRad, y0, y1, segX, uRep) {      // 413번: 창밖 원경(26m)·중경(5.5~9.5m) 곡면 3D 막
+    var nC = segX + 1, P = new Float32Array(nC * 2 * 3), U = new Float32Array(nC * 2 * 2), I = new Uint16Array(segX * 6), ang = new Float32Array(nC * 2), yy = new Float32Array(nC * 2), i;
+    for (i = 0; i < nC; i++) {
+      var t = i / segX, a = (t - 0.5) * arcRad, x = Math.sin(a) * R, z = -Math.cos(a) * R, v0 = i * 2, v1 = v0 + 1;
+      P[v0 * 3] = x; P[v0 * 3 + 1] = y0; P[v0 * 3 + 2] = z; ang[v0] = a; yy[v0] = y0; U[v0 * 2] = t * (uRep || 1); U[v0 * 2 + 1] = 0;
+      P[v1 * 3] = x; P[v1 * 3 + 1] = y1; P[v1 * 3 + 2] = z; ang[v1] = a; yy[v1] = y1; U[v1 * 2] = t * (uRep || 1); U[v1 * 2 + 1] = 1;
+    }
+    for (i = 0; i < segX; i++) {
+      var q = i * 6, b = i * 2;
+      I[q] = b; I[q + 1] = b + 2; I[q + 2] = b + 3; I[q + 3] = b; I[q + 4] = b + 3; I[q + 5] = b + 1;
+    }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(I, 1));
+    g.userData = { ang: ang, yy: yy }; return g;
+  }
+  function portalMidSpec() {      // 413번: 풍경·층수별 중경 조경 배치(1:1 텍스처 비율 유지 · 1층 풍부 · 중층 난간 아래 은은 · 고층/도심/한강 숨김)
+    var sc = scnNow(), tr = tierNow();
+    if (tr === 'hi' || sc === 'city') return { on: false };
+    if (tr === '1f') return { on: true, R: 6.2, y0: -1.65, y1: 1.50, op: 0.82, uRep: 1.0 };
+    if (sc === 'hangang') return { on: false };
+    return { on: true, R: 9.8, y0: -2.05, y1: 0.65, op: 0.70, uRep: 1.9 };
+  }
+  var PORTAL_LC = { gc: [1, 1, 1], uN: 0 };
   function portalSyncLight(gc, uN) {
-    var dK = 1 - uN * 0.78;
-    portalRailMat.color.setRGB(0.24 * gc[0] * dK + 0.04 * uN, 0.23 * gc[1] * dK + 0.045 * uN, 0.22 * gc[2] * dK + 0.055 * uN);
-    portalArchMat.color.setRGB(0.84 * gc[0] * dK + 0.12 * uN, 0.82 * gc[1] * dK + 0.13 * uN, 0.78 * gc[2] * dK + 0.16 * uN);
+    PORTAL_LC.gc = gc; PORTAL_LC.uN = uN;
+    var dK = 1 - uN * 0.78, mSp = portalMidSpec();
+    var rr = 0.24 * gc[0] * dK + 0.04 * uN, rg = 0.23 * gc[1] * dK + 0.045 * uN, rb = 0.22 * gc[2] * dK + 0.055 * uN;
+    var ar = 0.84 * gc[0] * dK + 0.12 * uN, ag = 0.82 * gc[1] * dK + 0.13 * uN, ab = 0.78 * gc[2] * dK + 0.16 * uN;
+    var mr = (0.94 * gc[0]) * (1 - uN * 0.84) + 0.06 * uN, mg = (0.96 * gc[1]) * (1 - uN * 0.82) + 0.08 * uN, mb = (0.98 * gc[2]) * (1 - uN * 0.76) + 0.13 * uN;
+    for (var k in POOL) {
+      var o = POOL[k];
+      if (!o || o.kind !== 'glass') continue;
+      if (o.pRail && o.pRail.material) o.pRail.material.color.setRGB(rr, rg, rb);
+      if (o.pArch && o.pArch.material) o.pArch.material.color.setRGB(ar, ag, ab);
+      if (o.pMid && o.pMid.material) { o.pMid.material.color.setRGB(mr, mg, mb); o.pMid.material.opacity = mSp.on ? mSp.op * (1 - uN * 0.08) : 0; }
+    }
   }
   function mergeBoxesGeo(list) {      // 410번: 다수의 3D 난간·처마 부재를 1개 BufferGeometry(draw call 1번)로 합침
     var n = list.length; if (!n) return new THREE.BufferGeometry();
@@ -3760,26 +3855,51 @@
     ];
     if (full) arch.push([rw + 0.4, 0.08, 0.34, 0, -0.04, -T - 0.17]);      // 발코니 외부 바닥 슬래브 턱
     setGeo(o.pArch, mergeBoxesGeo(arch));
+    if (!o.pSky.geometry || !o.pSky.geometry.userData || !o.pSky.geometry.userData.ang) setGeo(o.pSky, mkPortalCylGeo(26.0, 2.65, -44.0, 28.0, 32, 1));
+    portalRebuildMid(o);
+  }
+  function portalSetRef(o, ref) {      // 413번: 창별 고유 스텐실 번호(1~250) 배정
+    if (o.stRef === ref) return;
+    o.stRef = ref;
+    [o.m, o.pSky, o.pArch, o.pRail, o.pMid, o.glRefl].forEach(function (x) { if (x && x.material) x.material.stencilRef = ref; });
+  }
+  function portalRebuildMid(o) {      // 413번: 층수·풍경별 중경 3D 조경 곡면 갱신
+    var sp = portalMidSpec(), sig = sp.on ? [sp.R, sp.y0, sp.y1, sp.uRep].join('|') : 'off';
+    if (o.midSig !== sig) {
+      o.midSig = sig;
+      if (sp.on) setGeo(o.pMid, mkPortalCylGeo(sp.R, 2.05, sp.y0, sp.y1, 20, sp.uRep));
+      else setGeo(o.pMid, new THREE.BufferGeometry());
+    }
+    if (o.pMid) o.pMid.visible = o.live && GLS.k > 0.001 && sp.on;
   }
   function portalSyncVis() {
-    var on = railOnNow(), gon = GLS.k > 0.001;
+    var on = railOnNow(), gon = GLS.k > 0.001, mOn = portalMidSpec().on;
     for (var k in POOL) {
       var o = POOL[k];
       if (o && o.kind === 'glass' && o.portal) {
         o.portal.visible = o.live && gon;
+        o.pSky.visible = o.live && gon;
         o.pRail.visible = o.live && gon && on;
         o.pArch.visible = o.live && gon;
+        portalRebuildMid(o);
+        o.pMid.visible = o.live && gon && mOn;
+        if (o.glRefl) o.glRefl.visible = o.live && gon;
       }
     }
+    portalSyncLight(PORTAL_LC.gc, PORTAL_LC.uN);
   }
-  function mkGlass() {      // m: 유리(창을 집는 자리 · 창밖 사진 · 스텐실 마스크) · mb: 속지가 가린 자리의 흐린 창밖(19판) · portal: 창밖 3D 난간/외벽 턱(410번) · g: 샷시 · t: 유리 빗금
-    var o = { kind: 'glass', m: mesh(glassMat(false)), g: new THREE.Group(), t: lines(tickMat), portal: new THREE.Group(), pRail: mesh(portalRailMat), pArch: mesh(portalArchMat), cov: null }, bg = new THREE.BufferGeometry();
+  function mkGlass() {      // 410번 · 413번: m(스텐실 마스크) → pSky(26m 곡면 원경) → pArch/pRail(3D 난간) → mb(속지 흐림) → 투명 pMid(중경 조경) → glRefl(전면 프레넬 반사)
+    var o = { kind: 'glass', stRef: 1, midSig: '', m: mesh(glassMaskMat(1)), g: new THREE.Group(), t: lines(tickMat), portal: new THREE.Group(), pSky: mesh(glassMat(false, 1)), pMid: mesh(mkPortalMidMat(1)), pRail: mesh(mkPortalRailMat(1)), pArch: mesh(mkPortalArchMat(1)), glRefl: mesh(glassReflMat(1)), cov: null }, bg = new THREE.BufferGeometry();
     o.m.renderOrder = 1;
-    o.pRail.renderOrder = o.pArch.renderOrder = 2;
-    o.pRail.userData.noSun = o.pArch.userData.noSun = true;
-    o.portal.add(o.pArch, o.pRail);
+    o.pSky.renderOrder = 2; o.pSky.frustumCulled = false;
+    o.pArch.renderOrder = o.pRail.renderOrder = 3;
+    o.pMid.renderOrder = -2; o.pMid.frustumCulled = false;      // 투명 패스 1번: depthTest=true로 3D 난간·흐린 유리 뒤에만 그려짐
+    o.glRefl.renderOrder = -1; o.glRefl.position.z = 0.001;     // 투명 패스 2번: 3D 난간 앞쪽 유리 표면 프레넬 반사
+    [o.pSky, o.pMid, o.pRail, o.pArch, o.glRefl].forEach(function (x) { x.userData.noSun = true; x.raycast = function () {}; });
+    o.portal.add(o.pSky, o.pMid, o.pArch, o.pRail);
+    o.m.add(o.glRefl);
     bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3)); bg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(16), 2)); bg.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); bg.setDrawRange(0, 0);
-    o.mb = new THREE.Mesh(bg, glassMat(true)); o.mb.position.z = 0.003; o.mb.renderOrder = 3; o.mb.frustumCulled = false; o.mb.visible = false; o.m.add(o.mb); o.m.userData.noSun = o.mb.userData.noSun = true;      // 360번 · 408번 · 410번: 흐린 유리는 3D 난간 위로 그려져 속지 비침 보존
+    o.mb = new THREE.Mesh(bg, glassMat(true)); o.mb.position.z = 0.003; o.mb.renderOrder = 4; o.mb.frustumCulled = false; o.mb.visible = false; o.m.add(o.mb); o.m.userData.noSun = o.mb.userData.noSun = true;
     return o;
   }
   function mkPatch() { var o = { kind: 'patch', m: mesh(patchMat) }; o.m.rotation.x = -Math.PI / 2; return o; }
@@ -3822,7 +3942,7 @@
   function hideP(o) {
     if (o.kind === 'set') { o.l.m.visible = o.r.m.visible = o.sh.visible = o.rail.visible = o.rail2.visible = o.zone.visible = o.gl.visible = o.gr.visible = o.gs.visible = o.gs2.visible = false; o.dr = o.sr = null; }      // 351번 · 388번: 바닥 음영 · 러너 이력 정리
     else if (o.kind === 'blind') o.m.visible = o.m2.visible = o.cas.visible = o.zone.visible = false;
-    else { o.m.visible = false; if (o.g) o.g.visible = o.t.visible = false; if (o.portal) o.portal.visible = false; }
+    else { o.m.visible = false; if (o.g) o.g.visible = o.t.visible = false; if (o.portal) o.portal.visible = false; if (o.glRefl) o.glRefl.visible = false; }
   }
   var dimW = lines(dimMat), dimD = lines(dimMat); scene.add(dimW, dimD);
   // 밑단 보기의 뜬 거리 치수선 — 굵기와 화살촉을 화면 기준(px)으로 짓는다. 멀리서도 · 비스듬히 돌려 봐도 같은 굵기로, 늘 눈 쪽을 본다. 커튼에 가려지지 않게 맨 위에 그린다
@@ -5182,8 +5302,11 @@
     WINS.forEach(function (w, j) {      // 창마다: 유리 · 바닥에 드는 빛 · (블라인드면) 블라인드 한 장
       var g = WG[w.wall], L = wlen(w.wall), gh = w.top - w.sill, gy = (w.top + w.sill) / 2, hw = w.w / 2;
       var gk = Math.max(0.001, GLS.k), zG = -(T - 0.02), gl = pool('g' + j, mkGlass); g.add(gl.m, gl.g, gl.t, gl.portal); gl.m.userData.hit = { win: j };
+      portalSetRef(gl, (j % 250) + 1);      // 413번: 창별 고유 스텐실 번호 배정
       setGeo(gl.m, new THREE.PlaneGeometry(w.w, gh * gk)); gl.m.position.set(w.x, w.sill + gh * gk / 2, zG);      // 유리는 벽 두께 안쪽에
-      if (gl.m.material.userData.gl) gl.m.material.userData.gl.half.value.set(w.w / 2, gh * gk / 2);
+      setGeo(gl.glRefl, new THREE.PlaneGeometry(w.w, gh * gk));
+      if (gl.glRefl.material.userData.gl) gl.glRefl.material.userData.gl.half.value.set(w.w / 2, gh * gk / 2);
+      if (gl.pSky.material.userData.gl) gl.pSky.material.userData.gl.half.value.set(16.0, 14.0);
       if (gl.mb.material.userData.gl) gl.mb.material.userData.gl.half.value.set(w.w / 2, gh * gk / 2);
       gl.g.position.set(w.x, w.sill, 0); gl.t.position.set(w.x, w.sill, 0); gl.portal.position.set(w.x, 0, 0); sash(gl, w.w, gh * gk, w.sill, T, zG, sashN(w)); buildPortal(gl, w.w, gh * gk, w.sill, T);
       var pd = Math.min(1.9, (w.wall === 0 ? D : W) * 0.55), pw = 2 * Math.min((w.w + 0.9) / 2, L / 2 - Math.abs(w.x));
@@ -6204,7 +6327,7 @@
     patchSet(fh, sh, dr, bl);      // 381번: 바닥 창빛 진하기 — 여닫을 때(openGeo)도 같은 셈을 부름
     for (key in POOL) {
       o = POOL[key];
-      if (o.kind === 'glass') { o.m.visible = o.g.visible = o.t.visible = o.live && gon; if (o.portal) { o.portal.visible = o.live && gon; o.pRail.visible = o.live && gon && railOnNow(); o.pArch.visible = o.live && gon; } }
+      if (o.kind === 'glass') { o.m.visible = o.g.visible = o.t.visible = o.live && gon; if (o.portal) { o.portal.visible = o.live && gon; o.pSky.visible = o.live && gon; o.pRail.visible = o.live && gon && railOnNow(); o.pArch.visible = o.live && gon; portalRebuildMid(o); o.pMid.visible = o.live && gon && portalMidSpec().on; if (o.glRefl) o.glRefl.visible = o.live && gon; } }
       else if (o.kind === 'patch') o.m.visible = o.live && gon;
       else if (o.kind === 'set') {
         var odV = C.openDir === 'left' || C.openDir === 'right' ? C.openDir : 'both';
@@ -7940,7 +8063,7 @@
       scn: function () { var ks = Object.keys(SCNC).filter(function (k) { return SCNC[k] && SCNC[k].ready; }); return { ready: SCN.ready, key: SCN.key, side: SCN.side, tier: SCN.tier, ck: SCN.ck, bay: bayIdxNow(), bayOff: baySceneOff(), cacheSize: ks.length, mean: SCN.mean, nmean: SCN.nmean }; },
       sash: function () { return { hex: sashHexNow(), lineHex: '#' + sashLineMat.color.getHexString(), lineOp: sashLineMat.opacity }; },
       mold: function () { return { on: moldOnNow(), count: WALLS.reduce(function (a, w) { return a + w.mold.filter(function (m) { return m.visible; }).length; }, 0) }; },      // 408번 시험용
-      portal: function () { var n = 0, rn = 0; for (var k in POOL) if (POOL[k] && POOL[k].kind === 'glass' && POOL[k].live && POOL[k].portal) { n++; if (POOL[k].pRail.visible) rn++; } return { stencil: !!renderer.getContextAttributes().stencil, railOn: railOnNow(), portals: n, railsVis: rn }; },      // 410번 시험용
+      portal: function () { var n = 0, rn = 0, sk = 0, md = 0, rf = 0; for (var k in POOL) if (POOL[k] && POOL[k].kind === 'glass' && POOL[k].live && POOL[k].portal) { n++; if (POOL[k].pRail.visible) rn++; if (POOL[k].pSky && POOL[k].pSky.visible) sk++; if (POOL[k].pMid && POOL[k].pMid.visible) md++; if (POOL[k].glRefl && POOL[k].glRefl.visible) rf++; } return { stencil: !!renderer.getContextAttributes().stencil, railOn: railOnNow(), portals: n, railsVis: rn, skyCurved: sk, midVis: md, reflVis: rf, tier: tierNow(), scn: scnNow() }; },      // 410·413번 시험용
       polish412: function () { var bc = 0, cc = 0; for (var k in POOL) if (POOL[k] && POOL[k].kind === 'blind' && POOL[k].live) { if (POOL[k].botBar && POOL[k].botBar.visible) bc++; if (POOL[k].cord && POOL[k].cord.visible) cc++; } return { dpr: renderer.getPixelRatio(), shadowRes: PBR_OPT.stats().shadowRes, lineOp: +lineMat.opacity.toFixed(3), lineVis: lineMat.visible, aoWalls: WALLS.filter(function (w) { return w.ao && w.ao.visible; }).length, aoOp: +aoWallMat.opacity.toFixed(3), coveHaloOp: LMP.coveHaloMat ? +LMP.coveHaloMat.opacity.toFixed(3) : 0, mainHaloOp: LMP.mainHaloMat ? +LMP.mainHaloMat.opacity.toFixed(3) : 0, blindBotBars: bc, blindCords: cc }; },      // 412번 시험용
       furn3d: function () { return { ready: !!window.RedamFurn3D, active3d: S.items.filter(function (x) { return !!x.is3d; }).length, total: S.items.length, textures: window.RedamFurn3D ? window.RedamFurn3D.texturesLoaded() : [] }; },      // 409번 시험용
       ltB: function () { if (kindNow() !== 'blind') return null; var fb = ltFaceB(), bb = BB(), lk = ltLeaks(WINS[bb.j], bb), q = fb.slat ? ltSlat(ltSlatPh(), fb.kn) : null; return { kn: fb.kn, dark: fb.dark, face: fb.face, low: fb.low, pass: ltPassB(), leak: [lk.l, lk.r, lk.b], zo: bb.zo, inBox: bb.inBox, el: LT.el, slat: q }; },
