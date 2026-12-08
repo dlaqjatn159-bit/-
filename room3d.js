@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261446';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261447';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -454,8 +454,10 @@
 .r3d .q .vgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
 .r3d .q .vgrid .scnopt .th { height: 52px; }
 .r3d .q .vsub { font-size: 14px; color: var(--muted); margin: 4px 0 2px; }
-.r3d .r3d-note { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 20; padding: 10px 18px; background: var(--text); color: #fdfcfa; font-size: 14px; line-height: 1.4; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 24px -10px rgba(42, 39, 35, 0.45); opacity: 0; transition: opacity 0.2s; }      /* 407번: 창 크기 자동 조정 짧은 안내 */
+.r3d .r3d-note { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 20; padding: 10px 18px; background: var(--text); color: #fdfcfa; font-size: 14px; line-height: 1.4; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 24px -10px rgba(42, 39, 35, 0.45); opacity: 0; transition: opacity 0.2s; }      /* 407·417번: 짧은 안내 + 되돌리기 단추 */
 .r3d .r3d-note.on { opacity: 1; }
+.r3d .r3d-note.with-act { pointer-events: auto; display: flex; align-items: center; gap: 12px; }
+.r3d .r3d-note .nact { appearance: none; border: 0; background: none; padding: 2px 4px; color: var(--point); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 720px) { .r3d .scnp .scng { grid-template-columns: repeat(3, 76px); } }`;
   var MARKUP = "<div class=\"app\" id=\"r3d-app\" data-step=\"measure\"><header class=\"head\"><button class=\"act\" id=\"r3d-back\" type=\"button\"><span>뒤로</span></button><div class=\"spaces\" id=\"r3d-spaces\"></div><nav class=\"steps\" aria-label=\"순서\"><button class=\"act on\" data-step=\"measure\" type=\"button\"><span>측정</span></button><i class=\"rule\"></i><button class=\"act off\" data-step=\"cur\" type=\"button\"><span>선택</span></button></nav><div class=\"tools\" role=\"toolbar\" aria-label=\"보는 방법\"><button class=\"tool\" id=\"r3d-scn\" type=\"button\" aria-label=\"창밖 풍경\" title=\"창밖 풍경\" aria-expanded=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"1.5\"/><path d=\"M3.5 15.5l4.8-4.5 3.7 3.5 3-2.8 5.5 4.8\"/><circle cx=\"15.5\" cy=\"9\" r=\"1.4\"/></svg></button><button class=\"tool\" id=\"r3d-nl\" type=\"button\" aria-label=\"바깥 밤빛\" title=\"바깥 밤빛\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 21V7.5A3.5 3.5 0 0 1 10.5 4H14\"/><path d=\"M12.5 4h5l-.8 2.5h-3.4z\"/><path d=\"M13.8 9.5l-1.6 3.5M16.2 9.5l1.6 3.5\"/><path d=\"M5 21h4\"/></svg></button><button class=\"tool\" id=\"r3d-furs\" type=\"button\" aria-label=\"가구 숨기기\" title=\"가구 숨기기\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g class=\"bd\"><path d=\"M5 11V7.5A1.5 1.5 0 0 1 6.5 6h11A1.5 1.5 0 0 1 19 7.5V11\"/><path d=\"M3 12.5a2 2 0 0 1 4 0V14h10v-1.5a2 2 0 0 1 4 0V17H3z\"/><path d=\"M5 17v2M19 17v2\"/></g><path class=\"sl\" d=\"M4 3.5l16 17\"/></svg></button><button class=\"tool lock\" id=\"r3d-lock\" type=\"button\" aria-label=\"창문·가구 잠금\" title=\"창문·가구 잠금\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"5.5\" y=\"11\" width=\"13\" height=\"9\" rx=\"1.8\"/><path class=\"sh-o\" d=\"M8.5 11V7.5a3.5 3.5 0 0 1 6.7-1.4\"/><path class=\"sh-c\" d=\"M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11\"/><circle cx=\"12\" cy=\"15.5\" r=\"1\"/></svg></button><i class=\"tsep\"></i><button class=\"tool on\" data-night=\"0\" type=\"button\" aria-label=\"낮으로 보기\" title=\"낮\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3.75\"/><path d=\"M12 2.75v2M12 19.25v2M2.75 12h2M19.25 12h2M5.46 5.46l1.42 1.42M17.12 17.12l1.42 1.42M5.46 18.54l1.42-1.42M17.12 6.88l1.42-1.42\"/></svg></button><button class=\"tool\" data-night=\"1\" type=\"button\" aria-label=\"밤으로 보기\" title=\"밤\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z\"/></svg></button><i class=\"tsep\"></i><button class=\"tool on\" data-view=\"top\" type=\"button\" aria-label=\"위에서 보기\" title=\"위에서\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3l8 4.5v9L12 21l-8-4.5v-9z\"/><path d=\"M4 7.5l8 4.5 8-4.5M12 12v9\"/></svg></button><button class=\"tool\" data-view=\"eye\" type=\"button\" aria-label=\"눈높이로 보기\" title=\"눈높이\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M2.5 12S6 5.75 12 5.75 21.5 12 21.5 12 18 18.25 12 18.25 2.5 12 2.5 12z\"/><circle cx=\"12\" cy=\"12\" r=\"2.75\"/></svg></button><button class=\"tool eyeh\" id=\"r3d-eyeh\" type=\"button\" aria-label=\"눈높이 · 중간\" title=\"눈높이 · 중간\" hidden></button></div></header><main class=\"stage\" id=\"r3d-stage\"><canvas id=\"r3d-gl\" aria-label=\"공간 모형\"></canvas><div class=\"over\" id=\"r3d-over\"></div><div class=\"board\" id=\"r3d-board\" aria-hidden=\"true\"></div><div class=\"shape\" id=\"r3d-shape\" hidden></div><div class=\"lamp\" id=\"r3d-lamp\" hidden></div><div class=\"r3d-note\" id=\"r3d-note\" role=\"status\" aria-live=\"polite\" hidden></div></main><aside class=\"panel\" id=\"r3d-panel\"><div class=\"pin\"><div class=\"rec\" id=\"r3d-rec\"></div><div class=\"q\" id=\"r3d-q\" hidden></div><div class=\"pfoot\"><button class=\"act next\" id=\"r3d-pnext\" type=\"button\"><span>다음 →</span></button></div></div><div class=\"page\"><div class=\"phead\"><div class=\"layers\" id=\"r3d-layers\"></div><div class=\"kinds\" id=\"r3d-kinds\" hidden></div></div><div class=\"leaf\" id=\"r3d-tray\"></div><div class=\"pfoot\"><button class=\"act next\" id=\"r3d-next\" type=\"button\"><span>다음 →</span></button></div></div></aside></div><div class=\"r3d-wait\" role=\"status\"><p class=\"r3d-msg\">입체 방을 준비하고 있습니다</p><button type=\"button\" class=\"act next r3d-close\" hidden><span>닫기</span></button></div>";
   var ROOT = null, ENG = null, OPEN = false, OPTS = null, TOKEN = 0, loadP = null, styled = false;
@@ -2383,16 +2385,35 @@
     el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
     clearTimeout(LOCK_T); LOCK_T = setTimeout(function () { if (el) el.classList.remove('pulse'); LOCK_T = 0; }, 500);
   }
-  var NOTE_T = 0, NOTE_H = 0;      // 407번: 창 크기 자동 조정 짧은 안내
-  function showNote(msg) {
+  function canEdit(what) {      // 417번: 단계별 자동 잠금 · '다 만들었습니다'(ENDV) 잠금
+    if (S.lock) return false;
+    if (BLD && ENDV) return false;
+    if (S.step === 'cur') return what === 'cur' || what === 'box';
+    if (S.step !== 'measure') return false;
+    if (S.q == null) return true;
+    if (S.q === 'room') return what === 'room';
+    if (S.q === 'win') return what === 'win';
+    if (S.q === 'box') return what === 'box';
+    if (S.q === 'fur') return what === 'fur';
+    return false;
+  }
+  var NOTE_T = 0, NOTE_H = 0;      // 407·417번: 짧은 안내 + 가구 빼기 되돌리기
+  function showNote(msg, canUndo) {
     var el = $('note'); if (!el || !msg) return;
     clearTimeout(NOTE_T); clearTimeout(NOTE_H);
-    el.textContent = msg; el.hidden = false;
+    if (canUndo) {
+      el.classList.add('with-act');
+      el.innerHTML = '<span>' + esc(msg) + '</span><button type="button" class="nact" id="r3d-note-undo">되돌리기</button>';
+    } else {
+      el.classList.remove('with-act');
+      el.textContent = msg;
+    }
+    el.hidden = false;
     void el.offsetWidth; el.classList.add('on');
     NOTE_T = setTimeout(function () {
-      if (el) { el.classList.remove('on'); NOTE_H = setTimeout(function () { if (el && !el.classList.contains('on')) el.hidden = true; NOTE_H = 0; }, 220); }
+      if (el) { el.classList.remove('on'); NOTE_H = setTimeout(function () { if (el && !el.classList.contains('on')) { el.hidden = true; el.classList.remove('with-act'); } NOTE_H = 0; }, 220); }
       NOTE_T = 0;
-    }, 3600);
+    }, canUndo ? 5200 : 3600);
   }
   var V = { t: 0, az: 0.62, el: 0.6, yaw: 0, rad: 0, h: 0, hy: 0, c: 0, cy: 0, s: 0, ed: 1, ey: 1.30 };          // t: 0 위에서 내려다봄 → 1 눈높이 · h: 0 → 1 밑단 보기 · hy: 밑단 둘레로 돈 각 · c: 0 → 1 모서리 보기(415번) · cy: 모서리 둘레로 돈 각 · s: 0 → 1 속커튼 볼 때 창 앞으로 다가감 · ed: 383번 앞뒤 거리 · ey: 388번 눈높이(m)
   var EDMIN = 0.55, EDMAX = 1.85, EYHID = 0;
@@ -4088,10 +4109,11 @@
     var el = Math.min(pad, mxL), er = Math.min(pad, mxR), recW = w.w + el + er, minW = w.w + Math.min(0, mxL) + Math.min(0, mxR), maxW = w.w + mxL + mxR, ex;
     if (z.w != null) { ex = clamp(z.w, minW, maxW) - w.w; el = Math.min(ex / 2, mxL); er = Math.min(ex - el, mxR); el = Math.min(ex - er, mxL); }      // 손댄 가로 — 창 가운데에서 양옆으로, 막힌 쪽이 있으면 남는 만큼 반대쪽으로
     var a = w.x - w.w / 2 - el, b = w.x + w.w / 2 + er;
-    var hang = inBox ? R.H + bw.h * bw.k : Math.min(R.H - 0.01, w.top + 0.12), top = hang - K.cas[0] - (inBox ? 0.01 : 0), botMax = Math.max(w.sill, 0.1);      // hang: 다는 높이(박스 안 천장 · 창틀 위) · 윗상자 높이만큼 내려와서 판이 시작된다
+    var onCeil = !bw.on && C.bat === 'ceil';      // 417번: 커튼박스 없을 때 천장 직부 선택
+    var hang = inBox ? R.H + bw.h * bw.k : onCeil ? R.H - 0.005 : Math.min(R.H - 0.01, w.top + 0.12), top = hang - K.cas[0] - (inBox ? 0.01 : 0), botMax = Math.max(w.sill, 0.1);      // hang: 다는 높이(박스 안 천장 · 천장 직부 · 창틀 위)
     var bot = z.bot == null ? Math.max(0.01, w.sill - 0.04) : clamp(z.bot, 0, botMax), full = top - bot, minH = 0.12;
     var h = minH + (full - minH) * (1 - C.open);
-    return { j: j, w: b - a, cx: (a + b) / 2, wx: w.x, top: top, bot: bot, hang: hang, len: hang - bot, full: full, minH: minH, h: h, y: top - h, zo: inBox ? bw.d / 2 : Math.max(ZB, K.cas[1] / 2 + 0.004), ch: K.cas[0], cd: K.cas[1], inBox: inBox, fits: fits, wall: w.wall, minW: minW, maxW: maxW, recW: recW, botMax: botMax };
+    return { j: j, w: b - a, cx: (a + b) / 2, wx: w.x, top: top, bot: bot, hang: hang, len: hang - bot, full: full, minH: minH, h: h, y: top - h, zo: inBox ? bw.d / 2 : onCeil ? Math.max(ZB, K.cas[1] / 2 + 0.012) : Math.max(ZB, K.cas[1] / 2 + 0.004), ch: K.cas[0], cd: K.cas[1], inBox: inBox, onCeil: onCeil, fits: fits, wall: w.wall, minW: minW, maxW: maxW, recW: recW, botMax: botMax };
   }
   function blOf(j) { return C.bl[j] || (C.bl[j] = {}); }
   // 창으로 드는 빛 — 창 방향에 따라 세기와 기울기가 달라진다 (남 세게 · 동서 비스듬히 · 북 약하게)
@@ -6301,6 +6323,7 @@
     if (m) { it.m = { w: m.w, d: m.d, h: m.h }; if (m.c != null) { it.hex = FURCOLS[m.c].hex; it.cn = FURCOLS[m.c].name; } if (m.hex) { it.hex = m.hex; it.cn = m.cn || '측정한 색'; } }      // 폰 실측 4판은 잰 색을 hex로 보낸다
     settleFur(it, 'add');      // 307번: 새로 놓을 때는 45 cm 안이면 벽에 붙음
     if (x == null && (furHits(it) || curHit(it))) furSpot(it);      // 340번: 처음 놓일 때 다른 가구와 겹치면 빈 벽 자리로(전에는 가운데끼리 25 cm만 봐서 겹쳐 나옴)
+    it.x0 = it.x; it.z0 = it.z; it.rot0 = it.rot || 0; it.gap0 = it.gap || 0;      // 417번: 처음 자리 기억
     S.items.push(it); it.grow = 0.001;
     tween(BMS || 450, function (k) { it.grow = Math.max(0.001, k); if (it.g) it.g.scale.y = it.grow; }, function () { it.grow = null; });      // 263번: 짓기는 0.9초
     return it;
@@ -6596,6 +6619,8 @@
       else if (wallsUsed().some(function (i) { return bx(i).on; })) {      // 커튼박스가 있는 집의 블라인드: 박스 안 / 창틀 — 박스 앞뒤 폭이 좁으면 창틀에만
         var fit = WINS.some(function (w, j) { return BB(j).fits; });
         h += srow('다는 곳', tapChip('bat', 'box', '', '커튼박스에', '', fit ? C.bat !== 'win' : 'off') + tapChip('bat', 'win', '', '창틀에', '', !fit || C.bat === 'win'));
+      } else {      // 417번: 커튼박스가 없는 집의 블라인드 — 창틀에 / 천장에 선택지
+        h += srow('다는 곳', tapChip('bat', 'win', '', '창틀에', '', C.bat !== 'ceil') + tapChip('bat', 'ceil', '', '천장에', '', C.bat === 'ceil'));
       }
       if (bl && slitKind()) h += srow(slitKind() === 'slat' ? '각도 조절' + slatNote() : '빛 조절', SLITS[slitKind()].map(function (o) { return tapChip('slit', o[0], '', o[1], '', Math.abs(C.slit - o[0]) < 0.01); }).join(''), slitKind() === 'slat' ? 'ang' : '');      // 19판: 살은 '각도 조절'(11-25 사장님), 콤비는 각도가 아니라 겹침이라 '빛 조절' 그대로
       if (bl && BK[bkNow()].tape) {      // 19판(결정 #405) · 415번(결정 #673): 우드 옵션 3종(날개 폭 · 줄 · 모서리) + 모서리 가까이 보기
@@ -6605,6 +6630,8 @@
         h += srow('모서리', tapChip('wround', 'sq', '', '직각', '', !C.wround) + tapChip('wround', 'rd', '', '라운드', '', !!C.wround));
         h += '<button type="button" class="srow sub' + (con ? ' on' : '') + '" data-view="corner" aria-pressed="' + con + '" aria-label="' + cnm + '" title="' + cnm + '"><span class="k"></span><span class="v">' + (con ? '모서리 가까이 보는 중' : '모서리 가까이 보기') + '</span><i class="ti">' + TI.zoom + '</i></button>';
       }
+      var curMoved = bl ? (Object.keys(C.bl || {}).length > 0 || Math.abs(C.open - 0.55) > 0.02 || Math.abs(C.slit) > 0.01 || C.bat != null) : (Object.keys(C.sz || {}).length > 0 || Math.abs(C.open - 0.55) > 0.02 || C.sopen > 0.02);
+      if (curMoved) h += '<div class="srow sub"><span class="k"></span><button type="button" class="act" id="r3d-cur-reset"><span>처음 자리로</span></button></div>';      // 417번: 움직인 커튼·블라인드 처음 자리로 초기화
       h += '</div>';
     }
     if (NUDGE) {      // 단추를 누르고 있는 동안에는 숫자만 바꾼다(누른 단추를 갈아 끼우지 않게)
@@ -6616,13 +6643,14 @@
       if (h !== traySig) { traySig = h; tray.innerHTML = h; tray.classList.toggle('thin', sm); }
     }
     var sh = '';
-    if (S.step === 'measure' && it) {      // 고른 가구의 규격과 빼기 — 방 위에 남긴다: 가구를 고른 동안만 뜨고, 방에서 누른 것 곁에 붙으며, 재기의 장은 들은 말 · 물음 · 숫자판으로 차 있다
+    if (S.step === 'measure' && it && canEdit('fur')) {      // 417번: 가구 조작 가능 단계에서만 표시(ENDV·다른 단계에서 숨김)
       var T = TYPES[it.type], mm = it.m || it.m0, shs = shapesOf(it), si0 = shIdx(it), rows = sizesOf(it);
       sh = chipHtml('none', it.id, it.hex || HATCH_BG, T.name, [it.cn || '', it.gap > 0.005 ? '벽에서 ' + cm(it.gap) + ' cm' : ''].filter(Boolean).join(' · '), 'nd');      // 307번: 벽에서 띄웠으면 그 거리(붙어 있으면 안 보임)
       if (mm) sh += GAP + tapChip('size', 'm', '', '실측 치수', cm(mm.w) + ' × ' + cm(mm.d), !!it.m);      // 폰에서 잰 가구 — 규격을 눌러 바꿨다가도 돌아올 수 있게
       if (shs.length > 1) { sh += GAP; shs.forEach(function (s, i) { sh += tapChip('shape', i, '', s.n, '', i === si0); }); }      // 352번(결정 #562): 모양 — 방에서 고른 가구를 다시 눌러도 다음 모양
       if (!(rows.length === 1 && rows[0].length === 1)) rows.forEach(function (row, a) { sh += GAP; row.forEach(function (o, i) { sh += tapChip('size', a + ':' + i, '', o.n, o.sub, !it.m && it.si[a] === i); }); });      // 352번: 크기는 여기서만 — 그 모양의 규격(규격이 하나뿐인 모양은 칩 없음)
       if (!roundOf(it)) sh += GAP + tapChip('turn', 'r', '', '돌리기', '90°', false);      // 344번: 고른 가구 곁에만 — 누를 때마다 90도
+      if (it.x0 != null && (Math.abs(it.x - it.x0) > 0.015 || Math.abs(it.z - it.z0) > 0.015 || (it.rot || 0) !== (it.rot0 || 0))) sh += GAP + '<button type="button" class="act" id="r3d-fur-reset"><span>처음 자리로</span></button>';      // 417번: 움직인 가구 처음 자리로
       sh += GAP + '<button type="button" class="act" id="r3d-remove"><span>빼기</span></button>';
     }
     if (sh !== shapeSig) { shapeSig = sh; shape.innerHTML = sh; shape.hidden = !sh; }
@@ -6892,6 +6920,7 @@
     ['wall', 'floor', 'seq', 'items'].forEach(function (key) { S[key] = o[key] === undefined ? null : o[key]; });
     DELTA = o.DELTA ? JSON.parse(JSON.stringify(o.DELTA)) : {};      // 258번: 손으로 바꾼 크기(cm) — 되돌리기도 따라간다
     if (!S.items) S.items = [];
+    S.items.forEach(function (it) { if (it && it.x0 == null) { it.x0 = it.x; it.z0 = it.z; it.rot0 = it.rot || 0; it.gap0 = it.gap || 0; } });      // 417번: 기존 저장 가구 초기 자리 보정
     if (o.step) { S.step = o.step; S.q = o.q; S.view = o.view; if (o.part) S.part = o.part; if (o.cmp != null) S.cmp = o.cmp; }
     if (S.sel && S.sel.fur != null && !itemOf(S.sel.fur)) S.sel = null;
     NUM.key = null;
@@ -7100,11 +7129,11 @@
     var room = top && S.step === 'measure' && A.room && RISE.k > 0.999;
     OV.dw.textContent = cm(R.W) + ' cm'; OV.dd.textContent = cm(R.D) + ' cm';
     put(OV.dw, 0, 0, sz * (R.D / 2 + T + 0.42), room); put(OV.dd, sx * (R.W / 2 + T + 0.42), 0, 0, room);
-    put(OV.rw, sx * (R.W / 2 + T / 2), 0.03, 0, room && !S.lock); put(OV.rd, 0, 0.03, sz * (R.D / 2 + T / 2), room && !S.lock);
-    var sw = WINS[S.wsel] || WINS[0], wv = S.step === 'measure' && still && A.win && GLS.k > 0.999, w = wv && !S.lock, wy = (sw.sill + sw.top) / 2;      // 고른 창의 손잡이(391번: 잠금 시 손잡이만 숨기고 치수 글자 유지)
+    put(OV.rw, sx * (R.W / 2 + T / 2), 0.03, 0, room && canEdit('room')); put(OV.rd, 0, 0.03, sz * (R.D / 2 + T / 2), room && canEdit('room'));      // 417번: 단계별 자동 잠금
+    var sw = WINS[S.wsel] || WINS[0], wv = S.step === 'measure' && still && A.win && GLS.k > 0.999, w = wv && canEdit('win'), wy = (sw.sill + sw.top) / 2;
     putL(OV.wl, sw.wall, sw.x - sw.w / 2, wy, e, w); putL(OV.wr, sw.wall, sw.x + sw.w / 2, wy, e, w); putL(OV.wt, sw.wall, sw.x, sw.top, e, w); putL(OV.wb, sw.wall, sw.x, sw.sill, e, w);
     OV.dn.textContent = cm(sw.w) + ' × ' + cm(sw.top - sw.sill) + ' cm'; putL(OV.dn, sw.wall, sw.x, sw.top - sw.sill < 1 ? (sw.sill > 0.5 ? sw.sill - 0.22 : sw.top + 0.22) : wy, e, wv);      // 작은 창은 글자가 창을 가리지 않게 창 아래(바닥에 가까우면 위)에
-    var fi = S.step === 'measure' && still && !S.lock ? selItem() : null, fsp = fi ? shapeOf(fi) : null, fo = !!fi && !fi.ghost && fi.grow == null && !(fsp && (fsp.ceil || fsp.wallHi));      // 고른 가구의 높이 손잡이(391번 잠금 · 393번 천장형/벽걸이 숨김)
+    var fi = S.step === 'measure' && still && canEdit('fur') ? selItem() : null, fsp = fi ? shapeOf(fi) : null, fo = !!fi && !fi.ghost && fi.grow == null && !(fsp && (fsp.ceil || fsp.wallHi));      // 417번: 가구 단계·잠금 연동
     if (fi) OV.df.textContent = cm(fi.h) + ' cm';
     put(OV.fh, fi ? fi.x : 0, fi ? fi.h : 0, fi ? fi.z : 0, fo); put(OV.df, fi ? fi.x : 0, fi ? fi.h + 0.24 : 0, fi ? fi.z : 0, fo);
     var kd = kindNow(), c = S.step === 'cur' && still && roomReady() && !!kd && V.c < 0.5, b = CB(), pw = b.wall, bl = kd === 'blind', bb = BB();
@@ -7118,7 +7147,7 @@
     var shp = kd === 'sheer' || (kd === 'double' && S.part === 'sheer'), svw = Math.min(b.cw, wlen(pw) - 0.006);      // 19판: 속지를 고르는 동안에는 여닫기 손잡이가 속지의 안쪽 끝에 뜬다(겉지는 걷혀 있다)
     if (bl) putL(OV.co, bb.wall, bb.cx, bb.y, bb.zo, c); else if (b.one) { var spO = shp ? svw : b.cw, fwO = Math.min(shp ? b.sdw : b.dw, spO); putL(OV.co, pw, b.openDir === 'left' ? (b.cx - spO / 2 + fwO) : (b.cx + spO / 2 - fwO), b.cy, shp ? b.zs : b.zd, c); } else if (shp) putL(OV.co, pw, b.cx + svw / 2 - Math.min(b.sdw, svw / 2), b.cy, b.zs, c); else putL(OV.co, pw, b.cx + b.cw / 2 - b.dw, b.cy, b.zd, c);
     var bw = boxWall(), bq = bw != null ? bx(bw) : NOBOX, bs = bw != null ? boxSeg(bw) : null, bL = bw != null ? wlen(bw) : 0;      // 커튼박스 자리 손잡이 — 박스가 벽보다 짧을 때만, 박스 앞턱 가운데에
-    var bon = !S.lock && bw != null && still && V.h < 0.02 && V.c < 0.02 && bq.on && bq.k > 0.999 && !bs.full && (S.step === 'measure' ? answered('box') && S.q !== 'room' : c);      // 박스를 적고 나면(재기) · 고르기에서(391번 · 415번)
+    var bon = canEdit('box') && bw != null && still && V.h < 0.02 && V.c < 0.02 && bq.on && bq.k > 0.999 && !bs.full && (S.step === 'measure' ? answered('box') && S.q !== 'room' : c);      // 417번: 단계별 자동 잠금 연동
     putL(OV.bx, bw || 0, bs ? (bs.a + bs.b) / 2 : 0, R.H, bq.d + 0.014, bon);
     hgOver(c, bl, b, bb, shp, svw);      // 292번: 가장자리 잡기
     var bdr = bon && drag && drag.type === 'grip' && drag.id === 'bx';      // 끄는 동안만: 박스 양옆에 벽 끝까지 남은 거리
@@ -7357,7 +7386,7 @@
     else if (kind === 'spleat') { C.spleat = key === 'wave' ? 'wave' : 'nabi'; layout(); }      // 373번: 속지 주름 — 양(폭 수)은 그대로
     else if (kind === 'openDir') { C.openDir = (key === 'left' || key === 'right') ? key : 'both'; runnerReset(); if (FIN) FIN.hand = true; layout(); }      // 396번: 한 장 커튼 여는 방식 전환 + 러너 초기화
     else if (kind === 'pleat') { C.pleat = key; if (FIN) FIN.hand = true; layout(); }      // 370·396번
-    else if (kind === 'bat') { C.bat = key; layout(); }
+    else if (kind === 'bat') { var sBat = sizeNow(); C.bat = key; track(sBat); layout(); }      // 417번: 창틀/천장/박스 전환 시 세로 기장 견적 연동
     else if (kind === 'cwm' || kind === 'chm') {      // 266번(결정 #414): 커튼 가로 [벽에서 벽 · 창 기준 · 직접] · 기장 [바닥까지 · 창 아래] — 바뀐 크기는 손으로 바꾼 것처럼 견적에 들어간다
       var s1 = sizeNow(), cb1 = CB(), zz = szOf(cb1.key);
       if (kind === 'cwm') {      // 직접: 지금 크기 그대로에서 시작 · 창 기준: 앞서 고친 여유가 있으면 그것(양쪽 다 벽 끝이면 25 cm씩)
@@ -7490,12 +7519,13 @@
     var chip = e.target.closest('[data-chip]'), grip = e.target.closest('[data-grip]'), ng = e.target.closest('[data-nudge]');
     if (ng) { e.preventDefault(); nudgeStart(ng.dataset.nudge, +ng.dataset.d); return; }
     if (chip && chip.dataset.chip !== 'none') {
-      if (S.lock && LOCK_CHIPS[chip.dataset.chip]) { e.preventDefault(); lockHint(); return; }      // 391번: 잠금 시 가구 추가 · 모양 · 규격 · 회전 칩 차단
+      if (LOCK_CHIPS[chip.dataset.chip] && !canEdit('fur')) { e.preventDefault(); lockHint(); return; }      // 391·417번: 잠금 및 단계 외 가구 편집 칩 차단
       drag = { type: 'chip', kind: chip.dataset.chip, key: chip.dataset.key, hex: chip.dataset.hex, sx: e.clientX, sy: e.clientY, moved: false, chip: chip, pid: e.pointerId };
       try { chip.setPointerCapture(e.pointerId); } catch (err) {}
     } else if (grip) {
-      if (S.lock && LOCK_GRIPS[grip.dataset.grip]) { e.preventDefault(); lockHint(); return; }      // 391번: 잠금 시 구조 손잡이 차단
-      e.preventDefault(); glideStop(); keep(); drag = { type: 'grip', id: grip.dataset.grip, pid: e.pointerId }; hgGrab(e);
+      var gk0 = grip.dataset.grip, gt0 = /^(rw|rd)$/.test(gk0) ? 'room' : /^(wl|wr|wt|wb)$/.test(gk0) ? 'win' : gk0 === 'fh' ? 'fur' : gk0 === 'bx' ? 'box' : 'cur';
+      if (LOCK_GRIPS[gk0] && !canEdit(gt0)) { e.preventDefault(); lockHint(); return; }      // 391·417번: 잠금 및 단계 외 구조 손잡이 차단
+      e.preventDefault(); glideStop(); keep(); drag = { type: 'grip', id: gk0, pid: e.pointerId }; hgGrab(e);
       try { grip.setPointerCapture(e.pointerId); } catch (err) {}
     } else if (e.target === canvas && GUEST) {      // 260번: 손님용은 둘러보기만(창 · 가구를 옮기지 않음)
       e.preventDefault(); drag = { type: 'look', hit: null, sx: e.clientX, sy: e.clientY, moved: false, az0: V.az, el0: V.el, yaw0: V.yaw, hy0: V.hy, cy0: V.cy, ed0: V.ed, axis: '', pid: e.pointerId };
@@ -7503,8 +7533,8 @@
     } else if (e.target === canvas) {
       e.preventDefault();
       var th = thingAt(e), it = th && th.fur != null ? itemOf(th.fur) : null, p = it && floorAt(e), wj = th && th.win != null ? th.win : -1, wh = wj >= 0 && S.step === 'measure' ? wallHit(e, WINS[wj].wall, 0) : null;
-      if (it && p && S.step === 'measure' && !S.lock) drag = { type: 'fur', it: it, sx: e.clientX, sy: e.clientY, moved: false, ox: it.x - p.x, oz: it.z - p.z, pid: e.pointerId };      // 307번 · 391번: 잠금 중이면 둘러보기로 넘김
-      else if (wh && !S.lock) drag = { type: 'win', j: wj, sx: e.clientX, sy: e.clientY, moved: false, ox: wh.x - WINS[wj].x, pid: e.pointerId };      // 창을 집었다
+      if (it && p && canEdit('fur')) drag = { type: 'fur', it: it, sx: e.clientX, sy: e.clientY, moved: false, ox: it.x - p.x, oz: it.z - p.z, pid: e.pointerId };      // 307·391·417번: 단계 외·ENDV·잠금 중이면 둘러보기로 넘김
+      else if (wh && canEdit('win')) drag = { type: 'win', j: wj, sx: e.clientX, sy: e.clientY, moved: false, ox: wh.x - WINS[wj].x, pid: e.pointerId };      // 창을 집었다
       else drag = { type: 'look', hit: th, sx: e.clientX, sy: e.clientY, moved: false, az0: V.az, el0: V.el, yaw0: V.yaw, hy0: V.hy, cy0: V.cy, ed0: V.ed, axis: '', pid: e.pointerId };
       canvas.style.cursor = 'grabbing';
       try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
@@ -7545,7 +7575,7 @@
     else {
       p = floorAt(e); if (!p) return;
       var it = drag.it, x = p.x + drag.ox, z = p.z + drag.oz;
-      it.ghost = Math.max(Math.abs(x) - R.W / 2, Math.abs(z) - R.D / 2) > 0.5;      // 방 밖으로 끌려 나가는 중
+      it.ghost = V.t < 0.5 && Math.max(Math.abs(x) - R.W / 2, Math.abs(z) - R.D / 2) > 0.5;      // 417번: 눈높이에서는 실수로 방 밖 삭제되지 않게 위에서 보기(모형)에서만 허용
       if (it.ghost) { it.gx = x; it.gz = z; buildFurs(); invalidate(); }
       else {      // 307번: 끄는 동안 벽에서 5 cm 안이면 붙음 · 다른 가구와 새로 겹치면 겹치기 전 자리에 멈춤(처음부터 겹쳐 있던 가구는 막지 않음)
         var pv = { x: it.x, z: it.z, wall: it.wall, gap: it.gap }, was = furHits(it);
@@ -7569,7 +7599,7 @@
         if (again && nS > 1) { keep(); setShape(d.it, (shIdx(d.it) + 1) % nS); sharesDirty = true; render(); }      // 352번(결정 #562): 고른 가구를 다시 누르면 다음 모양(1 → 2 → 3 → 1). 크기는 곁 칸의 규격 칩에서만 · 폰에서 잰 가구도 잰 치수 그대로 모양만
         else { if (S.step !== 'measure') { S.step = 'measure'; S.q = A.fur ? null : firstOpen('measure'); } S.sel = { fur: d.it.id }; buildFurs(); sharesDirty = true; render(); }      // 눌러서 고르기
       }
-      else if (d.it.ghost) { S.items.splice(S.items.indexOf(d.it), 1); S.sel = null; buildFurs(); sharesDirty = true; render(); }      // 방 밖으로 끌어내면 빼기
+      else if (d.it.ghost) { var remNm = (TYPES[d.it.type] && TYPES[d.it.type].name) || '가구'; S.items.splice(S.items.indexOf(d.it), 1); S.sel = null; buildFurs(); sharesDirty = true; render(); showNote(remNm + '을(를) 뺐습니다.', true); }      // 417번: 가구 빼기 후 되돌리기 안내
       else { sharesDirty = true; render(); }
     } else if (d.type === 'win') {      // 눌러서 고르기(그 창의 손잡이와 숫자) · 끌어서 옮기기
       if (!d.moved) {
@@ -7600,11 +7630,11 @@
           render();
         }
         else if (hh && (hh.cur != null || hh.bl != null)) { if (hh.cur != null) S.csel = hh.cur; else S.wsel = hh.bl; if (S.step === 'cur') render(); else if (canStep('cur')) goStep('cur'); else { paintUI(); invalidate(); } }
-        else if (hh && (hh.win != null || (hh.fur != null && itemOf(hh.fur)))) {      // 391번(결정 #639): 선택 단계에서는 커튼 여닫다 창·가구를 톡 건드려도 측정으로 넘어가지 않음 · 잠금 중이면 자물쇠 강조
-          if (S.step === 'cur') return;
+        else if (hh && (hh.win != null || (hh.fur != null && itemOf(hh.fur)))) {      // 391·417번: 선택 단계·ENDV·다른 질문 단계에서는 창·가구 오선택 차단
+          if (S.step === 'cur' || (BLD && ENDV)) return;
           if (S.lock) { lockHint(); return; }
-          if (hh.win != null) { S.wsel = hh.win; goStep('measure', false, A.win ? 'win' : null); }
-          else { S.step = 'measure'; S.q = A.fur ? null : firstOpen('measure'); S.sel = { fur: hh.fur }; buildFurs(); sharesDirty = true; render(); }
+          if (hh.win != null) { if (!canEdit('win')) return; S.wsel = hh.win; goStep('measure', false, A.win ? 'win' : null); }
+          else { if (!canEdit('fur')) return; S.step = 'measure'; S.q = A.fur ? null : firstOpen('measure'); S.sel = { fur: hh.fur }; buildFurs(); sharesDirty = true; render(); }
         }
         else select(null);      // 누른 것의 순서로 · 빈 곳을 누르면 풀린다
       }
@@ -7723,7 +7753,10 @@
     if (t.closest('#r3d-furs')) { S.hideFur = ((+S.hideFur || 0) + 1) % 3; if (S.hideFur === 2 && S.sel && S.sel.fur != null) S.sel = null; buildFurs(); paintUI(); invalidate(); return; }      // 342번: 누를 때마다 보임 → 선만 → 안 보임 → 보임
     if (t.closest('#r3d-lock')) { S.lock = !S.lock; if (S.lock && S.sel && S.sel.fur != null) { S.sel = null; buildFurs(); } paintUI(); invalidate(); return; }      // 391번(결정 #639): 창문 · 가구 잠금 전환
     var ngt = t.closest('[data-night]'); if (ngt) { var wantN = ngt.dataset.night === '1'; if (S.night !== wantN) { S.night = wantN; render(); } return; }
-    if (t.closest('#r3d-remove')) { if (S.lock) { lockHint(); return; } var it = selItem(); if (it) { keep(); S.items.splice(S.items.indexOf(it), 1); S.sel = null; buildFurs(); sharesDirty = true; render(); } }
+    if (t.closest('#r3d-note-undo')) { var ne = $('note'); if (ne) { ne.classList.remove('on', 'with-act'); ne.hidden = true; } undo(); return; }      // 417번: 빼기 알림 되돌리기
+    if (t.closest('#r3d-fur-reset')) { if (!canEdit('fur')) { lockHint(); return; } var itR = selItem(); if (itR && itR.x0 != null) { keep(); itR.x = itR.x0; itR.z = itR.z0; itR.rot = itR.rot0 || 0; itR.gap = itR.gap0 || 0; itR.wall = null; settleFur(itR); buildFurs(); sharesDirty = true; render(); showNote('처음 자리로 되돌렸습니다.'); } return; }      // 417번: 가구 처음 자리로
+    if (t.closest('#r3d-cur-reset')) { keep(); var sR = sizeNow(); if (kindNow() === 'blind') { C.bl = {}; C.open = 0.55; C.slit = 0; C.bat = null; } else { C.sz = {}; C.open = 0.55; C.sopen = 0; } track(sR); runnerReset(); SLID++; SLV = C.slit; layout(); sharesDirty = true; render(); showNote('처음 자리로 되돌렸습니다.'); return; }      // 417번: 커튼·블라인드 처음 자리로
+    if (t.closest('#r3d-remove')) { if (!canEdit('fur')) { lockHint(); return; } var it = selItem(); if (it) { keep(); var rmN = (TYPES[it.type] && TYPES[it.type].name) || '가구'; S.items.splice(S.items.indexOf(it), 1); S.sel = null; buildFurs(); sharesDirty = true; render(); showNote(rmN + '을(를) 뺐습니다.', true); } }
   });
   function onKey(e) {      // 자판으로도 숫자를 적는다 — 숫자판이 열려 있을 때만(앱의 다른 자판은 건드리지 않는다)
     if (!ALIVE || !NUM.key) return;
