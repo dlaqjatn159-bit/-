@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261436';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261437';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // color-pick.js — 4막 커튼 원단 고르기 새 화면 (189번): 속지 "빛 한 장" · 겉지 "색 한 장" → 열림(왼쪽 밝은 띠 + 사진) → 고름(띠가 오른쪽으로 건너가며 어두워짐)
 //  자리·원단은 data.js 세 자리 엔진(seatSheer · seatDrape, 188번). 블라인드와 벽·바닥 색을 못 잰 겉지는 옛 화면(고르고 있습니다 → 원단 카드) 그대로
 //  concierge.js가 부르는 것: wants(칸) · html() · after() · back() · finishHtml(공간) — "3.5-Bridge"·"6-Finish" 화면과 뒤로 가기에서. fabric-pick.js 다음에 읽힘
@@ -323,6 +323,7 @@
     function mapHtml(r) {
         const word = r.list.length === 2 ? '두 색' : '세 색';
         return `<div class="cp-stage cp-map" style="background:var(--paper-sheet);color:var(--ink)">
+            <button type="button" class="cp-map-close" onclick="concierge.cpMapClose()">닫기</button>
             <canvas class="cp-map-cv" width="1800" height="1040" aria-label="벽과 바닥, ${word}의 자리"></canvas>
             <div class="cp-map-say"><p class="cp-map-ttl">${esc((MAP_SAY[r.feel] || MAP_SAY.calm)(word))}</p><p class="cp-map-lead">${esc(MAP_LEAD)}</p></div></div>`;
     }
@@ -556,6 +557,7 @@
         },
         cpOpen: () => { const s = cp(); s.view = 'open'; s.alt = null; rerender(); },
         cpMap: () => { const s = cp(); s.view = 'map'; rerender(); },      // 190번: 왜 이 셋인가요
+        cpMapClose: () => { const s = cp(); if (s.view === 'map') { s.view = 'sheet'; rerender(); } },      // 407번: 왜 이 셋인가요 지도 닫기
         cpFab: i => { const s = cp(); s.fab = i; s.alt = null; swapOpen() || rerender(); },      // 347번
         cpStep: d => step(d),
         cpAlt: name => { const s = cp(), f = seatNow() && seatNow().fabrics[s.fab]; s.alt = name && f ? { name, hex: colorHex(f.id, name) } : null; swapOpen() || rerender(); },      // 347번
