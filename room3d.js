@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261438';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261439';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -5772,20 +5772,26 @@
           m.transparent = !!it.ghost; m.opacity = it.ghost ? 0.3 : 1; m.visible = !S.hideFur; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; m.userData.own = true;
           return (mats[key] = m);
         };
-        if (fb) fb(A, it); else partsOf(it).forEach(function (p) { A.box(p[0], p[1], p[2], p[3], p[4], p[5]); });
-        it.n = 4 + i; it.meshes = [];
-        A.p.forEach(function (p) {
-          var m = new THREE.Mesh(p.g, mat(p.o.c));
-          m.castShadow = !it.ghost && !S.hideFur; m.receiveShadow = !it.ghost && !S.hideFur;
-          if (p.o.side2) { m.material = m.material.clone(); m.material.side = THREE.DoubleSide; m.material.userData.own = true; }
-          m.position.set(p.x, p.y, p.z); if (p.o.q) m.quaternion.copy(p.o.q); else m.rotation.set(p.o.rx || 0, p.o.ry || 0, p.o.rz || 0);
-          m.userData.fur = it.id;
-          var fl = new THREE.LineSegments(new THREE.EdgesGeometry(p.g, 30), picked ? selMat : S.hideFur ? furBareMat : furLineMat); fl.renderOrder = 1; m.add(fl);      // 377번: 가구 면을 다 그린 뒤에 선      // 351번: 가구 선은 벽 선의 40%('선만 보기'에서는 면이 없으니 벽 선과 같게)
-          var im = new THREE.Mesh(p.g, idMat(it.n)); im.layers.set(1); im.position.copy(m.position); im.quaternion.copy(m.quaternion);
-          g.add(m, im); it.meshes.push(m);
-        });
-        if (A.s.length) { var sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(A.s, 3)); var sl = new THREE.LineSegments(sg, picked ? furSelSeam : furSeamMat); sl.renderOrder = 1; g.add(sl); }      // 377번: 면 다음에      // 나눔선(방석 · 문 · 서랍 · 이불)
-        if (!S.hideFur && !it.ghost && !A.nosh) (A.shs.length ? A.shs : [[it.w, it.d, 0, 0, 1]]).forEach(function (s) { g.add(gshAt(s[0], s[1], s[2], s[3], s[4])); });      // 바닥 접지 음영(351번)
+        it.n = 4 + i;
+        var f3d = !S.hideFur && window.RedamFurn3D ? window.RedamFurn3D.build(THREE, renderer, it, { shIdx: shIdx(it), furOpt: furOpt(it), picked: picked, matFn: mat, fixedSlot: FURFIX, idMat: idMat(it.n), selMat: selMat, gshAt: gshAt, lift: shapeOf(it).lift || 0, invalidate: function () { if (ALIVE) invalidate(); } }) : null;      // 409번(결정 #670): 핵심 6종(17모양) 정밀 3D 가구 + 구석 그림자 + 공용 PBR 재질
+        if (f3d) {
+          g = f3d.g; it.meshes = f3d.meshes; it.is3d = true;
+        } else {
+          it.is3d = false; it.meshes = [];
+          if (fb) fb(A, it); else partsOf(it).forEach(function (p) { A.box(p[0], p[1], p[2], p[3], p[4], p[5]); });
+          A.p.forEach(function (p) {
+            var m = new THREE.Mesh(p.g, mat(p.o.c));
+            m.castShadow = !it.ghost && !S.hideFur; m.receiveShadow = !it.ghost && !S.hideFur;
+            if (p.o.side2) { m.material = m.material.clone(); m.material.side = THREE.DoubleSide; m.material.userData.own = true; }
+            m.position.set(p.x, p.y, p.z); if (p.o.q) m.quaternion.copy(p.o.q); else m.rotation.set(p.o.rx || 0, p.o.ry || 0, p.o.rz || 0);
+            m.userData.fur = it.id;
+            var fl = new THREE.LineSegments(new THREE.EdgesGeometry(p.g, 30), picked ? selMat : S.hideFur ? furBareMat : furLineMat); fl.renderOrder = 1; m.add(fl);      // 377번: 가구 면을 다 그린 뒤에 선      // 351번: 가구 선은 벽 선의 40%('선만 보기'에서는 면이 없으니 벽 선과 같게)
+            var im = new THREE.Mesh(p.g, idMat(it.n)); im.layers.set(1); im.position.copy(m.position); im.quaternion.copy(m.quaternion);
+            g.add(m, im); it.meshes.push(m);
+          });
+          if (A.s.length) { var sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(A.s, 3)); var sl = new THREE.LineSegments(sg, picked ? furSelSeam : furSeamMat); sl.renderOrder = 1; g.add(sl); }      // 377번: 면 다음에      // 나눔선(방석 · 문 · 서랍 · 이불)
+          if (!S.hideFur && !it.ghost && !A.nosh) (A.shs.length ? A.shs : [[it.w, it.d, 0, 0, 1]]).forEach(function (s) { g.add(gshAt(s[0], s[1], s[2], s[3], s[4])); });      // 바닥 접지 음영(351번)
+        }
         it.g = g; it.gk = it.gk1;
       }
       g.position.set(it.gx != null ? it.gx : it.x, 0, it.gz != null ? it.gz : it.z); g.rotation.y = it.rot; g.scale.y = it.grow != null ? it.grow : 1;
@@ -7702,6 +7708,7 @@
       scn: function () { var ks = Object.keys(SCNC).filter(function (k) { return SCNC[k] && SCNC[k].ready; }); return { ready: SCN.ready, key: SCN.key, side: SCN.side, tier: SCN.tier, ck: SCN.ck, bay: bayIdxNow(), bayOff: baySceneOff(), cacheSize: ks.length, mean: SCN.mean, nmean: SCN.nmean }; },
       sash: function () { return { hex: sashHexNow(), lineHex: '#' + sashLineMat.color.getHexString(), lineOp: sashLineMat.opacity }; },
       mold: function () { return { on: moldOnNow(), count: WALLS.reduce(function (a, w) { return a + w.mold.filter(function (m) { return m.visible; }).length; }, 0) }; },      // 408번 시험용
+      furn3d: function () { return { ready: !!window.RedamFurn3D, active3d: S.items.filter(function (x) { return !!x.is3d; }).length, total: S.items.length, textures: window.RedamFurn3D ? window.RedamFurn3D.texturesLoaded() : [] }; },      // 409번 시험용
       ltB: function () { if (kindNow() !== 'blind') return null; var fb = ltFaceB(), bb = BB(), lk = ltLeaks(WINS[bb.j], bb), q = fb.slat ? ltSlat(ltSlatPh(), fb.kn) : null; return { kn: fb.kn, dark: fb.dark, face: fb.face, low: fb.low, pass: ltPassB(), leak: [lk.l, lk.r, lk.b], zo: bb.zo, inBox: bb.inBox, el: LT.el, slat: q }; },
       lt: function () { return { out: LT.out, tg: LT.tg, mo: moNow(), mov: moDraw(), hr: tmNow(), hrv: hrDraw(), wx: LT.wx, wxv: LT.wxv, flowing: !!LT.flow, night: isNightNow(), on: ltIsOn(), onv: LT.onv, br: LT.br, brv: LT.brv, km: LT.km, cf: lmCf(), cove: !!LT.cove, covev: LT.covev, lmpOn: LMP.on, lmpN: LMPU.uLmN.value, mainN: LMP.mainE.length, coveN: LMP.coveE.length, touched: LT.touched, rate: LAYER.drape && LAYER.drape.hex && (kindNow() === 'double' || kindNow() === 'drape') ? 1 - ltDT(0) : null, k: LTK[LT.k], mul: ltMul(), pass: LT.pv, room: ltIn(), back: ltBack(), sun: ltSun(), skyEl: sunSky()[1], sunC: [SUNU.uSunC.value.x, SUNU.uSunC.value.y, SUNU.uSunC.value.z], sunTCount: sunTList().length }; }, ltSet: function (o) { if (o.el != null) { LT.el = clamp(+o.el, 5, 80); blindsGeo(); } if (o.on != null) { LT.on = !!o.on; LT.touched = true; } if (o.cf != null) { LT.cf = clamp(Math.round(+o.cf), 0, 4); LT.dirty = true; } if (o.cove != null) { LT.cove = !!o.cove; LT.dirty = true; } if (o.k != null) LT.k = clamp(o.k, 0, 5); if (o.br != null) { LT.br = LT.brv = clamp(Math.round(+o.br * 100) / 100, LTBR_MIN, LTBR_MAX); LT.dirty = true; } if (o.km != null) LT.km = o.km === 'b' ? 'b' : 'k'; if (o.wx != null) { LT.wx = LT.wxv = clamp(Math.round(+o.wx), 0, 2); LT.dirty = true; } if (o.mo != null) { LT.mo = clamp(Math.round(+o.mo), 1, 12); LT.dirty = true; } if (o.hr != null) { LT.hr = clamp(Math.round(+o.hr * 2) / 2, 0, 23.5); LT.dirty = true; if (!isNightAt(moNow(), LT.hr)) LT.dayHr = LT.hr; } if (o.flow) { tmGoTo(moNow(), tmNow(), false); return; } if (o.out != null && o.hr == null && o.wx == null) { LT.flow = null; LT.tg = LT.out = clamp(o.out, 0, 1); S.night = LT.tg <= NIGHT; LT.sig = ''; render(false); ltPaint(); return; } LT.tg = ltOutAt(moNow(), tmNow(), LT.wx); S.night = isNightNow(); LT.sig = ''; ltSnap(); ltPaint(); }, slit: function (v) { C.slit = v; slitGo(); }, snap: function () { return snapShot(); }, openTo: function (v, sv) { C.open = clamp(v, 0, 1); if (sv != null) C.sopen = clamp(sv, 0, 1); LT.snap = true; openGeo(); syncOpen(); paintUI(); LT.snap = false; },
       slv: function () { return SLV; }, hemv: function () { return [HEMV, DHEMV]; }, lampv: function () { return LAMPV.slice(); }, undo: undo, undoN: function () { return UNDO.length; }, surfs: SURFS,
