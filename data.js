@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261443';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261444';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 데이터·저장·가져오기
 //
@@ -140,7 +140,7 @@ function woodOptionSale(k) {
 function woodOptList(c) {
     const f = c && Array.isArray(FABRIC_DB) ? FABRIC_DB.find(x => x.id === c.fabricId) : null;
     if (f && f.blindKind === 'alu') return c.oneCord ? ['원코드'] : [];      // 305번: 알루미늄 원코드(결정 #500) — 견적서 · 발주서에 같이 적힘
-    return (f && f.blindKind === 'wood') ? [c.woodRibbon ? '리본끈' : '', c.wood35 ? '35mm 슬랫' : ''].filter(Boolean) : [];
+    return (f && f.blindKind === 'wood') ? [c.woodRibbon ? '리본끈' : '', c.wood35 ? '35mm 슬랫' : '', c.woodRound ? '라운드 제작' : ''].filter(Boolean) : [];      // 414번: 라운드 제작 추가
 }
 function savePriceCurve(curve) {
     const o = storedOptionPrices();
@@ -226,10 +226,10 @@ function optionRatesNow(installType) {
     return {
         shapeW: p.shapeW, shapeY: p.shapeY, shapeH: p.shapeH, shapeHW: p.shapeHW, shapeHY: p.shapeHY,
         leadW: p.leadW, leadY: p.leadY, panelBase: p.panelBase, panelStep: p.panelStep,
-        woodRibbon: woodOptionSale('woodRibbon'), wood35: woodOptionSale('wood35'),      // 241번: 우드 옵션 헤베당 판매가
+        woodRibbon: woodOptionSale('woodRibbon'), wood35: woodOptionSale('wood35'), woodRound: woodOptionSale('woodRound'),      // 241번 · 414번: 우드 옵션 헤베당 판매가
         oneCordPlain: woodOptionSale('oneCordPlain'), oneCordPunch: woodOptionSale('oneCordPunch'),      // 305번: 알루미늄 원코드 헤베당 판매가(무지 · 타공)
         cost: { shapeW: k.shapeW, shapeY: k.shapeY, shapeHW: k.shapeHW, shapeHY: k.shapeHY, panelBase: k.panelBase, panelStep: k.panelStep, hw: installType === 'none' ? 0 : (k.rail[installType] ?? k.rail.rail),
-            woodRibbon: woodOptionCost('woodRibbon'), wood35: woodOptionCost('wood35'),      // 241번: 우드 옵션 헤베당 원가
+            woodRibbon: woodOptionCost('woodRibbon'), wood35: woodOptionCost('wood35'), woodRound: woodOptionCost('woodRound'),      // 241번 · 414번: 우드 옵션 헤베당 원가
             oneCordPlain: woodOptionCost('oneCordPlain'), oneCordPunch: woodOptionCost('oneCordPunch'),      // 305번: 알루미늄 원코드 헤베당 원가(무지 · 타공)
             tallLabor: k.tallLabor, tallHem: k.tallHem }      // 255번: 소폭 겉지 높이 웃돈(원가만)
     };

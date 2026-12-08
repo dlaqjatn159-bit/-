@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['costing.js']='20261443';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['costing.js']='20261444';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 /* ==========================================================================
    Re.dam 원가 계산 엔진  (costing.js)  ※ 직원 모드 전용
    - 이 파일에는 금액(숫자 상수)이 없습니다. 모든 원가 규칙은 "비공개 팩"에서 읽어옵니다.
@@ -47,8 +47,8 @@
             // 241번: 원단별 공장 최소 면적 · 최저 높이(단가표 '공장최소' · '공장최저높이(m)' 칸 → 원가 줄 pv.minHebe · pv.minHeight, 0 = 최저 높이 없음). 칸이 없으면 예전대로(최소 2.0 · 공급처 규칙 높이)
             const minHebe = pv.minHebe > 0 ? pv.minHebe : 2.0;
             const minH = (typeof pv.minHeight === 'number' && pv.minHeight >= 0) ? pv.minHeight : h.minHeight;
-            // 241번: 우드 옵션(리본끈 · 35mm 슬랫) 원가 — 헤베당 × 공장 헤베, 가공비에 더함. 원가는 품목 rates.cost에 옮겨 적은 값
-            const woodAdd = (fab && fab.blindKind === 'wood') ? ((c.woodRibbon && has(rc.woodRibbon) ? rc.woodRibbon : 0) + (c.wood35 && has(rc.wood35) ? rc.wood35 : 0)) : 0;
+            // 241번 · 414번: 우드 옵션(리본끈 · 35mm 슬랫 · 라운드 제작) 원가 — 헤베당 × 공장 헤베, 가공비에 더함. 원가는 품목 rates.cost에 옮겨 적은 값
+            const woodAdd = (fab && fab.blindKind === 'wood') ? ((c.woodRibbon && has(rc.woodRibbon) ? rc.woodRibbon : 0) + (c.wood35 && has(rc.wood35) ? rc.wood35 : 0) + (c.woodRound && has(rc.woodRound) ? rc.woodRound : 0)) : 0;
             // 305번: 알루미늄 원코드 원가 — 헤베당 × 공장 헤베, 원단(제품) 원가에 더함. 비고 · 이름에 '타공'이면 타공 값. 원가는 품목 rates.cost에 옮겨 적은 값
             const cordKey = (fab && /타공/.test(String(fab.note || '') + String(fab.name || ''))) ? 'oneCordPunch' : 'oneCordPlain', cordAdd = (fab && fab.blindKind === 'alu' && c.oneCord && has(rc[cordKey])) ? rc[cordKey] : 0;
             pcs.forEach(p => {
