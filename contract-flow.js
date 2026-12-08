@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261452';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261453';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 333번(설계요청 문서 #741 · 결정 #528 · AI 할 일 #160): 계약 흐름 한 줄
 //  최종 제안 견적서 끝 [계약하기 →] → ① 계약 금액 → ② 견적과 계약 안내 · 동의(새 탭 없이 이 화면에서) → ③ 시공 가능일 → ④ 끝

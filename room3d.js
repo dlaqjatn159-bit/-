@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261452';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261453';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -18,17 +18,38 @@
     { k: 'walnut', n: '체리월넛',   hex: '#7A4E36' },
     { k: 'dark',   n: '다크그레이', hex: '#4F4E4C' }
   ];
+  var SCN_LIST = [      // 423번(결정 #680 · #681 · 문서 #1009): 창밖 3D 무대 세트 4종
+    { k: 'apt',   n: '아파트', max: 25, def: 12 },
+    { k: 'villa', n: '주택가', max: 5,  def: 3 },
+    { k: 'mount', n: '산',     max: 25, def: 9 },
+    { k: 'city',  n: '도시',   max: 25, def: 15 }
+  ];
+  var SCN_MAP = { apt: SCN_LIST[0], villa: SCN_LIST[1], mount: SCN_LIST[2], city: SCN_LIST[3] };
+  var SCN_LEG = {
+    apt: 'apt', '신축 브랜드 아파트': 'apt', '아파트': 'apt',
+    villa: 'villa', alley: 'villa', '골목 주택가': 'villa', '주택가': 'villa', '빌라': 'villa',
+    mount: 'mount', bukhansan: 'mount', '북한산뷰': 'mount', '산': 'mount', '산뷰': 'mount',
+    city: 'city', hangang: 'city', '도심': 'city', '한강뷰': 'city', '도시': 'city', '도시뷰': 'city'
+  };
+  function scnParse(v) {
+    if (v == null || v === '') return null;
+    var s = String(v).trim();
+    return SCN_LEG[s] || SCN_LEG[s.toLowerCase()] || null;
+  }
+  function scnDef(v) { return SCN_MAP[scnParse(v) || 'apt'] || SCN_LIST[0]; }
+  function scnMaxFlr(v) { return scnDef(v).max; }
   var FLOOR_DEF = 12, FLOOR_LEG = { '1': 1, '2_5': 4, '6_10': 8, '11p': 15 };
   var BAYOFF_M = [0, -4.5, -9.0, 4.5];
-  function flrParse(v) {
+  function flrParse(v, maxFlr) {
+    var mx = maxFlr || 25;
     if (v == null || v === '') return null;
-    if (typeof v === 'number' && isFinite(v)) return Math.max(1, Math.min(25, Math.round(v)));
+    if (typeof v === 'number' && isFinite(v)) return Math.max(1, Math.min(mx, Math.round(v)));
     var s = String(v).trim();
-    if (FLOOR_LEG[s] != null) return FLOOR_LEG[s];
+    if (FLOOR_LEG[s] != null) return Math.max(1, Math.min(mx, FLOOR_LEG[s]));
     var m = s.match(/^\s*(\d{1,2})\s*층?\s*$/);
-    return m ? Math.max(1, Math.min(25, parseInt(m[1], 10))) : null;
+    return m ? Math.max(1, Math.min(mx, parseInt(m[1], 10))) : null;
   }
-  function flrNum(v) { var n = flrParse(v); return n != null ? n : FLOOR_DEF; }
+  function flrNum(v, scn) { var sd = scnDef(scn), n = flrParse(v, sd.max); return n != null ? n : sd.def; }
   function flrNla(n) { n = flrNum(n); return n <= 1 ? 18 : n <= 5 ? 9 : n <= 10 ? 0 : -12; }
   function dirKey(d) { return Array.isArray(d) && d.length ? d.slice().sort().join('') : ''; }
   var SCENE_URL = 'photos/scene/window_apt.jpg';      // 비침 작은 그림 1장(color-pick.js와 공용)
@@ -393,6 +414,10 @@
 .r3d .scnp { position: absolute; top: 12px; left: 8px; z-index: 4; display: flex; flex-direction: column; gap: 10px; min-width: 280px; padding: 12px 14px; background: rgba(247, 245, 241, 0.96); box-shadow: 0 0 0 0.5px var(--ink14), 0 12px 28px -14px rgba(42, 39, 35, 0.32); }      /* 403·420번 */
 .r3d .scnp[hidden], .r3d.r3d-guest .scnp { display: none !important; }
 .r3d .scnp .scnk { font-size: 13px; color: var(--muted); line-height: 1.2; }
+.r3d .scnbtns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }      /* 423번(결정 #680 · #681): 창밖 4종 선택 */
+.r3d .scnbtns .scnbtn { appearance: none; height: 36px; padding: 0 6px; border: 1px solid var(--ink14); background: var(--bg); color: var(--muted); font: inherit; font-size: 14px; text-align: center; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+.r3d .scnbtns .scnbtn.on { border-color: var(--ink45); color: var(--text); font-weight: 500; }
+.r3d .scnbtns .scnbtn.on::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--point); flex: none; }
 .r3d .scnflr { display: flex; align-items: center; gap: 8px; padding: 2px 0 4px; }
 .r3d .scnflr .flrbtn { appearance: none; width: 32px; height: 32px; border: 1px solid var(--ink14); background: var(--bg); color: var(--text); font: inherit; font-size: 17px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .r3d .scnflr .flrbtn:active { border-color: var(--ink45); }
@@ -461,17 +486,26 @@
     + '<div class="nlr"><span class="nlt">아래에서</span><div class="ltx" id="r3d-nla" data-ltx="nla" role="slider" tabindex="0" aria-label="가로등 빛 높이" aria-valuemin="-20" aria-valuemax="25" aria-valuenow="9"><i class="tr"></i><i class="th"></i></div><span class="nlt r">위에서</span></div>'
     + '<div class="nlr"><span class="nlt">약하게</span><div class="ltx" id="r3d-nlg" data-ltx="nlg" role="slider" tabindex="0" aria-label="가로등 빛 세기" aria-valuemin="30" aria-valuemax="170" aria-valuenow="100"><i class="tr"></i><i class="tk"></i><i class="th"></i></div><span class="nlt r">세게</span></div>'
     + '</div>';
-  // 384·420번(결정 #678): 위 도구 줄 층수(1~25층) · 창틀 색 · 몰딩 · 난간 작은 창(풍경 5종·방향 면 제거)
-  function flrCtrlHtml(n) {
-    n = flrNum(n);
+  // 384·420·423번(결정 #680 · #681): 위 도구 줄 창밖 4종 · 층수(세트별 범위) · 창틀 색 · 몰딩 · 난간 작은 창
+  function scnBtnsHtml(cur) {
+    cur = scnParse(cur) || 'apt';
+    return '<div class="scnbtns">' + SCN_LIST.map(function (s) {
+      return '<button type="button" class="scnbtn' + (s.k === cur ? ' on' : '') + '" data-scnpick="' + s.k + '">' + s.n + '</button>';
+    }).join('') + '</div>';
+  }
+  function flrCtrlHtml(n, maxFlr) {
+    var mx = maxFlr || 25;
+    n = flrParse(n, mx); if (n == null) n = Math.min(FLOOR_DEF, mx);
     return '<div class="scnflr"><button type="button" class="flrbtn" data-flrstep="-1" aria-label="한 층 아래">−</button>'
-      + '<input type="range" class="flrrng" data-flrrng min="1" max="25" step="1" value="' + n + '" aria-label="층수">'
+      + '<input type="range" class="flrrng" data-flrrng min="1" max="' + mx + '" step="1" value="' + n + '" aria-label="층수">'
       + '<button type="button" class="flrbtn" data-flrstep="1" aria-label="한 층 위">+</button>'
       + '<output class="flrval" data-flrval>' + n + '층</output></div>';
   }
-  var SCN_UI = '<div class="scnp" id="r3d-scnp" role="group" aria-label="층수 · 창틀 · 몰딩 · 난간" hidden>'
+  var SCN_UI = '<div class="scnp" id="r3d-scnp" role="group" aria-label="창밖 · 층수 · 창틀 · 몰딩 · 난간" hidden>'
+    + '<span class="scnk">창밖 풍경</span>'
+    + scnBtnsHtml('apt')
     + '<span class="scnk">층수</span>'
-    + flrCtrlHtml(FLOOR_DEF)
+    + flrCtrlHtml(FLOOR_DEF, 25)
     + '<span class="scnk">창틀 색</span>'
     + '<div class="scns" id="r3d-scns"></div>'
     + '<span class="scnk">천장 몰딩</span>'      // 408번(결정 #670): 슬림 평몰딩 켜고 끄기(기본 켬)
@@ -2377,7 +2411,7 @@
     var tp = topic(), nm = HOST.name || A.type || '', bl = (A.kind || recKind()) === 'blind';
     switch (k) {
       case 'type': return '어느 공간의 창인가요?';
-      case 'room': return '공간 크기'; case 'win': return '창 크기'; case 'box': return '커튼박스'; case 'dir': return '창 방향'; case 'view': return '층수 · 창틀';
+      case 'room': return '공간 크기'; case 'win': return '창 크기'; case 'box': return '커튼박스'; case 'dir': return '창 방향'; case 'view': return '창밖 · 층수';
       case 'color': return '벽 · 바닥 색'; case 'fur': return '큰 가구';
       case 'light': return tp ? tp + ' 빛을 어느 정도 가릴까요?' : '빛은 어느 정도 가릴까요?';
       case 'gaze': return tp ? tp + ' 바깥 시선을 어느 정도 가릴까요?' : '바깥 시선은 어느 정도 가릴까요?';
@@ -2635,9 +2669,10 @@
     if (k === 'nla') C.nlaHand = true;
     C[k] = Math.round(x * 100) / 100; nlPaint(); LT.sig = ''; if (kindNow() === 'blind') blindsGeo(); ltAll(); render(false);      // 블라인드면 콤비 띠 그림자 자리도 빛 높이를 따라감(365번)
   }
-  // 420번(결정 #678): 층수(1~25층) · 창틀 색 · 몰딩 · 난간 제어 및 집 기본값(houseTaste) 저장
-  var SCNP = false;
-  function flrNow() { return flrNum(C.flr); }
+  // 420·423번(결정 #678 · #680 · #681): 창밖 4종 · 세트별 층수 범위/기억 · 창틀 색 · 몰딩 · 난간 제어 및 집 기본값 저장
+  var SCNP = false, SCN_FLR = { apt: 12, villa: 3, mount: 9, city: 15 };
+  function scnNow() { return scnParse(C.scn) || 'apt'; }
+  function flrNow() { return flrNum(C.flr, scnNow()); }
   function sashHexNow() { return hexOk(C.sash) || '#FBFAF7'; }
   function moldOnNow() { return C.mold !== false; }      // 408번: 옛 저장 방도 기본 평몰딩 켜짐
   function railOnNow() { return C.rail !== false; }      // 410번: 옛 저장 방도 기본 창밖 3D 난간 켜짐
@@ -2659,19 +2694,21 @@
       return '<button type="button" class="sashopt' + (on ? ' on' : '') + '" data-sashpick="' + o.hex + '"><i class="sw" style="background:' + o.hex + '"></i><span>' + o.n + '</span></button>';
     }).join('');
   }
-  function syncFlrDom(fln) {
-    [].forEach.call(root.querySelectorAll('[data-flrrng]'), function (el) { if (+el.value !== fln) el.value = fln; });
+  function syncFlrDom(fln, maxFlr) {
+    var mx = String(maxFlr || 25);
+    [].forEach.call(root.querySelectorAll('[data-flrrng]'), function (el) { if (el.max !== mx) el.max = mx; if (+el.value !== fln) el.value = fln; });
     [].forEach.call(root.querySelectorAll('[data-flrval]'), function (el) { el.textContent = fln + '층'; });
   }
   function scnPaint() {
-    var fln = flrNow(), p = $('scnp'), sh = sashHexNow().toLowerCase(), mo = moldOnNow() ? '1' : '0', rl = railOnNow() ? '1' : '0';
-    syncFlrDom(fln);
+    var sk = scnNow(), sd = scnDef(sk), fln = flrNow(), p = $('scnp'), sh = sashHexNow().toLowerCase(), mo = moldOnNow() ? '1' : '0', rl = railOnNow() ? '1' : '0';
+    syncFlrDom(fln, sd.max);
+    [].forEach.call(root.querySelectorAll('[data-scnpick]'), function (el) { el.classList.toggle('on', el.dataset.scnpick === sk); });      // 423번
     if (p) {
       [].forEach.call(p.querySelectorAll('[data-moldpick]'), function (el) { el.classList.toggle('on', el.dataset.moldpick === mo); });      // 408번
       [].forEach.call(p.querySelectorAll('[data-railpick]'), function (el) { el.classList.toggle('on', el.dataset.railpick === rl); });      // 410번
       var scns = $('scns'); if (scns) scns.innerHTML = sashOptsHtml();
     }
-    var b = $('scn'); if (b) b.classList.toggle('on', fln !== FLOOR_DEF || sh !== '#fbfaf7' || !moldOnNow() || !railOnNow());
+    var b = $('scn'); if (b) b.classList.toggle('on', sk !== 'apt' || fln !== sd.def || sh !== '#fbfaf7' || !moldOnNow() || !railOnNow());
   }
   function scnOpen(b) {
     SCNP = !!b;
@@ -2682,14 +2719,29 @@
   function houseSyncOut(scn, flr, sash, mold, rail) {
     if (GUEST || QUICK || typeof getHouseTaste !== 'function') return;
     var ht = getHouseTaste(); if (!ht || typeof ht !== 'object') return;
-    if (flr != null) ht.floor = flrNum(flr);
+    var sk = scn ? scnParse(scn) : null;
+    if (sk) ht.view = sk;      // 423번: 같은 집 다른 방도 창밖 세트 상속
+    if (flr != null) ht.floor = flrNum(flr, sk || scnNow());
     if (sash && hexOk(sash)) ht.sash = hexOk(sash);
     if (typeof mold === 'boolean') ht.mold = mold;      // 408번: 같은 집 다른 방도 몰딩 선택 상속
     if (typeof rail === 'boolean') ht.rail = rail;      // 410번: 같은 집 다른 방도 창밖 3D 난간 선택 상속
   }
+  function setScn(v) {      // 423번(결정 #680 · #681): 창밖 세트 전환 + 세트별 마지막 층수 기억/복원
+    var cur = scnNow(), next = scnParse(v) || 'apt';
+    if (cur === next && C.scn === next) return;
+    SCN_FLR[cur] = flrNow();
+    C.scn = next; C.scnHand = true;
+    var fln = flrNum(SCN_FLR[next], next);
+    C.flr = fln; SCN_FLR[next] = fln;
+    if (!C.nlaHand) C.nla = flrNla(fln);
+    houseSyncOut(next, fln, null); nlPaint(); LT.sig = '';
+    if (kindNow() === 'blind') blindsGeo();
+    scnPaint(); paintHead(); if (S.step === 'measure') paintPanel();
+    if (ALIVE) { ltAll(); invalidate(); }
+  }
   function setFloor(v, live) {
-    var fln = flrNum(v);
-    C.flr = fln; if (!C.nlaHand) C.nla = flrNla(fln);
+    var sk = scnNow(), fln = flrNum(v, sk);
+    C.flr = fln; SCN_FLR[sk] = fln; if (!C.nlaHand) C.nla = flrNla(fln);
     houseSyncOut(null, fln, null); nlPaint(); LT.sig = '';
     if (!live && kindNow() === 'blind') blindsGeo();
     scnPaint();
@@ -3418,7 +3470,7 @@
       }
     }
     return out.sync({
-      azDeg: sk[0], elDeg: sk[1], faceDeg: wall0FaceDeg(), hr: hr,
+      preset: scnNow(), azDeg: sk[0], elDeg: sk[1], faceDeg: wall0FaceDeg(), hr: hr,
       wxv: wxv, wxSun: wxSun, floor: flrNow(), bayX: bayOffsetM(),
       W: R.W, D: R.D, T: R.T, wallsMask: wMask || 1, winPts: pts, instant: !!instant
     });
@@ -6436,7 +6488,7 @@
       out.push(['box', '커튼박스', us.map(function (i) { var b = o.boxes[i]; return !b.on ? '없음' : us.length > 1 ? cm(o.R.H + b.h) + ' · ' + cm(b.d) + (b.len != null ? ' · ' + cm(b.len) : '') + side(i, b) : '있음 · 바닥에서 ' + cm(o.R.H + b.h) + ' · 깊이 ' + cm(b.d) + (b.len != null ? ' · 길이 ' + cm(b.len) : '') + side(i, b); }).join(' / ')]);      // 길이는 벽 끝까지가 아닐 때만
     }
     if (a.dir != null) out.push(['dir', '창 방향', dirName(a.dir)]);
-    if (a.view) out.push(['view', '층수', flrNum(o.C && o.C.flr) + '층']);
+    if (a.view) out.push(['view', '창밖 · 층수', scnDef(o.C && o.C.scn).n + ' · ' + flrNum(o.C && o.C.flr, o.C && o.C.scn) + '층']);
     if (o.wall != null && o.floor != null) { out.push(['color', '벽', sw('wall', o.wall)]); out.push(['color', '바닥', sw('floor', o.floor)]); }
     if (a.fur) out.push(['fur', '가구', o.items.length ? o.items.map(function (it) { return '<i style="background:' + (it.hex || HATCH_BG) + '"></i>' + TYPES[it.type].name; }).join(' ') : '없음']);
     return out;
@@ -6586,9 +6638,12 @@
     if (k === 'fur') { var fg = fgrpNow(); return '<div class="opts fgrp">' + FURG.map(function (g, i) { return '<button type="button" class="opt' + (i === fg ? ' on' : '') + '" data-fgrp="' + i + '"><span>' + g[0] + '</span></button>'; }).join('') + '</div><div class="chips fchips">' + FURG[fg][1].map(function (t) { return chipHtml('type', t, HATCH_BG, TYPES[t].name, ''); }).join('') + '</div>'; }      // 363번: 묶음 넷 + 그 묶음 가구만(15종이 한꺼번에 펼쳐져 위쪽이 안 보이던 것) · '큰 가구' 제목은 안 씀(누가 봐도 가구 — 사장님 12-04)      // 폰에서 못 잰 가구만 여기서 — 놓고 치수 · 색을 잰다
     if (k === 'dir') return h + optsHtml(k, OPT.dir, A.dir || (P && P.dir) || []);
     if (k === 'view') {
+      var skv = scnNow();
       return h
+        + '<p class="vsub">창밖 풍경</p>'
+        + scnBtnsHtml(skv)
         + '<p class="vsub">층수</p>'
-        + flrCtrlHtml(flrNow())
+        + flrCtrlHtml(flrNow(), scnMaxFlr(skv))
         + '<p class="vsub">창틀 색</p>'
         + '<div class="scns">' + sashOptsHtml() + '</div>';
     }
@@ -6683,7 +6738,7 @@
   function settleStep() { while (STEPS.indexOf(S.step) > 0 && !canStep(S.step)) S.step = STEPS[STEPS.indexOf(S.step) - 1]; }
   function undo() {
     var now = pack(), s; do { s = UNDO.pop(); } while (s && s === now); if (!s) { paintUI(); return; }
-    unpack(s); applySash(); syncOutside(true); settleStep(); S.q = firstOpen(S.step);
+    unpack(s); SCN_FLR[scnNow()] = flrNow(); applySash(); syncOutside(true); settleStep(); S.q = firstOpen(S.step);
     refit(); layout(); sharesDirty = true; render();
   }
   function curNext() {      // 고르기의 다음 — 이중 커튼은 겉커튼 → 속커튼, 마지막은 완료(공간 화면으로)
@@ -7088,7 +7143,7 @@
     }
     if (k === 'dir' && A.dir == null) { keep(); A.dir = []; sunIn(); }      // 263번
     if (k === 'fur' && BLD && P && P.furs && !A.fur) { keep(); var fz = P.furs; P.furs = null; fz.forEach(function (t) { var it = addFur(t.t, null, null, t.w && t.d && t.h ? t : null); if (t.hex && !it.hex) { it.hex = t.hex; it.cn = t.cn || '측정한 색'; } }); buildFurs(); sharesDirty = true; render(); return; }      // 263번: 짓기 — 폰에서 잰 가구는 '다음'을 누르면 솟아오르고, 한 번 더 누르면 마침
-    if (k === 'view' && !A.view) { keep(); A.view = true; houseSyncOut(null, flrNow(), sashHexNow()); }
+    if (k === 'view' && !A.view) { keep(); A.view = true; houseSyncOut(scnNow(), flrNow(), sashHexNow()); }
     if (k === 'fur' && !A.fur) { keep(); A.fur = true; }
     if (k && !answered(k)) return;      // 답이 있어야 넘어간다
     nx = firstOpen(S.step);
@@ -7512,6 +7567,7 @@
     if (t.closest('#r3d-kindbtn')) { S.kopen = !S.kopen; paintUI(); return; }      // 구성 바꾸기 — 네 구성이 펼쳐진다(다시 누르면 접힌다)
     if (pk) { keep(); var cb0 = CB(); szOf(cb0.key).pok = clamp(cb0.pok + (+pk.dataset.pok), cb0.minPok, POKMAX); S.pokHand = true; if (FIN) FIN.hand = true; layout(); sharesDirty = true; render(); return; }      // 370·396번
     if (t.closest('#r3d-scn')) { scnOpen(!SCNP); return; }      // 384·420번: 층수 · 창틀 · 몰딩 · 난간 작은 창 열기/닫기
+    var spk = t.closest('[data-scnpick]'); if (spk) { keep(); setScn(spk.dataset.scnpick); return; }      // 423번: 창밖 세트 전환
     var fsp = t.closest('[data-flrstep]'); if (fsp) { keep(); setFloor(flrNow() + (+fsp.dataset.flrstep), false); return; }
     var shk = t.closest('[data-sashpick]'); if (shk) { keep(); setSash(shk.dataset.sashpick); return; }
     var mpk = t.closest('[data-moldpick]'); if (mpk) { keep(); setMold(mpk.dataset.moldpick === '1'); return; }      // 408번
@@ -7747,13 +7803,17 @@
     SASH_MEAS = I.sash || null;
     if (restored) {
       if (A.view == null && (S.step === 'cur' || A.fur || S.items.length || (p && p.step === 'cur'))) A.view = true;      // 384번: 383번 이전 구 저장본 호환
+      C.scn = scnParse(C.scn) || 'apt';      // 423번: 옛 저장본 풍경 5종 자동 변환
       if (I.sash && hexOk(I.sash.hex) && !C.sashHand) C.sash = hexOk(I.sash.hex);
     } else {
       var ht0 = typeof getHouseTaste === 'function' ? getHouseTaste() : null;
-      var fInit = flrParse(C.flr);
+      var sInit = (C.scnHand ? scnParse(C.scn) : null) || scnParse(I.scn) || (ht0 && scnParse(ht0.view)) || 'apt';      // 423번
+      C.scn = sInit;
+      var fMax0 = scnMaxFlr(sInit);
+      var fInit = flrParse(C.flr, fMax0);
       if (fInit == null) {
-        fInit = flrParse(I.flr);
-        if (fInit == null && ht0 && ht0.floor != null) fInit = flrParse(ht0.floor);
+        fInit = flrParse(I.flr, fMax0);
+        if (fInit == null && ht0 && ht0.floor != null) fInit = flrParse(ht0.floor, fMax0);
       }
       if (fInit != null) { C.flr = fInit; if (!C.nlaHand) C.nla = flrNla(fInit); }
       if (!C.sashHand) {
@@ -7783,7 +7843,8 @@
     HG.sig = ''; clearTimeout(HG.t); clearTimeout(HG.nt); over.classList.remove('hgw', 'hgd'); HGK.forEach(function (k) { OV[k].classList.remove('hga', 'hgn'); });      // 292번
     if (!SLAT[bkNow()] && C.slit > 1) { C.slit = 1; SLV = 1; }      // 294번: 콤비 · 롤에는 '위로'가 없다
     ltReset(QLT ? I.guest.lt : (GUEST || QUICK ? null : C.lt));      // 293·397번: 멈춘 그림에 빛 조건(lt)이 있으면 그대로 적용
-    if (restored && C.flr != null) { var fRest = flrParse(C.flr); if (fRest != null) C.flr = fRest; }      // 420번: 옛 저장본 4단계 층수 자동 변환
+    if (restored && C.flr != null) { var fRest = flrParse(C.flr, scnMaxFlr(C.scn)); if (fRest != null) C.flr = fRest; }      // 420·423번: 옛 저장본 층수 자동 변환(세트별 범위 보정)
+    SCN_FLR = { apt: 12, villa: 3, mount: 9, city: 15 }; SCN_FLR[scnNow()] = flrNow();      // 423번: 세트별 마지막 층수 기억 초기화
     applySash(); scnOpen(false); ensureOutside();
     lastKind = kindKey(); buildFurs(); resize(); layout(); syncOutside(true); sharesDirty = true; render(false);
   }
@@ -7935,7 +7996,7 @@
   })();
   function peek() {      // 시험용 — 안을 들여다보기만(앱은 쓰지 않는다)
     return { S: S, C: C, A: A, R: R, P: P, V: V, WINS: WINS, BOXES: BOXES, DELTA: function () { return DELTA; }, LAYER: LAYER, kindNow: kindNow, CB: CB, BB: BB, groups: groups, place: place, setView: setView, goStep: goStep, nudge: nudge, sizeNow: sizeNow, lvNow: lvNow, bkNow: bkNow, partDone: partDone, num: function () { return NUM; }, panelNext: panelNext, keyPress: keyPress, curNext: curNext,
-      outside: function () { return OUT3D ? OUT3D.stats() : null; }, setFloor: setFloor, flrNow: flrNow, bayIdx: bayIdxNow,      // 420번 시험용
+      outside: function () { return OUT3D ? OUT3D.stats() : null; }, setScn: setScn, scnNow: scnNow, setFloor: setFloor, flrNow: flrNow, bayIdx: bayIdxNow,      // 420·423번 시험용
       sash: function () { return { hex: sashHexNow(), lineHex: '#' + sashLineMat.color.getHexString(), lineOp: sashLineMat.opacity }; },
       mold: function () { return { on: moldOnNow(), count: WALLS.reduce(function (a, w) { return a + w.mold.filter(function (m) { return m.visible; }).length; }, 0) }; },      // 408번 시험용
       portal: function () { var n = 0, rn = 0, rf = 0; for (var k in POOL) if (POOL[k] && POOL[k].kind === 'glass' && POOL[k].live && POOL[k].portal) { n++; if (POOL[k].pRail.visible) rn++; if (POOL[k].glRefl && POOL[k].glRefl.visible) rf++; } return { stencil: !!renderer.getContextAttributes().stencil, railOn: railOnNow(), portals: n, railsVis: rn, reflVis: rf, floor: flrNow() }; },      // 410·420번 시험용
@@ -8334,7 +8395,8 @@
       roomId: r.id != null ? r.id : null, peers: Array.isArray(o.peers) ? o.peers : czPeers,
       name: clean(r.name) || '공간', type: type, kind: kind, fixed: items.length > 0, layers: layers, build: !!o.build, blank: !!o.build && !m,      // 263번: 공간 추가에서 짓기 · blank = 폰 실측이 없는 공간(공간 · 창을 칸마다 적는다)
       room: [W, D, H], roomOk: roomOk, wins: wins, winsOk: winsOk, box: box, dir: dir,
-      flr: m && m.층수 != null ? flrParse(m.층수) : null,
+      scn: m && m.창밖 != null ? scnParse(m.창밖) : null,
+      flr: m && m.층수 != null ? flrParse(m.층수, scnMaxFlr(m && m.창밖)) : null,
       sash: sashOf(r, m),
       wall: surfOf(r, m, 'wall'), floor: surfOf(r, m, 'floor'), furs: furs, furCols: furCols,
       gaze: GAZE[r.privacy] || null, light: LIGHT[r.lightBlock] || null,
