@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261441';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261442';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -568,13 +568,13 @@
     return false;
   }
   var IS_TABLET = pbrDetectTablet();
-  renderer.setPixelRatio(IS_TABLET ? Math.min(window.devicePixelRatio || 1, 1.25) : Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(IS_TABLET ? Math.min(window.devicePixelRatio || 1, 1.55) : Math.min(window.devicePixelRatio || 1, 2));      // 412번: 태블릿 사양 여유 활용 선명도 격상
   THREE.ColorManagement.enabled = true;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.02;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;      // 412번: r187 통합 소프트 PCF + 2048px 반경 보정
   renderer.shadowMap.autoUpdate = false;
 
   var PBR_OPT = (function () {
@@ -1496,13 +1496,13 @@
     var pmrem = new THREE.PMREMGenerator(renderer), envRT = null, envKey = '', envRebuilds = 0, lastSyncArgs = null;
     var pbrDragging = false, pmremDirty = false, shadowDirty = false;
     var skyHemi = new THREE.HemisphereLight(0xf6f8fc, 0xede9e1, 0.55); scene.add(skyHemi);
-    var shadowRes = IS_TABLET ? 1024 : 2048;
+    var shadowRes = 2048;      // 412번: shadowMap.autoUpdate=false라 시점 회전 FPS 부담 0으로 태블릿도 2048px 선명한 그림자
     var sunLight = new THREE.DirectionalLight(0xfff4e2, 2.2);
     sunLight.castShadow = true; sunLight.shadow.mapSize.set(shadowRes, shadowRes);
     sunLight.shadow.camera.near = 0.8; sunLight.shadow.camera.far = 16.0;
     sunLight.shadow.camera.left = -3.4; sunLight.shadow.camera.right = 3.4;
     sunLight.shadow.camera.top = 3.2; sunLight.shadow.camera.bottom = -2.6;
-    sunLight.shadow.bias = -0.00055; sunLight.shadow.normalBias = 0.014; sunLight.shadow.radius = IS_TABLET ? 1.5 : 2.2;
+    sunLight.shadow.bias = -0.00035; sunLight.shadow.normalBias = 0.012; sunLight.shadow.radius = IS_TABLET ? 2.6 : 2.8;
     scene.add(sunLight, sunLight.target);
     var winSkyLight = new THREE.DirectionalLight(0xf4f7ff, 0.72); scene.add(winSkyLight, winSkyLight.target);
     var roomBounceLight = new THREE.DirectionalLight(0xf5f1ea, 0.36); scene.add(roomBounceLight, roomBounceLight.target);
@@ -2889,7 +2889,7 @@
   var LMLN = "\t\tif (uLmP[i].w < 0.0) continue;\n\t\tvec3 c = uLmP[i].xyz; float ln = 0.0, lf = 0.0;\n"
     + "\t\tif (float(i + 1) < uLmN && uLmP[i + 1].w < 0.0) { vec3 s = uLmP[i + 1].xyz - c; float sl = max(length(s), 0.0001); vec3 u = s / sl, pc = p - c; float tp = dot(pc, u), r = sqrt(max(dot(pc, pc) - tp * tp, 0.0) + " + LMS + "), a0 = atan(-tp / r), a1 = atan((sl - tp) / r);\n"
     + "\t\t\tln = -uLmP[i + 1].w / 1.5708 * ((a1 - a0) * 0.5 + (sin(2.0 * a1) - sin(2.0 * a0)) * 0.25) / r; lf = 1.0; c += u * clamp(tp, 0.0, sl); }\n";      // 381번(새 창 검토): 줄의 실제 길이만큼만 더함 — 줄 끝 · 먼 자리도 점 등을 촘촘히 늘어놓아 더한 값과 같게(∫cos² = θ/2 + sin2θ/4)      // LMS 등 바로 밑이 하얗게 타지 않게 · LMG 등빛 전체 세기('과하다 · 약하다'는 이 값 하나로) · LMDROP 우물천장 둘레가 내려온 깊이(m)
-  var LMP = { ok: SUN.ok, on: false, n: 0, sig: '', open: false, root: new THREE.Group(), glow: new THREE.MeshBasicMaterial({ color: 0xffffff }), coveGlow: new THREE.MeshBasicMaterial({ color: 0xffffff }), coveG: null, wellG: null, body: null, fan: null, trim: null, dark: null, darkE: null, mainE: [], coveE: [], glows: [] };
+  var LMP = { ok: SUN.ok, on: false, n: 0, sig: '', open: false, root: new THREE.Group(), glow: new THREE.MeshBasicMaterial({ color: 0xffffff }), coveGlow: new THREE.MeshBasicMaterial({ color: 0xffffff }), coveG: null, wellG: null, mainHaloG: null, mainHaloMat: null, wellHaloMat: null, coveHaloMat: null, body: null, fan: null, trim: null, dark: null, darkE: null, mainE: [], coveE: [], glows: [] };      // 412번: 국소 빛 번짐 슬롯
   LMP.root.visible = false; scene.add(LMP.root);
   var LMPU = { uLmP: { value: [] }, uLmA: { value: [] }, uLmN: { value: 0 }, uLmC: { value: new THREE.Vector3() }, uLmBox: { value: new THREE.Vector3(9, 9, 9) } };
   (function () { for (var i = 0; i < 32; i++) { LMPU.uLmP.value.push(new THREE.Vector4()); LMPU.uLmA.value.push(new THREE.Vector4(0, -1, 0, 1)); } })();
@@ -2954,9 +2954,26 @@
     LMP.glows.length = 0; LMP.mainE = E; LMP.coveE = CE; LMP.wellG = null;
     if (!LMP.body) {
       LMP.body = pbrStd('#F3F0EB', 0.55); LMP.trim = pbrStd('#DCD8D0', 0.45); LMP.fan = pbrStd('#EAE6DF', 0.45);
-      LMP.dark = pbrStd('#2A2826', 0.40, { metalness: 0.25 }); LMP.darkE = new THREE.LineBasicMaterial({ color: 0x161513, transparent: true, opacity: 0.45 });
+      LMP.dark = pbrStd('#2A2826', 0.40, { metalness: 0.25 }); LMP.darkE = new THREE.LineBasicMaterial({ color: 0x161513, transparent: true, opacity: 0.28 });
       LMP.glow.toneMapped = false; LMP.coveGlow.toneMapped = false;
+      var mkHaloRad = function () {
+        var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+        gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.28, 'rgba(255,255,255,0.45)'); gr.addColorStop(0.65, 'rgba(255,255,255,0.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+      };
+      var mkHaloLin = function () {
+        var c = document.createElement('canvas'); c.width = 64; c.height = 64; var x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 64);
+        gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.18)'); gr.addColorStop(0.82, 'rgba(255,255,255,0.62)'); gr.addColorStop(1, 'rgba(255,255,255,0.96)');
+        x.fillStyle = gr; x.fillRect(0, 0, 64, 64); x.globalCompositeOperation = 'destination-in';
+        var gx = x.createLinearGradient(0, 0, 64, 0); gx.addColorStop(0, 'rgba(0,0,0,0)'); gx.addColorStop(0.10, 'rgba(0,0,0,1)'); gx.addColorStop(0.90, 'rgba(0,0,0,1)'); gx.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = gx; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+      };
+      var hRad = mkHaloRad(), hLin = mkHaloLin();
+      LMP.mainHaloMat = new THREE.MeshBasicMaterial({ map: hRad, color: 0xfff0d8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      LMP.wellHaloMat = new THREE.MeshBasicMaterial({ map: hLin, color: 0xffe6be, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
+      LMP.coveHaloMat = new THREE.MeshBasicMaterial({ map: hLin, color: 0xffe2b4, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
     }
+    var mhG = new THREE.Group(); g.add(mhG); LMP.mainHaloG = mhG;
     var bds = [0, 1, 2, 3].map(function (i) { var b = bx(i); return b.k > 0.001 ? b.d : 0; });
     var x0 = -W / 2 + bds[3], x1 = W / 2 - bds[1], z0 = -D / 2 + bds[0], z1 = D / 2 - bds[2], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, cw = x1 - x0, cd = z1 - z0, mn = Math.min(cw, cd);
     var winAlongZ = !WINS.some(function (w) { return w.wall === 0 || w.wall === 2; }) && WINS.some(function (w) { return w.wall === 1 || w.wall === 3; });      // 창이 옆 벽(1·3)에만 있으면 2줄 방향을 x축으로 맞춤
@@ -2979,11 +2996,12 @@
       s.lineTo(-hw, -hh + rr); s.quadraticCurveTo(-hw, -hh, -hw + rr, -hh);
       return s;
     }
-    function downAt(x, y, z, p, k) {      // 슬림 3인치 매입등(외곽 화이트 트림 + 안쪽 깊이감 + 발광부)
+    function downAt(x, y, z, p, k) {      // 슬림 3인치 매입등(외곽 화이트 트림 + 안쪽 깊이감 + 발광부 + 412번 천장 빛 번짐)
       em(x, y - 0.02, z, p, DN, k || 2.5);
       solid(new THREE.CylinderGeometry(0.052, 0.052, 0.005, 20), LMP.body, x, y - 0.0025, z, 35);
       put(new THREE.Mesh(new THREE.CylinderGeometry(0.039, 0.037, 0.006, 20), LMP.trim), x, y - 0.004, z);
       glow(new THREE.CircleGeometry(0.035, 20), x, y - 0.0085, z);
+      var dh = glow(new THREE.PlaneGeometry(0.46, 0.46), x, y - 0.0025, z, LMP.mainHaloMat, mhG); dh.renderOrder = 1;
     }
     function sideRows(nEach, off, y, p, k, inset) {      // 양쪽 벽 2줄 매입등(창과 수직인 두 벽을 따라 나란히 · 소형 방 자동 축소)
       var pts = [], j, t, span = winAlongZ ? cw : cd, cross = winAlongZ ? cd : cw;
@@ -3017,6 +3035,7 @@
         var bodyG = new THREE.ExtrudeGeometry(rrShape(mw, md, mr), { depth: mh, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 12 });
         var bodyM = solid(bodyG, LMP.body, mx0, H - 0.006, mz0, 28); bodyM.rotation.x = Math.PI / 2;
         glow(new THREE.ShapeGeometry(rrShape(mw - bz * 2, md - bz * 2, Math.max(0.02, mr - bz)), 12), mx0, H - 0.006 - mh - 0.005, mz0);
+        var mh0 = glow(new THREE.PlaneGeometry(mw * 1.75, md * 1.75), mx0, H - 0.003, mz0, LMP.mainHaloMat, mhG); mh0.renderOrder = 1;      // 412번
         em(mx0, H - 0.06, mz0, pm0, DN, 1); em(mx0, H - 0.09, mz0, pm0 * 0.11, UP0, 1);
       }
     } else if (cf === 1) {      // ② 엣지등(초슬림 직사각 LED, 대형 공간 2등) + 벽면 포인트 매입등(공간 길이 비례 2~12구)
@@ -3033,6 +3052,7 @@
         var ebG = new THREE.ExtrudeGeometry(rrShape(bxw, bzd, er), { depth: eh, bevelEnabled: false, curveSegments: 8 });
         var ebM = solid(ebG, LMP.body, ex1, H - 0.001, ez1, 28); ebM.rotation.x = Math.PI / 2;
         glow(new THREE.ShapeGeometry(rrShape(bxw - ebz * 2, bzd - ebz * 2, Math.max(0.01, er - ebz)), 8), ex1, H - eh - 0.003, ez1);
+        var mh1 = glow(new THREE.PlaneGeometry(bxw * 1.65, bzd * 1.85), ex1, H - 0.0025, ez1, LMP.mainHaloMat, mhG); mh1.renderOrder = 1;      // 412번
         if (!winAlongZ) emL(new THREE.Vector3(ex1 - hl, H - 0.04, ez1), new THREE.Vector3(ex1 + hl, H - 0.04, ez1), pm1 / (2 * hl), DN, 1.1);
         else emL(new THREE.Vector3(ex1, H - 0.04, ez1 - hl), new THREE.Vector3(ex1, H - 0.04, ez1 + hl), pm1 / (2 * hl), DN, 1.1);
         em(ex1, H - 0.08, ez1, pm1 * 0.08, UP0, 1);
@@ -3057,6 +3077,11 @@
           sg.position.set((t[0] + t[2]) / 2 + t[4] * 0.004, H - c + 0.024, (t[1] + t[3]) / 2 + t[5] * 0.004);
           sg.rotation.y = t[4] ? (t[4] > 0 ? Math.PI / 2 : -Math.PI / 2) : (t[5] > 0 ? 0 : Math.PI);
           sg.raycast = function () {}; sg.userData.noSun = true; wg.add(sg);
+          var wh = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.1, len - 0.02), 0.36), LMP.wellHaloMat);      // 412번: 우물천장 안쪽 천장 빛 번짐
+          wh.position.set((t[0] + t[2]) / 2 + t[4] * 0.18, H - 0.004, (t[1] + t[3]) / 2 + t[5] * 0.18);
+          wh.rotation.order = 'YXZ'; wh.rotation.x = Math.PI / 2;
+          wh.rotation.y = t[4] ? (t[4] > 0 ? Math.PI / 2 : -Math.PI / 2) : (t[5] > 0 ? 0 : Math.PI);
+          wh.raycast = function () {}; wh.userData.noSun = true; wh.renderOrder = 1; wg.add(wh);
         });
         var wellArea = (ix1 - ix0) * (iz1 - iz0);
         em(cx, H - 0.02, cz, q.bounce * 1.18 * clamp(wellArea / 6, 0.72, 1.95), DN, 0.8);      // 실링팬 없이 넓게 되비추는 우물천장 간접 반사광
@@ -3109,6 +3134,17 @@
       emLTo(CE, L2W(wi, sg.a + 0.03, y, z).clone(), L2W(wi, sg.b - 0.03, y, z).clone(), LMCOVE_P, ax, 1.45);
       var c0 = L2W(wi, (sg.a + sg.b) / 2, y + 0.024, z).clone(), st = glow(new THREE.PlaneGeometry(len, 0.022), c0.x, c0.y, c0.z, LMP.coveGlow, cg);
       st.rotation.set(Math.PI / 2, 0, wi % 2 ? Math.PI / 2 : 0);
+      // 412번: 커튼박스 간접등 천장 앞쪽 + 박스 안쪽 따뜻한 빛 번짐(원단 정면 색 정확도 비간섭)
+      var cwD = 0.38, cPos = L2W(wi, (sg.a + sg.b) / 2, H - 0.003, (on ? bds[wi] : 0.04) + cwD * 0.5).clone();
+      var cWash = new THREE.Mesh(new THREE.PlaneGeometry(len, cwD), LMP.coveHaloMat);
+      cWash.position.copy(cPos); cWash.rotation.order = 'YXZ'; cWash.rotation.x = Math.PI / 2; cWash.rotation.y = [0, -Math.PI / 2, Math.PI, Math.PI / 2][wi];
+      cWash.raycast = function () {}; cWash.userData.noSun = true; cWash.renderOrder = 1; cg.add(cWash);
+      if (on && b.h * b.k > 0.04) {
+        var bh0 = b.h * b.k, inPos = L2W(wi, (sg.a + sg.b) / 2, H + bh0 * 0.5, 0.004).clone();
+        var inWash = new THREE.Mesh(new THREE.PlaneGeometry(len, bh0), LMP.coveHaloMat);
+        inWash.position.copy(inPos); inWash.rotation.y = [0, -Math.PI / 2, Math.PI, Math.PI / 2][wi]; inWash.rotation.z = Math.PI;
+        inWash.raycast = function () {}; inWash.userData.noSun = true; inWash.renderOrder = 1; cg.add(inWash);
+      }
     });
     LMP.n = E.length + CE.length;
     if (typeof moldUpdate === 'function') moldUpdate();      // 408번: 우물천장(cf=3) ↔ 평천장 전환 시 몰딩 높이 맞춤
@@ -3147,6 +3183,10 @@
     LMP.coveGlow.color.setRGB(M[0] * 0.93 + (Math.min(1, Lc[0] * 1.06) - M[0] * 0.93) * tc, M[1] * 0.93 + (Math.min(1, Lc[1] * 1.06) - M[1] * 0.93) * tc, M[2] * 0.93 + (Math.min(1, Lc[2] * 1.06) - M[2] * 0.93) * tc);      // 389번: 커튼박스 간접등 발광 띠
     if (LMP.wellG) LMP.wellG.visible = t > 0.005;
     if (LMP.coveG) LMP.coveG.visible = tc > 0.005;
+    if (LMP.mainHaloG) LMP.mainHaloG.visible = t > 0.005;
+    if (LMP.mainHaloMat) { LMP.mainHaloMat.color.setRGB(Lc[0], Lc[1], Lc[2]); LMP.mainHaloMat.opacity = t * (S.night ? 0.30 : 0.07); }      // 412번
+    if (LMP.wellHaloMat) { LMP.wellHaloMat.color.setRGB(Lc[0], Lc[1], Lc[2]); LMP.wellHaloMat.opacity = t * (S.night ? 0.36 : 0.10); }
+    if (LMP.coveHaloMat) { LMP.coveHaloMat.color.setRGB(Math.min(1, Lc[0] * 1.04), Lc[1] * 0.96, Lc[2] * 0.86); LMP.coveHaloMat.opacity = tc * (S.night ? 0.44 : 0.13); }
     LMP.root.visible = live && cam.position.y < R.H - 0.05;      // 등 · 우물천장 · 실링팬 · 마그네틱 레일은 천장 아래에서 볼 때만
   }
   function sunPass() {      // 햇빛 판을 그린다 — 해를 받는 면만 같은 자리에 한 번 더(나머지는 잠깐 안 그림)
@@ -3180,6 +3220,54 @@
   function gshAt(w, d, x, z, k) { var m = new THREE.Mesh(GSHGEO, gshMat(k)); m.rotation.x = -Math.PI / 2; m.scale.set(w * 1.1 + 0.1, d * 1.1 + 0.1, 1); m.position.set(x, 0.002, z); m.renderOrder = 1; return m; }
   var modelMat = pbrStd(MODEL, 0.88);
   var wallMat = pbrStd(MODEL, 0.88, { side: THREE.DoubleSide });
+  // 412번: 실내 모서리 구석 그림자(AO) 공용 텍스처·재질·빌더 (색 정확도·햇빛·클릭 비간섭)
+  var aoStripTex = (function () {
+    var c = document.createElement('canvas'); c.width = 4; c.height = 64; var g = c.getContext('2d'), img = g.createImageData(4, 64), d = img.data, y, x, t, a, idx;
+    for (y = 0; y < 64; y++) {
+      t = 1 - y / 63; a = Math.round(Math.pow(1 - t, 2.3) * 255);      // v=0(y=63) 모서리 진함 → v=1(y=0) 투명
+      for (x = 0; x < 4; x++) { idx = (y * 4 + x) * 4; d[idx] = 28; d[idx + 1] = 24; d[idx + 2] = 20; d[idx + 3] = a; }
+    }
+    g.putImageData(img, 0, 0); var tx = new THREE.CanvasTexture(c); tx.wrapS = THREE.ClampToEdgeWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; return tx;
+  })();
+  var aoWallMat = new THREE.MeshBasicMaterial({ map: aoStripTex, transparent: true, opacity: 0.15, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide });      // 412번 보완: 바닥·천장 AO 면 방향과 무관하게 보이게
+  var aoBoxMat = new THREE.MeshBasicMaterial({ map: aoStripTex, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  var cordMat = pbrStd('#C4BEB4', 0.34, { metalness: 0.32 });      // 412번: 블라인드 조절 줄(새틴 메탈 구슬줄·추)
+  function mkAOQuads(list) {      // 각 항목: [ax,ay,az, bx,by,bz, cx,cy,cz, dx,dy,dz] (a-b 모서리 v=0, c-d 끝 v=1)
+    var n = list.length; if (!n) return new THREE.BufferGeometry();
+    var P = new Float32Array(n * 12), U = new Float32Array(n * 8), I = new Uint16Array(n * 6), i, q, vo, po, uo, io;
+    for (i = 0; i < n; i++) {
+      q = list[i]; vo = i * 4; po = vo * 3; uo = vo * 2; io = i * 6;
+      P[po] = q[0]; P[po + 1] = q[1]; P[po + 2] = q[2]; P[po + 3] = q[3]; P[po + 4] = q[4]; P[po + 5] = q[5];
+      P[po + 6] = q[6]; P[po + 7] = q[7]; P[po + 8] = q[8]; P[po + 9] = q[9]; P[po + 10] = q[10]; P[po + 11] = q[11];
+      U[uo] = 0; U[uo + 1] = 0; U[uo + 2] = 1; U[uo + 3] = 0; U[uo + 4] = 1; U[uo + 5] = 1; U[uo + 6] = 0; U[uo + 7] = 1;
+      I[io] = vo; I[io + 1] = vo + 1; I[io + 2] = vo + 2; I[io + 3] = vo; I[io + 4] = vo + 2; I[io + 5] = vo + 3;
+    }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
+  }
+  function mkTrackGeo(vw) {      // 412번: 슬림 알루미늄 커튼 레일 단면(위 플랜지 + 본체 + 양끝 6mm 마감 캡)
+    return mergeBoxesGeo([[vw, 0.003, 0.024, 0, 0.0055, 0], [vw, 0.011, 0.017, 0, -0.001, 0], [0.006, 0.013, 0.020, -vw / 2, -0.0005, 0], [0.006, 0.013, 0.020, vw / 2, -0.0005, 0]]);
+  }
+  function mkCassetteGeo(w, ch, cd, curved) {      // 412번: 둥근 전면 블라인드 카세트(콤비·롤) / 베벨 밸런스(우드·알루)
+    var hw = Math.max(0.04, w), hh = ch / 2, hd = cd / 2, s = new THREE.Shape();
+    if (curved) {
+      s.moveTo(-hd, -hh); s.lineTo(hd * 0.45, -hh); s.quadraticCurveTo(hd, -hh, hd, 0); s.quadraticCurveTo(hd, hh, hd * 0.45, hh); s.lineTo(-hd, hh); s.closePath();
+    } else {
+      var r = Math.min(0.005, hh * 0.35, hd * 0.35);
+      s.moveTo(-hd + r, -hh); s.lineTo(hd - r, -hh); s.quadraticCurveTo(hd, -hh, hd, -hh + r); s.lineTo(hd, hh - r); s.quadraticCurveTo(hd, hh, hd - r, hh); s.lineTo(-hd + r, hh); s.quadraticCurveTo(-hd, hh, -hd, hh - r); s.lineTo(-hd, -hh + r); s.quadraticCurveTo(-hd, -hh, -hd + r, -hh);
+    }
+    var g = new THREE.ExtrudeGeometry(s, { depth: hw, bevelEnabled: false, curveSegments: curved ? 10 : 4 });
+    g.translate(0, 0, -hw / 2); g.rotateY(Math.PI / 2); g.computeVertexNormals(); return g;
+  }
+  function mkBotBarGeo(w) {      // 412번: 콤비·롤 블라인드 둥근 하단 추 바
+    var s = new THREE.Shape(), rx = 0.007, ry = 0.011;
+    s.moveTo(-rx, -ry * 0.4); s.quadraticCurveTo(-rx, -ry, 0, -ry); s.quadraticCurveTo(rx, -ry, rx, -ry * 0.4); s.lineTo(rx, ry * 0.4); s.quadraticCurveTo(rx, ry, 0, ry); s.quadraticCurveTo(-rx, ry, -rx, ry * 0.4); s.closePath();
+    var g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.05, w), bevelEnabled: false, curveSegments: 8 });
+    g.translate(0, 0, -Math.max(0.05, w) / 2); g.rotateY(Math.PI / 2); g.computeVertexNormals(); return g;
+  }
+  function mkCordGeo(len) {      // 412번: 블라인드 우측 조절 줄(2줄 고리 + 하단 원통 추)
+    var L = clamp(len, 0.28, 1.35);
+    return mergeBoxesGeo([[0.0024, L, 0.0024, -0.005, -L / 2, 0], [0.0024, L, 0.0024, 0.005, -L / 2, 0], [0.013, 0.044, 0.013, 0, -L - 0.018, 0]]);
+  }
   var idMats = {};
   function idMat(n, both) {      // 1 벽 · 2 바닥 · 3 커튼 · 4~ 가구
     var key = n + (both ? 'b' : '');
@@ -3569,11 +3657,13 @@
   var slab = mesh(modelMat), slabE = lines(); slab.add(slabE); scene.add(slab);
   var floorP = new Paint(false), floorM = mesh(floorP.mat), floorE = lines(), floorId = mesh(idMat(2), 1);
   floorM.receiveShadow = true;
-  floorM.rotation.x = floorId.rotation.x = -Math.PI / 2; floorM.position.y = floorId.position.y = 0.001; floorM.add(floorE); scene.add(floorM, floorId);
+  var floorAO = mesh(aoWallMat); floorAO.position.z = 0.0005; floorAO.userData.noSun = true; floorAO.raycast = function () {};      // 412번: 바닥 둘레 구석 그림자
+  floorM.rotation.x = floorId.rotation.x = -Math.PI / 2; floorM.position.y = floorId.position.y = 0.001; floorM.add(floorE, floorAO); scene.add(floorM, floorId);
   var ceilP = new Paint(false, { wall: true, ceil: true }), ceil = mesh(ceilP.mat), ceilE = lines(), ceilId = mesh(idMat(1), 1);
 
   ceil.receiveShadow = true;
-  ceil.rotation.x = ceilId.rotation.x = Math.PI / 2; ceil.add(ceilE); scene.add(ceil, ceilId);
+  var ceilAO = mesh(aoWallMat); ceilAO.position.z = 0.0015; ceilAO.userData.noSun = true; ceilAO.raycast = function () {};      // 412번: 천장 둘레 구석 그림자
+  ceil.rotation.x = ceilId.rotation.x = Math.PI / 2; ceil.add(ceilE, ceilAO); scene.add(ceil, ceilId);
   var roofShMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });      // 405번: 카메라에는 투명하지만 천장·숨겨진 벽도 햇빛 그림자를 막아 창문으로만 빛이 들게
   var roofSh = mesh(roofShMat); roofSh.castShadow = true; roofSh.receiveShadow = false; roofSh.renderOrder = -1; scene.add(roofSh);
 
@@ -3585,9 +3675,11 @@
     w.face = mesh(w.p.mat); w.face.receiveShadow = true; w.faceE = lines(); w.face.add(w.faceE);
     w.base = [mesh(modelMat), mesh(modelMat)]; w.base[0].receiveShadow = w.base[1].receiveShadow = true; w.baseE = [lines(), lines()];
     w.base[0].add(w.baseE[0]); w.base[1].add(w.baseE[1]);
+    w.ao = mesh(aoWallMat); w.ao.userData.noSun = true; w.ao.raycast = function () {};      // 412번: 벽 모서리·걸레받이·천장 경계 구석 그림자
+    w.aoBox = mesh(aoBoxMat); w.aoBox.userData.noSun = true; w.aoBox.raycast = function () {};      // 412번: 커튼박스 안쪽 깊은 구석 그림자
     w.mold = [];      // 408번: 천장·커튼박스 슬림 평몰딩 조각(w.vis 자식으로 앞벽 숨김 자동 연동)
     w.id = mesh(idMat(1), 1);
-    w.vis.add(w.body, w.face, w.base[0], w.base[1]); scene.add(w.vis, w.shBody, w.id);
+    w.vis.add(w.body, w.face, w.base[0], w.base[1], w.ao, w.aoBox); scene.add(w.vis, w.shBody, w.id);
     return w;
   });
 
@@ -3606,7 +3698,7 @@
   var gripMat = pbrStd('#C9C8C3', 0.30, { metalness: 0.55 }), gripDark = pbrStd('#4A4744', 0.42, { metalness: 0.35 });
   var tickMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0 });      // 408번: 프레넬 유리 반사 도입으로 만화 빗금 숨김
   var patchMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
-  var railMat = pbrStd('#FFFFFF', 0.38);
+  var railMat = pbrStd('#F6F4EF', 0.32, { metalness: 0.16 });      // 412번: 새틴 알루미늄 화이트 레일·카세트
   var SHMATS = [];      // 속커튼 — 벌마다 제 재료(비침을 폭마다 다르게 그리는 덮개 그림을 가진다)
   // 벽마다 창 · 커튼 · 블라인드가 붙는 자리 — 벽 가운데 바닥이 원점, x는 벽을 따라, z는 방 안쪽으로
   var WG = [0, 1, 2, 3].map(function () { var g = new THREE.Group(); scene.add(g); return g; });
@@ -3705,6 +3797,7 @@
     var shMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(SHEER0), roughness: 0.85, metalness: 0.0, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }); SHMATS.push(shMat);
     var o = { kind: 'set', l: mkDrape(), r: mkDrape(), sh: mesh(shMat), shBase: shMat, shPbrSig: '', shF: lines(foldMat), shE: lines(foldMat), shH: mesh(shMat), shHL: lines(stitchMat), shId: mesh(idMat(3, true), 3), rail: mesh(railMat), railE: lines(), rail2: mesh(railMat), rail2E: lines(), zone: mesh(idMat(3), 2), actx: acv.getContext('2d'), atex: atex, asig: '' };
     o.sh.receiveShadow = true; o.sh.castShadow = false; o.shH.visible = false;
+    o.railE.visible = o.rail2E.visible = false;      // 412번: 3D 프로필 레일은 검은 모형 선 없이 PBR 음영
     o.sh.add(o.shF, o.shE, o.shH, o.shHL, o.shId); o.sh.userData.hit = 'curtain'; o.rail.add(o.railE); o.rail2.add(o.rail2E);
     o.gl = gshAt(1, 1, 0, 0, 1.1); o.gr = gshAt(1, 1, 0, 0, 1.1); o.gs = gshAt(1, 1, 0, 0, 0.6); o.gs2 = gshAt(1, 1, 0, 0, 0.6);
     return o;
@@ -3721,8 +3814,10 @@
     b.tp = mesh(b.tpMat); b.tp.castShadow = true; b.tp.receiveShadow = true; b.tp.visible = false;
     b.hit = mesh(new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })); b.hit.userData.hit = 'curtain';
     b.ov = mesh(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false })); b.ov.renderOrder = 3; b.ov.position.z = 0.0006;
-    b.m.add(b.f, b.e, b.id, b.sm, b.m4, b.m2, b.tp, b.ov, b.hit);
-    b.cas = mesh(railMat); b.cas.castShadow = true; b.cas.receiveShadow = true; b.casE = lines(); b.cas.add(b.casE); b.zone = mesh(idMat(3), 2); return b;
+    b.botBar = mesh(railMat); b.botBar.castShadow = true; b.botBar.receiveShadow = true; b.botBar.visible = false;      // 412번: 콤비·롤 입체 하단 바
+    b.cord = mesh(cordMat); b.cord.userData.noSun = true; b.cord.raycast = function () {}; b.cord.visible = false;      // 412번: 우측 조절 줄
+    b.m.add(b.f, b.e, b.id, b.sm, b.m4, b.m2, b.tp, b.ov, b.hit, b.botBar, b.cord);
+    b.cas = mesh(railMat); b.cas.castShadow = true; b.cas.receiveShadow = true; b.casE = lines(); b.casE.visible = false; b.cas.add(b.casE); b.zone = mesh(idMat(3), 2); return b;
   }
   function hideP(o) {
     if (o.kind === 'set') { o.l.m.visible = o.r.m.visible = o.sh.visible = o.rail.visible = o.rail2.visible = o.zone.visible = o.gl.visible = o.gr.visible = o.gs.visible = o.gs2.visible = false; o.dr = o.sr = null; }      // 351번 · 388번: 바닥 음영 · 러너 이력 정리
@@ -4824,8 +4919,17 @@
     }
     b.f.material = K.strong ? hemMat : foldMat;
     setLines(b.f, sl); setLines(b.e, ed);
-    setGeo(b.cas, new THREE.BoxGeometry(Math.min(bb.w + 0.02, L - 0.006), bb.ch, bb.cd)); b.cas.position.set(bb.cx, bb.top + bb.ch / 2, bb.zo); setEdges(b.casE, b.cas.geometry);
+    var casW = Math.min(bb.w + 0.02, L - 0.006);      // 412번: 둥근 상단 카세트 + 입체 하단 바 + 조절 줄
+    setGeo(b.cas, mkCassetteGeo(casW, bb.ch, bb.cd, !SL)); b.cas.position.set(bb.cx, bb.top + bb.ch / 2, bb.zo);
     var curHexB = LAYER.blind && LAYER.blind.hex; if (K.own && curHexB) { if (!b.pc) b.pc = new Paint(false); b.pc.set(curHexB, false); b.pc.mat.roughness = kn === 'wood' ? 0.48 : 0.30; b.pc.mat.metalness = kn === 'alu' ? 0.55 : 0.0; b.cas.material = b.pc.mat; } else { b.cas.material = railMat; }      // 403번
+    if (b.botBar) {
+      b.botBar.visible = !SL && bb.h > 0.04;
+      if (b.botBar.visible) { setGeo(b.botBar, mkBotBarGeo(vbw + 0.004)); b.botBar.position.set(0, -by + 0.011, K.band ? -CGAP * 0.5 : 0); b.botBar.material = b.cas.material; }
+    }
+    if (b.cord) {
+      b.cord.visible = bb.full > 0.35;
+      if (b.cord.visible) { setGeo(b.cord, mkCordGeo(bb.full * 0.68)); b.cord.position.set(hx + 0.006, by, Math.min(bb.cd * 0.25, 0.014)); }
+    }
     setGeo(b.zone, new THREE.PlaneGeometry(vbw, bb.full)); b.zone.position.set(bb.cx, bb.top - bb.full / 2, bb.zo);
   }
   function hemGo() {      // 시접 ↔ 리드밴드 — 박은 선이 아랫단으로 내려가며 사라지고, 아랫단에서 올라온다. 겉지 · 속지가 저마다(19판)
@@ -4990,8 +5094,22 @@
     setGeo(slab, new THREE.BoxGeometry(W + 2 * T, 0.06, D + 2 * T)); slab.position.y = -0.031; setEdges(slabE, slab.geometry);
     setGeo(roofSh, new THREE.BoxGeometry(W + 2 * T, 0.06, D + 2 * T)); roofSh.position.set(0, H + 0.031, 0);      // 405번: 닫힌 천장·커튼박스 상부 그림자 차단판
     var fg = new THREE.PlaneGeometry(W, D); setGeo(floorM, fg); floorId.geometry = fg; setEdges(floorE, fg); floorE.position.z = 0.001; floorP.size(W, D);
+    var fAw = Math.min(0.28, W * 0.14, D * 0.14);      // 412번: 바닥 4면 벽 경계 구석 그림자
+    setGeo(floorAO, mkAOQuads([
+      [-W / 2, D / 2, 0, W / 2, D / 2, 0, W / 2, D / 2 - fAw, 0, -W / 2, D / 2 - fAw, 0],
+      [W / 2, -D / 2, 0, -W / 2, -D / 2, 0, -W / 2, -D / 2 + fAw, 0, W / 2, -D / 2 + fAw, 0],
+      [-W / 2, -D / 2, 0, -W / 2, D / 2, 0, -W / 2 + fAw, D / 2, 0, -W / 2 + fAw, -D / 2, 0],
+      [W / 2, D / 2, 0, W / 2, -D / 2, 0, W / 2 - fAw, -D / 2, 0, W / 2 - fAw, D / 2, 0]
+    ]));
     var bds = [0, 1, 2, 3].map(function (i) { var b = bx(i); return b.k > 0.001 ? b.d : 0; });      // 커튼박스가 있는 벽 앞에서는 천장이 끊긴다
     var cw = W - bds[1] - bds[3], cd = D - bds[0] - bds[2], cg = new THREE.PlaneGeometry(cw, cd); setGeo(ceil, cg); ceilId.geometry = cg; setEdges(ceilE, cg); ceilE.position.z = 0.001;
+    var cAw = Math.min(0.26, cw * 0.14, cd * 0.14);      // 412번: 천장 4면 모서리 구석 그림자
+    setGeo(ceilAO, mkAOQuads([
+      [-cw / 2, cd / 2, 0, cw / 2, cd / 2, 0, cw / 2, cd / 2 - cAw, 0, -cw / 2, cd / 2 - cAw, 0],
+      [cw / 2, -cd / 2, 0, -cw / 2, -cd / 2, 0, -cw / 2, -cd / 2 + cAw, 0, cw / 2, -cd / 2 + cAw, 0],
+      [-cw / 2, -cd / 2, 0, -cw / 2, cd / 2, 0, -cw / 2 + cAw, cd / 2, 0, -cw / 2 + cAw, -cd / 2, 0],
+      [cw / 2, cd / 2, 0, cw / 2, -cd / 2, 0, cw / 2 - cAw, -cd / 2, 0, cw / 2 - cAw, cd / 2, 0]
+    ]));
     ceil.position.set((bds[3] - bds[1]) / 2, H, (bds[0] - bds[2]) / 2); ceilId.position.copy(ceil.position); ceilP.size(cw, cd);
     var defs = [[0, 0, 1, 0, -D / 2, W, 0], [-1, 0, 0, W / 2, 0, D, -Math.PI / 2], [0, 0, -1, 0, D / 2, W, Math.PI], [1, 0, 0, -W / 2, 0, D, Math.PI / 2]];
     var kh = 0.08, kt = 0.012;
@@ -5034,6 +5152,29 @@
         var bc = new THREE.PlaneGeometry(bl2, bd); setGeo(q.cap, bc); q.cap.position.set(bm2, H + bh, bd / 2); q.capId.geometry = bc; q.capId.position.set(bm2, H + bh, bd / 2);
         var bn = new THREE.PlaneGeometry(bd, bh); setGeo(q.end[0], bn); q.end[1].geometry = bn; q.end[0].position.set(ba + 0.001, H + bh / 2, bd / 2); q.end[1].position.set(bb2 - 0.001, H + bh / 2, bd / 2);
       }
+      // 412번: 벽 세로 코너 + 걸레받이 위 + 천장 경계 구석 그림자(창 구멍 회피)
+      var wAO = [], wBAO = [], zAO = 0.0024, cW0 = Math.min(0.24, len * 0.14);
+      var minXL = len / 2, maxXR = -len / 2, maxWT = 0;
+      holes.forEach(function (h0) { if (h0[0] < minXL) minXL = h0[0]; if (h0[1] > maxXR) maxXR = h0[1]; if (h0[3] > maxWT) maxWT = h0[3]; });
+      var awL = holes.length ? Math.min(cW0, Math.max(0, minXL - (-len / 2) - 0.01)) : cW0;
+      var awR = holes.length ? Math.min(cW0, Math.max(0, (len / 2) - maxXR - 0.01)) : cW0;
+      if (awL > 0.02) wAO.push([-len / 2, H, zAO, -len / 2, 0, zAO, -len / 2 + awL, 0, zAO, -len / 2 + awL, H, zAO]);
+      if (awR > 0.02) wAO.push([len / 2, 0, zAO, len / 2, H, zAO, len / 2 - awR, H, zAO, len / 2 - awR, 0, zAO]);
+      var bH0 = 0.15;
+      segs.forEach(function (sg) {
+        var limH = bH0;
+        holes.forEach(function (h0) { if (h0[1] > sg[0] + 0.01 && h0[0] < sg[1] - 0.01 && h0[2] < kh + limH) limH = Math.max(0, h0[2] - kh - 0.01); });
+        if (limH > 0.02) wAO.push([sg[0], kh, zAO, sg[1], kh, zAO, sg[1], kh + limH, zAO, sg[0], kh + limH, zAO]);
+      });
+      if (!bo) {
+        var topY0 = H - (moldOnNow() ? 0.035 : 0), topH0 = holes.length ? Math.min(0.18, Math.max(0, topY0 - maxWT - 0.01)) : 0.18;
+        if (topH0 > 0.02) wAO.push([len / 2, topY0, zAO, -len / 2, topY0, zAO, -len / 2, topY0 - topH0, zAO, len / 2, topY0 - topH0, zAO]);
+      } else if (bh > 0.02) {
+        wBAO.push([bb2, H + bh, zAO, ba, H + bh, zAO, ba, H, zAO, bb2, H, zAO]);
+        wBAO.push([ba, H + bh - 0.002, 0, bb2, H + bh - 0.002, 0, bb2, H + bh - 0.002, bd, ba, H + bh - 0.002, bd]);
+      }
+      setGeo(w.ao, mkAOQuads(wAO)); w.ao.visible = wAO.length > 0;
+      setGeo(w.aoBox, mkAOQuads(wBAO)); w.aoBox.visible = wBAO.length > 0;
     });
     moldUpdate();      // 408번: 천장·커튼박스 슬림 평몰딩 배치
     for (key in POOL) POOL[key].live = false;
@@ -5111,8 +5252,8 @@
       var drawBot = Math.max(c.botY, 0.003), drawH = Math.max(0.05, c.topY - drawBot), drawCy = (c.topY + drawBot) / 2;      // 404번: 바닥(y=0)과 겹침 방지
       if (full) {
       g.add(st.l.m, st.r.m, st.sh, st.rail, st.rail2, st.zone, st.gl, st.gr, st.gs, st.gs2); st.l.m.userData.hit = st.r.m.userData.hit = st.sh.userData.hit = { cur: gi };
-      setGeo(st.rail, new THREE.BoxGeometry(vw, 0.014, 0.02)); st.rail.position.set(vcx, c.topY + 0.007, c.zd); setEdges(st.railE, st.rail.geometry);
-      setGeo(st.rail2, new THREE.BoxGeometry(vw, 0.014, 0.02)); st.rail2.position.set(vcx, c.topY + 0.007, c.zs); setEdges(st.rail2E, st.rail2.geometry);
+      setGeo(st.rail, mkTrackGeo(vw)); st.rail.position.set(vcx, c.topY + 0.007, c.zd);      // 412번: 슬림 알루미늄 커튼 레일
+      setGeo(st.rail2, mkTrackGeo(vw)); st.rail2.position.set(vcx, c.topY + 0.007, c.zs);
       setGeo(st.zone, new THREE.PlaneGeometry(vw, drawH)); st.zone.position.set(vcx, drawCy, c.zd);
       }
       var one = c.one, od = c.openDir, sSpan = one ? vw : vw / 2;
@@ -6669,7 +6810,12 @@
     var riseOn = RISE.k > 0.001, riseSy = Math.max(0.001, RISE.k), ceilOn = RISE.k > 0.999;
     WALLS.forEach(function (w, i) { w.vis.visible = riseOn && tmp.copy(cam.position).sub(w.pos).dot(w.n) > 0.02; w.vis.scale.y = riseSy; WG[i].visible = w.vis.visible; if (w.shBody.visible !== riseOn) { w.shBody.visible = riseOn; SUN.dirty = true; } w.shBody.scale.y = riseSy; });      // 눈과 방 사이를 막는 벽은 걷되 그림자 전용 벽은 유지(405번)
     ceil.visible = ceilOn; if (roofSh.visible !== ceilOn) { roofSh.visible = ceilOn; SUN.dirty = true; }      // 405번: 천장이 닫히면 햇빛 그림자도 천장을 고려
-    ceilE.visible = cam.position.y < R.H;      // 천장 테두리 선은 아래에서 볼 때만
+    var eyeK = ease(V.t);      // 412번: 눈높이에서는 방 뼈대 검은 모형 선 완전 제거(모형 보기만 옅은 0.24 유지)
+    lineMat.opacity = 0.24 * (1 - eyeK); lineMat.visible = lineMat.opacity > 0.005;
+    if (LMP.darkE) LMP.darkE.opacity = 0.28 * (1 - eyeK) + 0.04 * eyeK;
+    ceilE.visible = cam.position.y < R.H && V.t < 0.5;
+    aoWallMat.opacity = (S.night ? (LT.onv > 0.2 ? 0.13 : 0.17) : 0.15) * (0.35 + 0.65 * eyeK);
+    aoBoxMat.opacity = Math.max(0.03, 0.22 * (1 - LT.covev * 0.85)) * (0.35 + 0.65 * eyeK);
     var show = V.t < 0.02 && S.step === 'measure' && A.room; dimW.visible = dimD.visible = show;
     dimW.scale.z = cam.position.z >= 0 ? 1 : -1; dimD.scale.x = cam.position.x >= 0 ? 1 : -1;
     sceneSync();      // 19판: 눈 자리에 맞춰 창밖 사진의 조각을 다시 가리킨다
@@ -7795,6 +7941,7 @@
       sash: function () { return { hex: sashHexNow(), lineHex: '#' + sashLineMat.color.getHexString(), lineOp: sashLineMat.opacity }; },
       mold: function () { return { on: moldOnNow(), count: WALLS.reduce(function (a, w) { return a + w.mold.filter(function (m) { return m.visible; }).length; }, 0) }; },      // 408번 시험용
       portal: function () { var n = 0, rn = 0; for (var k in POOL) if (POOL[k] && POOL[k].kind === 'glass' && POOL[k].live && POOL[k].portal) { n++; if (POOL[k].pRail.visible) rn++; } return { stencil: !!renderer.getContextAttributes().stencil, railOn: railOnNow(), portals: n, railsVis: rn }; },      // 410번 시험용
+      polish412: function () { var bc = 0, cc = 0; for (var k in POOL) if (POOL[k] && POOL[k].kind === 'blind' && POOL[k].live) { if (POOL[k].botBar && POOL[k].botBar.visible) bc++; if (POOL[k].cord && POOL[k].cord.visible) cc++; } return { dpr: renderer.getPixelRatio(), shadowRes: PBR_OPT.stats().shadowRes, lineOp: +lineMat.opacity.toFixed(3), lineVis: lineMat.visible, aoWalls: WALLS.filter(function (w) { return w.ao && w.ao.visible; }).length, aoOp: +aoWallMat.opacity.toFixed(3), coveHaloOp: LMP.coveHaloMat ? +LMP.coveHaloMat.opacity.toFixed(3) : 0, mainHaloOp: LMP.mainHaloMat ? +LMP.mainHaloMat.opacity.toFixed(3) : 0, blindBotBars: bc, blindCords: cc }; },      // 412번 시험용
       furn3d: function () { return { ready: !!window.RedamFurn3D, active3d: S.items.filter(function (x) { return !!x.is3d; }).length, total: S.items.length, textures: window.RedamFurn3D ? window.RedamFurn3D.texturesLoaded() : [] }; },      // 409번 시험용
       ltB: function () { if (kindNow() !== 'blind') return null; var fb = ltFaceB(), bb = BB(), lk = ltLeaks(WINS[bb.j], bb), q = fb.slat ? ltSlat(ltSlatPh(), fb.kn) : null; return { kn: fb.kn, dark: fb.dark, face: fb.face, low: fb.low, pass: ltPassB(), leak: [lk.l, lk.r, lk.b], zo: bb.zo, inBox: bb.inBox, el: LT.el, slat: q }; },
       lt: function () { return { out: LT.out, tg: LT.tg, mo: moNow(), mov: moDraw(), hr: tmNow(), hrv: hrDraw(), wx: LT.wx, wxv: LT.wxv, flowing: !!LT.flow, night: isNightNow(), on: ltIsOn(), onv: LT.onv, br: LT.br, brv: LT.brv, km: LT.km, cf: lmCf(), cove: !!LT.cove, covev: LT.covev, lmpOn: LMP.on, lmpN: LMPU.uLmN.value, mainN: LMP.mainE.length, coveN: LMP.coveE.length, touched: LT.touched, rate: LAYER.drape && LAYER.drape.hex && (kindNow() === 'double' || kindNow() === 'drape') ? 1 - ltDT(0) : null, k: LTK[LT.k], mul: ltMul(), pass: LT.pv, room: ltIn(), back: ltBack(), sun: ltSun(), skyEl: sunSky()[1], sunC: [SUNU.uSunC.value.x, SUNU.uSunC.value.y, SUNU.uSunC.value.z], sunTCount: sunTList().length }; }, ltSet: function (o) { if (o.el != null) { LT.el = clamp(+o.el, 5, 80); blindsGeo(); } if (o.on != null) { LT.on = !!o.on; LT.touched = true; } if (o.cf != null) { LT.cf = clamp(Math.round(+o.cf), 0, 4); LT.dirty = true; } if (o.cove != null) { LT.cove = !!o.cove; LT.dirty = true; } if (o.k != null) LT.k = clamp(o.k, 0, 5); if (o.br != null) { LT.br = LT.brv = clamp(Math.round(+o.br * 100) / 100, LTBR_MIN, LTBR_MAX); LT.dirty = true; } if (o.km != null) LT.km = o.km === 'b' ? 'b' : 'k'; if (o.wx != null) { LT.wx = LT.wxv = clamp(Math.round(+o.wx), 0, 2); LT.dirty = true; } if (o.mo != null) { LT.mo = clamp(Math.round(+o.mo), 1, 12); LT.dirty = true; } if (o.hr != null) { LT.hr = clamp(Math.round(+o.hr * 2) / 2, 0, 23.5); LT.dirty = true; if (!isNightAt(moNow(), LT.hr)) LT.dayHr = LT.hr; } if (o.flow) { tmGoTo(moNow(), tmNow(), false); return; } if (o.out != null && o.hr == null && o.wx == null) { LT.flow = null; LT.tg = LT.out = clamp(o.out, 0, 1); S.night = LT.tg <= NIGHT; LT.sig = ''; render(false); ltPaint(); return; } LT.tg = ltOutAt(moNow(), tmNow(), LT.wx); S.night = isNightNow(); LT.sig = ''; ltSnap(); ltPaint(); }, slit: function (v) { C.slit = v; slitGo(); }, snap: function () { return snapShot(); }, openTo: function (v, sv) { C.open = clamp(v, 0, 1); if (sv != null) C.sopen = clamp(sv, 0, 1); LT.snap = true; openGeo(); syncOpen(); paintUI(); LT.snap = false; },
