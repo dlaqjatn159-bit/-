@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['furn3d.js']='20261439';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['furn3d.js']='20261440';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // furn3d.js — 입체 방 고도화 2단계(409번 · 결정 #670): 블렌더 5.3에서 검증한 핵심 6종(17개 모양) 3D 가구 정밀 조형 + 실시간 3D 구석 그림자(AO) + 5종 공용 PBR 재질
 //  좌표계(room3d.js와 동일): X = 폭(-w/2..+w/2), Y = 높이(바닥 0..+h), Z = 앞뒤(등/벽쪽 -d/2, 앞/사람쪽 +d/2), 단위 m
 (function (global) {
