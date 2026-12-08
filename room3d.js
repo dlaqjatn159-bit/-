@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261447';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261448';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -753,7 +753,7 @@
       }
       var isGap = cat === 'sheer' && (tex === 'cozy' || tex === 'natural' || matType === 'linen' || matType === 'otherweave' || /포아25|린넨|슬럽|마직|망사/.test(String(f.fullName || f.name || '')));
       var evM = { light: { op: 0.25, bl: 0, bk: 0.62 }, medium: { op: 0.44, bl: 1, bk: 0.72 }, day: { op: 0.64, bl: 2, bk: 0.85 }, heavy: { op: 0.80, bl: 3, bk: 0.72 } };
-      var gpM = { light: { op: 0.34, bl: 0, bk: 0.76, gr: 0.38 }, medium: { op: 0.60, bl: 1, bk: 0.76, gr: 0.25 }, day: { op: 0.76, bl: 1, bk: 0.78, gr: 0.20 }, heavy: { op: 0.66, bl: 1, bk: 0.72, gr: 0.26 } };
+      var gpM = { light: { op: 0.34, bl: 0, bk: 0.76, gr: 0.38 }, medium: { op: 0.60, bl: 1, bk: 0.76, gr: 0.25 }, day: { op: 0.76, bl: 2, bk: 0.80, gr: 0.20 }, heavy: { op: 0.78, bl: 2, bk: 0.72, gr: 0.22 } };      // 418번: 낮 가림·중지 린넨 속지도 샷시 흐림 반영
       var lm = 'backlit', op = 1.0, bk = 0.20, blv = 0, gapR = 0.0;
       if (cat === 'sheer') {
         var sm = isGap ? (gpM[density] || gpM.medium) : (evM[density] || evM.medium);
@@ -1279,8 +1279,13 @@
     // ─── 정석 천 광학 셰이더 훅 (다중 벽 uWinRects[6] + 3D 선분 간접등 uCoveA/B + 주름/벨벳/실크/시접/Beer-Lambert/슬랫) ───
     var sharedU = {
       uBackLightCol: { value: new THREE.Vector3(1.65, 1.56, 1.42) },
-      uCoveLightCol: { value: new THREE.Vector3(0, 0, 0) }
-    };
+      uCoveLightCol: { value: new THREE.Vector3(0, 0, 0) },
+      uBgSharp: { value: null },
+      uBgMed: { value: null },
+      uBgWide: { value: null },
+      uSheerInvRes: { value: new THREE.Vector2(1 / 1280, 1 / 800) },
+      uSheerOptOn: { value: 0.0 }
+    };      // 418번: 속지 광학 투과(뒤 장면 3단 흐림 + 역광 산란)
 
     function mkEmptyWins() { var a = [], i; for (i = 0; i < 6; i++) a.push(new THREE.Vector4(9, 9, 9, 9)); return a; }
 
@@ -1300,6 +1305,7 @@
           'uniform float uBacklit;\nuniform float uHemY;\nuniform float uSheerFold;\nuniform float uScatterEdge;\nuniform float uFoldAOStr;',
           'uniform float uVelvetCore;\nuniform float uSilkLuster;\nuniform float uSilkSharp;\nuniform float uSilkAniso;\nuniform float uIsGapSheer;',
           'uniform float uMacroBreak;\nuniform float uPrivacyDiff;\nuniform float uSlatTilt;\nuniform float uSheerGather;',
+          'uniform sampler2D uBgSharp;\nuniform sampler2D uBgMed;\nuniform sampler2D uBgWide;\nuniform vec2 uSheerInvRes;\nuniform float uSheerOptOn;\nuniform float uSheerOptMode;\nuniform float uSheerBlurLvl;',
           'float fabWinMask(vec2 p, float e) {',
           '  float best = 0.0;',
           '  for (int i = 0; i < 6; i++) {',
@@ -1409,7 +1415,31 @@
             'float hemS = 1.0 - smoothstep(uHemY - 0.005, uHemY + 0.005, vFabWorldPos.y);',
             'vec3 sMbAO = vec3(sCav) / max(vec3(0.22), vec3(1.0) - diffuseColor.rgb * 0.58 * (1.0 - sCav));',
             'outgoingLight *= mix(vec3(1.0), sMbAO, 0.85);',
-            'if (dayStr > 0.02) {',
+            'if (uSheerOptOn > 0.5 && uSheerOptMode > 0.5) {',
+            '  vec2 sUv = clamp(gl_FragCoord.xy * uSheerInvRes, vec2(0.002), vec2(0.998));',
+            '  vec3 bg0 = texture2D(uBgSharp, sUv).rgb;',
+            '  vec3 bg1 = texture2D(uBgMed, sUv).rgb;',
+            '  vec3 bg2 = texture2D(uBgWide, sUv).rgb;',
+            '  float blBase = uSheerBlurLvl <= 0.5 ? 0.18 : (uSheerBlurLvl <= 1.5 ? 0.54 : (uSheerBlurLvl <= 2.5 ? 0.88 : 1.0));',
+            '  float foldThick = clamp(1.0 - sNdv * (0.55 + 0.45 * sCav), 0.0, 1.0);',
+            '  float gapSharp = uIsGapSheer > 0.5 ? (1.0 - smoothstep(0.32, 0.72, shRawAlpha)) * 0.24 : 0.0;',
+            '  float blAmt = clamp(blBase + foldThick * 0.22 + (max(1.0, uSheerGather) - 1.0) * 0.18 - gapSharp, 0.0, 1.0);',
+            '  vec3 bgBlur = blAmt < 0.5 ? mix(bg0, bg1, blAmt * 2.0) : mix(bg1, bg2, (blAmt - 0.5) * 2.0);',
+            '  float bgLum = dot(bg2, vec3(0.2126, 0.7152, 0.0722));',
+            '  float hemAtt = mix(1.0, 0.54, hemS * step(-5.0, uHemY));',
+            '  float flTrans = pow(sNdv, 0.85) * (0.50 + 0.50 * sCav);',
+            '  float scLvl = uSheerBlurLvl <= 0.5 ? 0.24 : (uSheerBlurLvl <= 1.5 ? 0.44 : (uSheerBlurLvl <= 2.5 ? 0.68 : 0.38));',
+            '  float veilK = uSheerBlurLvl <= 0.5 ? 0.06 : (uSheerBlurLvl <= 1.5 ? 0.16 : (uSheerBlurLvl <= 2.5 ? 0.32 : 0.24));',
+            '  vec3 fabTint = mix(vec3(1.0, 0.996, 0.990), diffuseColor.rgb, uSheerBlurLvl >= 2.5 ? 0.62 : 0.36);',
+            '  float litGate = smoothstep(0.03, 0.42, bgLum) * clamp(0.35 + 0.65 * dayStr, 0.0, 1.0);',
+            '  vec3 bgVeiled = mix(bgBlur, max(bgBlur, bg2 * 1.04), veilK * litGate);',
+            '  vec3 fwdScatter = bg2 * fabTint * scLvl * flTrans * hemAtt * (0.45 + 0.55 * wMaskS) * clamp(uBacklit * 1.15, 0.25, 1.25);',
+            '  float pleatDip = mix(1.0, mix(0.68, 1.06, flTrans), litGate * (0.35 + 0.45 * blAmt));',
+            '  vec3 fabFront = outgoingLight * pleatDip;',
+            '  float effA = clamp(diffuseColor.a, 0.05, 0.985);',
+            '  outgoingLight = mix(bgVeiled, fabFront, effA) + fwdScatter * (0.35 + 0.65 * effA);',
+            '  diffuseColor.a = 1.0;',
+            '} else if (dayStr > 0.02) {',
             '  float flTrans = pow(sNdv, 0.90) * (0.48 + 0.52 * sCav);',
             '  float hemAtt = mix(1.0, 0.56, hemS * step(-5.0, uHemY));',
             '  float yMsk = uIsGapSheer > 0.5 ? smoothstep(0.38, 0.78, shRawAlpha) : 0.35;',
@@ -1450,7 +1480,7 @@
       var envInt = g.level === 'metal' ? 1.15 : g.level === 'metalPaint' ? 0.85 : g.level === 'woodCoat' ? 0.92 : spec01 != null ? (isSh ? 0.32 + spec01 * 0.16 : 0.32 + Math.pow(spec01, 0.70) * 0.56) : g.level === 'gloss' ? 0.84 : g.level === 'semi' ? 0.54 : 0.32;
       var mat = (isWd || isMet)
         ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: tiles.colorMap, normalMap: tiles.normalMap, normalScale: new THREE.Vector2(nScale, nScale), roughness: 1.0, roughnessMap: tiles.roughnessMap, metalness: g.metalness, specularIntensity: g.specular, specularColor: g.level === 'metal' ? new THREE.Color(0xffffff) : spCol, clearcoat: g.clearcoat, clearcoatRoughness: g.clearcoatRough, envMapIntensity: envInt, side: isPerf ? THREE.DoubleSide : THREE.FrontSide, transparent: false, alphaTest: isPerf ? 0.45 : 0.0, opacity: 1.0, depthWrite: true })
-        : new THREE.MeshStandardMaterial({ color: 0xffffff, map: tiles.colorMap, normalMap: tiles.normalMap, normalScale: new THREE.Vector2(nScale, nScale), roughness: 1.0, roughnessMap: tiles.roughnessMap, metalness: 0.0, envMapIntensity: envInt, side: isSh ? THREE.DoubleSide : THREE.FrontSide, transparent: isSh, alphaTest: 0.0, opacity: 1.0, depthWrite: !isSh });
+        : new THREE.MeshStandardMaterial({ color: 0xffffff, map: tiles.colorMap, normalMap: tiles.normalMap, normalScale: new THREE.Vector2(nScale, nScale), roughness: 1.0, roughnessMap: tiles.roughnessMap, metalness: 0.0, envMapIntensity: envInt, side: isSh ? THREE.DoubleSide : THREE.FrontSide, transparent: isSh, alphaTest: 0.0, opacity: 1.0, depthWrite: rec.category === 'sheer' ? true : !isSh });      // 418번: 광학 속지는 앞 주름이 뒤 주름을 정확히 가리도록 depthWrite
 
       var silkL = 0.0, silkS = 0.5, silkA = 0.7;
       if (!isSh && !isMet && !isWd) {
@@ -1467,8 +1497,10 @@
         uIsGapSheer: { value: isGap ? 1.0 : 0.0 },
         uMacroBreak: { value: rec.weave.kind === 'grid' || rec.weave.kind === 'slub' ? 0.065 : rec.category === 'drape' ? 0.040 : 0.02 },
         uPrivacyDiff: { value: l.blurLevel >= 2 ? 1.0 : 0.0 }, uSlatTilt: { value: opts.slatTilt != null ? opts.slatTilt : 0.25 },
-        uSheerGather: { value: opts.sheerGather != null ? opts.sheerGather : 1.0 }
-      };
+        uSheerGather: { value: opts.sheerGather != null ? opts.sheerGather : 1.0 },
+        uSheerOptMode: { value: rec.category === 'sheer' && isSh ? 1.0 : 0.0 },
+        uSheerBlurLvl: { value: l.blurLevel }
+      };      // 418번: 속지 광학 흐림 단계
       attachHook(mat, lU, isSh, hasAO, isSlat);
       mat.userData.pbrTiles = tiles;
       mat.userData.pbrBaseBacklit = l.backlit;
@@ -1486,7 +1518,8 @@
         uBacklit: { value: 0.45 }, uHemY: { value: -10.0 }, uSheerFold: { value: 0.0 }, uScatterEdge: { value: 0.08 },
         uFoldAOStr: { value: 0.0 }, uVelvetCore: { value: 0.0 }, uSilkLuster: { value: 0.0 }, uSilkSharp: { value: 0.5 },
         uSilkAniso: { value: 0.0 }, uIsGapSheer: { value: 0.0 }, uMacroBreak: { value: 0.0 }, uPrivacyDiff: { value: 0.0 },
-        uSlatTilt: { value: 0.0 }, uSheerGather: { value: 1.0 }
+        uSlatTilt: { value: 0.0 }, uSheerGather: { value: 1.0 },
+        uSheerOptMode: { value: 0.0 }, uSheerBlurLvl: { value: 0.0 }
       };
       attachHook(mat, lU, false, false, false);
       mat.userData.pbrBaseBacklit = 0.45;
@@ -1627,20 +1660,123 @@
 
     function markShadowDirty() { shadowDirty = true; if (!pbrDragging) renderer.shadowMap.needsUpdate = true; }
 
+    // 418번: 속지 뒤 장면(3D 샷시·난간·창밖·벽) 오프스크린 캡처 + 저해상도 2단계 가우시안 분리 블러
+    var shOpt = { bgRT: null, tmpRT: null, medRT: null, wideRT: null, bScene: null, bCam: null, bMat: null, bGeo: null, bgW: 0, bgH: 0, blW: 0, blH: 0, active: false, maxLvl: 0, dbSize: new THREE.Vector2(), clr: new THREE.Color() };
+    function ensureSheerOpt(dbW, dbH) {
+      var bgW = Math.min(720, Math.max(256, Math.round(dbW * 0.5))), bgH = Math.min(480, Math.max(160, Math.round(dbH * 0.5)));
+      var blW = Math.max(128, Math.round(bgW * 0.5)), blH = Math.max(80, Math.round(bgH * 0.5));
+      if (!shOpt.bMat) {
+        shOpt.bCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        shOpt.bScene = new THREE.Scene();
+        shOpt.bGeo = new THREE.PlaneGeometry(2, 2);
+        shOpt.bMat = new THREE.ShaderMaterial({
+          uniforms: { uTex: { value: null }, uDir: { value: new THREE.Vector2(1 / 256, 0) } },
+          vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+          fragmentShader: [
+            'uniform sampler2D uTex; uniform vec2 uDir; varying vec2 vUv;',
+            'void main() {',
+            '  vec4 s = texture2D(uTex, vUv) * 0.22702703;',
+            '  s += (texture2D(uTex, clamp(vUv + uDir * 1.0, 0.002, 0.998)) + texture2D(uTex, clamp(vUv - uDir * 1.0, 0.002, 0.998))) * 0.19459459;',
+            '  s += (texture2D(uTex, clamp(vUv + uDir * 2.0, 0.002, 0.998)) + texture2D(uTex, clamp(vUv - uDir * 2.0, 0.002, 0.998))) * 0.12162162;',
+            '  s += (texture2D(uTex, clamp(vUv + uDir * 3.0, 0.002, 0.998)) + texture2D(uTex, clamp(vUv - uDir * 3.0, 0.002, 0.998))) * 0.05405405;',
+            '  s += (texture2D(uTex, clamp(vUv + uDir * 4.0, 0.002, 0.998)) + texture2D(uTex, clamp(vUv - uDir * 4.0, 0.002, 0.998))) * 0.01621622;',
+            '  gl_FragColor = vec4(s.rgb, 1.0);',
+            '}'
+          ].join('\n'),
+          depthTest: false, depthWrite: false, toneMapped: false
+        });
+        shOpt.bScene.add(new THREE.Mesh(shOpt.bGeo, shOpt.bMat));
+      }
+      if (!shOpt.bgRT || shOpt.bgW !== bgW || shOpt.bgH !== bgH) {
+        if (shOpt.bgRT) shOpt.bgRT.dispose();
+        shOpt.bgRT = new THREE.WebGLRenderTarget(bgW, bgH, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, depthBuffer: true, stencilBuffer: true });
+        shOpt.bgW = bgW; shOpt.bgH = bgH;
+      }
+      if (!shOpt.medRT || shOpt.blW !== blW || shOpt.blH !== blH) {
+        ['tmpRT', 'medRT', 'wideRT'].forEach(function (k) {
+          if (shOpt[k]) shOpt[k].dispose();
+          shOpt[k] = new THREE.WebGLRenderTarget(blW, blH, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, depthBuffer: false, stencilBuffer: false });
+        });
+        shOpt.blW = blW; shOpt.blH = blH;
+      }
+    }
+    function blurStep(srcTex, dstRT, dx, dy) {
+      shOpt.bMat.uniforms.uTex.value = srcTex;
+      shOpt.bMat.uniforms.uDir.value.set(dx / shOpt.blW, dy / shOpt.blH);
+      renderer.setRenderTarget(dstRT);
+      renderer.render(shOpt.bScene, shOpt.bCam);
+    }
+    function renderSheerBackdrop(ctx) {
+      var poolObj = ctx.POOL, k, o, hasSheer = false, maxLvl = 0;
+      for (k in poolObj) {
+        o = poolObj[k];
+        if (o && o.kind === 'set' && o.live && o.sh && o.sh.visible && o.sh.material && o.sh.material.userData && o.sh.material.userData.pbrU && o.sh.material.userData.pbrU.uSheerOptMode.value > 0.5) {
+          hasSheer = true;
+          maxLvl = Math.max(maxLvl, o.sh.material.userData.pbrU.uSheerBlurLvl.value || 0);
+        }
+      }
+      if (!hasSheer) { shOpt.active = false; sharedU.uSheerOptOn.value = 0.0; return; }
+      renderer.getDrawingBufferSize(shOpt.dbSize);
+      var dbW = Math.max(1, shOpt.dbSize.x), dbH = Math.max(1, shOpt.dbSize.y);
+      ensureSheerOpt(dbW, dbH);
+      var hidden = [], prevSm = renderer.shadowMap.needsUpdate, prevAC = renderer.autoClear, prevA = renderer.getClearAlpha();
+      renderer.getClearColor(shOpt.clr);
+      function hideTmp(obj) { if (obj && obj.visible) { obj.visible = false; hidden.push(obj); } }
+      for (k in poolObj) {
+        o = poolObj[k];
+        if (!o) continue;
+        if (o.kind === 'set') { hideTmp(o.sh); hideTmp(o.shH); if (o.l) hideTmp(o.l.m); if (o.r) hideTmp(o.r.m); }
+        else if (o.kind === 'glass' && o.mb && o.mb.visible) { o.mb.visible = false; }      // 광학 속지 활성 시 옛 2D 흐린 유리 비활성
+      }
+      hideTmp(ctx.furRoot); hideTmp(ctx.hemDim);
+      renderer.shadowMap.needsUpdate = false;
+      ctx.GLSU.uGlBgLin.value = 1.0;
+      sharedU.uBgSharp.value = sharedU.uBgMed.value = sharedU.uBgWide.value = null;      // 418번 보완: 비침 롤스크린(sheerGap)이 찍는 중인 bgRT를 다시 읽는 오류 막기
+      ctx.cam.layers.set(0);
+      renderer.autoClear = true;
+      renderer.setRenderTarget(shOpt.bgRT);
+      renderer.clear(true, true, true);
+      renderer.render(ctx.scene, ctx.cam);
+      ctx.GLSU.uGlBgLin.value = 0.0;
+      for (var hi = 0; hi < hidden.length; hi++) hidden[hi].visible = true;
+      blurStep(shOpt.bgRT.texture, shOpt.tmpRT, 1.35, 0);
+      blurStep(shOpt.tmpRT.texture, shOpt.medRT, 0, 1.35);
+      blurStep(shOpt.medRT.texture, shOpt.tmpRT, 2.8, 0);
+      blurStep(shOpt.tmpRT.texture, shOpt.wideRT, 0, 2.8);
+      if (maxLvl >= 1.5) {
+        blurStep(shOpt.wideRT.texture, shOpt.tmpRT, 4.6, 0);
+        blurStep(shOpt.tmpRT.texture, shOpt.wideRT, 0, 4.6);
+      }
+      renderer.setRenderTarget(null);
+      renderer.setClearColor(shOpt.clr, prevA);
+      renderer.autoClear = prevAC;
+      renderer.shadowMap.needsUpdate = prevSm;
+      sharedU.uBgSharp.value = shOpt.bgRT.texture;
+      sharedU.uBgMed.value = shOpt.medRT.texture;
+      sharedU.uBgWide.value = shOpt.wideRT.texture;
+      sharedU.uSheerInvRes.value.set(1 / dbW, 1 / dbH);
+      sharedU.uSheerOptOn.value = 1.0;
+      shOpt.active = true; shOpt.maxLvl = maxLvl;
+    }
+
     function disposeAll() {
       tileCache.forEach(function (e) { e.colorMap.dispose(); e.normalMap.dispose(); e.roughnessMap.dispose(); }); tileCache.clear();
       wallCache.forEach(function (e) { e.map.dispose(); e.normalMap.dispose(); }); wallCache.clear();
       if (tapeCache) { tapeCache.map.dispose(); tapeCache.normalMap.dispose(); tapeCache = null; }
       if (envRT) { envRT.dispose(); envRT = null; envKey = ''; scene.environment = null; }
       if (pmrem) { pmrem.dispose(); pmrem = null; }
+      ['bgRT', 'tmpRT', 'medRT', 'wideRT'].forEach(function (k) { if (shOpt[k]) { shOpt[k].dispose(); shOpt[k] = null; } });
+      if (shOpt.bGeo) { shOpt.bGeo.dispose(); shOpt.bGeo = null; }
+      if (shOpt.bMat) { shOpt.bMat.dispose(); shOpt.bMat = null; }
+      shOpt.bgW = shOpt.bgH = shOpt.blW = shOpt.blH = 0; shOpt.active = false; sharedU.uSheerOptOn.value = 0.0;
       pbrDragging = false; pmremDirty = false; shadowDirty = false; lastSyncArgs = null;
     }
 
     return {
       IS_TABLET: IS_TABLET, resolveOptics: resolveOptics, normalizeRecipe: normalizeRecipe, recipeFromLayer: recipeFromLayer,
       getTiles: getTiles, getWallpaperPBR: getWallpaperPBR, getTapeTex: getTapeTex, createMat: createMat, createCombiSheerBandMat: createCombiSheerBandMat,
-      syncLights: syncLights, setDragging: setDragging, markShadowDirty: markShadowDirty, disposeAll: disposeAll,
-      stats: function () { return { tablet: IS_TABLET, dpr: renderer.getPixelRatio(), shadowRes: shadowRes, tiles: tileCache.size, walls: wallCache.size, envRebuilds: envRebuilds, dragging: pbrDragging }; }
+      syncLights: syncLights, setDragging: setDragging, markShadowDirty: markShadowDirty, renderSheerBackdrop: renderSheerBackdrop, disposeAll: disposeAll,
+      stats: function () { return { tablet: IS_TABLET, dpr: renderer.getPixelRatio(), shadowRes: shadowRes, tiles: tileCache.size, walls: wallCache.size, envRebuilds: envRebuilds, dragging: pbrDragging, sheerOpt: shOpt.active, sheerBlurLvl: shOpt.maxLvl, sheerBg: [shOpt.bgW, shOpt.bgH] }; }
     };
   })();
   // 258번: 앱에서 받은 것 — HOST 공간 이름 · LAYER 겹마다 고른 원단 { name, hex, density, blindKind, band } · FIXED 품목이 있어 구성을 여기서 바꾸지 않음 · BKFIX 블라인드 종류를 원단이 정함
@@ -3325,7 +3461,7 @@
   var APT_LIT_L = [[0, 1, 2700, 0.85], [0, 3, 3200, 0.72], [0, 5, 2700, 0.78], [0, 7, 4000, 0.65], [0, 8, 2700, 0.88], [1, 0, 3200, 0.74], [1, 2, 2700, 0.84], [1, 4, 4000, 0.68], [1, 6, 2700, 0.9], [1, 9, 3200, 0.75], [2, 1, 3200, 0.68], [2, 3, 2700, 0.82], [2, 5, 3200, 0.76], [2, 8, 2700, 0.8]];
   var APT_LIT_R = [[0, 2, 3200, 0.8], [0, 4, 2700, 0.76], [0, 6, 2700, 0.86], [0, 9, 4000, 0.68], [1, 1, 2700, 0.88], [1, 3, 4000, 0.7], [1, 5, 2700, 0.82], [1, 7, 3200, 0.74], [1, 8, 2700, 0.84], [2, 0, 2700, 0.72], [2, 4, 2700, 0.86], [2, 6, 3200, 0.74], [2, 7, 2700, 0.78]];
   var NLGLASS = 0.22;      // 383번: 가로등을 켰을 때 창 유리에 차가운 밤빛이 비치는 세기
-  var GLSU = { uGlDay: { value: new THREE.Vector3(1, 1, 1) }, uGlN: { value: 0 }, uGlWx: { value: 0 }, uGlNl: { value: new THREE.Vector3() }, uGlNlD: { value: new THREE.Vector2() }, uGlRefl: { value: new THREE.Vector3(0.95, 0.93, 0.90) }, uGlReflK: { value: 0.14 } };      // 408번: 유리 프레넬 실내 반사 색·세기
+  var GLSU = { uGlDay: { value: new THREE.Vector3(1, 1, 1) }, uGlN: { value: 0 }, uGlWx: { value: 0 }, uGlNl: { value: new THREE.Vector3() }, uGlNlD: { value: new THREE.Vector2() }, uGlRefl: { value: new THREE.Vector3(0.95, 0.93, 0.90) }, uGlReflK: { value: 0.14 }, uGlBgLin: { value: 0 } };      // 408·418번: 유리 반사 + 속지 오프스크린 선형 변환
   function scnTex(c) { var t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); return t; }
   function sceneNight(dayTile, W, th, lit) {      // 383번: 낮 사진 타일(2W × th) → 반 크기 밤 타일(W × th/2) — 아파트 윤곽 + 건너편 창 불빛
     var w = W, h = th >> 1, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), id, d, i, x, y, r, gv, b, lum, skyK, ty, skyTop = [22, 30, 48], skyBot = [36, 48, 72];
@@ -3529,9 +3665,9 @@
       for (var k in GLSU) sh.uniforms[k] = GLSU[k];
       sh.uniforms.uGlNight = U.night; sh.uniforms.uGlHalf = U.half; sh.uniforms.uGlBlur = U.blur;
       sh.vertexShader = 'varying vec2 vGlUv;\nvarying vec2 vGlP;\nvarying vec3 vGlWPos;\nvarying vec3 vGlWNrm;\nuniform vec2 uGlHalf;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvGlUv = uv;\n\tvGlP = clamp(position.xy / max(uGlHalf, vec2(0.01)), -1.0, 1.0);\n\tvGlWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n\tvGlWNrm = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));');
-      sh.fragmentShader = 'varying vec2 vGlUv;\nvarying vec2 vGlP;\nvarying vec3 vGlWPos;\nvarying vec3 vGlWNrm;\nuniform sampler2D uGlNight;\nuniform vec3 uGlDay;\nuniform float uGlN;\nuniform float uGlWx;\nuniform vec3 uGlNl;\nuniform vec2 uGlNlD;\nuniform vec3 uGlRefl;\nuniform float uGlReflK;\nuniform float uGlBlur;\n'
+      sh.fragmentShader = 'varying vec2 vGlUv;\nvarying vec2 vGlP;\nvarying vec3 vGlWPos;\nvarying vec3 vGlWNrm;\nuniform sampler2D uGlNight;\nuniform vec3 uGlDay;\nuniform float uGlN;\nuniform float uGlWx;\nuniform vec3 uGlNl;\nuniform vec2 uGlNlD;\nuniform vec3 uGlRefl;\nuniform float uGlReflK;\nuniform float uGlBlur;\nuniform float uGlBgLin;\n'
         + 'vec3 glTone(vec3 x) { return mix(x, 0.85 + 0.15 * (1.0 - exp(-(x - 0.85) / 0.15)), step(vec3(0.85), x)); }\n'
-        + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tvec3 c0 = diffuseColor.rgb;\n\tvec3 glD = c0 * uGlDay;\n\tif (uGlWx > 0.005) {\n\t\tfloat wx1 = clamp(uGlWx, 0.0, 1.0), wx2 = clamp(uGlWx - 1.0, 0.0, 1.0);\n\t\tfloat lum0 = dot(c0, vec3(0.2126, 0.7152, 0.0722));\n\t\tfloat isSky = smoothstep(0.56, 0.80, lum0) * smoothstep(-0.08, 0.03, c0.b - c0.r) * smoothstep(-0.30, 0.35, vGlP.y);\n\t\tfloat cx = vGlUv.x * 18.849556, cy = vGlP.y * 3.2;\n\t\tfloat cld = smoothstep(0.20, 0.84, 0.5 + 0.28 * sin(cx + 0.9 * sin(cy * 1.4)) + 0.14 * cos(cx * 2.1 - cy * 1.8) + 0.08 * sin(cx * 3.5 + cy * 2.6));\n\t\tfloat lumD = dot(glD, vec3(0.2126, 0.7152, 0.0722));\n\t\tglD = mix(glD, vec3(lumD), 0.14 * wx1 + 0.30 * wx2);\n\t\tvec3 cldCol = mix(vec3(0.88, 0.90, 0.92), vec3(0.68, 0.72, 0.76) + vec3(0.08) * cld, wx2) * uGlDay;\n\t\tglD = mix(glD, cldCol, clamp(isSky * (wx1 * (0.28 + 0.36 * cld) * (1.0 - 0.4 * wx2) + wx2 * 0.78), 0.0, 0.92));\n\t\tglD = mix(glD, vec3(0.71, 0.74, 0.77) * uGlDay, (1.0 - isSky) * 0.16 * wx2);\n\t}\n\tvec3 glNt = texture2D(uGlNight, vGlUv).rgb;\n\tvec3 glMix = mix(glD, glNt, uGlN);\n\tfloat glDir = clamp(0.68 + 0.32 * (vGlP.x * uGlNlD.x + vGlP.y * uGlNlD.y), 0.25, 1.15);\n\tvec3 glBase = glMix + uGlNl * glDir;\n\tvec3 gV = normalize(cameraPosition - vGlWPos);\n\tfloat gNdv = clamp(abs(dot(normalize(vGlWNrm), gV)), 0.0, 1.0);\n\tfloat gFres = 0.04 + 0.96 * pow(1.0 - gNdv, 4.0);\n\tfloat gSheen = smoothstep(0.18, 0.88, 0.5 + 0.5 * sin((vGlP.x * 0.7 + vGlP.y * 1.1) * 2.1)) * smoothstep(-0.4, 0.7, vGlP.y);\n\tfloat gRef = (gFres * (0.22 + 0.68 * uGlReflK) + gSheen * uGlReflK * 0.14) * (0.25 * uGlBlur);\n\tdiffuseColor.rgb = glTone(mix(glBase, uGlRefl, clamp(gRef, 0.0, 0.32)));').replace('#include <colorspace_fragment>', '');
+        + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tvec3 c0 = diffuseColor.rgb;\n\tvec3 glD = c0 * uGlDay;\n\tif (uGlWx > 0.005) {\n\t\tfloat wx1 = clamp(uGlWx, 0.0, 1.0), wx2 = clamp(uGlWx - 1.0, 0.0, 1.0);\n\t\tfloat lum0 = dot(c0, vec3(0.2126, 0.7152, 0.0722));\n\t\tfloat isSky = smoothstep(0.56, 0.80, lum0) * smoothstep(-0.08, 0.03, c0.b - c0.r) * smoothstep(-0.30, 0.35, vGlP.y);\n\t\tfloat cx = vGlUv.x * 18.849556, cy = vGlP.y * 3.2;\n\t\tfloat cld = smoothstep(0.20, 0.84, 0.5 + 0.28 * sin(cx + 0.9 * sin(cy * 1.4)) + 0.14 * cos(cx * 2.1 - cy * 1.8) + 0.08 * sin(cx * 3.5 + cy * 2.6));\n\t\tfloat lumD = dot(glD, vec3(0.2126, 0.7152, 0.0722));\n\t\tglD = mix(glD, vec3(lumD), 0.14 * wx1 + 0.30 * wx2);\n\t\tvec3 cldCol = mix(vec3(0.88, 0.90, 0.92), vec3(0.68, 0.72, 0.76) + vec3(0.08) * cld, wx2) * uGlDay;\n\t\tglD = mix(glD, cldCol, clamp(isSky * (wx1 * (0.28 + 0.36 * cld) * (1.0 - 0.4 * wx2) + wx2 * 0.78), 0.0, 0.92));\n\t\tglD = mix(glD, vec3(0.71, 0.74, 0.77) * uGlDay, (1.0 - isSky) * 0.16 * wx2);\n\t}\n\tvec3 glNt = texture2D(uGlNight, vGlUv).rgb;\n\tvec3 glMix = mix(glD, glNt, uGlN);\n\tfloat glDir = clamp(0.68 + 0.32 * (vGlP.x * uGlNlD.x + vGlP.y * uGlNlD.y), 0.25, 1.15);\n\tvec3 glBase = glMix + uGlNl * glDir;\n\tvec3 gV = normalize(cameraPosition - vGlWPos);\n\tfloat gNdv = clamp(abs(dot(normalize(vGlWNrm), gV)), 0.0, 1.0);\n\tfloat gFres = 0.04 + 0.96 * pow(1.0 - gNdv, 4.0);\n\tfloat gSheen = smoothstep(0.18, 0.88, 0.5 + 0.5 * sin((vGlP.x * 0.7 + vGlP.y * 1.1) * 2.1)) * smoothstep(-0.4, 0.7, vGlP.y);\n\tfloat gRef = (gFres * (0.22 + 0.68 * uGlReflK) + gSheen * uGlReflK * 0.14) * (0.25 * uGlBlur);\n\tdiffuseColor.rgb = glTone(mix(glBase, uGlRefl, clamp(gRef, 0.0, 0.32)));\n\tif (uGlBgLin > 0.5) diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(2.2));').replace('#include <colorspace_fragment>', '');
     };
     return m;
   }
@@ -3937,7 +4073,7 @@
     var atex = new THREE.CanvasTexture(acv); atex.minFilter = atex.magFilter = THREE.LinearFilter; atex.generateMipmaps = false;
     var shMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(SHEER0), roughness: 0.85, metalness: 0.0, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }); SHMATS.push(shMat);
     var o = { kind: 'set', l: mkDrape(), r: mkDrape(), sh: mesh(shMat), shBase: shMat, shPbrSig: '', shF: lines(foldMat), shE: lines(foldMat), shH: mesh(shMat), shHL: lines(stitchMat), shId: mesh(idMat(3, true), 3), rail: mesh(railMat), railE: lines(), rail2: mesh(railMat), rail2E: lines(), zone: mesh(idMat(3), 2), actx: acv.getContext('2d'), atex: atex, asig: '' };
-    o.sh.receiveShadow = true; o.sh.castShadow = false; o.shH.visible = false;
+    o.sh.receiveShadow = true; o.sh.castShadow = false; o.sh.renderOrder = 6; o.shH.visible = false;      // 418번: 유리·샷시·난간·반사막 다음 광학 합성
     o.railE.visible = o.rail2E.visible = false;      // 412번: 3D 프로필 레일은 검은 모형 선 없이 PBR 음영
     o.sh.add(o.shF, o.shE, o.shH, o.shHL, o.shId); o.sh.userData.hit = 'curtain'; o.rail.add(o.railE); o.rail2.add(o.rail2E);
     o.gl = gshAt(1, 1, 0, 0, 1.1); o.gr = gshAt(1, 1, 0, 0, 1.1); o.gs = gshAt(1, 1, 0, 0, 0.6); o.gs2 = gshAt(1, 1, 0, 0, 0.6);
@@ -7183,7 +7319,8 @@
     scene.scale.set(FL.w, 1, FL.d);
     updateCam(); updateOver(); sunSync();
     if (SUN.dirty) { var smGap = LT.flow || QUICK ? 0 : (PBR_OPT.IS_TABLET ? 32 : 16); if (SUN.mv && smGap > 0 && now - (SUN.t || 0) < smGap) { if (!SUN.later) SUN.later = setTimeout(function () { SUN.later = 0; invalidate(); }, smGap + 2); } else { SUN.mv = false; SUN.t = now; SUN.dirty = false; WALLS.forEach(function (w, i) { SUN.lit[i] = w.n.dot(SUN.d) > 0.05; }); PBR_OPT.markShadowDirty(); } }
-    cam.layers.set(0); renderer.autoClear = true; renderer.render(scene, cam);      // 403번: 단일 HDR 물리 패스(Layer 0 + 실시간 shadowMap)
+    PBR_OPT.renderSheerBackdrop({ POOL: POOL, furRoot: furRoot, hemDim: hemDim, GLSU: GLSU, scene: scene, cam: cam });      // 418번: 속지 뒤 3D 샷시·난간·창밖 통째 흐림 패스
+    cam.layers.set(0); renderer.autoClear = true; renderer.render(scene, cam);      // 403·418번: 단일 HDR 물리 패스 + 광학 속지 합성
     if (tweens.length) invalidate();
   }
 
