@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261450';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261451';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1509,8 +1509,9 @@
 
       var es = new THREE.Scene(); es.background = new THREE.Color(isNite ? 0x0b1019 : (isCloudy ? 0xdde5ef : 0xf5f5f3));      // 416번: 낮 환경맵 중립 보정
       var wC = new THREE.Color(wHex || '#f4efe6'), fC = new THREE.Color(fHex || '#c4a47c'), lC = kelvinCol(kVal || 6500);
-      var amb = isNite ? (hasCeil ? 0.56 : hasCove ? 0.24 : 0.14) : (0.50 + 0.52 * cl(passVal, 0.15, 1));
-      var wM = wC.clone().multiplyScalar(amb), fM = fC.clone().multiplyScalar(amb * 0.85), cM = wC.clone().multiplyScalar(hasCeil ? (isNite ? 0.92 : amb * 1.1) : amb * 0.96);
+      var amb = isNite ? (hasCeil ? 0.56 : hasCove ? 0.24 : 0.055) : (0.50 + 0.52 * cl(passVal, 0.15, 1));      // 421번: 밤 불 끔 환경맵 과반사 방지
+      var wM = wC.clone().multiplyScalar(amb), fM = fC.clone().multiplyScalar(amb * 0.84), cM = wC.clone().multiplyScalar(hasCeil ? (isNite ? 0.92 : amb * 1.1) : amb * 0.92);
+      if (isNite && !hasCeil && !hasCove) { var nTint = new THREE.Color(0x182132); wM.lerp(nTint, 0.40); fM.lerp(nTint, 0.45); cM.lerp(nTint, 0.40); }
       if (hasCeil) { wM.lerp(lC, isNite ? 0.42 : 0.16); fM.lerp(lC, isNite ? 0.34 : 0.12); cM.lerp(lC, isNite ? 0.52 : 0.24); }
       var mats = [
         new THREE.MeshBasicMaterial({ color: wM, side: THREE.BackSide }), new THREE.MeshBasicMaterial({ color: wM, side: THREE.BackSide }),
@@ -1558,16 +1559,17 @@
         sharedU.uBackLightCol.value.set(sC[0] * 1.65 * outK, sC[1] * 1.60 * outK, sC[2] * 1.50 * outK);
       } else {
         var nl = p.nlPow || 0, nlC = p.nlCol || [0.72, 0.82, 1.0], covCol = kelvinCol(Math.min(kVal, 3000));
-        skyHemi.color.copy(hasCeil || hasCove ? lCol : new THREE.Color('#28344c'));
-        skyHemi.groundColor.copy(hasCeil ? wCol.clone().multiply(lCol).multiplyScalar(0.95) : hasCove ? wCol.clone().lerp(covCol, 0.25).multiplyScalar(0.56) : new THREE.Color('#283244').lerp(wCol, 0.22));
-        skyHemi.intensity = Math.max(0.15, p.onv * 0.80 * br + p.covev * 0.28 * br + nl * 0.14);
-        sunLight.color.setRGB(nlC[0], nlC[1], nlC[2], THREE.SRGBColorSpace);
+        var nlColObj = new THREE.Color().setRGB(nlC[0], nlC[1], nlC[2], THREE.SRGBColorSpace);
+        skyHemi.color.copy(hasCeil || hasCove ? lCol : new THREE.Color('#273348'));
+        skyHemi.groundColor.copy(hasCeil ? wCol.clone().multiply(lCol).multiplyScalar(0.95) : hasCove ? wCol.clone().lerp(covCol, 0.25).multiplyScalar(0.56) : new THREE.Color('#1c2330'));      // 421번: 밤 불 끔 시 바닥 반사가 위보다 밝아지지 않게
+        skyHemi.intensity = Math.max(0.15, p.onv * 0.80 * br + p.covev * 0.28 * br + nl * 0.13);
+        sunLight.color.copy(nlColObj);
         sunLight.intensity = nl > 0.01 ? 0.72 * nl : 0.0;
-        winSkyLight.color.setRGB(nlC[0], nlC[1], nlC[2], THREE.SRGBColorSpace);
-        winSkyLight.intensity = 0.02 + nl * 0.22;
-        roomBounceLight.color.copy(hasCove && !hasCeil ? covCol.clone().lerp(wCol, 0.35) : lCol);
-        roomBounceLight.intensity = Math.max(0.08, p.onv * 0.46 * br + p.covev * 0.26 * br + nl * 0.08);
-        sharedU.uBackLightCol.value.set(0.05 + nlC[0] * nl * 0.45, 0.06 + nlC[1] * nl * 0.45, 0.09 + nlC[2] * nl * 0.45);
+        winSkyLight.color.copy(nlColObj);
+        winSkyLight.intensity = 0.015 + nl * 0.18;
+        roomBounceLight.color.copy(hasCeil ? lCol : hasCove ? covCol.clone().lerp(wCol, 0.35) : new THREE.Color('#1d2638').lerp(nlColObj, cl(nl * 0.65, 0, 0.65)));      // 421번: 불 껐을 때 6500K 흰빛이 창틀을 비추지 않게
+        roomBounceLight.intensity = Math.max(0.015, p.onv * 0.46 * br + p.covev * 0.26 * br + nl * 0.045);
+        sharedU.uBackLightCol.value.set(0.016 + nlC[0] * nl * 0.45, 0.020 + nlC[1] * nl * 0.45, 0.028 + nlC[2] * nl * 0.45);
       }
 
       ceilMainLight.color.copy(lCol);
@@ -1582,10 +1584,11 @@
         sunLight.target.position.set(0, H * 0.35, 0);
         sunLight.target.updateMatrixWorld();
       }
-      var scMax = Math.max(W, D) * 0.62 + 1.0;
-      if (Math.abs(sunLight.shadow.camera.right - scMax) > 0.05) {
+      var scMax = Math.max(W, D) * 0.62 + 1.0, scFar = Math.max(16.0, 9.5 + scMax);
+      if (Math.abs(sunLight.shadow.camera.right - scMax) > 0.05 || Math.abs(sunLight.shadow.camera.far - scFar) > 0.1) {
         sunLight.shadow.camera.left = -scMax; sunLight.shadow.camera.right = scMax;
         sunLight.shadow.camera.top = scMax; sunLight.shadow.camera.bottom = -scMax;
+        sunLight.shadow.camera.far = scFar;
         sunLight.shadow.camera.updateProjectionMatrix();
       }
       winSkyLight.position.set(-wn.x * (W * 0.5 + 0.5), H * 0.62, -wn.z * (D * 0.5 + 0.5));
@@ -2630,11 +2633,14 @@
   function sashHexNow() { return hexOk(C.sash) || '#FBFAF7'; }
   function moldOnNow() { return C.mold !== false; }      // 408번: 옛 저장 방도 기본 평몰딩 켜짐
   function railOnNow() { return C.rail !== false; }      // 410번: 옛 저장 방도 기본 창밖 3D 난간 켜짐
+  var SASH_LINE_BASE = 0.16, SASH_LINE_LIGHT = false;
   function applySash() {
     var hx = sashHexNow(), L0 = lab(hx).L;
     sashMat.color.set(hx);
-    if (L0 < 40) { sashLineMat.color.set('#E6E2DA'); sashLineMat.opacity = 0.14; }      // 408번: 모형 만화선 완화
-    else { sashLineMat.color.set(INK); sashLineMat.opacity = L0 < 65 ? 0.15 : 0.16; }
+    SASH_LINE_LIGHT = L0 < 40;
+    if (SASH_LINE_LIGHT) { sashLineMat.color.set('#E6E2DA'); SASH_LINE_BASE = 0.14; }      // 408번: 모형 만화선 완화
+    else { sashLineMat.color.set(INK); SASH_LINE_BASE = L0 < 65 ? 0.15 : 0.16; }
+    sashLineMat.opacity = SASH_LINE_BASE;
   }
   function sashOptsHtml() {
     var cur = sashHexNow().toLowerCase(), list = [];
@@ -3236,9 +3242,10 @@
     LMP.on = n > 0;
     LMPU.uLmN.value = n; LMPU.uLmC.value.set(Lc[0], Lc[1], Lc[2]); LMPU.uLmBox.value.set(R.W / 2 + 0.015, R.D / 2 + 0.015, R.H + bh + 0.01);
     var t = clamp(LT.onv * Math.min(1, 0.35 + 0.65 * br), 0, 1), tc = clamp(LT.covev * Math.min(1, 0.35 + 0.65 * br), 0, 1);
-    LMP.glow.color.setRGB(M[0] * 0.93 + (Math.min(1, Lc[0] * 1.04) - M[0] * 0.93) * t, M[1] * 0.93 + (Math.min(1, Lc[1] * 1.04) - M[1] * 0.93) * t, M[2] * 0.93 + (Math.min(1, Lc[2] * 1.04) - M[2] * 0.93) * t);      // 메인등 얼굴 — 끄면 방 밝기만큼, 켜면 등 색으로 환하게
-    if (LMP.body) { var bkR = M[0] + (1 - M[0]) * t, bkG = M[1] + (1 - M[1]) * t, bkB = M[2] + (1 - M[2]) * t; LMP.body.color.setRGB(0.953 * bkR, 0.941 * bkG, 0.922 * bkB); if (LMP.trim) LMP.trim.color.setRGB(0.867 * bkR, 0.851 * bkG, 0.824 * bkB); }      // 416번: 꺼진 밤 가로등 아래에서도 등기구 테두리가 천장보다 밝게 번쩍이지 않게 동기화
-    LMP.coveGlow.color.setRGB(M[0] * 0.93 + (Math.min(1, Lc[0] * 1.06) - M[0] * 0.93) * tc, M[1] * 0.93 + (Math.min(1, Lc[1] * 1.06) - M[1] * 0.93) * tc, M[2] * 0.93 + (Math.min(1, Lc[2] * 1.06) - M[2] * 0.93) * tc);      // 389번: 커튼박스 간접등 발광 띠
+    var gOff0 = Math.pow(clamp(M[0] * 0.86, 0, 1), 2.1), gOff1 = Math.pow(clamp(M[1] * 0.86, 0, 1), 2.1), gOff2 = Math.pow(clamp(M[2] * 0.86, 0, 1), 2.1);      // 421번: toneMapped=false 꺼진 등판이 밤에 청회색으로 빛나지 않게 선형 감쇠
+    LMP.glow.color.setRGB(gOff0 + (Math.min(1, Lc[0] * 1.04) - gOff0) * t, gOff1 + (Math.min(1, Lc[1] * 1.04) - gOff1) * t, gOff2 + (Math.min(1, Lc[2] * 1.04) - gOff2) * t);
+    if (LMP.body) { var bkR = M[0] + (1 - M[0]) * t, bkG = M[1] + (1 - M[1]) * t, bkB = M[2] + (1 - M[2]) * t; LMP.body.color.setRGB(0.953 * bkR, 0.941 * bkG, 0.922 * bkB); if (LMP.trim) LMP.trim.color.setRGB(0.867 * bkR, 0.851 * bkG, 0.824 * bkB); }      // 416번
+    LMP.coveGlow.color.setRGB(gOff0 + (Math.min(1, Lc[0] * 1.06) - gOff0) * tc, gOff1 + (Math.min(1, Lc[1] * 1.06) - gOff1) * tc, gOff2 + (Math.min(1, Lc[2] * 1.06) - gOff2) * tc);      // 389·421번
     if (LMP.wellG) LMP.wellG.visible = t > 0.005;
     if (LMP.coveG) LMP.coveG.visible = tc > 0.005;
     if (LMP.mainHaloG) LMP.mainHaloG.visible = t > 0.005;
@@ -3264,13 +3271,13 @@
 
   function flat(hex, o) { var m = new THREE.MeshBasicMaterial({ color: new THREE.Color(hex), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); if (o) for (var k in o) m[k] = o[k]; return m; }
   function pbrStd(hex, r, o) { var m = new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: r != null ? r : 0.88, metalness: 0.0, envMapIntensity: 0.45, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); if (o) for (var k in o) m[k] = o[k]; return m; }
-  var lineMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.38 });
+  var lineMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.38, depthWrite: false });      // 421번: 투명 윤곽선 깊이 선점 방지
   var selMat = new THREE.LineBasicMaterial({ color: INK });
-  var foldMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.12 });      // 주름/이음
-  var hemMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.14 });        // 403번: 3D 실사 천 조화
-  var pinMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.22 });        // 나비주름 집은 자리
-  var stitchMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.12 });     // 밑단 시접 선
-  var dimMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.45 });
+  var foldMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.12, depthWrite: false });      // 주름/이음
+  var hemMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.14, depthWrite: false });        // 403번: 3D 실사 천 조화
+  var pinMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.22, depthWrite: false });        // 나비주름 집은 자리
+  var stitchMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.12, depthWrite: false });     // 밑단 시접 선
+  var dimMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.45, depthWrite: false });
   var FURLINE = 0.4, furLineMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.42 * FURLINE, depthWrite: false }), furSeamMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.42 * FURLINE * 0.85, depthWrite: false }), furSelSeam = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.6, depthWrite: false }), furBareMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.42, depthWrite: false });
   var GSHTEX = (function () { var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.filter = 'blur(13px)'; g.fillStyle = '#fff'; g.beginPath(); if (g.roundRect) g.roundRect(26, 26, 76, 76, 18); else g.rect(26, 26, 76, 76); g.fill(); return new THREE.CanvasTexture(c); })();
   var GSHGEO = new THREE.PlaneGeometry(1, 1), GSHMATS = {};
@@ -3424,10 +3431,19 @@
   function glassSync() {
     var qf = QUICK && !QLT, sd = skyDayK(sunSky()[1]), gc = qf ? [1, 1, 1] : ltGlass(), uN = qf ? 0 : 1 - sm(NIGHT, 0.42, sd);
     var Lc = ltLampCol(), inLit = qf ? 0 : clamp((LT.onv * 0.85 + LT.covev * 0.45) * Math.min(1.2, LT.brv), 0, 1);
-    var rK = qf ? 0.10 : clamp(0.11 * (1 - uN) + (0.14 + 0.58 * inLit) * uN, 0.08, 0.72);      // 408번: 낮 은은함 · 밤 실내등 켜질수록 반사 강화
-    var rMix = uN * inLit;
-    GLSU.uGlRefl.value.set(0.92 + (Lc[0] * 0.88 - 0.92) * rMix, 0.94 + (Lc[1] * 0.86 - 0.94) * rMix, 0.96 + (Lc[2] * 0.84 - 0.96) * rMix);
+    var nlR = qf ? 0 : clamp(nlK() * nlS() * 0.35, 0, 0.35);
+    var nReflK = 0.03 + 0.08 * nlR + 0.58 * inLit;      // 421번: 밤 불 끔에는 유리가 흰색으로 빛나지 않게(불 켤수록 실내 반사 강화)
+    var rK = qf ? 0.10 : clamp(0.11 * (1 - uN) + nReflK * uN, 0.025, 0.72);
+    var darkR = 0.14 + 0.18 * nlR, darkG = 0.17 + 0.20 * nlR, darkB = 0.23 + 0.24 * nlR;
+    var nR = darkR + (Lc[0] * 0.86 - darkR) * inLit, nG = darkG + (Lc[1] * 0.84 - darkG) * inLit, nB = darkB + (Lc[2] * 0.82 - darkB) * inLit;
+    GLSU.uGlRefl.value.set(0.92 + (nR - 0.92) * uN, 0.94 + (nG - 0.94) * uN, 0.96 + (nB - 0.96) * uN);
     GLSU.uGlReflK.value = rK;
+    if (typeof sashLineMat !== 'undefined') sashLineMat.opacity = SASH_LINE_BASE * (SASH_LINE_LIGHT ? (1 - uN * (1 - inLit) * 0.78) : (1 - uN * (1 - inLit) * 0.35));      // 421번: 밤 불 끔 창틀 윤곽선 과노출 방지
+    var hEm = 0.28 * (1 - uN * (1 - inLit) * 0.82);      // 421번: 미선택 빗금 면이 밤 불 끔에 하얗게 발광하지 않게
+    if (typeof WALLS !== 'undefined') { WALLS.forEach(function (w) { if (w.p && w.p.hex == null) w.p.mat.emissiveIntensity = hEm; }); }
+    if (typeof floorP !== 'undefined' && floorP.hex == null) floorP.mat.emissiveIntensity = hEm;
+    if (typeof ceilP !== 'undefined' && ceilP.hex == null) ceilP.mat.emissiveIntensity = hEm;
+    if (typeof POOL !== 'undefined') { for (var pk in POOL) { var po = POOL[pk]; if (!po) continue; if (po.kind === 'set') { if (po.l && po.l.p && po.l.p.hex == null) po.l.p.mat.emissiveIntensity = hEm; if (po.r && po.r.p && po.r.p.hex == null) po.r.p.mat.emissiveIntensity = hEm; } else if (po.kind === 'blind') { if (po.p && po.p.hex == null) po.p.mat.emissiveIntensity = hEm; if (po.ps && po.ps.hex == null) po.ps.mat.emissiveIntensity = hEm; } } }
     if (typeof portalSyncLight === 'function') portalSyncLight(gc, uN);      // 410번: 3D 난간·외벽 턱 낮/밤 밝기 동기화
   }
 
@@ -3521,6 +3537,7 @@
   ceil.rotation.x = ceilId.rotation.x = Math.PI / 2; ceil.add(ceilE, ceilAO); scene.add(ceil, ceilId);
   var roofShMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });      // 405번: 카메라에는 투명하지만 천장·숨겨진 벽도 햇빛 그림자를 막아 창문으로만 빛이 들게
   var roofSh = mesh(roofShMat); roofSh.castShadow = true; roofSh.receiveShadow = false; roofSh.renderOrder = -1; scene.add(roofSh);
+  var floorSh = mesh(roofShMat); floorSh.castShadow = true; floorSh.receiveShadow = false; floorSh.renderOrder = -1; scene.add(floorSh);      // 421번: 6면 그림자 밀폐 — 아래에서 올라오는 가로등이 바닥을 뚫고 가구 아랫면을 비추지 않게
 
   var moldMat = pbrStd('#F8F6F2', 0.68);      // 408번: 한국 아파트 표준 슬림 평몰딩 재질(검은 외곽선 없음)
   var WALLS = [0, 1, 2, 3].map(function () {      // 0 창 벽(뒤) · 1 오른쪽 · 2 앞 · 3 왼쪽
@@ -3549,9 +3566,9 @@
 
   var sashMat = pbrStd('#FBFAF7', 0.42, { side: THREE.DoubleSide });   // 샷시 (403번 PBR)
   var sillMat = pbrStd('#F3F0EA', 0.48);      // 408번: 일반 창 하단 슬림 창대석
-  var sashLineMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.16 });      // 384번 · 408번: 모형 만화선 완화
+  var sashLineMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.16, depthWrite: false });      // 384·408·421번: depthWrite:false로 창문 스텐실 1px 흰 테두리 차단
   var gripMat = pbrStd('#C9C8C3', 0.30, { metalness: 0.55 }), gripDark = pbrStd('#4A4744', 0.42, { metalness: 0.35 });
-  var tickMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0 });      // 408번: 프레넬 유리 반사 도입으로 만화 빗금 숨김
+  var tickMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0, depthWrite: false });      // 408·421번
   var patchMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
   var railMat = pbrStd('#F6F4EF', 0.32, { metalness: 0.16 });      // 412번: 새틴 알루미늄 화이트 레일·카세트
   var SHMATS = [];      // 속커튼 — 벌마다 제 재료(비침을 폭마다 다르게 그리는 덮개 그림을 가진다)
@@ -3566,8 +3583,8 @@
   function portalSyncLight(gc, uN) {
     PORTAL_LC.gc = gc; PORTAL_LC.uN = uN;
     var dK = 1 - uN * 0.78;
-    var rr = 0.24 * gc[0] * dK + 0.04 * uN, rg = 0.23 * gc[1] * dK + 0.045 * uN, rb = 0.22 * gc[2] * dK + 0.055 * uN;
-    var ar = 0.84 * gc[0] * dK + 0.12 * uN, ag = 0.82 * gc[1] * dK + 0.13 * uN, ab = 0.78 * gc[2] * dK + 0.16 * uN;
+    var rr = 0.24 * gc[0] * dK + 0.022 * uN, rg = 0.23 * gc[1] * dK + 0.025 * uN, rb = 0.22 * gc[2] * dK + 0.032 * uN;      // 421번: 밤 난간·외벽 처마가 창 테두리에서 하얗게 뜨지 않게
+    var ar = 0.84 * gc[0] * dK + 0.042 * uN, ag = 0.82 * gc[1] * dK + 0.048 * uN, ab = 0.78 * gc[2] * dK + 0.062 * uN;
     for (var k in POOL) {
       var o = POOL[k];
       if (!o || o.kind !== 'glass') continue;
@@ -4926,7 +4943,7 @@
     var g = o.g, door = sill < 0.3, k = clamp(Math.min(w, h) / 0.4, 0.5, 1), f = 0.055 * k, fb = (door ? 0.04 : 0.075) * k, s = 0.06, sb = 0.07, iw = w - 2 * f, ih = h - f - fb, zA = -0.03, zB = -0.068, pd = 0.032, tk = [], ps, pw, pc;
     while (g.children.length) { var c0 = g.children[0]; g.remove(c0); c0.traverse(function (x) { if (x.geometry) x.geometry.dispose(); }); }
     function add(ge, x, y, z, mat) { var m = new THREE.Mesh(ge, mat || sashMat); m.castShadow = true; m.receiveShadow = true; m.position.set(x, y, z); m.add(new THREE.LineSegments(new THREE.EdgesGeometry(ge, 30), mat ? lineMat : sashLineMat)); g.add(m); }
-    if (ih > 0.02 && iw > 0.02) add(ringGeo(w, h, f, f, fb, T + 0.002), 0, 0, -(T - 0.01));      // 틀 — 벽 두께를 채우고 벽보다 1 cm 남짓 나온다
+    var ov = 0.004, ovB = door ? 0 : ov; if (ih > 0.02 && iw > 0.02) add(ringGeo(w + 2 * ov, h + ov + ovB, f + ov, f + ov, fb + ovB, T + 0.002), 0, -ovB, -(T - 0.01));      // 421번: 벽 구멍보다 4 mm 넓게 덮어 경계 1px 흰 배경 비침 차단
     if (!door && w > 0.15) add(new THREE.BoxGeometry(w + 0.03, 0.024, T + 0.028), 0, -0.012, -(T - 0.024) / 2, sillMat);      // 408번: 일반 창 하단 슬림 창대석(벽 안쪽 2.2cm 돌출)
     if (ih < 0.06 || iw < 0.06) { setLines(o.t, []); return; }
     if (iw > 0.12 && ih > 0.12) {      // 408번: 이중창 상·하부 레일 단차(2줄 트랙)
@@ -5014,6 +5031,7 @@
     if (S.wsel >= WINS.length) S.wsel = 0;
     setGeo(slab, new THREE.BoxGeometry(W + 2 * T, 0.06, D + 2 * T)); slab.position.y = -0.031; setEdges(slabE, slab.geometry);
     setGeo(roofSh, new THREE.BoxGeometry(W + 2 * T, 0.06, D + 2 * T)); roofSh.position.set(0, H + 0.031, 0);      // 405번: 닫힌 천장·커튼박스 상부 그림자 차단판
+    setGeo(floorSh, new THREE.BoxGeometry(W + 2 * T, 0.06, D + 2 * T)); floorSh.position.set(0, -0.031, 0);      // 421번: 닫힌 바닥 하부 그림자 차단판
     var fg = new THREE.PlaneGeometry(W, D); setGeo(floorM, fg); floorId.geometry = fg; setEdges(floorE, fg); floorE.position.z = 0.001; floorP.size(W, D);
     var fAw = Math.min(0.28, W * 0.14, D * 0.14);      // 412번: 바닥 4면 벽 경계 구석 그림자
     setGeo(floorAO, mkAOQuads([
