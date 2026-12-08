@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261444';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261445';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -251,6 +251,7 @@
                     hotelFit: isBlind ? false : Boolean(c.hotelFit),
                     pok: c.pok || undefined, pokW: c.pokW || undefined,      // 370번: 정한 폭 수(빠지면 금액이 바뀜)
                     openDir: isBlind ? undefined : (c.openDir === 'left' || c.openDir === 'right' ? c.openDir : undefined),      // 396번: 한 장 커튼 여는 방식
+                    woodRibbon: isBlind && !!c.woodRibbon, wood35: isBlind && !!c.wood35, woodRound: isBlind && !!c.woodRound, oneCord: isBlind && !!c.oneCord,      // 415번: 고객↔직원 왕복 시 블라인드 옵션 보존
                     colorName: c.colorName || '',
                     pickDir: c.pickDir || null, toneStep: c.toneStep || 0,      // 원단을 고른 이유 카드 (28번)
                     baseFabricId: c.baseFabricId || null, baseColorName: c.baseColorName || null,      // 한 톤 3단계 사다리 기준점 (49번)
@@ -507,7 +508,7 @@
             hotelFit: false,
             leadBand: false,      // 139번: 밑단 기본은 시접 (리드밴드는 고를 때만)
             drapeLead: false,      // 369번: 겉지 밑단 — 속지(leadBand)와 따로
-            drapePleat: 'nabi', sheerPleat: 'nabi' /* 373번: 속지 주름(nabi 나비 · wave 일반) */, drapePleatMult: '2.0', drapePok: 0, drapePokW: 0, sheerPok: 0, sheerPokW: 0, openDir: 'both',      // 370·396번
+            drapePleat: 'nabi', sheerPleat: 'nabi' /* 373번: 속지 주름(nabi 나비 · wave 일반) */, drapePleatMult: '2.0', drapePok: 0, drapePokW: 0, sheerPok: 0, sheerPokW: 0, openDir: 'both', woodRibbon: false, wood35: false, woodRound: false, oneCord: false,      // 370·396·415번
             items: []
         };
         if (target.isConfigured && target.curtains && target.curtains.length > 0) {
@@ -526,6 +527,7 @@
             ed.drapePok = dr0 ? window.Pricing.handPok(dr0) : 0; ed.drapePokW = ed.drapePok ? Number(dr0.width) : 0;
             ed.sheerPok = sh0 ? window.Pricing.handPok(sh0) : 0; ed.sheerPokW = ed.sheerPok ? Number(sh0.width) : 0;      // 396번: 속커튼 지정 폭수 보존
             const od0 = target.curtains.find(c => c.openDir === 'left' || c.openDir === 'right'); ed.openDir = od0 ? od0.openDir : 'both';      // 396번
+            const bl0 = target.curtains.find(c => c.presetType === 'blind'); ed.woodRibbon = !!(bl0 && bl0.woodRibbon); ed.wood35 = !!(bl0 && bl0.wood35); ed.woodRound = !!(bl0 && bl0.woodRound); ed.oneCord = !!(bl0 && bl0.oneCord);      // 415번
         }
         // "수정"으로 들어온 공간(질문을 거쳐 만든 공간만): 지난번 답을 기억해 두었다가 질문 화면에 회색으로 표시
         if (target.isConfigured && target.diagnosed) {
@@ -1359,7 +1361,7 @@
         const lockAll = k => picked.some(i => i.presetType === k) && picked.filter(i => i.presetType === k).every(i => window.Pricing.shapeAlways(window.Pricing.pickFabric(FABRIC_DB, i.fabricId)));      // 늘 형상인 원단
         const shp = { drape: !!ed.shapeFee || lockAll('drape'), sheer: !!ed.sheerShape || lockAll('sheer') };      // 371번(결정 #587): 형상기억 넣기(또는 늘 형상인 원단)면 손님용 입체 방 · 멈춘 그림도 가지런한 주름 · 372번(결정 #590): 겉지 · 속지 따로
         const odNow = ed.openDir === 'left' || ed.openDir === 'right' ? ed.openDir : undefined;
-        const items = picked.map(i => ({ presetType: i.presetType, shapeFee: shp[i.presetType] ? 1 : 0, fabricId: i.fabricId, colorName: i.colorName, width: room.width, height: room.height, pleat: i.presetType === 'drape' ? (ed.drapePleatMult || '2.0') : (i.presetType === 'blind' ? '1.0' : '2.0'), leadBand: i.presetType === 'sheer' ? !!ed.leadBand : i.presetType === 'drape' && !!ed.drapeLead, pleatType: (i.presetType === 'drape' ? ed.drapePleat : i.presetType === 'sheer' ? ed.sheerPleat : '') === 'wave' ? '평주름' : '나비주름', openDir: i.presetType === 'blind' ? undefined : odNow, pok: i.presetType === 'drape' && ed.drapePok > 0 ? ed.drapePok : (i.presetType === 'sheer' && ed.sheerPok > 0 ? ed.sheerPok : undefined), pokW: i.presetType === 'drape' && ed.drapePok > 0 ? ed.drapePokW : (i.presetType === 'sheer' && ed.sheerPok > 0 ? ed.sheerPokW : undefined) }));      // 369·370·373·396번
+        const items = picked.map(i => ({ presetType: i.presetType, shapeFee: shp[i.presetType] ? 1 : 0, fabricId: i.fabricId, colorName: i.colorName, width: room.width, height: room.height, pleat: i.presetType === 'drape' ? (ed.drapePleatMult || '2.0') : (i.presetType === 'blind' ? '1.0' : '2.0'), leadBand: i.presetType === 'sheer' ? !!ed.leadBand : i.presetType === 'drape' && !!ed.drapeLead, pleatType: (i.presetType === 'drape' ? ed.drapePleat : i.presetType === 'sheer' ? ed.sheerPleat : '') === 'wave' ? '평주름' : '나비주름', openDir: i.presetType === 'blind' ? undefined : odNow, woodRibbon: i.presetType === 'blind' && !!ed.woodRibbon, wood35: i.presetType === 'blind' && !!ed.wood35, woodRound: i.presetType === 'blind' && !!ed.woodRound, pok: i.presetType === 'drape' && ed.drapePok > 0 ? ed.drapePok : (i.presetType === 'sheer' && ed.sheerPok > 0 ? ed.sheerPok : undefined), pokW: i.presetType === 'drape' && ed.drapePok > 0 ? ed.drapePokW : (i.presetType === 'sheer' && ed.sheerPok > 0 ? ed.sheerPokW : undefined) }));      // 369·370·373·396·415번
         const cands = k => { const it = picked.find(i => i.presetType === k); return it ? cz.colorPick.candsOf(it) : null; };
         const hasDrape = picked.some(i => i.presetType === 'drape');
         const poVal = hasDrape && poRaw === 'open' ? 0.88 : (hasDrape && poRaw === 'closed' ? 0.2 : null);      // 395번(결정 #645): 열어 두는/닫아 두는 포인트 열림 상태 연동
@@ -1369,7 +1371,7 @@
     }
     function finStillKey(o) {
         const mc = o.room.measuredColor || {}, ht = houseTasteNow(), peers = (state.roomsCart || []).map(x => [x.id, x.name || '', x.windowDir || null, x.room3d && x.room3d.A && x.room3d.A.dir || null, x.room3d && x.room3d.C && x.room3d.C.scn || null, x.room3d && x.room3d.C && x.room3d.C.side || null]);
-        return JSON.stringify([o.room.id || '', o.room.width, o.room.height, o.items.map(i => [i.presetType, i.fabricId, i.colorName, i.leadBand, i.pleatType, i.shapeFee, i.openDir || '', i.pok || 0]), o.fit, o.room.pointOpen || null, mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, o.room.room3d ? JSON.stringify(o.room.room3d) : 0, o.measure ? JSON.stringify(o.measure) : 0, ht.view || null, ht.floor || null, ht.mainDir || null, peers]);
+        return JSON.stringify([o.room.id || '', o.room.width, o.room.height, o.items.map(i => [i.presetType, i.fabricId, i.colorName, i.leadBand, i.pleatType, i.shapeFee, i.openDir || '', i.pok || 0, i.woodRibbon ? 1 : 0, i.wood35 ? 1 : 0, i.woodRound ? 1 : 0]), o.fit, o.room.pointOpen || null, mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, o.room.room3d ? JSON.stringify(o.room.room3d) : 0, o.measure ? JSON.stringify(o.measure) : 0, ht.view || null, ht.floor || null, ht.mainDir || null, peers]);
     }
     function finWide(el) {      // 그림이 왔음 — 숨겼던 칸 · 넓은 띠를 되살림(그리다 그만둔 뒤 다시 그린 경우)
         el.hidden = false;
@@ -1466,7 +1468,7 @@
             const c = L.list[i]; if (!c || !c.fabricId) return;
             it.fabricId = c.fabricId; it.colorName = c.colorName; it.seatKey = c.seatKey || null;
         });
-        if (res.finish) { ed.shapeFee = !!f.shape; ed.sheerShape = !!f.sshape /* 372번 */; ed.hotelFit = !!f.fit; ed.leadBand = !!f.lead; ed.drapeLead = !!f.dlead; if (f.pleat) ed.drapePleat = f.pleat === 'wave' ? 'wave' : 'nabi'; if (f.spleat) ed.sheerPleat = f.spleat === 'wave' ? 'wave' : 'nabi' /* 373번 */; if (f.openDir) ed.openDir = (f.openDir === 'left' || f.openDir === 'right') ? f.openDir : 'both'; /* 396번 */ if (!res.done) finPokSet(ed, f, false); }      // 마무리 화면의 줄과 같은 칸(369·396번)
+        if (res.finish) { ed.shapeFee = !!f.shape; ed.sheerShape = !!f.sshape /* 372번 */; ed.hotelFit = !!f.fit; ed.leadBand = !!f.lead; ed.drapeLead = !!f.dlead; if (f.pleat) ed.drapePleat = f.pleat === 'wave' ? 'wave' : 'nabi'; if (f.spleat) ed.sheerPleat = f.spleat === 'wave' ? 'wave' : 'nabi' /* 373번 */; if (f.openDir) ed.openDir = (f.openDir === 'left' || f.openDir === 'right') ? f.openDir : 'both'; /* 396번 */ if (typeof f.woodRibbon === 'boolean') ed.woodRibbon = f.woodRibbon; if (typeof f.wood35 === 'boolean') ed.wood35 = f.wood35; if (typeof f.woodRound === 'boolean') ed.woodRound = f.woodRound; /* 415번 */ if (!res.done) finPokSet(ed, f, false); }      // 마무리 화면의 줄과 같은 칸(369·396·415번)
         if (res.goFabric) {
             const idx = ed.items.findIndex(x => x.presetType === res.goFabric);
             if (idx >= 0 && res.goFabric === 'blind') {      // 298번: 블라인드는 종류부터 다시(콤비 → 롤 · 우드로도 바꿀 수 있게). 지난 종류는 회색 표시(was-picked) → 고르면 바로 이 칸의 원단 고르기(selectBlindKind)
@@ -2950,6 +2952,7 @@
                         pok: (item.presetType === 'drape' && state.editingRoom.drapePok > 0) ? state.editingRoom.drapePok : ((item.presetType === 'sheer' && state.editingRoom.sheerPok > 0) ? state.editingRoom.sheerPok : undefined),      // 370·396번: 겉지·속지 지정 폭수 보존
                         pokW: (item.presetType === 'drape' && state.editingRoom.drapePok > 0) ? (Number(state.editingRoom.drapePokW) || 0) : ((item.presetType === 'sheer' && state.editingRoom.sheerPok > 0) ? (Number(state.editingRoom.sheerPokW) || 0) : undefined),
                         openDir: (isBlind || item.presetType === 'panel') ? undefined : (state.editingRoom.openDir === 'left' || state.editingRoom.openDir === 'right' ? state.editingRoom.openDir : undefined),      // 396번: 한 장 커튼 여는 방식
+                        woodRibbon: isBlind && !!state.editingRoom.woodRibbon, wood35: isBlind && !!state.editingRoom.wood35, woodRound: isBlind && !!state.editingRoom.woodRound, oneCord: isBlind && !!state.editingRoom.oneCord,      // 415번: 우드 옵션 3종 · 알루미늄 원코드
                         panes: isBlind && roomTarget.panes ? JSON.parse(JSON.stringify(roomTarget.panes)) : undefined      // 216번: 공간 나눔을 블라인드 품목으로
                     };
                     cObj.rates = optionRatesNow(cObj.installType);      // 지금 설정의 가공·부자재 단가를 품목에 적어 둠 (나중에 단가를 바꿔도 이 견적은 그대로)

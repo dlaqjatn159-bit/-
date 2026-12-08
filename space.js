@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261444';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261445';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // space.js — 고객 화면 중심 화면(1-Space): 왼쪽 기둥·공간 칸 그리기·한 톤 밝게/진하게·원단 바꾸기·알림·수정하기 화면 (130-4④에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -637,6 +637,21 @@
             if (cs && typeof L.leadBand === 'boolean' && !!cs.leadBand !== L.leadBand) { cs.leadBand = L.leadBand; touched = true; }      // 139번과 같은 칸
             const LD = res.layers.drape, cd = LD && r.curtains.find(x => x.presetType === 'drape');
             if (cd && typeof LD.leadBand === 'boolean' && !!cd.leadBand !== LD.leadBand) { cd.leadBand = LD.leadBand; touched = true; }      // 369번: 겉지 밑단도 같은 길(겉지 · 속지 따로)
+            const LB = res.layers.blind, cb = LB && r.curtains.find(x => x.presetType === 'blind');
+            if (cb) {      // 415번(결정 #673): 입체 방 우드 옵션 3종(리본끈 · 35mm 슬랫 · 라운드 제작) → 견적 품목 자동 반영
+                const fabB = Pricing.pickFabric(getLiveDb(), cb.fabricId);
+                if (fabB && fabB.blindKind === 'wood') {
+                    const wOn = [];
+                    ['woodRibbon', 'wood35', 'woodRound'].forEach(wk => {
+                        if (typeof LB[wk] === 'boolean' && !!cb[wk] !== LB[wk]) { cb[wk] = LB[wk]; if (cb[wk]) wOn.push(wk); touched = true; }
+                    });
+                    if (wOn.length && typeof optionRatesNow === 'function') {
+                        const now = optionRatesNow(cb.installType || 'none');
+                        cb.rates = Object.assign({}, cb.rates || now, ...wOn.map(x => ({ [x]: now[x] })));
+                        cb.rates.cost = Object.assign({}, (cb.rates && cb.rates.cost) || now.cost, ...wOn.map(x => ({ [x]: now.cost[x] })));
+                    }
+                }
+            }
             const odRes = (LD && LD.openDir) || (L && L.openDir);
             if (odRes) {      // 396번: 입체 방에서 바꾼 여는 방식을 공간의 커튼 품목에 반영
                 const wantOd = (odRes === 'left' || odRes === 'right') ? odRes : undefined;
