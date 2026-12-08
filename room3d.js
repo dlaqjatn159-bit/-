@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261434';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261435';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -3534,15 +3534,18 @@
 
   ceil.receiveShadow = true;
   ceil.rotation.x = ceilId.rotation.x = Math.PI / 2; ceil.add(ceilE); scene.add(ceil, ceilId);
+  var roofShMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });      // 405번: 카메라에는 투명하지만 천장·숨겨진 벽도 햇빛 그림자를 막아 창문으로만 빛이 들게
+  var roofSh = mesh(roofShMat); roofSh.castShadow = true; roofSh.receiveShadow = false; roofSh.renderOrder = -1; scene.add(roofSh);
 
   var WALLS = [0, 1, 2, 3].map(function () {      // 0 창 벽(뒤) · 1 오른쪽 · 2 앞 · 3 왼쪽
     var w = { vis: new THREE.Group(), p: new Paint(false, { wall: true }), n: new THREE.Vector3(), pos: new THREE.Vector3() };
-    w.body = mesh(wallMat); w.body.castShadow = true; w.body.receiveShadow = true; w.bodyE = lines(); w.body.add(w.bodyE);
+    w.body = mesh(wallMat); w.body.castShadow = false; w.body.receiveShadow = true; w.bodyE = lines(); w.body.add(w.bodyE);
+    w.shBody = mesh(roofShMat); w.shBody.castShadow = true; w.shBody.receiveShadow = false; w.shBody.renderOrder = -1;
     w.face = mesh(w.p.mat); w.face.receiveShadow = true; w.faceE = lines(); w.face.add(w.faceE);
     w.base = [mesh(modelMat), mesh(modelMat)]; w.base[0].receiveShadow = w.base[1].receiveShadow = true; w.baseE = [lines(), lines()];
     w.base[0].add(w.baseE[0]); w.base[1].add(w.baseE[1]);
     w.id = mesh(idMat(1), 1);
-    w.vis.add(w.body, w.face, w.base[0], w.base[1]); scene.add(w.vis, w.id);
+    w.vis.add(w.body, w.face, w.base[0], w.base[1]); scene.add(w.vis, w.shBody, w.id);
     return w;
   });
 
@@ -4812,6 +4815,7 @@
     });
     if (S.wsel >= WINS.length) S.wsel = 0;
     setGeo(slab, new THREE.BoxGeometry(W + 2 * T, 0.06, D + 2 * T)); slab.position.y = -0.031; setEdges(slabE, slab.geometry);
+    setGeo(roofSh, new THREE.BoxGeometry(W + 2 * T, 0.06, D + 2 * T)); roofSh.position.set(0, H + 0.031, 0);      // 405번: 닫힌 천장·커튼박스 상부 그림자 차단판
     var fg = new THREE.PlaneGeometry(W, D); setGeo(floorM, fg); floorId.geometry = fg; setEdges(floorE, fg); floorE.position.z = 0.001; floorP.size(W, D);
     var bds = [0, 1, 2, 3].map(function (i) { var b = bx(i); return b.k > 0.001 ? b.d : 0; });      // 커튼박스가 있는 벽 앞에서는 천장이 끊긴다
     var cw = W - bds[1] - bds[3], cd = D - bds[0] - bds[2], cg = new THREE.PlaneGeometry(cw, cd); setGeo(ceil, cg); ceilId.geometry = cg; setEdges(ceilE, cg); ceilE.position.z = 0.001;
@@ -4826,6 +4830,7 @@
       var holes = GLS.k > 0.001 ? WINS.filter(function (o) { return o.wall === i; }).map(function (o) { return [o.x - o.w / 2, o.x + o.w / 2, o.sill, o.sill + (o.top - o.sill) * GLS.k]; }) : [];      // 창 자리는 벽을 뚫는다
       var wg = wallGeo(len, ext, H, T, holes);
       setGeo(w.body, wg.body); setLines(w.bodyE, wg.lines);
+      w.shBody.geometry = w.body.geometry; w.shBody.position.copy(w.pos); w.shBody.rotation.y = d[6];      // 405번: 창 구멍이 뚫린 벽 몸통을 그림자 전용으로도 공유
       setGeo(w.face, wg.face); w.face.position.set(0, 0, 0.001); w.p.size(len, H);
       setLines(w.faceE, [-len / 2, 0, 0, len / 2, 0, 0, len / 2, 0, 0, len / 2, H, 0, len / 2, H, 0, -len / 2, H, 0, -len / 2, H, 0, -len / 2, 0, 0]); w.faceE.position.z = 0.001;
       setGeo(w.id, new THREE.PlaneGeometry(len, H)); w.id.position.set(d[3], H / 2, d[4]); w.id.rotation.y = d[6];
@@ -6473,8 +6478,9 @@
     }
     furRoot.visible = V.h < 0.5 && S.hideFur !== 2;      // 밑단 보기에서는 가구를 걷는다(밑단을 가리지 않게) · 342번: '안 보임'에서도(색 판 셈은 measure가 잠깐 켜서 그대로)
     cam.fov = fov * 180 / Math.PI; cam.aspect = asp; cam.near = V.h > 0.02 ? 0.004 : 0.05; cam.updateProjectionMatrix(); cam.lookAt(tgt); cam.updateMatrixWorld();      // near: 바닥에 붙어 볼 때는 코앞의 바닥이 잘리지 않게
-    WALLS.forEach(function (w, i) { w.vis.visible = RISE.k > 0.001 && tmp.copy(cam.position).sub(w.pos).dot(w.n) > 0.02; w.vis.scale.y = Math.max(0.001, RISE.k); WG[i].visible = w.vis.visible; });      // 눈과 방 사이를 막는 벽은 걷는다 · 크기를 적기 전에는 벽이 없다
-    ceil.visible = RISE.k > 0.999;
+    var riseOn = RISE.k > 0.001, riseSy = Math.max(0.001, RISE.k), ceilOn = RISE.k > 0.999;
+    WALLS.forEach(function (w, i) { w.vis.visible = riseOn && tmp.copy(cam.position).sub(w.pos).dot(w.n) > 0.02; w.vis.scale.y = riseSy; WG[i].visible = w.vis.visible; if (w.shBody.visible !== riseOn) { w.shBody.visible = riseOn; SUN.dirty = true; } w.shBody.scale.y = riseSy; });      // 눈과 방 사이를 막는 벽은 걷되 그림자 전용 벽은 유지(405번)
+    ceil.visible = ceilOn; if (roofSh.visible !== ceilOn) { roofSh.visible = ceilOn; SUN.dirty = true; }      // 405번: 천장이 닫히면 햇빛 그림자도 천장을 고려
     ceilE.visible = cam.position.y < R.H;      // 천장 테두리 선은 아래에서 볼 때만
     var show = V.t < 0.02 && S.step === 'measure' && A.room; dimW.visible = dimD.visible = show;
     dimW.scale.z = cam.position.z >= 0 ? 1 : -1; dimD.scale.x = cam.position.x >= 0 ? 1 : -1;
