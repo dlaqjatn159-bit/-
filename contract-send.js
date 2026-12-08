@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-send.js']='20261445';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-send.js']='20261446';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // 319번(결정 #519 · #520 · AI 할 일 #152): 계약서 판 → 리담 서버(/app/contract) — 손님 동의 화면(서버 /c/열쇠)이 이 판으로 그려짐
 //  판 = { v:1, 날, 방:[{ 이름, 사진:null, 그림:그림들 차례|null, 품목:[{ 이름, 번호, 크기, 색, 덧 }] }], 금액:{ 갈래:'deposit'|'small', 합계, 계약금, 잔금 }, 시공:null }
 //  금액은 ticketData().contract 그대로(계약 장과 같은 숫자). 공간 그림은 final.js roomStillUrl(입체 방의 멈춘 한 장, jpeg)
