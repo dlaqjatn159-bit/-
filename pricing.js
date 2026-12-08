@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['pricing.js']='20261435';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['pricing.js']='20261436';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 /* ==========================================================================
    Re.dam 판매가 계산 엔진  (pricing.js)
    - 고객 화면(C)과 직원 화면(B)이 "같은 계산식"을 쓰도록 하나로 통합한 파일입니다.
@@ -32,8 +32,13 @@
     }
     // 248번: 형상이 들어간 채로만 들어오는 원단(결정 #321) — 고르면 형상기억이 늘 들어감. 금액은 품목의 형상기억 단가(rates) 그대로
     const SHAPE_ALWAYS_NAMES = ['보브'];
+    // 406번(문서 #958 5번): 형상 가공까지 원가에 든 완제품 원단(마린 — 중국 수입 완제품을 가공만 함) — 늘 형상이고, 형상기억 금액 · 원가는 따로 안 붙음
+    const SHAPE_INCLUDED_NAMES = ['마린'];
+    function shapeIncluded(fab) {
+        return !!fab && fab.calcType === 'width' && SHAPE_INCLUDED_NAMES.includes(String(fab.name || '').trim());
+    }
     function shapeAlways(fab) {
-        return !!fab && !fab.noShapeAlways && fab.calcType === 'width' && SHAPE_ALWAYS_NAMES.includes(String(fab.name || '').trim());
+        return !!fab && !fab.noShapeAlways && fab.calcType === 'width' && (SHAPE_ALWAYS_NAMES.includes(String(fab.name || '').trim()) || shapeIncluded(fab));      // 406번: 형상 포함 원단도 늘 형상
     }
     // 248번: 끌 수 없는 품목인가. rates가 없는 예전 저장본과 패널(형상기억 금액 없음)은 뺌
     function shapeLocked(c, db) {
@@ -260,6 +265,7 @@
                 shapeUnits = numWidths;
                 extraShapeFee = numWidths * c.shapeFee;
             }
+            if (shapeIncluded(fab)) { extraShapeFee = 0; shapeUnits = 0; shapeHigh = false; }      // 406번: 형상 가공이 원단 값에 들어 있어 판매가 · 원가(costing.js가 shapeUnits로 셈) 모두 0
         }
         const rawSubtotal = fabricSellingCost + extraShapeFee + leadBandCost + hwSellingTotal;
         const curtainSubtotal = Math.ceil(rawSubtotal / 1000) * 1000;
@@ -287,7 +293,7 @@
         return { sellingPrice, vatAmount, finalPrice: sellingPrice + vatAmount };
     }
 
-    const api = { priceItem, totals, pickFabric, heightDeduction, panesOf, panePieces, cleanPanes, paneSplit, PANE_HAND_DEFAULT, shapeAlways, shapeLocked, shapeOn, noSeamFab, handPok: handPokOf, autoPok: autoPokOf, openDir: openDirOf, onePanelText };      // 370·396번: handPok · autoPok · openDir · onePanelText      // 216번: 장 셈 도우미 · 248번: 형상기억
+    const api = { priceItem, totals, pickFabric, heightDeduction, panesOf, panePieces, cleanPanes, paneSplit, PANE_HAND_DEFAULT, shapeAlways, shapeIncluded, shapeLocked, shapeOn, noSeamFab, handPok: handPokOf, autoPok: autoPokOf, openDir: openDirOf, onePanelText };      // 370·396번: handPok · autoPok · openDir · onePanelText      // 216번: 장 셈 도우미 · 248번: 형상기억
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     root.Pricing = api;
 })(typeof window !== 'undefined' ? window : globalThis);
