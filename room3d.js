@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261433';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261434';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -3657,8 +3657,16 @@
   function railZ(i) {
     var b = bx(i), zd, zs, m;
     if (!b.on) return { s: ZS, d: ZD };
-    if (kindNow() === 'double') { zd = Math.min(ZD, b.d - 0.045); zs = Math.max(0.02, Math.min(ZS, zd - 0.06)); return { s: zs, d: Math.max(zd, zs + 0.02) }; }
-    m = Math.min(ZD, b.d / 2); return { s: m, d: m };
+    if (kindNow() === 'double') {
+      if (b.d >= 0.15) { zd = Math.min(ZD, b.d - 0.045); zs = Math.max(0.035, Math.min(ZS, zd - 0.06)); }
+      else {      // 404번: 좁은 커튼박스(6~15 cm)에서도 뒷벽·샷시(1.3 cm)와 앞턱(b.d) 사이를 안전하게 분배
+        zs = clamp(b.d * 0.30, 0.024, ZS);
+        zd = Math.min(ZD, Math.max(zs + 0.022, b.d * 0.68));
+        if (zd > b.d - 0.012) { zd = Math.max(0.032, b.d - 0.012); zs = Math.max(0.020, Math.min(zs, zd - 0.016)); }
+      }
+      return { s: zs, d: Math.max(zd, zs + 0.016) };
+    }
+    m = clamp(b.d / 2, Math.min(0.035, b.d * 0.55), ZD); return { s: m, d: m };
   }
   // 실내등(19판, 결정 #406 — 11-25 사장님: 저녁의 실내등의 유무 · 등의 색에 따른 차이, 참고용) — [열쇠, 이름, 방 그림에 곱하는 색, 이름 앞 네모의 색]. 이름은 등 포장에 적힌 말 그대로(전구색 · 주백색 · 주광색). 모두 시안 값
   // 사람 눈은 등 색에 익숙해지므로 세게 물들이지 않는다 — 차이가 읽힐 만큼만. 주광색은 잰 색(낮빛 기준)과 거의 같고, 끄면 어둑하고 푸르스름하다. 처음 값은 주광색(C.lamp — 공간마다 남는다)
@@ -3904,15 +3912,32 @@
     endFlat(pos, ds, K, P, dir, hasRuns ? Math.min(ENDF.w, Math.max(0.006, lamArr[0] * 0.55)) : undefined, hasRuns ? Math.min(ENDF.w, Math.max(0.006, lamArr[n - 1] * 0.55)) : undefined);
     hemCorner(pos, ds, K, P, cloth);
 
-    if (!isSheer) {
-      for (var zi = 2; zi < pos.length; zi += 3) if (pos[zi] < 0) pos[zi] = zSoft(pos[zi], DZB);
+    if (!isSheer) {      // 404번: 뒤쪽(뒷벽·샷시·속지)은 DZB, 커튼박스 안 앞쪽(앞턱 q.lip)은 DZF 안으로 부드럽게 눌러 벽 관통 차단
+      for (var rd3 = 0; rd3 <= last; rd3++) {
+        var od3 = rd3 * (K + 1) * 3, dd3 = ds[rd3];
+        var boxW = DZF > 0 ? (dd3 <= BOX_DROP + 0.04 ? 1 : 1 - sm01((dd3 - (BOX_DROP + 0.04)) / 0.26)) : 0;
+        for (var qd3 = 0; qd3 <= K; qd3++) {
+          var zdv = pos[od3 + qd3 * 3 + 2];
+          if (zdv < 0) zdv = zSoft(zdv, DZB);
+          else if (boxW > 0.001) { var zc = zSoft(zdv, DZF); zdv = zdv + (zc - zdv) * boxW; }
+          pos[od3 + qd3 * 3 + 2] = zdv;
+        }
+      }
     } else {
       for (var ri3 = 0; ri3 <= last; ri3++) {
-        var zl = 1e9, zh = -1e9, o1 = ri3 * (K + 1) * 3;
+        var zl = 1e9, zh = -1e9, o1 = ri3 * (K + 1) * 3, ds3 = ds[ri3];
+        var shBoxW = SHF > 0 ? (ds3 <= BOX_DROP + 0.04 ? 1 : 1 - sm01((ds3 - (BOX_DROP + 0.04)) / 0.22)) : 0;
         for (var qs = 0; qs <= K; qs++) { var zv = pos[o1 + qs * 3 + 2]; if (zv < zl) zl = zv; if (zv > zh) zh = zv; }
         var zk = Math.min(1, SHZ[0] / Math.max(1e-6, -zl), SHZ[1] / Math.max(1e-6, zh));
         if (zk < 1) for (var qs2 = 0; qs2 <= K; qs2++) pos[o1 + qs2 * 3 + 2] *= zk;
-        for (var qs3 = 0; qs3 <= K; qs3++) { var zq = pos[o1 + qs3 * 3 + 2]; if (zq > 0) pos[o1 + qs3 * 3 + 2] = zSoft(zq, SHZ[2]); }
+        for (var qs3 = 0; qs3 <= K; qs3++) {
+          var zq = pos[o1 + qs3 * 3 + 2];
+          if (zq > 0) {
+            zq = zSoft(zq, SHZ[2]);
+            if (shBoxW > 0.001) { var zcs = zSoft(zq, SHF); zq = zq + (zcs - zq) * shBoxW; }
+            pos[o1 + qs3 * 3 + 2] = zq;
+          }
+        }
       }
     }
 
@@ -4022,7 +4047,15 @@
     endFlat(pos, ds, K, P, dir, hasRB ? Math.min(ENDF.w, Math.max(0.006, (runs[1] - runs[0]) * 0.55)) : undefined, hasRB ? Math.min(ENDF.w, Math.max(0.006, (runs[n] - runs[n - 1]) * 0.55)) : undefined);      // #196 · 388번
     hemCorner(pos, ds, K, P, cloth);      // #196 밑단 무게(결정 #581): 양 끝 밑 모서리 — 끝 세로선이 곧게
     freeMid(pos, ds, K, P, cloth, memNow('d'), leadAmt('d'), dir > 0 ? 11 : 17, 0);      // #196 형상기억 없음: 가운데 주름이 들쭉날쭉(닫히는 자리는 그대로)
-    for (var zi = 2; zi < pos.length; zi += 3) if (pos[zi] < 0) pos[zi] = zSoft(pos[zi], DZB);      // #196 겉지 뒤(창 쪽)는 DZB 안으로 — 걷고 칠 때 속지 앞과 겹치지 않게(사장님 12-04 밤)
+    for (var rb3 = 0; rb3 <= last; rb3++) {      // #196 · 404번: 겉지 뒤는 DZB, 커튼박스 안 앞쪽은 DZF 안으로
+      var ob3 = rb3 * (K + 1) * 3, db3 = ds[rb3], bw3 = DZF > 0 ? (db3 <= BOX_DROP + 0.04 ? 1 : 1 - sm01((db3 - (BOX_DROP + 0.04)) / 0.26)) : 0;
+      for (var qb3 = 0; qb3 <= K; qb3++) {
+        var zbv = pos[ob3 + qb3 * 3 + 2];
+        if (zbv < 0) zbv = zSoft(zbv, DZB);
+        else if (bw3 > 0.001) { var zbc = zSoft(zbv, DZF); zbv = zbv + (zbc - zbv) * bw3; }
+        pos[ob3 + qb3 * 3 + 2] = zbv;
+      }
+    }
     pinchShade(pos, col, ds, K, P, 3, m === 'nabi' ? PSH.d : 0, lam);      // #196 나비주름 바로 아래 그늘(사장님 12-04 저녁)
     // 여유(사장님 12-04: 다 닫으면 '빛이 새는' 듯 가는 밝은 줄). 닫힌 나비주름은 천이 뒤로 접혀 겹치는 곳(구운 모양에서 가로가 되돌아감)이 있어
     //  마루 끝이 칼날처럼 얇아지고 거기만 밝게 빛난다. 가로가 되돌아가지 않게 펴고(끝 자리는 그대로) · 그늘을 옆 점과 고르게 섞어 둥근 마루로
@@ -4385,10 +4418,10 @@
     var k = roomReady() ? kindNow() : null, sh = k === 'double' || k === 'sheer';
     PATCH0 = S.night || (surfHex('floor') == null && !BLD) ? 0 : shPool(sh); patchMat.opacity = PATCH0 * SUNK.k;
   }
-  var SHK = {}, SHOFF = false, SHZ = [0.044, 0.05, 0.024], DZB = 0.045;      // SHZ[2] 속지 앞(방 쪽) · DZB 겉지 뒤(창 쪽) — 두 레일 사이(7.5 cm, 커튼박스 6 cm)를 나눠 씀(사장님 12-04 밤 '둘 다 움직이는 동안 살짝씩 뚫림'): 둘을 더해도 레일 사이 − 6 mm
+  var SHK = {}, SHOFF = false, SHZ = [0.044, 0.05, 0.024], DZB = 0.045, DZF = 0, SHF = 0, BOX_DROP = 0;      // 404번: DZF·SHF 커튼박스 앞턱(q.lip) 안쪽 여유 · BOX_DROP 박스 안 천 깊이 · SHZ[2] 속지 앞 · DZB 겉지 뒤
   function zSoft(z, L) { var k = 0.6 * L, a = Math.abs(z); if (a <= k || L <= 0) return z; return (z < 0 ? -1 : 1) * (k + (L - k) * Math.tanh((a - k) / (L - k))); }      // 앞뒤로 L을 넘지 않게 부드럽게 — 0.6L까지는 그대로, 그 너머만 눌림(천이 옆 천에 닿아 밀린 것처럼)
   function sheerK(vw, ns) {      // 다 쳤을 때(한 장 · 주름 ns개) 정면에서 본 평균 기울기의 역수 — 겹침을 넣어도 다 친 커튼 전체의 평균 비침은 고른 단계 그대로
-    var key = vw.toFixed(2) + '|' + ns + '|' + memNow('s') + '|' + FREE.on + '|' + leadAmt('s').toFixed(2) + '|' + C.spleat + '|' + shCloth() + '|' + (procOn() ? 'p' : 'b') + '|' + SHZ[0].toFixed(3) + ',' + SHZ[1].toFixed(3) + ',' + SHZ[2].toFixed(3) /* 373 · 382 · 398번 */; if (SHK[key]) return SHK[key];
+    var key = vw.toFixed(2) + '|' + ns + '|' + memNow('s') + '|' + FREE.on + '|' + leadAmt('s').toFixed(2) + '|' + C.spleat + '|' + shCloth() + '|' + (procOn() ? 'p' : 'b') + '|' + SHZ[0].toFixed(3) + ',' + SHZ[1].toFixed(3) + ',' + SHZ[2].toFixed(3) + ',' + SHF.toFixed(3) /* 373 · 382 · 398 · 404번 */; if (SHK[key]) return SHK[key];
     var g = bakedSheer(vw, 2.4, ns, 1, 0); if (!g) return 1;
     var a = g.geo.attributes.color.array, s = 0, m = 0, i; for (i = 3; i < a.length; i += 4) { s += Math.max(1 - 0.6 * (1 - a[i]), 0.3); m++; }
     g.geo.dispose(); return (SHK[key] = m / Math.max(1e-6, s));
@@ -4883,30 +4916,49 @@
     return { n: n, u: u, runs: runs };
   }
   function runnerReset() { for (var k in POOL) if (POOL[k] && (POOL[k].dr || POOL[k].sr)) { POOL[k].dr = null; POOL[k].sr = null; } }
-  function curSet(gr, gi, full) {      // 381번: 커튼 한 벌 — full이면 레일 · 고르는 판까지(방을 지을 때), 아니면 천만(여닫을 때)
-      var c = CB(gr), st = pool('c' + gi, mkSet), g = WG[gr.wall], vw = Math.min(c.cw, wlen(gr.wall) - 0.006);      // vw: 그리는 가로 — 벽 끝까지 가면 옆 벽에서 3 mm만 띄워 그린다(숫자는 c.cw 그대로)
+  function curDrawSpan(gr, c) {      // 404번: 그리는 가로 자리 — 양옆 벽·옆벽 걸레받이(1.3 cm)·짧은 커튼박스 끝판(q.end)·ㄱ자 인접 창 커튼을 파고들지 않게 안쪽으로 띄움(견적·치수 c.cw는 그대로)
+    var L = wlen(gr.wall), bxi = bx(gr.wall), hasB = bxi.on && bxi.k > 0.001, sg = hasB ? boxSeg(gr.wall) : { a: -L / 2, b: L / 2 };
+    var atL = sg.a <= -L / 2 + 0.002, atR = sg.b >= L / 2 - 0.002;
+    var adjL = (gr.wall + 3) % 4, adjR = (gr.wall + 1) % 4, curAdj = kindNow() !== 'blind';
+    var padL = atL ? 0.015 : 0.008, padR = atR ? 0.015 : 0.008;
+    if (curAdj && atL && adjL < gr.wall && WINS.some(function (w) { return w.wall === adjL; })) { var rl = railZ(adjL); padL = Math.max(padL, Math.max(rl.d, rl.s) + 0.055); }
+    if (curAdj && atR && adjR < gr.wall && WINS.some(function (w) { return w.wall === adjR; })) { var rr = railZ(adjR); padR = Math.max(padR, Math.max(rr.d, rr.s) + 0.055); }
+    var xL = Math.max(sg.a + padL, c.cx - c.cw / 2), xR = Math.min(sg.b - padR, c.cx + c.cw / 2);
+    if (xR - xL < 0.06) { xL = c.cx - c.cw / 2; xR = c.cx + c.cw / 2; }
+    return { vw: xR - xL, vcx: (xL + xR) / 2 };
+  }
+  function curSet(gr, gi, full) {      // 381번 · 404번: 커튼 한 벌 — full이면 레일 · 고르는 판까지(방을 지을 때), 아니면 천만(여닫을 때)
+      var c = CB(gr), st = pool('c' + gi, mkSet), g = WG[gr.wall], ds0 = curDrawSpan(gr, c), vw = ds0.vw, vcx = ds0.vcx;
+      var drawBot = Math.max(c.botY, 0.003), drawH = Math.max(0.05, c.topY - drawBot), drawCy = (c.topY + drawBot) / 2;      // 404번: 바닥(y=0)과 겹침 방지
       if (full) {
       g.add(st.l.m, st.r.m, st.sh, st.rail, st.rail2, st.zone, st.gl, st.gr, st.gs, st.gs2); st.l.m.userData.hit = st.r.m.userData.hit = st.sh.userData.hit = { cur: gi };
-      setGeo(st.rail, new THREE.BoxGeometry(vw, 0.014, 0.02)); st.rail.position.set(c.cx, c.topY + 0.007, c.zd); setEdges(st.railE, st.rail.geometry);
-      setGeo(st.rail2, new THREE.BoxGeometry(vw, 0.014, 0.02)); st.rail2.position.set(c.cx, c.topY + 0.007, c.zs); setEdges(st.rail2E, st.rail2.geometry);
-      setGeo(st.zone, new THREE.PlaneGeometry(vw, c.h)); st.zone.position.set(c.cx, c.cy, c.zd);
+      setGeo(st.rail, new THREE.BoxGeometry(vw, 0.014, 0.02)); st.rail.position.set(vcx, c.topY + 0.007, c.zd); setEdges(st.railE, st.rail.geometry);
+      setGeo(st.rail2, new THREE.BoxGeometry(vw, 0.014, 0.02)); st.rail2.position.set(vcx, c.topY + 0.007, c.zs); setEdges(st.rail2E, st.rail2.geometry);
+      setGeo(st.zone, new THREE.PlaneGeometry(vw, drawH)); st.zone.position.set(vcx, drawCy, c.zd);
       }
       var one = c.one, od = c.openDir, sSpan = one ? vw : vw / 2;
       var shem = HEMV > 0.03 ? HEM * HEMV : 0, sdw = Math.min(c.sdw, sSpan), sgt = 1 - sdw / Math.max(0.01, sSpan);      // sdw: 속지 자락의 폭 · sgt: 모인 정도
-      var hasDrapeRail = c.zd > c.zs + 0.001, shGap = hasDrapeRail ? c.zd - c.zs : 0.075, zg = Math.max(0.02, shGap - 0.006); SHZ = [Math.max(0.01, (hasDrapeRail ? c.zs : Math.min(c.zs, 0.05)) - 0.024), Math.max(0.01, shGap - 0.025), 0.35 * zg]; DZB = 0.65 * zg;      // 398번: 속커튼 단독 시 없는 겉커튼 레일에 눌려 주름이 납작해지고 이중 커튼과 밝기·음영이 달라지는 문제 방지
-      var pm = procOn() ? 1 : 0, bsk = C.sopen + '|' + od + '|' + shCloth() + '|' + shWeave() + '|' + pm, bok = C.open + '|' + od + '|' + c.pok + '|' + !!(LAYER.drape && LAYER.drape.blackout === 'full') + '|' + !!(LAYER.drape && LAYER.drape.wide) + '|' + pm;      // 381·382·396번
+      var bxi = bx(gr.wall), inBox = bxi.on && bxi.k > 0.001, wallClear = 0.016;      // 404번: 뒷벽(0)·샷시틀(1.2 cm)·걸레받이(1.3 cm) 앞 1.6 cm 보호선
+      var hasDrapeRail = c.zd > c.zs + 0.001, shGap = hasDrapeRail ? c.zd - c.zs : 0.075, zg = Math.max(0.010, shGap - 0.006);
+      var shBackLim = Math.max(0.004, c.zs - wallClear), drBackLim = Math.max(0.004, c.zd - wallClear);
+      SHZ = [Math.min(shBackLim, Math.max(0.004, (hasDrapeRail ? c.zs : Math.min(c.zs, 0.05)) - 0.022)), Math.max(0.008, shGap - 0.022), 0.35 * zg];
+      DZB = Math.min(drBackLim, 0.65 * zg);
+      BOX_DROP = inBox ? Math.max(0, c.topY - R.H) : 0;
+      DZF = inBox ? Math.max(0.006, bxi.d - c.zd - 0.005) : 0;
+      SHF = inBox ? Math.max(0.006, bxi.d - c.zs - 0.005) : 0;
+      var pm = procOn() ? 1 : 0, bsk = C.sopen + '|' + od + '|' + shCloth() + '|' + shWeave() + '|' + pm + '|' + SHZ[0].toFixed(3) + '|' + SHF.toFixed(3), bok = C.open + '|' + od + '|' + c.pok + '|' + !!(LAYER.drape && LAYER.drape.blackout === 'full') + '|' + !!(LAYER.drape && LAYER.drape.wide) + '|' + pm + '|' + DZB.toFixed(3) + '|' + DZF.toFixed(3);      // 381·382·396·404번
       if (full || st.bs !== bsk) { st.bs = bsk;      // 381번: 여닫을 때는 바뀐 겹만(겉커튼만 끌면 속커튼은 그대로)
       var sr;
       if (one) {      // 396번: 속커튼 한 장(정한 쪽으로 모음) — 기존 레일 러너 물리 그대로
         var sn1 = c.ns, swMax1 = Math.max(0.05, vw), swMin1 = Math.min(c.smin, swMax1 * 0.9), ssg = od === 'right' ? 1 : -1;
         st.sr = runnerStep(st.sr, sn1, sdw, swMin1, swMax1);
-        sr = ribbon(sdw, c.h, sn1, Math.min(0.016 + 0.012 * sgt, Math.max(0.016, c.zs - 0.006)), 'wave', -ssg, shem, true, st.sr.runs);
-        clothN(sr.geo); clothN(sr.hemGeo); setGeo(st.sh, sr.geo); st.shId.geometry = sr.geo; st.sh.position.set(c.cx + ssg * vw / 2, c.cy, c.zs);
+        sr = ribbon(sdw, drawH, sn1, Math.min(0.016 + 0.012 * sgt, Math.max(0.006, c.zs - wallClear)), 'wave', -ssg, shem, true, st.sr.runs);
+        clothN(sr.geo); clothN(sr.hemGeo); setGeo(st.sh, sr.geo); st.shId.geometry = sr.geo; st.sh.position.set(vcx + ssg * vw / 2, drawCy, c.zs);
       } else {
         var sn = Math.max(3, Math.round(c.ns / 2)), swMax = Math.max(0.05, Math.min(c.cw / 2, vw / 2)), swMin = Math.min(c.smin, swMax * 0.9);
         st.sr = runnerStep(st.sr, sn, sdw, swMin, swMax);
-        sr = C.sopen < 0.001 && !(!SHOFF && (procOn() || (bakeOn() && BAKE.tab))) ? ribbon(vw, c.h, c.ns, 0.016, 'wave', 1, shem, true) : ribbon2(vw, c.h, sn, Math.min(0.016 + 0.012 * sgt, Math.max(0.016, c.zs - 0.006)), shem, sdw, st.sr.runs);
-        clothN(sr.geo); clothN(sr.hemGeo); setGeo(st.sh, sr.geo); st.shId.geometry = sr.geo; st.sh.position.set(c.cx - vw / 2, c.cy, c.zs);
+        sr = C.sopen < 0.001 && !(!SHOFF && (procOn() || (bakeOn() && BAKE.tab))) ? ribbon(vw, drawH, c.ns, Math.min(0.016, Math.max(0.006, c.zs - wallClear)), 'wave', 1, shem, true) : ribbon2(vw, drawH, sn, Math.min(0.016 + 0.012 * sgt, Math.max(0.006, c.zs - wallClear)), shem, sdw, st.sr.runs);
+        clothN(sr.geo); clothN(sr.hemGeo); setGeo(st.sh, sr.geo); st.shId.geometry = sr.geo; st.sh.position.set(vcx - vw / 2, drawCy, c.zs);
       }
       setLines(st.shF, sr.fold); setLines(st.shE, sr.edge);
       setGeo(st.shH, new THREE.BufferGeometry()); setLines(st.shHL, sr.hem);
@@ -4917,28 +4969,29 @@
       if (one) {      // 396번: 겉커튼 한 장(주름 = 폭당 6개, 열면 정한 쪽으로 다 모임, 기존 레일 러너 물리 그대로)
         var dmin1 = Math.min(c.dmin, vw * 0.9), dsg = od === 'right' ? 1 : -1, dCur = od === 'right' ? st.r : st.l;
         st.dr = runnerStep(st.dr, c.n, dwDraw, dmin1, Math.max(0.05, vw));
-        var r1 = ribbon(dwDraw, c.h, c.n, c.A, C.pleat, -dsg, DHEMV > 0.03 ? HEM * DHEMV : 0, false, st.dr.runs);
-        clothN(r1.geo); setGeo(dCur.m, r1.geo); dCur.id.geometry = r1.geo; dCur.m.position.set(c.cx + dsg * vw / 2, c.cy, c.zd); dCur.p.size(dwDraw, c.h, 11);
+        var r1 = ribbon(dwDraw, drawH, c.n, c.A, C.pleat, -dsg, DHEMV > 0.03 ? HEM * DHEMV : 0, false, st.dr.runs);
+        clothN(r1.geo); setGeo(dCur.m, r1.geo); dCur.id.geometry = r1.geo; dCur.m.position.set(vcx + dsg * vw / 2, drawCy, c.zd); dCur.p.size(dwDraw, drawH, 11);
         setLines(dCur.f, r1.fold); setLines(dCur.e, r1.edge); setLines(dCur.pn, r1.pin); setLines(dCur.h, r1.hem);
       } else {
-        st.dr = runnerStep(st.dr, c.n, c.dw, c.dmin, Math.max(0.05, c.cw / 2));
+        var dmin2 = Math.min(c.dmin, (vw / 2) * 0.9);
+        st.dr = runnerStep(st.dr, c.n, dwDraw, dmin2, Math.max(0.05, vw / 2));
         [[st.l, -1], [st.r, 1]].forEach(function (a) {
-          var d = a[0], sg = a[1], r = ribbon(c.dw, c.h, c.n, c.A, C.pleat, -sg, DHEMV > 0.03 ? HEM * DHEMV : 0, false, st.dr.runs);
-          clothN(r.geo); setGeo(d.m, r.geo); d.id.geometry = r.geo; d.m.position.set(c.cx + sg * vw / 2, c.cy, c.zd); d.p.size(c.dw, c.h, 11);
+          var d = a[0], sg = a[1], r = ribbon(dwDraw, drawH, c.n, c.A, C.pleat, -sg, DHEMV > 0.03 ? HEM * DHEMV : 0, false, st.dr.runs);
+          clothN(r.geo); setGeo(d.m, r.geo); d.id.geometry = r.geo; d.m.position.set(vcx + sg * vw / 2, drawCy, c.zd); d.p.size(dwDraw, drawH, 11);
           setLines(d.f, r.fold); setLines(d.e, r.edge); setLines(d.pn, r.pin); setLines(d.h, r.hem);
         });
       }
       }
       // 351·396번: 바닥 접지 음영 — 한 장이면 보이는 쪽 하나만, 양쪽이면 좌우 둘 다
       var fl = c.botY < 0.05, z0 = 0.0001, so = C.sopen >= 0.001, sw = one ? sdw : (so ? sdw : vw);
-      [[st.gl, -1], [st.gr, 1]].forEach(function (a) { var s = a[0], showSide = !one || (od === 'left' ? a[1] === -1 : a[1] === 1); if (fl && showSide) s.scale.set(dwDraw * 1.1 + 0.1, 0.2 * 1.1 + 0.1, 1); else s.scale.set(z0, z0, 1); s.position.set(c.cx + a[1] * (vw / 2 - dwDraw / 2), 0.002, c.zd); });
+      [[st.gl, -1], [st.gr, 1]].forEach(function (a) { var s = a[0], showSide = !one || (od === 'left' ? a[1] === -1 : a[1] === 1); if (fl && showSide) s.scale.set(dwDraw * 1.1 + 0.1, 0.2 * 1.1 + 0.1, 1); else s.scale.set(z0, z0, 1); s.position.set(vcx + a[1] * (vw / 2 - dwDraw / 2), 0.002, c.zd); });
       if (one) {
         var sg1 = od === 'right' ? 1 : -1;
         if (fl) st.gs.scale.set(sw * 1.1 + 0.1, 0.1 * 1.1 + 0.1, 1); else st.gs.scale.set(z0, z0, 1);
-        st.gs.position.set(c.cx + sg1 * (vw / 2 - sw / 2), 0.002, c.zs);
+        st.gs.position.set(vcx + sg1 * (vw / 2 - sw / 2), 0.002, c.zs);
         st.gs2.scale.set(z0, z0, 1);
       } else {
-        [[st.gs, so ? -1 : 0], [st.gs2, 1]].forEach(function (a, j) { var s = a[0]; if (fl && (j === 0 || so)) s.scale.set(sw * 1.1 + 0.1, 0.1 * 1.1 + 0.1, 1); else s.scale.set(z0, z0, 1); s.position.set(c.cx + a[1] * (vw / 2 - sw / 2), 0.002, c.zs); });
+        [[st.gs, so ? -1 : 0], [st.gs2, 1]].forEach(function (a, j) { var s = a[0]; if (fl && (j === 0 || so)) s.scale.set(sw * 1.1 + 0.1, 0.1 * 1.1 + 0.1, 1); else s.scale.set(z0, z0, 1); s.position.set(vcx + a[1] * (vw / 2 - sw / 2), 0.002, c.zs); });
       }
   }
 
@@ -4957,7 +5010,7 @@
     var k = roomReady() ? kindNow() : null, hasSh = k === 'double' || k === 'sheer', dl = lvNow(), gs = groups();
     gs.forEach(function (gr, gi) {      // 속커튼 덮개 — 폭마다 덮는 정도. 걷혀서 모이면 천이 겹쳐 덜 비친다(19판)
       var st = POOL['c' + gi]; if (!st || !st.live) return;
-      var c = CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), x0 = c.cx - vw / 2, sp = stripsOf(gr, gi), sRef = c.one ? vw : vw / 2, sdSpan = Math.max(0.01, c.one ? Math.min(c.sdw, vw) : vw), f = st.baked ? 1 : Math.min(3, sRef / Math.max(0.01, Math.min(c.sdw, sRef))), a0 = ltAlpha(LVA[lvOf(gi)]);      // 밤에는 바깥이 어두워 속커튼이 더 막아 보인다 · 396번
+      var c = CB(gr), ds1 = curDrawSpan(gr, c), vw = ds1.vw, x0 = ds1.vcx - vw / 2, sp = stripsOf(gr, gi), sRef = c.one ? vw : vw / 2, sdSpan = Math.max(0.01, c.one ? Math.min(c.sdw, vw) : vw), f = st.baked ? 1 : Math.min(3, sRef / Math.max(0.01, Math.min(c.sdw, sRef))), a0 = ltAlpha(LVA[lvOf(gi)]);      // 밤에는 바깥이 어두워 속커튼이 더 막아 보인다 · 396 · 404번
       var sig = [lvOf(gi) + '@' + LT.out.toFixed(2), vw.toFixed(3), x0.toFixed(3), c.openDir, sdSpan.toFixed(3), f.toFixed(2), sp ? sp.list.map(function (q) { return q[0].toFixed(3) + ',' + q[1].toFixed(3) + ',' + q[2]; }).join(';') : ''].join('|');
       if (st.asig === sig) return; st.asig = sig;
       var g = st.actx; g.fillStyle = gray(1 - Math.pow(1 - a0, f)); g.fillRect(0, 0, 512, 2);
@@ -4974,7 +5027,7 @@
       if (m.userData.gl && m.userData.gl.night.value !== SCN.ntex) m.userData.gl.night.value = SCN.ntex;
       gs.forEach(function (gr, i) { if (gr.js.indexOf(j) >= 0) gi = i; });
       if (hasSh && gi >= 0) {
-        c = CB(gs[gi]); vw = Math.min(c.cw, wlen(gs[gi].wall) - 0.006); x0 = c.cx - vw / 2; sd = Math.min(c.sdw, c.one ? vw : vw / 2);
+        c = CB(gs[gi]); var ds2 = curDrawSpan(gs[gi], c); vw = ds2.vw; x0 = ds2.vcx - vw / 2; sd = Math.min(c.sdw, c.one ? vw : vw / 2);      // 404번
         bt = sceneBlur(lvOf(gi)); nt = sceneBlurNight(lvOf(gi));
         if (o.mb.material.map !== bt) { o.mb.material.map = bt; o.mb.material.needsUpdate = true; }
         if (o.mb.material.userData.gl && o.mb.material.userData.gl.night.value !== nt) o.mb.material.userData.gl.night.value = nt;
@@ -5070,20 +5123,32 @@
     if (!hex) return null;      // 색을 안 잰 가구 — 빗금
     switch (c) { case 'leg': return furMix(hex, '#2a2723', 0.5); case 'soft': return furMix(hex, '#ffffff', 0.12); case 'back': return furMix(hex, '#2a2723', 0.12); case 'trim': return furMix(hex, '#2a2723', 0.1); case 'shade': return '#F3EFE7'; default: return hex; }
   }
-  // 소파 · 모던 다리형 — 다리 14.5 · 앉는 높이 43 · 팔걸이 폭 14 × 높이 63 · 수직 등받이 틀 + 기댄 등받이 쿠션 · 방석 나눔(폭에 따라 1~4) (391번 · #245: 등받이 틀과 쿠션 겹침·어긋남 해소)
+  // 404번: 소파 등받이 쿠션 단면 — 뒷면은 등받이 틀에 수직 밀착(빈 삼각 틈 제거), 아랫면은 방석에 수평 밀착, 앞면은 허리 쪽이 도톰하고 위로 갈수록 자연스럽게 기운 둥근 쿠션
+  function sofaBackGeo(w, h, db, dt) {
+    w = Math.max(0.02, w); h = Math.max(0.04, h); db = Math.max(0.04, db); dt = clamp(dt, db * 0.45, db);
+    var rb = Math.min(0.022, db * 0.16, h * 0.14), rt = Math.min(0.048, dt * 0.46, h * 0.28), rbk = Math.min(0.028, dt * 0.30, h * 0.18);
+    var s = new THREE.Shape();
+    s.moveTo(0, 0); s.lineTo(db - rb, 0); s.quadraticCurveTo(db, 0, db, rb);
+    s.lineTo(dt, h - rt); s.quadraticCurveTo(dt, h, dt - rt, h);
+    if (dt - rt > rbk + 0.002) s.lineTo(rbk, h);
+    s.quadraticCurveTo(0, h, 0, h - rbk); s.lineTo(0, 0);
+    var g = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false, curveSegments: 8 });
+    g.translate(0, 0, -w / 2); g.rotateY(-Math.PI / 2); g.computeVertexNormals();
+    return g;
+  }
+  // 소파 · 모던 다리형 — 다리 14.5 · 앉는 높이 43 · 팔걸이 폭 14 × 높이 63 · 전체 폭 수직 등받이 틀 + 밀착형 테이퍼 등받이 쿠션 (404번: 옆면 삼각 틈·뜬 모서리·단차 해소)
   function sofaLeg(A, it) {
     var w = it.w, d = it.d, h = it.h, sh = Math.min(0.43, h * 0.55), fr = Math.max(0.06, Math.min(0.3, sh - 0.08)), lg = Math.max(0.02, Math.min(0.145, fr - 0.06)), aw = Math.min(0.14, w * 0.12), ah = Math.max(fr + 0.04, Math.min(0.63, h - 0.1));
-    var bt = Math.min(0.14, d * 0.16), zbf = -d / 2 + bt, bh = Math.max(0.04, h - fr - 0.04);      // 수직 등받이 틀(뒷면이 팔걸이·벽선 -d/2와 일치)
-    var n = w > 2.5 ? 4 : w > 1.5 ? 3 : w > 1.1 ? 2 : 1, iw = w - 2 * aw, cw = iw / n, sd = Math.max(0.04, d - bt - 0.012);
-    var a = 0.14, ca = Math.cos(a), sa = Math.sin(a), ct = Math.min(0.14, sd * 0.25), ch = Math.max(0.05, (h - sh - ct * sa) / ca);
-    var bcy = sh + (ch / 2) * ca + (ct / 2) * sa - 0.004, bcz = zbf + 0.004 + (ch / 2) * sa + (ct / 2) * ca, i, cx;      // 쿠션 윗뒤가 등받이 앞면(zbf)에 닿고 아랫면이 방석(sh)에 안착(파고듦 없음)
+    var bt = Math.min(0.14, d * 0.16), zbf = -d / 2 + bt, bhTop = Math.min(h - 0.06, Math.max(ah + 0.04, sh + (h - sh) * 0.68)), bh = Math.max(0.04, bhTop - fr);
+    var n = w > 2.5 ? 4 : w > 1.5 ? 3 : w > 1.1 ? 2 : 1, iw = w - 2 * aw, cw = iw / n, sd = Math.max(0.04, d - bt - 0.004);
+    var ch = Math.max(0.05, h - sh - 0.001), cdb = Math.min(0.20, sd * 0.30), cdt = Math.max(0.07, cdb * 0.58), i, cx;
     A.box(w, Math.max(0.02, fr - lg), d, 0, (lg + fr) / 2, 0);
-    [-1, 1].forEach(function (s) { A.box(aw, ah - lg, d, s * (w / 2 - aw / 2), (lg + ah) / 2, 0); });
-    A.box(iw, bh, bt, 0, fr + bh / 2, -d / 2 + bt / 2);
+    A.box(w, bh, bt, 0, fr + bh / 2, -d / 2 + bt / 2);      // 404번: 뒷틀 전체 폭(팔걸이와 겹침·단차 없이 매끄럽게 이어짐)
+    [-1, 1].forEach(function (s) { A.box(aw, Math.max(0.02, ah - fr), Math.max(0.04, d - bt), s * (w / 2 - aw / 2), fr + Math.max(0.02, ah - fr) / 2, zbf + Math.max(0.04, d - bt) / 2); });
     for (i = 0; i < n; i++) {
       cx = -iw / 2 + cw * (i + 0.5);
-      A.box(cw - 0.012, Math.max(0.02, sh - fr), sd, cx, (fr + sh) / 2, zbf + 0.004 + sd / 2, { c: 'soft' });
-      A.box(cw - 0.016, ch, ct, cx, bcy, bcz, { rx: -a, c: 'soft' });
+      A.box(cw - 0.012, Math.max(0.02, sh - fr), sd, cx, (fr + sh) / 2, zbf + 0.002 + sd / 2, { c: 'soft' });
+      A.add(sofaBackGeo(cw - 0.014, ch, cdb, cdt), cx, sh + 0.001, zbf + 0.002, { c: 'soft' });
     }
     var lx = w / 2 - 0.07, lz = d / 2 - 0.07;
     [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].concat(w > 2.4 ? [[0, -lz], [0, lz]] : []).forEach(function (p) { A.leg(p[0], p[1], lg, 0.017); });
@@ -5188,51 +5253,52 @@
   }
   function sofaCouchAt(A, w, d, h, s, cd) {
     var cwid = Math.min(0.85, w * 0.35), sh = Math.min(0.43, h * 0.55), fr = Math.max(0.06, Math.min(0.3, sh - 0.08)), lg = Math.max(0.02, Math.min(0.145, fr - 0.06)), aw = Math.min(0.14, w * 0.12), ah = Math.max(fr + 0.04, Math.min(0.63, h - 0.1));
-    var bt = Math.min(0.14, d * 0.16), zbf = -d / 2 + bt, bh = Math.max(0.04, h - fr - 0.04);      // 391번(#245): 카우치형도 수직 등받이 틀 + 맞물린 쿠션
-    var cx0 = s * (w / 2 - cwid / 2), restW = Math.max(0.1, w - aw - cwid), n = restW > 1.6 ? 3 : restW > 0.7 ? 2 : 1, cw = restW / n, sd = Math.max(0.04, d - bt - 0.012);
-    var a = 0.14, ca = Math.cos(a), sa = Math.sin(a), ct = Math.min(0.14, sd * 0.25), ch = Math.max(0.05, (h - sh - ct * sa) / ca);
-    var bcy = sh + (ch / 2) * ca + (ct / 2) * sa - 0.004, bcz = zbf + 0.004 + (ch / 2) * sa + (ct / 2) * ca, i;
+    var bt = Math.min(0.14, d * 0.16), zbf = -d / 2 + bt, bhTop = Math.min(h - 0.06, Math.max(ah + 0.04, sh + (h - sh) * 0.68)), bh = Math.max(0.04, bhTop - fr);      // 404번: 카우치형도 전체 폭 수직 뒷틀 + 밀착형 테이퍼 쿠션
+    var cx0 = s * (w / 2 - cwid / 2), restW = Math.max(0.1, w - aw - cwid), n = restW > 1.6 ? 3 : restW > 0.7 ? 2 : 1, cw = restW / n, sd = Math.max(0.04, d - bt - 0.004);
+    var ch = Math.max(0.05, h - sh - 0.001), cdb = Math.min(0.20, sd * 0.30), cdt = Math.max(0.07, cdb * 0.58), i;
     A.box(w, Math.max(0.02, fr - lg), d, 0, (lg + fr) / 2, 0);
     A.box(cwid, Math.max(0.02, fr - lg), cd - d, cx0, (lg + fr) / 2, d / 2 + (cd - d) / 2);
-    A.box(aw, ah - lg, d, -s * (w / 2 - aw / 2), (lg + ah) / 2, 0);
-    A.box(w - aw, bh, bt, s * aw / 2, fr + bh / 2, -d / 2 + bt / 2);
+    A.box(w, bh, bt, 0, fr + bh / 2, -d / 2 + bt / 2);
+    A.box(aw, Math.max(0.02, ah - fr), Math.max(0.04, d - bt), -s * (w / 2 - aw / 2), fr + Math.max(0.02, ah - fr) / 2, zbf + Math.max(0.04, d - bt) / 2);
     var x0 = -s * (w / 2 - aw);      // 팔걸이 안쪽에서 카우치 쪽으로
     for (i = 0; i < n; i++) {
       var cx = x0 + s * cw * (i + 0.5);
-      A.box(cw - 0.012, Math.max(0.02, sh - fr), sd, cx, (fr + sh) / 2, zbf + 0.004 + sd / 2, { c: 'soft' });
-      A.box(cw - 0.016, ch, ct, cx, bcy, bcz, { rx: -a, c: 'soft' });
+      A.box(cw - 0.012, Math.max(0.02, sh - fr), sd, cx, (fr + sh) / 2, zbf + 0.002 + sd / 2, { c: 'soft' });
+      A.add(sofaBackGeo(cw - 0.014, ch, cdb, cdt), cx, sh + 0.001, zbf + 0.002, { c: 'soft' });
     }
-    var csd = Math.max(0.04, cd - bt - 0.012);
-    A.box(cwid - 0.012, Math.max(0.02, sh - fr), csd, cx0, (fr + sh) / 2, zbf + 0.004 + csd / 2, { c: 'soft' });
-    A.box(cwid - 0.016, ch, ct, cx0, bcy, bcz, { rx: -a, c: 'soft' });
+    var csd = Math.max(0.04, cd - bt - 0.004);
+    A.box(cwid - 0.012, Math.max(0.02, sh - fr), csd, cx0, (fr + sh) / 2, zbf + 0.002 + csd / 2, { c: 'soft' });
+    A.add(sofaBackGeo(cwid - 0.014, ch, cdb, cdt), cx0, sh + 0.001, zbf + 0.002, { c: 'soft' });
     A.seam(cx0 - cwid / 2 + 0.01, sh + 0.001, d / 2 + 0.05, cx0 + cwid / 2 - 0.01, sh + 0.001, d / 2 + 0.05);      // 카우치 방석 이음선
     var lx = w / 2 - 0.07, lz = d / 2 - 0.07;
     [[-lx, -lz], [lx, -lz], [0, -lz], [-s * lx, lz], [s * (w / 2 - cwid + 0.07), lz], [s * lx, cd - d / 2 - 0.07], [s * (w / 2 - cwid + 0.07), cd - d / 2 - 0.07]].forEach(function (p) { A.leg(p[0], p[1], lg, 0.017); });
     A.sh(w, d, 0, 0).sh(cwid, cd - d, cx0, d / 2 + (cd - d) / 2);
   }
-  // 소파 · 낮은 모듈형 — 바닥에 붙은 낮은 덩어리 · 네모 방석
+  // 소파 · 낮은 모듈형 — 바닥에 붙은 낮은 덩어리 · 밀착형 등받이 쿠션 (404번: 뒷틀 관통·방석 들뜸 해소)
   function sofaLow(A, it) {
-    var w = it.w, d = it.d, h = it.h, aw = 0.22, bt = 0.22, ft = Math.min(0.6, h - 0.05), sh = Math.min(0.43, ft - 0.1), fr = Math.min(0.3, sh - 0.06), n = w > 2.5 ? 4 : w > 1.6 ? 3 : 2, iw = w - 2 * aw, cw = iw / n, i, cx;
+    var w = it.w, d = it.d, h = it.h, aw = Math.min(0.22, w * 0.14), bt = Math.min(0.22, d * 0.24), ft = Math.min(0.6, h - 0.05), sh = Math.min(0.43, ft - 0.1), fr = Math.min(0.3, sh - 0.06), n = w > 2.5 ? 4 : w > 1.6 ? 3 : 2, iw = w - 2 * aw, cw = iw / n, zbf = -d / 2 + bt, sd = Math.max(0.04, d - bt - 0.004), ch = Math.max(0.05, h - sh - 0.001), cdb = Math.min(0.21, sd * 0.30), cdt = Math.max(0.09, cdb * 0.64), i, cx;
     A.box(w - 0.1, 0.025, d - 0.1, 0, 0.0125, 0, { c: 'leg' });
     A.box(w, fr - 0.025, d, 0, 0.025 + (fr - 0.025) / 2, 0, { c: 'back' });
-    [-1, 1].forEach(function (s) { A.box(aw, ft - fr, d, s * (w / 2 - aw / 2), fr + (ft - fr) / 2, 0, { c: 'back' }); });
-    A.box(iw, ft - fr, bt, 0, fr + (ft - fr) / 2, -d / 2 + bt / 2, { c: 'back' });
+    A.box(w, ft - fr, bt, 0, fr + (ft - fr) / 2, -d / 2 + bt / 2, { c: 'back' });
+    [-1, 1].forEach(function (s) { A.box(aw, ft - fr, Math.max(0.04, d - bt), s * (w / 2 - aw / 2), fr + (ft - fr) / 2, zbf + Math.max(0.04, d - bt) / 2, { c: 'back' }); });
     for (i = 0; i < n; i++) {
       cx = -iw / 2 + cw * (i + 0.5);
-      A.box(cw - 0.014, sh - fr, d - bt - 0.01, cx, (fr + sh) / 2, bt / 2, { c: 'soft' });
-      A.box(cw - 0.02, h - sh, 0.2, cx, sh + (h - sh) / 2, -d / 2 + bt + 0.1, { rx: -0.07, c: 'soft' });
+      A.box(cw - 0.014, sh - fr, sd, cx, (fr + sh) / 2, zbf + 0.002 + sd / 2, { c: 'soft' });
+      A.add(sofaBackGeo(cw - 0.018, ch, cdb, cdt), cx, sh + 0.001, zbf + 0.002, { c: 'soft' });
     }
   }
-  // 소파 · 1인 라운지 체어 — 벌어진 가는 다리 · 기운 등받이
+  // 소파 · 1인 라운지 체어 — 벌어진 가는 다리 · 방석에 맞물린 기운 등받이 · 앞뒤 팔걸이 기둥 (404번)
   function sofaLounge(A, it) {
-    var w = it.w, d = it.d, h = it.h, sy = 0.3, sh = 0.43;
+    var w = it.w, d = it.d, h = it.h, sy = 0.3, sh = Math.min(0.43, h * 0.58), a = 0.22, ca = Math.cos(a), sa = Math.sin(a), bt = 0.095, bh = Math.max(0.18, (h - sh + 0.03) / ca);
+    var seatBackZ = 0.04 - (d - 0.2) / 2, bcz = seatBackZ - (bh / 2) * sa + (bt / 2) * ca + 0.015, bcy = sh - 0.02 + (bh / 2) * ca + (bt / 2) * sa;
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) { A.rod(s[0] * (w / 2 - 0.02), 0, s[1] * (d / 2 - 0.02), s[0] * (w / 2 - 0.08), sy, s[1] * (d / 2 - 0.1), 0.016, { c: 'leg' }); });
     A.box(w - 0.1, 0.06, d - 0.14, 0, sy + 0.02, 0.01, { c: 'leg' });
     A.box(w - 0.14, sh - sy - 0.04, d - 0.2, 0, sy + 0.05 + (sh - sy - 0.04) / 2, 0.04, { c: 'soft' });
-    A.box(w - 0.12, 0.46, 0.1, 0, h - 0.24, -d / 2 + 0.16, { rx: -0.3 });
+    A.box(w - 0.14, bh, bt, 0, bcy, bcz, { rx: -a, c: 'soft' });
     [-1, 1].forEach(function (s) {
       A.box(0.045, 0.035, d - 0.16, s * (w / 2 - 0.035), 0.57, 0.01, { c: 'leg' });
       A.rod(s * (w / 2 - 0.035), sy, d / 2 - 0.1, s * (w / 2 - 0.035), 0.555, d / 2 - 0.1, 0.012, { c: 'leg' });
+      A.rod(s * (w / 2 - 0.035), sy, -d / 2 + 0.12, s * (w / 2 - 0.035), 0.555, -d / 2 + 0.12, 0.012, { c: 'leg' });
     });
   }
   // 소파 테이블 · 원형 2단(Ø70 + Ø50) · 타원 · 직사각(아래 선반)
