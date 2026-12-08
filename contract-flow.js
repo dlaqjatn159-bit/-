@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261448';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261449';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 333번(설계요청 문서 #741 · 결정 #528 · AI 할 일 #160): 계약 흐름 한 줄
 //  최종 제안 견적서 끝 [계약하기 →] → ① 계약 금액 → ② 견적과 계약 안내 · 동의(새 탭 없이 이 화면에서) → ③ 시공 가능일 → ④ 끝
@@ -61,11 +61,15 @@
         const c = d && d.contract;
         if (!c || !c.ok) { showToast(typeof ticketContractWhy === 'function' ? ticketContractWhy(c) : '계약서를 만들 수 없어요.', 'error'); return; }
         const keep = prev && (prev.result === 'won' || prev.quote) && Math.round(Number(prev.listAt) || 0) === list && Number(prev.agreed) > 0;
+        const detRooms = (d.rooms || []).filter(r => r.items && r.items.length).map(r => ({ name: r.name || '공간', total: r.sampleOnly ? null : Math.round(Number(r.total) || 0) }));
+        const extraSum = Math.round(Number(d.light && d.light.total || 0) + Number(d.move && d.move.total || 0));
+        if ((d.light && d.light.items && d.light.items.length) || (d.move && d.move.items && d.move.items.length)) detRooms.push({ name: '함께 하는 일', total: extraSum });
+        const detail = { rooms: detRooms, install: Math.round(Number(d.install) || 0), vatLabel: d.vatLabel || '부가세', vatText: d.vatText || '포함' };      // 419번(결정 #675): 계약금액 상세
         Object.assign(S, {
-            open: true, mode: mode === 'quote' ? 'quote' : 'contract', step: 1, list, kind: c.kind,
+            open: true, mode: mode === 'quote' ? 'quote' : 'contract', step: 1, list, kind: c.kind, detail, amtDetOpen: false,
             moveShare: d.move ? Math.round(d.move.total * (globalVatOption === 'business' ? 1.1 : 1)) : 0,
             amt: keep ? Math.round(Number(prev.agreed)) : list, prev, sheet: null, shown: null, rooms: [], agreed: null,
-            who: 'self', name: '', contractor: '', proxyOk: false, cancelOk: false, busy: false, msg: '',
+            who: 'self', name: '', contractor: nameNow(), proxyOk: false, cancelOk: false, sigStrokes: [], sigData: '', sigLen: 0, busy: false, msg: '',
             month: 0, busyList: null, busyKey: '', calErr: '', pickDay: null, pickTime: null, booked: null, eng: null, fin: null, copied: false
         });
         S.amt0 = S.amt;      // 343번: 처음 금액 — 첫 단계에서 나갈 때 바꿨는지 봄
@@ -144,7 +148,7 @@
         saveDraftTick(); queueNotionLedger(); refreshDeposit();
         const j = await upload();
         if (!j.ok) { S.busy = false; S.msg = j.오류 || '계약서를 보내지 못했어요.'; return render(); }
-        if (S.sheet !== j.id) S.agreed = j.상태 === '동의' ? { name: '', at: null, already: true } : null;      // 금액을 바꿔 새 판이면 앞의 동의는 끝(서버도 '바뀜')
+        if (S.sheet !== j.id) { S.agreed = j.상태 === '동의' ? { name: '', at: null, already: true } : null; S.sigStrokes = []; S.sigData = ''; S.sigLen = 0; }      // 금액을 바꿔 새 판이면 앞의 동의·서명은 초기화(419번)
         S.sheet = j.id; S.shown = j.보일것 || S.shown;
         if (S.mode === 'quote') {
             if (j.상태 === '동의') { S.busy = false; S.msg = '이 견적은 이미 동의하셨습니다 — [계약하기 →]로 이어 주세요.'; return render(); }
@@ -153,19 +157,25 @@
         S.busy = false; render();
     }
 
-    // ── ② 동의 ──
-    const agreeReady = () => S.cancelOk && S.name.trim() && (S.who === 'self' || (S.contractor.trim() && S.proxyOk));
+    // ── ② 동의 (419번 · 결정 #675: 계약자 본인은 이름 입력 없이 손글씨 서명, 대신 동의는 대리인 성함 + 손글씨 서명) ──
+    const agreeReady = () => S.cancelOk && !!S.sigData && (S.who === 'self' || (S.name.trim() && S.contractor.trim() && S.proxyOk));
     async function agreeGo() {
         if (!agreeReady() || S.busy) return;
         S.busy = true; S.msg = ''; render();
-        const j = await post('/app/contract/agree', Object.assign(base(), { sheetId: S.sheet, who: S.who, name: S.name.trim(), contractor: S.who === 'proxy' ? S.contractor.trim() : null, proxyOk: S.who === 'proxy' && S.proxyOk, cancelOk: S.cancelOk }));
+        const agreedName = S.who === 'self' ? (nameNow() || '계약자 본인') : S.name.trim();
+        const j = await post('/app/contract/agree', Object.assign(base(), {
+            sheetId: S.sheet, who: S.who, name: agreedName,
+            contractor: S.who === 'proxy' ? S.contractor.trim() : null,
+            proxyOk: S.who === 'proxy' && S.proxyOk, cancelOk: S.cancelOk,
+            signature: S.sigData
+        }));
         S.busy = false;
         if (!j.ok) {
             S.msg = j.오류 || '동의를 남기지 못했어요.';
             if (j.reason === 'stale' || j.reason === 'no_sheet') S.step = 1;      // 판이 바뀌었거나 없음 — 금액부터 다시
             return render();
         }
-        S.agreed = { name: S.name.trim(), who: S.who, contractor: S.contractor.trim(), at: Date.now(), already: !!j.이미 };
+        S.agreed = { name: agreedName, who: S.who, contractor: S.contractor.trim(), sig: S.sigData, at: Date.now(), already: !!j.이미 };
         await calOpen();
     }
 
@@ -274,6 +284,7 @@
         root.replaceChildren(head, bar, ...parts);
         root.dataset.step = S.step;
         for (const [k, top] of keepScroll) { const x = root.querySelector(`[data-scroll="${k}"]`); if (x) x.scrollTop = top; }
+        if (S.step === 2 && !S.agreed) mountSig();      // 419번: 손글씨 서명 패드 연결 및 기존 획 복원
         if (focusId) { const f = document.getElementById(focusId); if (f) { f.focus(); if (f.setSelectionRange && f.type === 'text') { const L = f.value.length; f.setSelectionRange(L, L); } } }
     }
     const msgLine = () => S.msg ? h('p', { class: 'cf-msg', role: 'alert' }, S.msg) : null;
@@ -286,25 +297,51 @@
         const rows = S.kind === 'deposit'
             ? [h('div', {}, h('dt', {}, '계약금 · 제작 전'), h('dd', {}, `${won(m.dep)}원`)), h('div', {}, h('dt', {}, '잔금 · 시공하는 날'), h('dd', {}, `${won(m.bal)}원`))]
             : [h('div', {}, h('dt', {}, '받는 날'), h('dd', {}, '시공하는 날 한 번에'))];
+        const cut = S.amt > 0 && S.amt < S.list ? S.list - S.amt : 0;
+        const det = S.detail || { rooms: [], install: 0, vatLabel: '부가세', vatText: '포함' };
+        const detRows = (det.rooms || []).map(r => h('div', {}, h('dt', {}, r.name), h('dd', {}, r.total != null ? `${won(r.total)}원` : '견본 확인 후')));
+        detRows.push(h('div', { class: 'is-sep' }, h('dt', {}, '시공비'), h('dd', {}, det.install > 0 ? `${won(det.install)}원` : '포함')));
+        detRows.push(h('div', {}, h('dt', {}, det.vatLabel), h('dd', {}, det.vatText)));
+        detRows.push(h('div', { class: 'is-sep' }, h('dt', {}, '견적 합계'), h('dd', {}, `${won(S.list)}원`)));
+        if (cut > 0) detRows.push(h('div', { class: 'is-cut' }, h('dt', {}, '조정 금액'), h('dd', {}, `−${won(cut)}원`)));
+        detRows.push(h('div', { class: 'is-tot' }, h('dt', {}, S.mode === 'quote' ? '최종 견적 금액' : '최종 계약 금액'), h('dd', {}, `${won(S.amt)}원`)));
+        const detEl = h('details', { class: 'cf-amt-det', open: S.amtDetOpen ? true : null }, h('summary', {}, '금액 상세 보기', arrow()), h('dl', {}, detRows));
+        detEl.addEventListener('toggle', () => { S.amtDetOpen = detEl.open; });      // 419번: 금액 입력 중 펼침 상태 유지
         return [
             h('main', { class: 'cf-main cf-amt' }, h('div', { class: 'cf-amt-box' },
                 h('label', { for: 'cfAmt', class: 'cf-amt-ttl' }, S.mode === 'quote' ? '견적 금액' : '계약 금액'),
                 h('div', { class: 'cf-amt-in' }, inp, h('span', {}, '원')),
-                h('p', { class: 'cf-amt-list' }, `견적 합계 ${won(S.list)}원`),
+                h('p', { class: 'cf-amt-list' }, cut > 0 ? `견적 합계 ${won(S.list)}원 · 조정 −${won(cut)}원` : `견적 합계 ${won(S.list)}원`),
                 h('dl', { class: 'cf-amt-dl' }, rows),
+                detEl,
                 msgLine())),
             h('footer', { class: 'cf-foot' }, S.busy ? h('span', { class: 'cf-wait' }, '보내는 중…') : null, link(S.mode === 'quote' ? '보내기' : '다음 →', amountGo, { main: true }))
         ];
     }
     function stepTwo() {
         const T = (S.shown && S.shown.문장) || {}, 내용 = (S.shown && S.shown.내용) || {}, m = money(S.amt), small = S.kind !== 'deposit';
+        const det = S.detail || { rooms: [], install: 0, vatLabel: '부가세', vatText: '포함' };
+        const cut = S.amt > 0 && S.amt < S.list ? S.list - S.amt : 0;
+        const billRows = [
+            h('div', {}, h('dt', {}, '시공비'), h('dd', {}, det.install > 0 ? `${won(det.install)}원` : '포함')),
+            h('div', {}, h('dt', {}, det.vatLabel), h('dd', {}, det.vatText))
+        ];
+        if (cut > 0) {
+            billRows.push(h('div', { class: 'is-sep' }, h('dt', {}, '견적 합계'), h('dd', {}, `${won(S.list)}원`)));
+            billRows.push(h('div', { class: 'is-cut' }, h('dt', {}, '조정 금액'), h('dd', {}, `−${won(cut)}원`)));
+        }
+        billRows.push(h('div', { class: 'is-tot' }, h('dt', {}, '최종 계약 금액'), h('dd', {}, `${won(S.amt)}원`)));
         const rooms = h('section', { class: 'cf-rooms', 'data-scroll': 'rooms' }, h('h1', { class: 'cf-ttl' }, '견적과 계약 안내'),
-            S.rooms.map(r => h('div', { class: 'cf-room' }, h('span', { class: 'cf-room-nm' }, r.이름),
+            S.rooms.map(r => h('div', { class: 'cf-room' },
+                h('div', { class: 'cf-room-hd' }, h('span', { class: 'cf-room-nm' }, r.이름), r.합계 != null ? h('span', { class: 'cf-room-sum' }, `${won(r.합계)}원`) : null),
                 (r.품목 || []).map(it => {
                     const p = String(it.이름 || '').split(' · '), kind = p.length > 1 ? p[0] : '', nm = p.length > 1 ? p.slice(1).join(' · ') : p[0];
+                    const pTxt = it.금액 != null ? `${won(it.금액)}원` : '견본 확인 후';
                     return h('div', { class: 'cf-item' }, h('span', { class: 'cf-sw' + (it.색 ? '' : ' is-none'), style: it.색 ? `background:${it.색}` : null, 'aria-hidden': 'true' }), h('span', { class: 'cf-item-k' }, kind),
-                        h('span', { class: 'cf-item-nm' }, h('b', {}, nm), it.크기 ? `　${it.크기}` : '', it.덧 ? h('small', {}, it.덧) : null));
-                }))));
+                        h('span', { class: 'cf-item-nm' }, h('b', {}, nm), it.크기 ? `　${it.크기}` : '', it.덧 ? h('small', {}, it.덧) : null),
+                        h('span', { class: 'cf-item-p' + (it.금액 == null ? ' is-mute' : '') }, pTxt));
+                }))),
+            h('dl', { class: 'cf-bill' }, billRows));
         const 전체줄 = [['취소방법', '취소하는 방법'], ['교환AS', '교환 · AS'], ['따로비용', '따로 드는 비용'], ['분쟁', '불편한 점이 생기면']].filter(([k]) => 내용[k]).map(([k, t]) => h('div', {}, h('dt', {}, t), h('dd', {}, 내용[k])));
         if (T.화면색) 전체줄.push(h('div', {}, h('dt', {}, '화면의 그림'), h('dd', {}, T.화면색)));
         const side = [
@@ -318,19 +355,35 @@
         ];
         if (S.agreed) {
             const a = S.agreed;
-            side.push(h('p', { class: 'cf-agreed' }, a.already && !a.name ? '이 계약서는 이미 동의하셨습니다.' : `${a.who === 'proxy' ? `${a.name} 님 동의 (${a.contractor} 님 대신)` : `${a.name} 님 동의`}${a.at ? ' · ' + new Date(a.at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) : ''}`));
+            side.push(h('div', { class: 'cf-agreed' },
+                h('p', {}, a.already && !a.name ? '이 계약서는 이미 동의하셨습니다.' : `${a.who === 'proxy' ? `${a.name} 님 동의 (${a.contractor} 님 대신)` : `${a.name} 님 동의`}${a.at ? ' · ' + new Date(a.at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) : ''}`),
+                a.sig ? h('img', { class: 'cf-agreed-sig', src: a.sig, alt: '서명' }) : null));
         } else {
-            const pick = h('div', { class: 'cf-pick', role: 'radiogroup', 'aria-label': '누르시는 분' },
-                [['self', '계약자 본인'], ['proxy', '대신 동의']].map(([k, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': S.who === k ? 'true' : 'false', class: S.who === k ? 'on' : '', onclick: () => { S.who = k; render(); } }, t)));
-            const nameIn = h('input', { id: 'cfName', type: 'text', placeholder: S.who === 'proxy' ? '누르시는 분 이름' : '이름', 'aria-label': '이름', autocomplete: 'off', maxlength: '20', value: S.name, class: 'cf-line-in' });
-            nameIn.addEventListener('input', () => { S.name = nameIn.value; syncAgree(); });
-            const form = [h('div', { class: 'cf-who' }, pick, nameIn)];
-            if (S.who === 'proxy') {
-                const cIn = h('input', { id: 'cfContractor', type: 'text', placeholder: '계약자 이름', 'aria-label': '계약자 이름', autocomplete: 'off', maxlength: '20', value: S.contractor, class: 'cf-line-in' });
+            const nm = nameNow();
+            const pick = h('div', { class: 'cf-pick', role: 'radiogroup', 'aria-label': '동의하시는 분' },
+                [['self', '계약자 본인'], ['proxy', '대신 동의']].map(([k, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': S.who === k ? 'true' : 'false', class: S.who === k ? 'on' : '', onclick: () => { S.who = k; if (k === 'proxy' && !S.contractor) S.contractor = nameNow(); render(); } }, t)));
+            const form = [];
+            if (S.who === 'self') {
+                form.push(h('div', { class: 'cf-who is-self' }, pick, h('span', { class: 'cf-self-nm' }, nm ? `${nm} 님` : '계약자 본인')));
+            } else {
+                const nameIn = h('input', { id: 'cfName', type: 'text', placeholder: '성함을 적어 주세요', 'aria-label': '대신 동의하시는 분 성함', autocomplete: 'off', maxlength: '20', value: S.name, class: 'cf-line-in' });
+                nameIn.addEventListener('input', () => { S.name = nameIn.value; syncAgree(); });
+                const cIn = h('input', { id: 'cfContractor', type: 'text', placeholder: '계약자 성함', 'aria-label': '계약자 성함', autocomplete: 'off', maxlength: '20', value: S.contractor, class: 'cf-line-in' });
                 cIn.addEventListener('input', () => { S.contractor = cIn.value; syncAgree(); });
                 const pOk = h('input', { type: 'checkbox', checked: S.proxyOk }); pOk.addEventListener('change', () => { S.proxyOk = pOk.checked; syncAgree(); });
-                form.push(cIn, h('label', { class: 'cf-ck' }, pOk, h('span', {}, T.대신확인 || '계약자의 부탁을 받아 대신 동의합니다.')));
+                form.push(pick,
+                    h('div', { class: 'cf-proxy-row' },
+                        h('label', { class: 'cf-proxy-f' }, h('span', {}, '대신 동의하시는 분'), nameIn),
+                        h('label', { class: 'cf-proxy-f' }, h('span', {}, '계약자'), cIn)),
+                    h('label', { class: 'cf-ck' }, pOk, h('span', {}, T.대신확인 || '계약자의 부탁을 받아 대신 동의합니다.')));
             }
+            const clearBtn = h('button', { id: 'cfSigClear', type: 'button', class: 'cf-sig-clear', disabled: !S.sigStrokes.length || null, onclick: () => { S.sigStrokes = []; S.sigData = ''; S.sigLen = 0; mountSig(); syncAgree(); } }, '다시 쓰기');
+            const sigWrap = h('div', { class: 'cf-sig' },
+                h('div', { class: 'cf-sig-top' }, h('span', {}, '서명'), clearBtn),
+                h('div', { class: 'cf-sig-box' },
+                    h('canvas', { id: 'cfSigCanvas', class: 'cf-sig-cv', 'aria-label': '손글씨 서명 칸' }),
+                    h('span', { id: 'cfSigHint', class: 'cf-sig-hint', hidden: S.sigStrokes.length > 0 || null }, '여기에 서명해 주세요')));
+            form.push(sigWrap);
             const cOk = h('input', { type: 'checkbox', checked: S.cancelOk }); cOk.addEventListener('change', () => { S.cancelOk = cOk.checked; syncAgree(); });
             form.push(h('label', { class: 'cf-ck' }, cOk, h('span', {}, T.취소확인 || '제작에 들어간 뒤에는 취소·환불이 어렵다는 것을 확인했습니다.')));
             side.push(h('div', { class: 'cf-form' }, form));
@@ -342,6 +395,83 @@
             h('main', { class: 'cf-main cf-split' }, rooms, h('aside', { class: 'cf-side', 'data-scroll': 'side' }, side)),
             h('footer', { class: 'cf-foot is-split' }, S.busy ? h('span', { class: 'cf-wait' }, '남기는 중…') : null, btn)
         ];
+    }
+    function mountSig() {      // 419번(결정 #675): 카드사식 3초 손글씨 서명 패드(터치·펜·마우스 공용, 획 기억·PNG 추출)
+        const cv = document.getElementById('cfSigCanvas'); if (!cv) return;
+        const hint = document.getElementById('cfSigHint'), clr = document.getElementById('cfSigClear');
+        const rect = cv.getBoundingClientRect();
+        const W = Math.max(240, Math.round(rect.width || 420)), H = Math.max(96, Math.round(rect.height || 112));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+        const ctx = cv.getContext('2d');
+        const drawAll = (withGuide) => {
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, W, H);
+            if (withGuide) {
+                ctx.save(); ctx.strokeStyle = 'rgba(43,34,26,0.12)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+                ctx.beginPath(); ctx.moveTo(16, Math.round(H * 0.78)); ctx.lineTo(W - 16, Math.round(H * 0.78)); ctx.stroke(); ctx.restore();
+            }
+            ctx.strokeStyle = '#2B221A'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            for (const st of S.sigStrokes) {
+                if (!st.length) continue;
+                ctx.beginPath();
+                ctx.moveTo(st[0][0] * W, st[0][1] * H);
+                if (st.length === 1) { ctx.lineTo(st[0][0] * W + 0.5, st[0][1] * H + 0.5); }
+                else {
+                    for (let i = 1; i < st.length; i++) {
+                        const x0 = st[i - 1][0] * W, y0 = st[i - 1][1] * H, x1 = st[i][0] * W, y1 = st[i][1] * H;
+                        ctx.quadraticCurveTo(x0, y0, (x0 + x1) * 0.5, (y0 + y1) * 0.5);
+                    }
+                    const last = st[st.length - 1]; ctx.lineTo(last[0] * W, last[1] * H);
+                }
+                ctx.stroke();
+            }
+        };
+        const exportSig = () => {
+            const ex = document.createElement('canvas'); ex.width = 420; ex.height = 120;
+            const g = ex.getContext('2d');
+            g.strokeStyle = '#2B221A'; g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round';
+            for (const st of S.sigStrokes) {
+                if (!st.length) continue;
+                g.beginPath(); g.moveTo(st[0][0] * 420, st[0][1] * 120);
+                for (let i = 1; i < st.length; i++) {
+                    const x0 = st[i - 1][0] * 420, y0 = st[i - 1][1] * 120, x1 = st[i][0] * 420, y1 = st[i][1] * 120;
+                    g.quadraticCurveTo(x0, y0, (x0 + x1) * 0.5, (y0 + y1) * 0.5);
+                }
+                const last = st[st.length - 1]; g.lineTo(last[0] * 420, last[1] * 120); g.stroke();
+            }
+            return ex.toDataURL('image/png');
+        };
+        const syncSigUi = () => {
+            if (hint) hint.hidden = S.sigStrokes.length > 0;
+            if (clr) clr.disabled = !S.sigStrokes.length;
+        };
+        drawAll(true); syncSigUi();
+        let activeId = null, cur = null, prevPt = null;
+        const ptOf = e => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width))), Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)))]; };
+        cv.onpointerdown = e => {
+            if (S.busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            e.preventDefault(); activeId = e.pointerId;
+            try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+            const p = ptOf(e); cur = [p]; prevPt = p; S.sigStrokes.push(cur);
+            cv.parentElement && cv.parentElement.classList.add('is-drawing');
+            drawAll(true); syncSigUi();
+        };
+        cv.onpointermove = e => {
+            if (activeId !== e.pointerId || !cur) return;
+            e.preventDefault();
+            const p = ptOf(e), dx = (p[0] - prevPt[0]) * W, dy = (p[1] - prevPt[1]) * H, d = Math.hypot(dx, dy);
+            if (d < 1.2) return;
+            S.sigLen += d; cur.push(p); prevPt = p; drawAll(true);
+        };
+        const end = e => {
+            if (activeId !== e.pointerId) return;
+            activeId = null; cur = null; prevPt = null;
+            cv.parentElement && cv.parentElement.classList.remove('is-drawing');
+            S.sigData = S.sigLen >= 18 ? exportSig() : '';
+            syncSigUi(); syncAgree();
+        };
+        cv.onpointerup = end; cv.onpointercancel = end;
     }
     function syncAgree() { const b = document.getElementById('cfAgreeBtn'); if (b && !S.agreed) b.disabled = !agreeReady() || S.busy; }
     function arrow() {

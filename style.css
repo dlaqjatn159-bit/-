@@ -3353,7 +3353,7 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .cf-msg { margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: var(--ink); }
 
 /* ① 금액 */
-.cf-amt { display: flex; justify-content: center; padding-top: 96px; }
+.cf-amt { display: flex; justify-content: center; align-items: flex-start; padding: 68px 24px 32px; overflow-y: auto; }
 .cf-amt-box { width: 460px; display: flex; flex-direction: column; gap: 14px; }
 .cf-amt-ttl { font-family: var(--serif); font-size: 28px; }
 .cf-amt-in { display: flex; align-items: baseline; gap: 6px; border-bottom: 1px solid var(--ink); }
@@ -3361,6 +3361,20 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .cf-amt-in span { font-size: 17px; }
 .cf-amt-list { margin: 0; font-size: 15px; color: var(--muted); text-align: right; }
 .cf-amt-dl { margin: 20px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.cf-amt-det { margin-top: 8px; border-top: 0.5px solid var(--line); border-bottom: 0.5px solid var(--line); }      /* 419번(결정 #675): 금액 상세 펼쳐보기 */
+.cf-amt-det summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; color: var(--muted); list-style: none; cursor: pointer; }
+.cf-amt-det summary::-webkit-details-marker { display: none; }
+.cf-amt-det[open] summary svg { transform: rotate(180deg); }
+.cf-amt-det dl, .cf-bill { margin: 0; display: flex; flex-direction: column; gap: 7px; font-size: 15px; }
+.cf-amt-det dl { padding: 4px 0 14px; }
+.cf-amt-det dl div, .cf-bill div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.cf-amt-det dt, .cf-bill dt { color: var(--muted); }
+.cf-amt-det dd, .cf-bill dd { margin: 0; font-family: var(--serif); font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
+.cf-amt-det dl .is-sep, .cf-bill .is-sep { padding-top: 8px; margin-top: 2px; border-top: 0.5px solid var(--line); }
+.cf-amt-det dl .is-cut dd, .cf-bill .is-cut dd { color: var(--muted); }
+.cf-amt-det dl .is-tot, .cf-bill .is-tot { padding-top: 8px; margin-top: 2px; border-top: 0.5px solid var(--cf-strong); }
+.cf-amt-det dl .is-tot dt, .cf-bill .is-tot dt { color: var(--ink); font-weight: 500; }
+.cf-amt-det dl .is-tot dd, .cf-bill .is-tot dd { font-size: 17px; font-weight: 500; }
 .cf-amt-dl div, .cf-done-dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
 .cf-amt-dl dt, .cf-done-dl dt { font-size: 15px; color: var(--muted); }
 .cf-amt-dl dd, .cf-done-dl dd { margin: 0; font-family: var(--serif); font-size: 17px; text-align: right; }
@@ -3371,14 +3385,19 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .cf-side { grid-column: 7 / span 6; padding: 32px 60px 24px 40px; background: var(--cf-panel); display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
 .cf-ttl { margin: 0 0 16px; font-family: var(--serif); font-size: 28px; font-weight: 400; }
 .cf-room { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 0.5px solid var(--line); }
+.cf-room-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }      /* 419번: 공간 이름 + 소계 */
 .cf-room-nm { font-family: var(--serif); font-size: 17px; font-weight: 500; }
-.cf-item { display: grid; grid-template-columns: 28px 52px minmax(0, 1fr); column-gap: 12px; align-items: center; }
+.cf-room-sum { font-family: var(--serif); font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cf-item { display: grid; grid-template-columns: 28px 52px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
 .cf-sw { width: 28px; height: 34px; box-shadow: inset 0 0 0 0.5px var(--rd-app-color-line-ink); }
 .cf-sw.is-none { background: transparent; }
 .cf-item-k { font-size: 15px; color: var(--muted); }
 .cf-item-nm { font-size: 15px; }
 .cf-item-nm b { font-family: var(--serif); font-size: 17px; font-weight: 400; }
 .cf-item-nm small { display: block; font-size: 15px; color: var(--muted); }
+.cf-item-p { font-family: var(--serif); font-size: 15px; color: var(--ink); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cf-item-p.is-mute { font-family: var(--sans); font-size: 14px; color: var(--muted); }
+.cf-bill { margin-top: 8px; padding-top: 14px; border-top: 0.5px solid var(--cf-strong); }
 .cf-sum { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; }
 .cf-sum b { font-family: var(--serif); font-size: 28px; font-weight: 400; }
 .cf-sum small { margin-left: 3px; font-size: 15px; }
@@ -3402,9 +3421,26 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .cf-pick button { min-height: 44px; padding: 0 2px; border: 0; background: transparent; font-family: var(--sans); font-size: 15px; color: var(--muted); text-decoration: none; text-underline-offset: 6px; text-decoration-thickness: 1px; cursor: pointer; }
 .cf-pick button.on { color: var(--ink); text-decoration: underline; }
 .cf-line-in { height: 48px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: transparent; font-family: var(--serif); font-size: 17px; color: var(--ink); outline: none; }
+.cf-who.is-self { align-items: center; }      /* 419번(결정 #675): 본인 동의 이름 표시 + 대리인 2열 + 서명 패드 */
+.cf-self-nm { font-family: var(--serif); font-size: 17px; color: var(--ink); text-align: right; }
+.cf-proxy-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+.cf-proxy-f { display: flex; flex-direction: column; gap: 2px; }
+.cf-proxy-f span { font-size: 13px; color: var(--muted); }
+.cf-proxy-f .cf-line-in { height: 40px; }
+.cf-sig { display: flex; flex-direction: column; gap: 6px; }
+.cf-sig-top { display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: var(--muted); }
+.cf-sig-clear { min-height: 36px; padding: 0 2px; border: 0; background: transparent; font-family: var(--sans); font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.cf-sig-clear:disabled { opacity: 0.35; text-decoration: none; cursor: default; }
+.cf-sig-box { position: relative; background: var(--paper); border: 1px solid var(--line); transition: border-color 0.15s ease; }
+.cf-sig-box.is-drawing { border-color: var(--ink); }
+.cf-sig-cv { display: block; width: 100%; height: 104px; touch-action: none; cursor: crosshair; }
+.cf-sig-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--muted); opacity: 0.72; pointer-events: none; user-select: none; }
+.cf-sig-hint[hidden] { display: none; }
 .cf-ck { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; font-size: 15px; line-height: 1.6; cursor: pointer; }
 .cf-ck input { width: 20px; height: 20px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--ink); }
-.cf-agreed { margin: 0; padding-top: 12px; border-top: 0.5px solid var(--cf-strong); font-family: var(--serif); font-size: 17px; }
+.cf-agreed { margin: 0; padding-top: 12px; border-top: 0.5px solid var(--cf-strong); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.cf-agreed p { margin: 0; font-family: var(--serif); font-size: 17px; }
+.cf-agreed-sig { height: 42px; width: auto; max-width: 150px; object-fit: contain; }
 
 .cf-split.is-cal .cf-cal { grid-column: 1 / span 7; padding: 40px 40px 24px 60px; overflow-y: auto; }
 .cf-split.is-cal .cf-side { grid-column: 8 / span 5; padding: 40px 60px 24px 40px; gap: 0; }

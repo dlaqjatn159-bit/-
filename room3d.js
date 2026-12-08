@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261448';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261449';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -5062,15 +5062,24 @@
     return { geo: geo, edge: edge, fold: fold, pin: pinL, hem: hemL, hemGeo: hemGeo };
   }
 
-  function ribbon2(vw, h, n, A0, hem, dw, runs) {      // 양옆으로 걷힌 속지(19판 · 388번) — 왼쪽 자락(0 → dw)과 오른쪽 자락(vw − dw → vw)을 한 덩어리로. 실제 레일 러너 위치를 양쪽 대칭으로 반영
-    var runsR = null;
-    if (runs && runs.length === n + 1) { runsR = new Float64Array(n + 1); for (var rj = 0; rj <= n; rj++) runsR[rj] = dw - runs[n - rj]; }
-    var a = ribbon(dw, h, n, A0, 'wave', 1, hem, true, runs), b = (a.baked && bakedSheerR(dw, h, n, hem, runsR)) || ribbon(dw, h, n, A0, 'wave', -1, hem, true, runs);      // #196 · 388번: 오른쪽 자락은 중심(0) → 벽 끝(dw) 순서라 역순 runsR 전달
-    function shift(arr) { var o = arr.slice(), i; for (i = 0; i < o.length; i += 3) o[i] += vw; return o; }
+  function ribbon2(vw, h, n, A0, hem, dw, runs) {      // 양옆으로 걷힌 속지(19판 · 388번 · 419번) — 닫힐수록 가운데 맞물림(최대 1.8 cm씩 겹침) + 미세 Z 단차로 가운데 틈 차단
+    var ov = 0.018 * (1 - clamp(Math.max(0, vw - 2 * dw) / 0.04, 0, 1)), dwE = dw + ov, zOff = ov > 1e-4 ? 0.0025 * (ov / 0.018) : 0;      // 419번: 마스터 캐리어 맞물림
+    var runsL = runs, runsR = null;
+    if (runs && runs.length === n + 1) {
+      if (ov > 1e-4 && dw > 1e-4) {
+        var rsc = dwE / dw; runsL = new Float64Array(n + 1);
+        for (var rk = 0; rk <= n; rk++) runsL[rk] = runs[rk] * rsc;
+        runsL[0] = 0; runsL[n] = dwE;
+      }
+      runsR = new Float64Array(n + 1);
+      for (var rj = 0; rj <= n; rj++) runsR[rj] = dwE - runsL[n - rj];
+    }
+    var a = ribbon(dwE, h, n, A0, 'wave', 1, hem, true, runsL), b = (a.baked && bakedSheerR(dwE, h, n, hem, runsR)) || ribbon(dwE, h, n, A0, 'wave', -1, hem, true, runsL);      // #196 · 388 · 419번
+    function shift(arr) { var o = arr.slice(), i; for (i = 0; i < o.length; i += 3) { o[i] += vw; o[i + 2] += zOff; } return o; }
     function join(g1, g2) {
       if (!g1 || !g2) return null;
       var p1 = g1.attributes.position.array, p2 = g2.attributes.position.array, n1 = p1.length / 3, n2 = p2.length / 3, P = new Float32Array(p1.length + p2.length), U = new Float32Array((n1 + n2) * 2), u1 = g1.attributes.uv.array, u2 = g2.attributes.uv.array, I = [], i, g = new THREE.BufferGeometry();
-      P.set(p1); P.set(p2, p1.length); for (i = p1.length; i < P.length; i += 3) P[i] += vw;
+      P.set(p1); P.set(p2, p1.length); for (i = p1.length; i < P.length; i += 3) { P[i] += vw; P[i + 2] += zOff; }
       U.set(u1); U.set(u2, u1.length);
       for (i = 0; i < g1.index.count; i++) I.push(g1.index.getX(i));
       for (i = 0; i < g2.index.count; i++) I.push(g2.index.getX(i) + n1);
@@ -5079,7 +5088,7 @@
       if (g1.attributes.color && g2.attributes.color) { var c1 = g1.attributes.color.array, c2 = g2.attributes.color.array, CC = new Float32Array(c1.length + c2.length); CC.set(c1); CC.set(c2, c1.length); g.setAttribute('color', new THREE.BufferAttribute(CC, g1.attributes.color.itemSize)); }
       g1.dispose(); g2.dispose(); return g;
     }
-    return { geo: join(a.geo, b.geo), edge: a.edge.concat(shift(b.edge)), fold: a.fold.concat(shift(b.fold)), pin: [], hem: a.hem.concat(shift(b.hem)), hemGeo: join(a.hemGeo, b.hemGeo), baked: !!a.baked };
+    return { geo: join(a.geo, b.geo), edge: ov > 0.001 ? [] : a.edge.concat(shift(b.edge)), fold: a.fold.concat(shift(b.fold)), pin: [], hem: a.hem.concat(shift(b.hem)), hemGeo: join(a.hemGeo, b.hemGeo), baked: !!a.baked };
   }
   function bandGeo(w, h, list, shade) {      // 403번: 10cm 물리 타일 UV (w/0.1, y/0.1)
     var P = [], U = [], I = [], Cc = [];
@@ -6550,6 +6559,7 @@
             o.sh.material = PBR_OPT.createMat(sRec, { hasFoldAO: true }); o.shPbrSig = sSig;
           }
         } else if (o.sh.material !== o.shBase) { if (o.sh.material && o.sh.material.userData.pbrManaged) o.sh.material.dispose(); o.sh.material = o.shBase; o.shPbrSig = ''; }
+        if (o.shE) o.shE.visible = !(o.sh.material && o.sh.material.userData && o.sh.material.userData.pbrManaged);      // 419번: 광학 PBR 속지 중앙·가장자리 검은 윤곽선 제거
       } else {
         o.m.visible = o.cas.visible = o.zone.visible = o.live && bl; o.m2.visible = o.live && bl && o.band;
         o.p.set(o.live && bl && cur ? cur.r : null, anim); o.ps.set(o.live && bl && cur ? cur.r : null, anim);
@@ -7595,6 +7605,7 @@
       else if (kindNow() === 'sheer' || S.part === 'sheer') {
         if (b.one) { var ds1 = b.openDir === 'left' ? (p.x - (b.cx - b.cw / 2)) : (b.cx + b.cw / 2 - p.x); C.sopen = 1 - (clamp(ds1, b.smin, b.cw) - b.smin) / Math.max(0.001, b.cw - b.smin); }
         else C.sopen = 1 - (clamp(b.cx + b.cw / 2 - p.x, b.smin, b.cw / 2) - b.smin) / Math.max(0.001, b.cw / 2 - b.smin);
+        if (C.sopen < 0.035) C.sopen = 0;      // 419번: 속지 닫힘 근처 자석 스냅(덜 닫힘 방지)
       } else {
         if (b.one) { var dd1 = b.openDir === 'left' ? (p.x - (b.cx - b.cw / 2)) : (b.cx + b.cw / 2 - p.x); C.open = 1 - (clamp(dd1, b.dmin, b.cw) - b.dmin) / Math.max(0.001, b.cw - b.dmin); }
         else C.open = 1 - (clamp(b.cx + b.cw / 2 - p.x, b.dmin, b.cw / 2) - b.dmin) / Math.max(0.001, b.cw / 2 - b.dmin);

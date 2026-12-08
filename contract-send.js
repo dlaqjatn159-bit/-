@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-send.js']='20261448';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-send.js']='20261449';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // 319번(결정 #519 · #520 · AI 할 일 #152): 계약서 판 → 리담 서버(/app/contract) — 손님 동의 화면(서버 /c/열쇠)이 이 판으로 그려짐
 //  판 = { v:1, 날, 방:[{ 이름, 사진:null, 그림:그림들 차례|null, 품목:[{ 이름, 번호, 크기, 색, 덧 }] }], 금액:{ 갈래:'deposit'|'small', 합계, 계약금, 잔금 }, 시공:null }
 //  금액은 ticketData().contract 그대로(계약 장과 같은 숫자). 공간 그림은 final.js roomStillUrl(입체 방의 멈춘 한 장, jpeg)
@@ -7,7 +7,8 @@
     function itemOf(i) {
         const nm = i.bookShort ? (i.kind ? i.kind + ' · ' + i.bookShort : i.bookShort) : (i.bookName || i.name || '');
         return { 이름: clip(nm, 40), 번호: clip(i.bookSub, 20), 크기: clip(i.size, 60), 색: /^#[0-9a-f]{6}$/i.test(i.fill || '') ? i.fill : null,
-            덧: clip([i.meta, i.sampleBlind ? '견본 확인 후' : ''].filter(Boolean).join(' · '), 60) };
+            덧: clip([i.meta, i.sampleBlind ? '견본 확인 후' : ''].filter(Boolean).join(' · '), 60),
+            금액: i.sampleOnly ? null : Math.round(Number(i.price) || 0) };      // 419번(결정 #675): 품목별 금액
     }
     async function build() {
         const d = ticketData(), c = d.contract;
@@ -18,11 +19,15 @@
             try { pic = typeof window.roomStillUrl === 'function' ? await window.roomStillUrl(r.name) : null; } catch (e) { pic = null; }
             let 그림 = null;
             if (typeof pic === 'string' && /^data:image\/jpeg;base64,/.test(pic) && pic.length < 2.6e6) { 그림 = pictures.length; pictures.push(pic); }
-            방.push({ 이름: clip(r.name, 20) || '공간', 사진: null, 그림, 품목: r.items.slice(0, 12).map(itemOf) });
+            방.push({ 이름: clip(r.name, 20) || '공간', 사진: null, 그림, 합계: r.sampleOnly ? null : Math.round(Number(r.total) || 0), 품목: r.items.slice(0, 12).map(itemOf) });
         }
         const extra = [].concat(d.light && d.light.items || [], d.move && d.move.items || []);      // 빛 · 이전설치는 '함께 하는 일' 한 칸
-        if (extra.length) 방.push({ 이름: '함께 하는 일', 사진: null, 그림: null, 품목: extra.slice(0, 12).map(itemOf) });
-        const 금액 = c.kind === 'deposit' ? { 갈래: 'deposit', 합계: c.total, 계약금: c.deposit, 잔금: c.balance } : { 갈래: 'small', 합계: c.total };
+        const extraSum = Math.round(Number(d.light && d.light.total || 0) + Number(d.move && d.move.total || 0));
+        if (extra.length) 방.push({ 이름: '함께 하는 일', 사진: null, 그림: null, 합계: extraSum, 품목: extra.slice(0, 12).map(itemOf) });
+        const listN = Number(String(d.total || '').replace(/\D/g, '')) || c.total;
+        const itemSum = Math.round(d.rooms.reduce((s, r) => s + (r.sampleOnly ? 0 : Number(r.total || 0)), 0) + extraSum);
+        const 상세 = { 품목합계: itemSum, 시공비: Math.round(Number(d.install) || 0), 부가세라벨: clip(d.vatLabel || '부가세', 20), 부가세: clip(d.vatText || '포함', 24), 견적합계: listN, 조정: Math.max(0, listN - c.total) };      // 419번(결정 #675): 금액 상세
+        const 금액 = c.kind === 'deposit' ? { 갈래: 'deposit', 합계: c.total, 계약금: c.deposit, 잔금: c.balance, 상세 } : { 갈래: 'small', 합계: c.total, 상세 };
         return { sheet: { v: 1, 날: localYmd(new Date()), 방, 금액, 시공: null }, pictures };
     }
     // onsite = 태블릿에서 바로 열 때(서버가 현장 주소를 줌). quiet = 알림 없이(실패도 조용히, 설정 · 시험만 · 서버 없음)
