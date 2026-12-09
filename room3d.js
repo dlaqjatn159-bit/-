@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261454';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261455';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -571,702 +571,6 @@
 
   var PBR_OPT = (function () {
     function cl(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
-    function hxOk(h) { return typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h.trim()); }
-    function s2l(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
-    function l2s(c) { var v = cl(c, 0, 1); return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; }
-    function hx2srgb(h) { var s = hxOk(h) ? h.trim() : '#D8D2C8'; return [parseInt(s.slice(1, 3), 16) / 255, parseInt(s.slice(3, 5), 16) / 255, parseInt(s.slice(5, 7), 16) / 255]; }
-    function hx2lin(h) { var s = hx2srgb(h); return [s2l(s[0]), s2l(s[1]), s2l(s[2])]; }
-    function lin2hx(r, g, b) {
-      function p2(v) { var n = Math.round(cl(l2s(v), 0, 1) * 255); return (n < 16 ? '0' : '') + n.toString(16); }
-      return '#' + p2(r) + p2(g) + p2(b);
-    }
-    function lin2lab(r, g, b) {
-      var x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
-      var y = (0.2126729 * r + 0.7151522 * g + 0.0721750 * b);
-      var z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883;
-      function f(t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; }
-      var fx = f(x), fy = f(y), fz = f(z);
-      return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
-    }
-    function dE76(a, b) { return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2])); }
-    function seedOfStr(str) {
-      var h = 2166136261, s = String(str || 'redam'), i;
-      for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-      return (h >>> 0) % 99991 + 17;
-    }
-
-    // 12-08 원통 플래시 실측 광택 4수치 확정표 (AI 할 일 #255)
-    var MEASURED = {
-      '코아_풀달': { measured: true, measuredDate: '2026-12-08', specScore: 0, bandDeg: 90, velvetScore: 25, anisotropy: 0.0, weaveContrast: 24 },
-      '로아_트리플': { measured: true, measuredDate: '2026-12-08', specScore: 18, bandDeg: 45, velvetScore: 0, anisotropy: 0.90, weaveContrast: 37 },
-      '데미안_블랑암막__70%_': { measured: true, measuredDate: '2026-12-08', specScore: 94, bandDeg: 22, velvetScore: 0, anisotropy: 0.95, weaveContrast: 31 },
-      '데미안_보브': { measured: true, measuredDate: '2026-12-08', specScore: 0, bandDeg: 90, velvetScore: 92, anisotropy: 0.0, weaveContrast: 8 },
-      '코아_루피': { measured: true, measuredDate: '2026-12-08', specScore: 3, bandDeg: 90, velvetScore: 4, anisotropy: 0.0, weaveContrast: 77 },
-      '데미안_넥스': { measured: true, measuredDate: '2026-12-08', specScore: 2, bandDeg: 90, velvetScore: 6, anisotropy: 0.0, weaveContrast: 29 },
-      '코아_다크': { measured: true, measuredDate: '2026-12-08', specScore: 0, bandDeg: 90, velvetScore: 14, anisotropy: 0.0, weaveContrast: 59 },
-      '데미안_B쉬폰': { measured: true, measuredDate: '2026-12-08', specScore: 0, bandDeg: 90, velvetScore: 5, anisotropy: 0.0, weaveContrast: 31 }
-    };
-    function resolveOptics(f) {
-      if (!f || typeof f !== 'object') return null;
-      if (f.optics && typeof f.optics === 'object') return Object.assign({}, f.optics, { measured: f.optics.measured !== false, source: f.optics.source || 'pack' });
-      var hit = f.id ? MEASURED[f.id] : null;
-      if (hit) return Object.assign({}, hit, { source: 'measured_1208' });
-      return null;
-    }
-
-    var GLOSS_PRESETS = {
-      matte: { level: 'matte', metalness: 0.0, clearcoat: 0.0, clearcoatRough: 0.5, specular: 0.12, sciDarken: 0.0 },
-      semi: { level: 'semi', metalness: 0.0, clearcoat: 0.0, clearcoatRough: 0.42, specular: 0.48, sciDarken: 0.03 },
-      gloss: { level: 'gloss', metalness: 0.0, clearcoat: 0.06, clearcoatRough: 0.34, specular: 0.88, sciDarken: 0.065 },
-      metal: { level: 'metal', metalness: 0.80, clearcoat: 0.22, clearcoatRough: 0.22, specular: 0.90, sciDarken: 0.0 },
-      metalPaint: { level: 'metalPaint', metalness: 0.32, clearcoat: 0.26, clearcoatRough: 0.28, specular: 0.62, sciDarken: 0.0 },
-      woodCoat: { level: 'woodCoat', metalness: 0.0, clearcoat: 0.38, clearcoatRough: 0.26, specular: 0.56, sciDarken: 0.02 }
-    };
-
-    function normOptics(opt) {
-      if (!opt || typeof opt !== 'object') return null;
-      var sp = opt.specScore != null ? cl(Number(opt.specScore) || 0, 0, 100) : 0;
-      var bd = opt.bandDeg != null ? cl(Number(opt.bandDeg) || 60, 15, 90) : 60;
-      var vs = opt.velvetScore != null ? cl(Number(opt.velvetScore) || 0, 0, 100) : 0;
-      var an = opt.anisotropy != null ? cl(Number(opt.anisotropy) || 0, 0, 1) : 0;
-      var wc = opt.weaveContrast != null ? cl(Number(opt.weaveContrast) || 0, 0, 100) : null;
-      var rough, sheen, sheenRough, sheenTint, gLvl, gSpec, sciD;
-      if (vs >= 55) {
-        gLvl = 'matte'; gSpec = 0.06; rough = cl(0.95 - (vs - 55) * 0.0008, 0.86, 0.96);
-        sheen = cl(0.30 + (vs / 100) * 0.62, 0.30, 0.95); sheenRough = 0.82; sheenTint = 0.30; sciD = 0.015;
-      } else if (sp >= 55) {
-        var gf = (sp - 55) / 45; gLvl = 'gloss';
-        rough = cl(0.56 - gf * 0.22 + (bd - 22) * 0.002, 0.32, 0.58);
-        gSpec = cl(0.68 + gf * 0.28, 0.65, 0.96);
-        sheen = 0.06; sheenRough = 0.45; sheenTint = 0.14; sciD = 0.035 + gf * 0.03;
-      } else if (sp >= 14) {
-        var sf = (sp - 14) / 41; gLvl = 'semi';
-        rough = cl(0.76 - sf * 0.16 + (bd - 35) * 0.0018, 0.55, 0.78);
-        gSpec = cl(0.32 + sf * 0.30, 0.30, 0.64);
-        sheen = 0.10; sheenRough = 0.62; sheenTint = 0.18; sciD = 0.015 + sf * 0.015;
-      } else {
-        gLvl = 'matte'; rough = cl(0.93 - (sp / 14) * 0.06, 0.84, 0.95);
-        gSpec = cl(0.08 + (sp / 14) * 0.10, 0.06, 0.20);
-        sheen = cl(0.14 + (vs / 100) * 0.24, 0.12, 0.38); sheenRough = 0.80; sheenTint = 0.24; sciD = 0.0;
-      }
-      return {
-        measured: opt.measured !== false, source: opt.source || 'pack',
-        specScore: sp, bandDeg: bd, velvetScore: vs, anisotropy: an, weaveContrast: wc,
-        roughness: rough, sheen: sheen, sheenRoughness: sheenRough, sheenTint: sheenTint,
-        glossLevel: gLvl, specular: gSpec, sciDarken: sciD
-      };
-    }
-
-    function normalizeRecipe(raw) {
-      var r = raw && typeof raw === 'object' ? raw : {};
-      var cat = r.category || 'drape';
-      var baseHex = hxOk(r.baseHex) ? r.baseHex.trim().toUpperCase() : '#D6CEC2';
-      var w = r.weave || {}, threads = Array.isArray(w.threads) ? w.threads : [];
-      var wThreads = [], sumSh = 0, i;
-      for (i = 0; i < threads.length; i++) {
-        if (threads[i] && hxOk(threads[i].hex) && Number(threads[i].share) > 0) {
-          sumSh += Number(threads[i].share);
-          wThreads.push({ hex: threads[i].hex.trim().toUpperCase(), share: Number(threads[i].share) });
-        }
-      }
-      if (wThreads.length > 0 && sumSh > 0) for (i = 0; i < wThreads.length; i++) wThreads[i].share /= sumSh;
-      var weave = {
-        kind: w.kind || 'plain', threads: wThreads,
-        threadMm: cl(Number(w.threadMm) || 0.35, 0.12, 3.0),
-        runMm: cl(Number(w.runMm) || 14, 2, 200),
-        gapRatio: cl(Number(w.gapRatio) || 0, 0, 0.65),
-        tileCm: cl(Number(w.tileCm) || 10, 5, 40),
-        seed: Number(w.seed) || seedOfStr(r.id || baseHex)
-      };
-      var optics = normOptics(r.optics);
-      var s = r.surface || {};
-      var rough = s.roughness != null ? Number(s.roughness) : 0.88;
-      var sheen = s.sheen != null ? Number(s.sheen) : 0.16;
-      var sheenR = s.sheenRoughness != null ? Number(s.sheenRoughness) : 0.78;
-      var sheenT = s.sheenTint != null ? Number(s.sheenTint) : 0.22;
-      if (optics && cat !== 'wood' && cat !== 'alu') {
-        rough = optics.roughness; sheen = optics.sheen; sheenR = optics.sheenRoughness; sheenT = optics.sheenTint;
-      }
-      var surface = {
-        roughness: cl(rough, 0.14, 0.98),
-        roughSpread: cl(s.roughSpread != null ? Number(s.roughSpread) : 0.08, 0.0, 0.35),
-        bumpMm: cl(s.bumpMm != null ? Number(s.bumpMm) : 0.12, 0.01, 1.2),
-        sheen: cl(sheen, 0.0, 1.0), sheenRoughness: cl(sheenR, 0.25, 1.0), sheenTint: cl(sheenT, 0.0, 0.8)
-      };
-      var g = r.gloss || {};
-      var glLvl = optics && cat !== 'wood' && cat !== 'alu' ? optics.glossLevel : (g.level || 'matte');
-      var gP = GLOSS_PRESETS[glLvl] || GLOSS_PRESETS.matte;
-      var gloss = {
-        level: gP.level,
-        metalness: cl(g.metalness != null ? Number(g.metalness) : gP.metalness, 0, 1),
-        clearcoat: cl(g.clearcoat != null ? Number(g.clearcoat) : gP.clearcoat, 0, 1),
-        clearcoatRough: cl(g.clearcoatRough != null ? Number(g.clearcoatRough) : gP.clearcoatRough, 0.08, 0.9),
-        specular: cl(optics && cat !== 'wood' && cat !== 'alu' ? optics.specular : (g.specular != null ? Number(g.specular) : gP.specular), 0.04, 1),
-        anisotropy: cl(optics && cat !== 'wood' && cat !== 'alu' ? optics.anisotropy * 0.55 : (g.anisotropy != null ? Number(g.anisotropy) : 0), 0, 0.95),
-        sciDarken: cl(optics && cat !== 'wood' && cat !== 'alu' ? optics.sciDarken : (g.sciDarken != null ? Number(g.sciDarken) : gP.sciDarken), 0, 0.25)
-      };
-      var l = r.light || {};
-      var light = {
-        mode: l.mode || (cat === 'sheer' ? 'sheerEven' : cat === 'combi' ? 'combiBand' : (cat === 'wood' || cat === 'alu') ? 'slat' : 'backlit'),
-        opacity: cl(l.opacity != null ? Number(l.opacity) : 1.0, 0.12, 1.0),
-        backlit: cl(l.backlit != null ? Number(l.backlit) : 0.0, 0.0, 1.0),
-        blurLevel: cl(Math.round(Number(l.blurLevel) || 0), 0, 3),
-        combiBandMm: Array.isArray(l.combiBandMm) && l.combiBandMm.length === 2 ? [cl(Number(l.combiBandMm[0]) || 75, 25, 180), cl(Number(l.combiBandMm[1]) || 50, 20, 140)] : [75, 50],
-        combiSheerOpacity: cl(l.combiSheerOpacity != null ? Number(l.combiSheerOpacity) : 0.28, 0.08, 0.75),
-        slatMm: cl(Number(l.slatMm) || (cat === 'alu' ? 25 : 50), 15, 70)
-      };
-      var pat = r.pat && typeof r.pat === 'object' && r.pat.k ? r.pat : null;
-      return { id: r.id || 'custom', category: cat, baseHex: baseHex, weave: weave, pat: pat, surface: surface, gloss: gloss, optics: optics, light: light };
-    }
-
-    function recipeFromLayer(appFab, kindHint, slIdx) {
-      var f = appFab || {}, col = f.colorObj || {};
-      var rawBk = f.blindKind === 'print' ? 'roll' : f.blindKind;
-      var cat = kindHint || (rawBk === 'combi' || rawBk === 'roll' || rawBk === 'wood' || rawBk === 'alu' ? rawBk : f.density ? 'sheer' : 'drape');
-      var tex = f.texture || f.tex || null, matType = f.material || null;
-      var density = cat === 'sheer' && slIdx != null ? (['light', 'medium', 'day', 'heavy'][slIdx] || f.density || 'medium') : (f.density || (cat === 'sheer' ? 'medium' : null));
-      var blackout = f.blackout || null, blindLight = f.blindLight || (blackout === 'full' ? 'full' : null);
-      var baseHex = hxOk(f.hex) ? f.hex.trim().toUpperCase() : hxOk(col.hex) ? col.hex.trim().toUpperCase() : '#D8CFC2';
-      var rawWeave = (f.weaveRaw && typeof f.weaveRaw === 'object' ? f.weaveRaw : null) || (col.weave && typeof col.weave === 'object' ? col.weave : null) || (f.weave && typeof f.weave === 'object' ? f.weave : null);
-      var rawPat = (f.pat && typeof f.pat === 'object' ? f.pat : null) || (col.pat && typeof col.pat === 'object' ? col.pat : null);
-      var optics = resolveOptics(f);
-      var gMap = { '무광': 'matte', '반광': 'semi', '유광': 'gloss', matte: 'matte', semi: 'semi', gloss: 'gloss' };
-      var glossLevel = gMap[f.gloss] || 'matte';
-      var aluKind = f.aluKind || (cat === 'alu' && rawPat && rawPat.k === 'metal' ? rawPat.m : (cat === 'alu' && rawPat && rawPat.k === 'perf' ? 'perf' : 'plain'));
-      var woodFinish = f.woodFinish || (cat === 'wood' && /무광|수성/.test(String(f.name || '') + ' ' + String(col.memo || '')) ? 'matte' : 'coat');
-      if (cat === 'alu') glossLevel = aluKind === 'pearl' || aluKind === 'hair' ? 'metal' : 'metalPaint';
-      else if (cat === 'wood') glossLevel = woodFinish === 'matte' ? 'matte' : 'woodCoat';
-      else if (f.gloss == null && f.gloss !== '유광' && f.gloss !== '반광' && f.gloss !== '무광') {
-        var nm = String(f.fullName || f.name || '');
-        if (/실크|새틴|블랑/.test(nm)) glossLevel = 'gloss';
-        else if (/트리플|벨벳|쉬폰/.test(nm)) glossLevel = 'semi';
-      }
-      var isGap = cat === 'sheer' && (tex === 'cozy' || tex === 'natural' || matType === 'linen' || matType === 'otherweave' || /포아25|린넨|슬럽|마직|망사/.test(String(f.fullName || f.name || '')));
-      var evM = { light: { op: 0.25, bl: 0, bk: 0.62 }, medium: { op: 0.44, bl: 1, bk: 0.72 }, day: { op: 0.64, bl: 2, bk: 0.85 }, heavy: { op: 0.80, bl: 3, bk: 0.72 } };
-      var gpM = { light: { op: 0.34, bl: 0, bk: 0.76, gr: 0.38 }, medium: { op: 0.60, bl: 1, bk: 0.76, gr: 0.25 }, day: { op: 0.76, bl: 2, bk: 0.80, gr: 0.20 }, heavy: { op: 0.78, bl: 2, bk: 0.72, gr: 0.22 } };      // 418번: 낮 가림·중지 린넨 속지도 샷시 흐림 반영
-      var lm = 'backlit', op = 1.0, bk = 0.20, blv = 0, gapR = 0.0;
-      if (cat === 'sheer') {
-        var sm = isGap ? (gpM[density] || gpM.medium) : (evM[density] || evM.medium);
-        lm = isGap ? 'sheerGap' : 'sheerEven'; op = sm.op; blv = sm.bl; bk = sm.bk; gapR = sm.gr || 0;
-      } else if (cat === 'drape') {
-        if (blackout === 'full') { lm = 'blackout'; bk = 0.01; }
-        else if (blackout === 'life' || blackout === 'semi') bk = 0.14;
-        else if (blackout === 'mid') bk = 0.21;
-        else bk = 0.27;
-      } else if (cat === 'combi') { lm = 'combiBand'; bk = blackout === 'full' || blindLight === 'full' ? 0.02 : 0.16; }
-      else if (cat === 'roll') {
-        if (blindLight === 'see') { lm = 'sheerGap'; op = 0.72; bk = 0.62; blv = 0; gapR = 0.24; }
-        else if (blackout === 'full' || blindLight === 'full') { lm = 'blackout'; bk = 0.01; }
-        else bk = 0.18;
-      } else if (cat === 'wood' || cat === 'alu') { lm = 'slat'; bk = 0.0; }
-
-      var cBandMm = Array.isArray(f.bandMm) && f.bandMm.length === 2 ? [Number(f.bandMm[0]), Number(f.bandMm[1])] : Array.isArray(f.band) && f.band.length === 2 ? [Number(f.band[0]) * 1000, Number(f.band[1]) * 1000] : [75, 50];
-      var slatMm = Number(f.slatMm) > 0 ? Number(f.slatMm) : Number(f.slat) > 0 ? Number(f.slat) * 1000 : (cat === 'alu' ? 25 : 50);
-      var PATB = { band2: 1, grad: 1, grain: 1, stripe: 1, jacq: 1 };
-      var hasPat = cat === 'combi' && rawPat && PATB[rawPat.k];
-      var wThreads = rawWeave && Array.isArray(rawWeave.threads) ? rawWeave.threads : [];
-      var wKind = 'plain';
-      if (hasPat) wKind = 'pat';
-      else if (cat === 'wood') wKind = 'wood';
-      else if (cat === 'alu') wKind = aluKind === 'perf' ? 'perf' : aluKind === 'hair' ? 'hairline' : aluKind === 'pearl' ? 'pearl' : 'plain';
-      else if (wThreads.length >= 2) wKind = rawWeave.lay || 'h';
-      else if (cat === 'roll' && blindLight === 'see') wKind = 'grid';
-      else if (cat === 'sheer') wKind = tex === 'cozy' ? 'grid' : (matType === 'linen' || matType === 'otherweave' || tex === 'natural') ? 'slub' : 'plain';
-      else if (cat === 'drape') wKind = (tex === 'cozy' || (optics && optics.velvetScore >= 60)) ? 'dot' : (tex === 'natural' || (optics && optics.weaveContrast >= 45)) ? 'grid' : 'plain';
-
-      var thMm = rawWeave && rawWeave.mm && Number(rawWeave.mm.thread) > 0 ? Number(rawWeave.mm.thread) : rawWeave && Number(rawWeave.thread) > 0 ? Number(rawWeave.thread) : (cat === 'wood' ? 1.2 : wKind === 'grid' ? (optics && optics.weaveContrast >= 65 ? 0.85 : cat === 'sheer' ? 0.68 : 0.56) : wKind === 'slub' ? 0.65 : wKind === 'h' ? 0.45 : 0.24);
-      var rnMm = rawWeave && rawWeave.mm && Number(rawWeave.mm.run) > 0 ? Number(rawWeave.mm.run) : rawWeave && Number(rawWeave.run) > 0 ? Number(rawWeave.run) : (cat === 'wood' ? 45 : wKind === 'slub' ? 16 : 10);
-      var bumpMm = 0.08;
-      if (cat === 'wood') bumpMm = /매끈/.test(String(col.memo || '')) ? 0.14 : 0.28;
-      else if (cat === 'alu') bumpMm = aluKind === 'hair' ? 0.058 : aluKind === 'pearl' ? 0.042 : aluKind === 'perf' ? 0.05 : 0.02;
-      else if (optics && optics.weaveContrast > 0) bumpMm = optics.velvetScore >= 60 ? 0.28 : optics.weaveContrast >= 55 ? cl(0.20 + (optics.weaveContrast / 100) * 0.68, 0.24, 0.78) : (optics.weaveContrast >= 28 && tex !== 'smooth') ? cl(0.14 + (optics.weaveContrast / 100) * 0.72, 0.16, 0.46) : (cat === 'drape' ? 0.13 : 0.07);
-      else if (tex === 'natural') bumpMm = 0.42;
-      else if (tex === 'cozy') bumpMm = cat === 'sheer' ? 0.44 : 0.26;
-      else if (wThreads.length >= 2) bumpMm = 0.30;
-      else if (hasPat) bumpMm = 0.22;
-
-      var baseR = cat === 'alu' ? (aluKind === 'hair' ? 0.30 : aluKind === 'pearl' ? 0.25 : 0.34) : cat === 'wood' ? (woodFinish === 'matte' ? 0.78 : 0.46) : glossLevel === 'gloss' ? 0.46 : glossLevel === 'semi' ? 0.66 : (cat === 'sheer' && !isGap) ? 0.80 : 0.93;
-      var baseSh = (cat === 'wood' || cat === 'alu') ? 0.0 : (tex === 'cozy' && cat === 'drape') ? 0.52 : 0.16;
-
-      return normalizeRecipe({
-        id: (f.id || f.name || 'app') + '_' + (col.name || baseHex),
-        category: cat, baseHex: baseHex,
-        weave: { kind: wKind, threads: wThreads, threadMm: thMm, runMm: rnMm, gapRatio: gapR, tileCm: cat === 'wood' ? 20 : 10, seed: seedOfStr((f.id || f.name) + '_' + (col.name || baseHex)) },
-        pat: rawPat,
-        surface: { roughness: baseR, roughSpread: (wKind === 'grid' || wKind === 'wood') ? 0.10 : cat === 'drape' ? 0.075 : 0.06, bumpMm: bumpMm, sheen: baseSh, sheenRoughness: tex === 'cozy' ? 0.84 : 0.78, sheenTint: 0.24 },
-        gloss: { level: glossLevel, metalness: cat === 'alu' ? (aluKind === 'pearl' ? 0.78 : aluKind === 'hair' ? 0.80 : 0.34) : 0.0, clearcoat: cat === 'alu' ? (aluKind === 'pearl' ? 0.36 : aluKind === 'hair' ? 0.14 : 0.26) : cat === 'wood' ? (woodFinish === 'matte' ? 0.04 : 0.40) : 0.0 },
-        optics: optics,
-        light: { mode: lm, opacity: op, backlit: bk, blurLevel: blv, combiBandMm: cBandMm, combiSheerOpacity: 0.28, slatMm: slatMm }
-      });
-    }
-
-    function tileKey(r, sciScale) {
-      return JSON.stringify({ b: r.baseHex, w: r.weave, p: r.pat || null, s: [+r.surface.roughness.toFixed(3), +r.surface.roughSpread.toFixed(3), +r.surface.bumpMm.toFixed(3)], g: [r.gloss.level, +(r.gloss.sciDarken * (sciScale || 1)).toFixed(4)], l: [r.light.mode, +r.light.opacity.toFixed(3), r.light.combiBandMm, r.light.slatMm] });
-    }
-
-    // ─── 10cm/20cm 512px 선형 밉맵 타일 생성기 + LRU 캐시 ───
-    var TILE_PX = 512;
-    function mkRng(seed) { var a = (seed >>> 0) || 1; return function () { a = (a + 0x6d2b79f5) >>> 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-    function h2(ix, iy, seed) { var n = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ Math.imul(seed, 1442695041); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
-    function tNoise(x, y, px, py, seed) {
-      var gx = x * px, gy = y * py, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy;
-      var ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-      var x0 = ((ix % px) + px) % px, x1 = (x0 + 1) % px, y0 = ((iy % py) + py) % py, y1 = (y0 + 1) % py;
-      var a = h2(x0, y0, seed), b = h2(x1, y0, seed), c = h2(x0, y1, seed), d = h2(x1, y1, seed);
-      return a + (b - a) * ux + (c - a + (a - b - c + d) * ux) * uy;
-    }
-    function tFbm(x, y, px, py, oct, seed) {
-      var v = 0, amp = 0.5, sum = 0, mx = px, my = py, o;
-      for (o = 0; o < oct; o++) { v += tNoise(x, y, mx, my, seed + o * 31) * amp; sum += amp; amp *= 0.5; mx *= 2; my *= 2; }
-      return v / sum;
-    }
-    function pickCdf(u, cdf) { for (var i = 0; i < cdf.length; i++) if (u <= cdf[i]) return i; return cdf.length - 1; }
-
-    function synthFields(recipe, sciScale) {
-      var N = TILE_PX, tot = N * N;
-      var linR = new Float32Array(tot), linG = new Float32Array(tot), linB = new Float32Array(tot);
-      var alphaF = new Float32Array(tot), heightF = new Float32Array(tot), roughF = new Float32Array(tot);
-      var w = recipe.weave, g = recipe.gloss, l = recipe.light, tileMm = w.tileCm * 10, pxPerMm = N / tileMm, seed = w.seed || 101, rng = mkRng(seed);
-      var bLin = hx2lin(recipe.baseHex), sciK = cl(1 - g.sciDarken * sciScale, 0.78, 1.0), tLin = [bLin[0] * sciK, bLin[1] * sciK, bLin[2] * sciK];
-      var thCols = [], thCdf = [], acc = 0, i, x, y, nx, ny, idx;
-      if (w.threads && w.threads.length >= 2) {
-        for (i = 0; i < w.threads.length; i++) { thCols.push(hx2lin(w.threads[i].hex)); acc += w.threads[i].share; thCdf.push(acc); }
-        thCdf[thCdf.length - 1] = 1.0;
-      } else { thCols = [tLin]; thCdf = [1.0]; }
-
-      var isGap = l.mode === 'sheerGap' && w.gapRatio > 0.01, baseOp = l.opacity, kind = w.kind;
-      var pitchMm = Math.max(0.24, w.threadMm), cnt = Math.max(12, Math.round(tileMm / pitchMm / 2) * 2);
-      var wIdx = new Uint8Array(cnt), fIdx = new Uint8Array(cnt), wVar = new Float32Array(cnt), fVar = new Float32Array(cnt);
-      for (i = 0; i < cnt; i++) {
-        wIdx[i] = pickCdf(((i * 0.6180339887 + seed * 0.137) % 1 + 1) % 1, thCdf);
-        fIdx[i] = pickCdf(((i * 0.3819660113 + seed * 0.293) % 1 + 1) % 1, thCdf);
-        wVar[i] = 0.97 + 0.06 * rng(); fVar[i] = 0.97 + 0.06 * rng();
-      }
-
-      if (kind === 'plain' || kind === 'grid' || kind === 'twill') {
-        var isCh = kind === 'grid', isTw = kind === 'twill', gap = isGap ? w.gapRatio : isCh ? 0.04 : 0.0;
-        var yHalf = cl(0.5 * (1 - gap * 0.68), 0.26, 0.5), fFreq = Math.min(256, Math.max(32, cnt * 2));
-        for (y = 0; y < N; y++) {
-          ny = y / N;
-          for (x = 0; x < N; x++) {
-            nx = x / N;
-            var wob = isCh ? (tNoise(nx, ny, 16, 16, seed + 7) - 0.5) * 0.14 : 0;
-            var xf = ((nx * cnt + wob) % cnt + cnt) % cnt, yf = ((ny * cnt - wob) % cnt + cnt) % cnt;
-            var xi = Math.floor(xf) % cnt, yi = Math.floor(yf) % cnt, fx = xf - Math.floor(xf) - 0.5, fy = yf - Math.floor(yf) - 0.5;
-            var dx = Math.abs(fx) / yHalf, dy = Math.abs(fy) / yHalf;
-            var hW = dx < 1 ? Math.sqrt(Math.max(0, 1 - dx * dx)) : 0, hF = dy < 1 ? Math.sqrt(Math.max(0, 1 - dy * dy)) : 0;
-            var wOver = isTw ? (xi + yi) % 3 === 0 : ((xi + yi) & 1) === 0;
-            var zW = hW * (wOver ? 0.56 + 0.44 * Math.cos(fy * Math.PI) : 0.26 + 0.20 * Math.cos(fy * Math.PI)) * wVar[xi];
-            var zF = hF * (!wOver ? 0.56 + 0.44 * Math.cos(fx * Math.PI) : 0.26 + 0.20 * Math.cos(fx * Math.PI)) * fVar[yi];
-            var hVal = Math.max(zW, zF), fg = tNoise(nx, ny, fFreq, fFreq, seed + 19);
-            var col = zW >= zF ? thCols[wIdx[xi]] : thCols[fIdx[yi]];
-            var mSh = (0.94 + 0.12 * fg) * (isCh ? 1.0 : 0.96 + 0.08 * hVal) + (!isCh ? (tNoise(nx, ny, 12, 64, seed + 53) - 0.5) * 0.055 : 0.0);
-            idx = y * N + x;
-            linR[idx] = col[0] * mSh; linG[idx] = col[1] * mSh; linB[idx] = col[2] * mSh;
-            heightF[idx] = hVal * 0.84 + fg * 0.16; roughF[idx] = (0.5 - hVal) * 2.1 + (0.5 - fg) * 0.4;
-            if (isGap) {
-              var cov = cl(Math.max(hW, hF), 0, 1), holeA = cl(baseOp * (1 - w.gapRatio * 1.95), 0.05, 0.42), yarnA = cl(baseOp + (1 - baseOp) * 0.78, 0.72, 0.98);
-              alphaF[idx] = holeA + (yarnA - holeA) * Math.pow(cov, 0.85);
-            } else alphaF[idx] = baseOp;
-          }
-        }
-      } else if (kind === 'h') {
-        var rows = Math.max(24, Math.round(tileMm / Math.max(0.28, w.threadMm))), runCyc = Math.max(2, Math.round(tileMm / Math.max(3, w.runMm)));
-        for (y = 0; y < N; y++) {
-          ny = y / N; var yf2 = ny * rows, ri = Math.floor(yf2) % rows, fy2 = (yf2 - Math.floor(yf2)) * 2 - 1, cyl = Math.sqrt(Math.max(0, 1 - fy2 * fy2 * 0.85));
-          for (x = 0; x < N; x++) {
-            nx = x / N;
-            var n1 = tNoise(nx, ri / rows, runCyc, rows, seed + 11), n2 = tNoise(nx + 0.37, ri / rows, runCyc * 2, rows, seed + 29);
-            var colH = thCols[pickCdf(cl(0.68 * n1 + 0.32 * n2, 0, 0.9999), thCdf)];
-            var hValH = cyl * (0.78 + 0.22 * (0.5 + 0.5 * Math.sin(nx * cnt * Math.PI * 2 + (ri & 1) * Math.PI)));
-            idx = y * N + x; var shH = 0.93 + 0.14 * n2;
-            linR[idx] = colH[0] * shH; linG[idx] = colH[1] * shH; linB[idx] = colH[2] * shH;
-            heightF[idx] = hValH; roughF[idx] = (0.5 - hValH) * 1.6; alphaF[idx] = baseOp;
-          }
-        }
-      } else if (kind === 'slub') {
-        var bGrid = Math.max(40, Math.round(tileMm / 0.9)), sMap = new Float32Array(tot), sCIdx = new Uint8Array(tot), k;
-        for (k = 0; k < 38; k++) {
-          var y0 = Math.floor(rng() * N), th = Math.max(2, Math.round((0.5 + rng() * 0.9) * pxPerMm)), x0 = Math.floor(rng() * N);
-          var len = Math.max(40, Math.round((w.runMm * (0.5 + rng() * 1.4)) * pxPerMm)), str = 0.55 + 0.45 * rng(), ci = pickCdf(rng(), thCdf), t, d;
-          for (t = 0; t < len; t++) {
-            var env = Math.min(1, t / 24, (len - t) / 24), xx = (x0 + t) % N, wob2 = Math.round(Math.sin((t + k * 23) * 0.04) * 1.1);
-            for (d = 0; d < th; d++) {
-              var yy = (y0 + d + wob2 + N) % N, v = str * env * Math.sin((Math.PI * (d + 0.5)) / th), ii = yy * N + xx;
-              if (v > sMap[ii]) { sMap[ii] = v; sCIdx[ii] = ci; }
-            }
-          }
-        }
-        for (y = 0; y < N; y++) {
-          ny = y / N; var wy = Math.abs(((ny * bGrid) % 1) - 0.5) * 2;
-          for (x = 0; x < N; x++) {
-            nx = x / N; var wx = Math.abs(((nx * bGrid) % 1) - 0.5) * 2, cMesh = cl(Math.max(1 - wx * 1.35, 1 - wy * 1.35), 0, 1);
-            idx = y * N + x; var sl = sMap[idx], colS = sl > 0.2 ? thCols[sCIdx[idx]] : thCols[0], gr = 0.94 + 0.12 * tNoise(nx, ny, 64, 64, seed + 5);
-            linR[idx] = colS[0] * gr; linG[idx] = colS[1] * gr; linB[idx] = colS[2] * gr;
-            heightF[idx] = cl(cMesh * 0.45 + sl * 0.55, 0, 1); roughF[idx] = (0.45 - heightF[idx]) * 1.8;
-            if (isGap) {
-              var hA = cl(baseOp * (1 - w.gapRatio * 1.35), 0.12, 0.6), yA = cl(baseOp + (1 - baseOp) * 0.72, 0.62, 0.96);
-              alphaF[idx] = hA + (yA - hA) * cl(Math.max(cMesh * 0.8, sl), 0, 1);
-            } else alphaF[idx] = baseOp;
-          }
-        }
-      } else if (kind === 'dot') {
-        for (y = 0; y < N; y++) {
-          ny = y / N;
-          for (x = 0; x < N; x++) {
-            nx = x / N;
-            var f1 = tFbm(nx, ny, 24, 24, 3, seed + 3), f2 = tNoise(nx, ny, 128, 128, seed + 17), f3 = tNoise(nx, ny, 256, 256, seed + 41);
-            var hValD = 0.45 * f1 + 0.35 * f2 + 0.2 * f3, colD = thCols[pickCdf(cl(f1, 0, 0.9999), thCdf)], shD = 0.93 + 0.14 * f1;
-            idx = y * N + x;
-            linR[idx] = colD[0] * shD; linG[idx] = colD[1] * shD; linB[idx] = colD[2] * shD;
-            heightF[idx] = hValD; roughF[idx] = (f2 - 0.5) * 1.5; alphaF[idx] = baseOp;
-          }
-        }
-      } else if (kind === 'wood') {
-        var wCols = thCols.length >= 2 ? thCols : [[cl(tLin[0] * 0.78, 0, 1), cl(tLin[1] * 0.76, 0, 1), cl(tLin[2] * 0.74, 0, 1)], tLin, [cl(tLin[0] * 1.12, 0, 1), cl(tLin[1] * 1.11, 0, 1), cl(tLin[2] * 1.09, 0, 1)]];
-        for (y = 0; y < N; y++) {
-          ny = y / N;
-          var band = tNoise(0.15, ny, 2, 28, seed + 5) * 0.55 + tNoise(0.45, ny, 2, 64, seed + 11) * 0.45;
-          for (x = 0; x < N; x++) {
-            nx = x / N;
-            var fFib = tNoise(nx, ny, 4, 160, seed + 17), mStr = tNoise(nx, ny, 6, 96, seed + 31), pNs = tNoise(nx, ny, 10, 192, seed + 23);
-            var pCut = pNs < 0.16 ? Math.pow((0.16 - pNs) / 0.16, 1.35) : 0;
-            var seg = cl(0.28 + band * 0.44 + fFib * 0.24 - pCut * 0.52, 0, 1) * (wCols.length - 1), i0 = Math.min(wCols.length - 2, Math.floor(seg)), ff = seg - i0;
-            var rW = wCols[i0][0] + (wCols[i0 + 1][0] - wCols[i0][0]) * ff, gW = wCols[i0][1] + (wCols[i0 + 1][1] - wCols[i0][1]) * ff, bW = wCols[i0][2] + (wCols[i0 + 1][2] - wCols[i0][2]) * ff;
-            idx = y * N + x; var stM = 0.98 + 0.04 * mStr;
-            linR[idx] = rW * stM; linG[idx] = gW * stM; linB[idx] = bW * stM;
-            heightF[idx] = cl(0.72 + 0.12 * fFib - 0.55 * pCut, 0, 1); roughF[idx] = pCut * 2.4 + (0.5 - fFib) * 0.35; alphaF[idx] = 1.0;
-          }
-        }
-      } else if (kind === 'perf') {
-        var slM = l.slatMm || 25, zList = recipe.pat && Array.isArray(recipe.pat.z) && recipe.pat.z.length >= 2 ? recipe.pat.z : null;
-        var zTot = zList ? zList.reduce(function (a, b) { return a + Number(b || 0); }, 0) : slM;
-        function inPerf(nyV) {
-          if (!zList) return true;
-          var yMm = nyV * zTot, ac = 0, zi;
-          for (zi = 0; zi < zList.length; zi++) { var wz = Number(zList[zi]) || 0; if (yMm >= ac && yMm < ac + wz) return (zi % 2) === 1; ac += wz; }
-          return false;
-        }
-        var pCols = 56, pRows = 14;
-        for (y = 0; y < N; y++) {
-          ny = y / N; var inZ = inPerf(ny), ry = ny * pRows, ri2 = Math.floor(ry), fy3 = ry - ri2 - 0.5;
-          for (x = 0; x < N; x++) {
-            nx = x / N; var rx = nx * pCols + ((ri2 & 1) ? 0.5 : 0.0), fx2 = (rx - Math.floor(rx)) - 0.5, dist = Math.hypot(fx2, fy3);
-            var isHole = inZ && dist < 0.28, isRim = inZ && dist >= 0.28 && dist < 0.38, grP = 0.985 + 0.03 * tNoise(nx, ny, 12, 64, seed + 7);
-            idx = y * N + x;
-            linR[idx] = tLin[0] * grP; linG[idx] = tLin[1] * grP; linB[idx] = tLin[2] * grP;
-            heightF[idx] = isHole ? 0.0 : isRim ? 0.36 : 0.62; roughF[idx] = isRim ? 0.45 : (0.5 - grP) * 0.4; alphaF[idx] = isHole ? 0.0 : 1.0;
-          }
-        }
-      } else if (kind === 'pat' && recipe.pat) {
-        var p = recipe.pat, mm = (l.combiBandMm && l.combiBandMm[0]) || 75, pxMm = mm / N;
-        function m3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
-        function s3(c, m) { return [c[0] * m, c[1] * m, c[2] * m]; }
-        function setPx(px, py, c, hv, ro) {
-          var q = py * N + px; linR[q] = cl(c[0], 0, 1); linG[q] = cl(c[1], 0, 1); linB[q] = cl(c[2], 0, 1);
-          heightF[q] = cl(hv, 0, 1); roughF[q] = ro || 0; alphaF[q] = 1.0;
-        }
-        if (p.k === 'band2' && Array.isArray(p.c) && p.c.length >= 2) {
-          var bA = hx2lin(p.c[0]), bB = hx2lin(p.c[1]);
-          for (y = 0; y < N; y++) {
-            var b0 = y < N / 2 ? bA : bB, rj = 1 + (rng() - 0.5) * 0.032;
-            for (x = 0; x < N; x++) { var wv = Math.sin((x / N) * 100.53 + y * 1.7); setPx(x, y, s3(b0, rj * (1 + 0.015 * wv)), 0.52 + 0.14 * wv, -0.3 * wv); }
-          }
-        } else if (p.k === 'grad' && Array.isArray(p.c) && p.c.length >= 2) {
-          var stops = p.c.map(hx2lin), lastS = stops.length - 1;
-          for (y = 0; y < N; y++) {
-            var uG = ((y + 0.5) / N) * lastS, ixG = Math.min(lastS - 1, Math.floor(uG)), cG = m3(stops[ixG], stops[ixG + 1], uG - ixG), rj2 = 1 + (rng() - 0.5) * 0.022;
-            for (x = 0; x < N; x++) { var wv2 = Math.sin((x / N) * 96 + y * 1.4); setPx(x, y, s3(cG, rj2 * (1 + 0.01 * wv2)), 0.50 + 0.12 * wv2, -0.2 * wv2); }
-          }
-        } else if (p.k === 'grain' && Array.isArray(p.c) && p.c.length >= 2) {
-          var C0 = hx2lin(p.c[0]), C2 = hx2lin(p.c[p.c.length - 1]), C1 = p.c.length >= 3 ? hx2lin(p.c[1]) : m3(C0, C2, 0.45);
-          var tMm = p.t != null ? Number(p.t) : 14, ts = Math.min(N - 1, Math.round(tMm / pxMm)), wPer = N / Math.max(10, Math.round(mm / 2.2));
-          var Wcr = hx2lin('#F9F8F6'), Wtop = m3(m3(Wcr, C0, 0.14), C2, 0.025), Wflk = m3(Wcr, C2, 0.11), wrpC = ts > 0 ? m3(Wcr, C0, 0.30) : m3(C0, C1, 0.52), yg = 0, ygi = 0;
-          while (yg < ts) {
-            var th0 = Math.max(1, Math.round((0.55 + 0.50 * rng()) / pxMm)), yc0 = rng() < 0.06 ? Wflk : Wtop, sb0 = 1 + (rng() - 0.5) * 0.03, ph0 = rng() * Math.PI * 2;
-            for (var j0 = 0; j0 < th0 && yg + j0 < ts; j0++) {
-              var es0 = th0 >= 2 && j0 === th0 - 1 ? 0.965 : 1.01;
-              for (x = 0; x < N; x++) {
-                var wp0 = ((x + (ygi % 2) * wPer * 0.5) % wPer) / wPer, wm0 = wp0 < 0.20 ? 1.02 : wp0 < 0.34 ? 0.965 : 1.0;
-                setPx(x, yg + j0, s3(yc0, sb0 * (1 + 0.015 * Math.sin((x / N) * 12.5664 + ph0)) * es0 * wm0), 0.56, 0.0);
-              }
-            }
-            yg += th0; ygi++;
-          }
-          while (yg < N) {
-            var th1 = Math.max(1, Math.round((0.50 + 0.72 * rng()) / pxPerMmSafe(pxMm))), u2 = Math.min(1, (yg - ts + th1 * 0.5) / Math.max(1, N - ts));
-            var ww0 = Math.pow(1 - u2, 2.05) * 0.92 + 0.02, ww1 = Math.sin(Math.PI * Math.pow(u2, 0.88)) * 0.86 + 0.10, ww2 = Math.pow(u2, 1.48) * 1.05 + 0.035;
-            var rrG = rng() * (ww0 + ww1 + ww2), yc = rrG < ww0 ? C0 : rrG < ww0 + ww1 ? C1 : C2, sb = 1 + (rng() - 0.5) * 0.075, phG = rng() * Math.PI * 2, fq = 2 + Math.floor(rng() * 4);
-            for (var j1 = 0; j1 < th1 && yg + j1 < N; j1++) {
-              var es1 = th1 >= 2 && j1 === th1 - 1 ? 0.915 : j1 === 0 ? 1.035 : 1.0, hR1 = 0.45 + 0.35 * Math.sin((Math.PI * (j1 + 0.5)) / Math.max(1, th1));
-              for (x = 0; x < N; x++) {
-                var slG = 1 + 0.035 * Math.sin((x / N) * Math.PI * 2 * fq + phG), wp = ((x + (ygi % 2) * wPer * 0.5) % wPer) / wPer;
-                var c1 = s3(yc, sb * slG * es1);
-                if (wp < 0.22) c1 = m3(c1, wrpC, ts > 0 ? 0.28 : 0.19); else if (wp < 0.36) c1 = s3(c1, 0.905);
-                setPx(x, yg + j1, c1, hR1, (0.5 - hR1) * 1.2);
-              }
-            }
-            yg += th1; ygi++;
-          }
-        } else if (p.k === 'stripe' && Array.isArray(p.s) && p.s.length >= 2) {
-          var S = 0, yyS = 0, atS = 0;
-          p.s.forEach(function (st) { S += Number(st[1]) || 0; });
-          p.s.forEach(function (st) {
-            var cS = hx2lin(st[0]); atS += Number(st[1]) || 0; var eS = Math.round((atS / Math.max(1e-4, S)) * N);
-            for (; yyS < eS && yyS < N; yyS++) { var rj3 = 1 + (rng() - 0.5) * 0.03; for (x = 0; x < N; x++) setPx(x, yyS, s3(cS, rj3), 0.55, 0.1); }
-          });
-          var gCfg = p.g && typeof p.g === 'object' ? p.g : {}, GG = hx2lin(gCfg.c || '#E9D29A'), pr = Math.max(2, (Number(gCfg.p) || 2.5) / pxMm), dPer = N / Math.max(4, Math.round(N / Math.max(4, Math.round(2.3 / pxMm))));
-          for (var gy = pr * 0.5; gy < N; gy += pr) {
-            var r0 = Math.floor(gy), phg = rng() * Math.PI * 2, off = rng() * dPer;
-            for (x = 0; x < N; x++) {
-              idx = r0 * N + x; var cur = [linR[idx], linG[idx], linB[idx]], tw = 0.5 + 0.5 * Math.sin(((x + off) / dPer) * Math.PI * 2), bl = cl(0.14 + 0.64 * Math.pow(tw, 3.6) * (0.72 + 0.28 * Math.sin((x / N) * 18.85 + phg)), 0, 0.82);
-              setPx(x, r0, m3(cur, GG, bl), 0.78, -0.9 * bl);
-            }
-          }
-        } else if (p.k === 'jacq' && Array.isArray(p.c) && p.c.length >= 2) {
-          var CL = hx2lin(p.c[0]), CD = hx2lin(p.c[1]), half = N >> 1, stC = Number(p.st) || 15, heraD = null;
-          if (p.m === 'hera' && typeof document !== 'undefined') {
-            var hCv = patJacqMask('hera', N, half);
-            heraD = hCv.getContext('2d').getImageData(0, 0, N, half).data;
-          }
-          for (y = 0; y < half; y++) {
-            var vJ = y / half, rw1 = 1 + 0.024 * Math.sin(y * 3.4) + (rng() - 0.5) * 0.02;
-            for (x = 0; x < N; x++) {
-              var mv = 0;
-              if (heraD) mv = heraD[(y * N + x) * 4] / 255;
-              else {
-                var uJ = x / N, ph1 = uJ * 2.0 + vJ * 3.6 + 0.30 * Math.sin(uJ * 6.2832 + vJ * 4.4) + 0.14 * Math.sin(uJ * 12.5664 - vJ * 6.8 + 1.1) + 0.10 * Math.cos(uJ * 6.2832 - vJ * 9.0);
-                var th1J = 0.06 + 0.26 * (0.5 + 0.5 * Math.sin(uJ * 6.2832 + vJ * 7.8 + 0.6)), e1 = cl((Math.sin(ph1 * 6.2832) - th1J) * 9.0 + 0.5, 0, 1);
-                var ph2 = uJ * 1.0 - vJ * 2.4 + 0.22 * Math.cos(uJ * 6.2832 + vJ * 5.2), e2 = cl((Math.sin(ph2 * 6.2832) - 0.62) * 9.5 + 0.5, 0, 1);
-                mv = Math.max(e1, e2 * 0.94);
-              }
-              var cJ = p.m === 'orion' ? m3(CL, CD, mv) : m3(CD, CL, mv), wvJ = 1 + 0.022 * Math.sin(x * 1.6 + (y % 2) * Math.PI);
-              setPx(x, y, s3(cJ, rw1 * wvJ), 0.48 + 0.26 * mv, (0.5 - mv) * 0.6);
-            }
-          }
-          for (y = half; y < N; y++) {
-            var si = Math.min(stC - 1, Math.floor(((y - half) / half) * stC)), stCol = (si % 2 === 0) ? CD : CL, rw2 = 1 + 0.022 * Math.sin(y * 3.4) + (rng() - 0.5) * 0.02;
-            for (x = 0; x < N; x++) setPx(x, y, s3(stCol, rw2 * (1 + 0.02 * Math.sin(x * 1.6 + (y % 2) * Math.PI))), 0.50 + 0.14 * (si % 2), 0.0);
-          }
-        } else {
-          for (i = 0; i < tot; i++) { linR[i] = tLin[0]; linG[i] = tLin[1]; linB[i] = tLin[2]; heightF[i] = 0.5; roughF[i] = 0.0; alphaF[i] = 1.0; }
-        }
-        // DataTexture(flipY=false + 수동 밉맵)에서도 v=1(띠 위쪽)이 이미지 y=0(위)에 맞도록 수직 반전 (403번)
-        for (y = 0; y < (N >> 1); y++) {
-          var yB = N - 1 - y, oA = y * N, oB = yB * N, tV;
-          for (x = 0; x < N; x++) {
-            var aI = oA + x, bI = oB + x;
-            tV = linR[aI]; linR[aI] = linR[bI]; linR[bI] = tV;
-            tV = linG[aI]; linG[aI] = linG[bI]; linG[bI] = tV;
-            tV = linB[aI]; linB[aI] = linB[bI]; linB[bI] = tV;
-            tV = heightF[aI]; heightF[aI] = heightF[bI]; heightF[bI] = tV;
-            tV = roughF[aI]; roughF[aI] = roughF[bI]; roughF[bI] = tV;
-          }
-        }
-      } else if (kind === 'hairline' || kind === 'pearl') {
-        var isHair = kind === 'hairline';
-        for (y = 0; y < N; y++) {
-          ny = y / N;
-          for (x = 0; x < N; x++) {
-            nx = x / N; idx = y * N + x;
-            if (isHair) {
-              var stk = 0.58 * tNoise(nx, ny, 6, 256, seed + 9) + 0.42 * tNoise(nx, ny, 14, 160, seed + 31), md = 0.955 + 0.09 * stk;
-              linR[idx] = tLin[0] * md; linG[idx] = tLin[1] * md; linB[idx] = tLin[2] * md; heightF[idx] = 0.40 + 0.22 * stk; roughF[idx] = (0.5 - stk) * 1.35;
-            } else {
-              var mot = tFbm(nx, ny, 38, 38, 3, seed + 13), flk = tNoise(nx, ny, 192, 192, seed + 47), lMsk = cl((mot - 0.36) * 2.0, 0, 1), mdP = 0.94 + 0.105 * lMsk + 0.045 * (flk - 0.5);
-              linR[idx] = tLin[0] * mdP; linG[idx] = tLin[1] * mdP; linB[idx] = tLin[2] * mdP; heightF[idx] = 0.46 + 0.13 * lMsk + 0.045 * flk; roughF[idx] = (0.5 - lMsk) * 1.15 + (0.5 - flk) * 0.75;
-            }
-            alphaF[idx] = 1.0;
-          }
-        }
-      } else {
-        for (i = 0; i < tot; i++) { linR[i] = tLin[0]; linG[i] = tLin[1]; linB[i] = tLin[2]; heightF[i] = 0.5; roughF[i] = 0.0; alphaF[i] = baseOp; }
-      }
-
-      if (kind !== 'pat') {
-        for (var pass = 0; pass < 2; pass++) {
-          var sW = 0, sR = 0, sG = 0, sB = 0;
-          for (i = 0; i < tot; i++) { var wt = alphaF[i]; sW += wt; sR += linR[i] * wt; sG += linG[i] * wt; sB += linB[i] * wt; }
-          var ivW = sW > 1e-6 ? 1 / sW : 1 / tot, mR = sR * ivW, mG = sG * ivW, mB = sB * ivW;
-          var kR = mR > 1e-5 ? tLin[0] / mR : 1, kG = mG > 1e-5 ? tLin[1] / mG : 1, kB = mB > 1e-5 ? tLin[2] / mB : 1;
-          for (i = 0; i < tot; i++) { linR[i] = cl(linR[i] * kR, 0, 1); linG[i] = cl(linG[i] * kG, 0, 1); linB[i] = cl(linB[i] * kB, 0, 1); }
-        }
-      }
-      var fW = 0, fR = 0, fG = 0, fB = 0;
-      for (i = 0; i < tot; i++) { var fw = alphaF[i]; fW += fw; fR += linR[i] * fw; fG += linG[i] * fw; fB += linB[i] * fw; }
-      var fMean = fW > 1e-6 ? [fR / fW, fG / fW, fB / fW] : tLin;
-      var dE = kind === 'pat' ? 0.0 : dE76(lin2lab(fMean[0], fMean[1], fMean[2]), lin2lab(tLin[0], tLin[1], tLin[2]));
-      return { linR: linR, linG: linG, linB: linB, alphaF: alphaF, heightF: heightF, roughF: roughF, finalMean: fMean, targetLin: tLin, deltaE: dE };
-    }
-    function pxPerMmSafe(v) { return v > 1e-5 ? v : 0.15; }
-
-    function buildLinMips(linR, linG, linB, alphaF, size) {
-      var mips = [], cR = linR, cG = linG, cB = linB, cA = alphaF, w = size, i, x, y;
-      while (w >= 1) {
-        var data = new Uint8Array(w * w * 4);
-        for (i = 0; i < w * w; i++) {
-          data[i * 4] = Math.round(cl(l2s(cR[i]), 0, 1) * 255); data[i * 4 + 1] = Math.round(cl(l2s(cG[i]), 0, 1) * 255);
-          data[i * 4 + 2] = Math.round(cl(l2s(cB[i]), 0, 1) * 255); data[i * 4 + 3] = Math.round(cl(cA[i], 0, 1) * 255);
-        }
-        mips.push({ data: data, width: w, height: w });
-        if (w === 1) break;
-        var nw = w >> 1, nR = new Float32Array(nw * nw), nG = new Float32Array(nw * nw), nB = new Float32Array(nw * nw), nA = new Float32Array(nw * nw);
-        for (y = 0; y < nw; y++) {
-          var y0 = y * 2, y1 = y0 + 1;
-          for (x = 0; x < nw; x++) {
-            var x0 = x * 2, x1 = x0 + 1, i00 = y0 * w + x0, i10 = y0 * w + x1, i01 = y1 * w + x0, i11 = y1 * w + x1;
-            var a00 = cA[i00], a10 = cA[i10], a01 = cA[i01], a11 = cA[i11], aSum = a00 + a10 + a01 + a11, di = y * nw + x;
-            nA[di] = aSum * 0.25;
-            if (aSum > 1e-5) {
-              var iv = 1 / aSum;
-              nR[di] = (cR[i00] * a00 + cR[i10] * a10 + cR[i01] * a01 + cR[i11] * a11) * iv;
-              nG[di] = (cG[i00] * a00 + cG[i10] * a10 + cG[i01] * a01 + cG[i11] * a11) * iv;
-              nB[di] = (cB[i00] * a00 + cB[i10] * a10 + cB[i01] * a01 + cB[i11] * a11) * iv;
-            } else {
-              nR[di] = (cR[i00] + cR[i10] + cR[i01] + cR[i11]) * 0.25; nG[di] = (cG[i00] + cG[i10] + cG[i01] + cG[i11]) * 0.25; nB[di] = (cB[i00] + cB[i10] + cB[i01] + cB[i11]) * 0.25;
-            }
-          }
-        }
-        cR = nR; cG = nG; cB = nB; cA = nA; w = nw;
-      }
-      return mips;
-    }
-
-    function buildNormData(hF, size, str) {
-      var data = new Uint8Array(size * size * 4), mask = size - 1, x, y;
-      for (y = 0; y < size; y++) {
-        var ym = (y - 1) & mask, yp = (y + 1) & mask;
-        for (x = 0; x < size; x++) {
-          var xm = (x - 1) & mask, xp = (x + 1) & mask;
-          var tl = hF[ym * size + xm], t = hF[ym * size + x], tr = hF[ym * size + xp], l = hF[y * size + xm], r = hF[y * size + xp], bl = hF[yp * size + xm], b = hF[yp * size + x], br = hF[yp * size + xp];
-          var nx = -((tr + 2 * r + br) - (tl + 2 * l + bl)) * str, ny = -((bl + 2 * b + br) - (tl + 2 * t + tr)) * str, nz = 1.0, il = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
-          var i = (y * size + x) * 4;
-          data[i] = Math.round((nx * il * 0.5 + 0.5) * 255); data[i + 1] = Math.round((ny * il * 0.5 + 0.5) * 255);
-          data[i + 2] = Math.round((nz * il * 0.5 + 0.5) * 255); data[i + 3] = 255;
-        }
-      }
-      return data;
-    }
-
-    function buildRoughData(rOff, baseR, spread, size) {
-      var data = new Uint8Array(size * size * 4), i;
-      for (i = 0; i < size * size; i++) {
-        var v = Math.round(cl(baseR + rOff[i] * spread, 0.1, 0.99) * 255);
-        data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = v; data[i * 4 + 3] = 255;
-      }
-      return data;
-    }
-
-    var maxAniso = Math.min(IS_TABLET ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
-    var tileCache = new Map(), MAX_TILES = 16;
-    function getTiles(rawRecipe, sciScale) {
-      var sc = sciScale != null ? sciScale : 1.0, rec = normalizeRecipe(rawRecipe), key = tileKey(rec, sc);
-      if (tileCache.has(key)) { var hit = tileCache.get(key); tileCache.delete(key); tileCache.set(key, hit); return hit; }
-      var fd = synthFields(rec, sc), mips = buildLinMips(fd.linR, fd.linG, fd.linB, fd.alphaF, TILE_PX);
-      var cMap = new THREE.DataTexture(mips[0].data, TILE_PX, TILE_PX, THREE.RGBAFormat);
-      cMap.colorSpace = THREE.SRGBColorSpace; cMap.mipmaps = mips; cMap.generateMipmaps = false;
-      cMap.minFilter = THREE.LinearMipmapLinearFilter; cMap.magFilter = THREE.LinearFilter;
-      cMap.wrapS = THREE.RepeatWrapping; cMap.wrapT = rec.weave.kind === 'pat' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-      cMap.anisotropy = maxAniso; cMap.needsUpdate = true;
-
-      var nStr = rec.surface.bumpMm < 0.03 ? rec.surface.bumpMm * 3.5 : cl(0.35 + rec.surface.bumpMm * 2.6, 0.15, 3.4);
-      var nMap = new THREE.DataTexture(buildNormData(fd.heightF, TILE_PX, nStr), TILE_PX, TILE_PX, THREE.RGBAFormat);
-      nMap.colorSpace = THREE.NoColorSpace; nMap.generateMipmaps = true; nMap.minFilter = THREE.LinearMipmapLinearFilter; nMap.magFilter = THREE.LinearFilter;
-      nMap.wrapS = nMap.wrapT = THREE.RepeatWrapping; nMap.anisotropy = maxAniso; nMap.needsUpdate = true;
-
-      var rMap = new THREE.DataTexture(buildRoughData(fd.roughF, rec.surface.roughness, rec.surface.roughSpread, TILE_PX), TILE_PX, TILE_PX, THREE.RGBAFormat);
-      rMap.colorSpace = THREE.NoColorSpace; rMap.generateMipmaps = true; rMap.minFilter = THREE.LinearMipmapLinearFilter; rMap.magFilter = THREE.LinearFilter;
-      rMap.wrapS = rMap.wrapT = THREE.RepeatWrapping; rMap.anisotropy = maxAniso; rMap.needsUpdate = true;
-
-      var entry = { colorMap: cMap, normalMap: nMap, roughnessMap: rMap, tileM: rec.weave.tileCm / 100, deltaE: +fd.deltaE.toFixed(2), meanHex: lin2hx(fd.finalMean[0], fd.finalMean[1], fd.finalMean[2]), targetHex: lin2hx(fd.targetLin[0], fd.targetLin[1], fd.targetLin[2]), recipe: rec };
-      tileCache.set(key, entry);
-      if (tileCache.size > MAX_TILES) {
-        var oldK = tileCache.keys().next().value, oldE = tileCache.get(oldK);
-        if (oldE) { oldE.colorMap.dispose(); oldE.normalMap.dispose(); oldE.roughnessMap.dispose(); }
-        tileCache.delete(oldK);
-      }
-      return entry;
-    }
-
-    // 실크 직물 벽지 PBR 캐시 (최대 4개)
-    var wallCache = new Map();
-    function getWallpaperPBR(wallHex) {
-      var k = String(wallHex || '').toUpperCase();
-      if (wallCache.has(k)) { var wh = wallCache.get(k); wallCache.delete(k); wallCache.set(k, wh); return wh; }
-      var N = 512, lum = new Float32Array(N * N), y, x, ny, nx, meanL = 0;
-      for (y = 0; y < N; y++) {
-        ny = y / N; var rSl = Math.sin(ny * 42 * Math.PI * 2) * 0.16 + Math.sin(ny * 104 * Math.PI * 2) * 0.12;
-        for (x = 0; x < N; x++) {
-          nx = x / N; var cSl = Math.sin(nx * 36 * Math.PI * 2) * 0.12, ns = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-          var v = cl(0.5 + 0.16 * Math.sin(nx * 128 * Math.PI * 2) + 0.18 * Math.sin(ny * 128 * Math.PI * 2) + rSl * 0.35 + cSl * 0.25 + ((ns - Math.floor(ns)) - 0.5) * 0.18, 0.08, 0.92);
-          lum[y * N + x] = v; meanL += v;
-        }
-      }
-      meanL /= N * N;
-      var bLin = hx2lin(k), colD = new Uint8Array(N * N * 4), normD = new Uint8Array(N * N * 4), mask = N - 1;
-      for (var i = 0; i < N * N; i++) {
-        var g = cl(1.0 + (lum[i] - meanL) * 0.36, 0.86, 1.14);
-        colD[i * 4] = Math.round(cl(l2s(bLin[0] * g), 0, 1) * 255); colD[i * 4 + 1] = Math.round(cl(l2s(bLin[1] * g), 0, 1) * 255);
-        colD[i * 4 + 2] = Math.round(cl(l2s(bLin[2] * g), 0, 1) * 255); colD[i * 4 + 3] = 255;
-      }
-      for (y = 0; y < N; y++) {
-        var ym = (y - 1) & mask, yp = (y + 1) & mask;
-        for (x = 0; x < N; x++) {
-          var xm = (x - 1) & mask, xp = (x + 1) & mask;
-          var ddx = lum[y * N + xp] - lum[y * N + xm], ddy = lum[yp * N + x] - lum[ym * N + x];
-          var lx = -ddx * 1.45, ly = -ddy * 1.45, inv = 1 / Math.sqrt(lx * lx + ly * ly + 1), ii = (y * N + x) * 4;
-          normD[ii] = Math.round((lx * inv * 0.5 + 0.5) * 255); normD[ii + 1] = Math.round((ly * inv * 0.5 + 0.5) * 255);
-          normD[ii + 2] = Math.round((inv * 0.5 + 0.5) * 255); normD[ii + 3] = 255;
-        }
-      }
-      function mkWT(data, srgb) {
-        var t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-        t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = maxAniso; t.needsUpdate = true; return t;
-      }
-      var res = { map: mkWT(colD, true), normalMap: mkWT(normD, false) };
-      wallCache.set(k, res);
-      if (wallCache.size > 4) { var ok = wallCache.keys().next().value, oe = wallCache.get(ok); oe.map.dispose(); oe.normalMap.dispose(); wallCache.delete(ok); }
-      return res;
-    }
-
-    // 우드 헤링본 리본끈 텍스처 캐시
-    var tapeCache = null;
-    function getTapeTex() {
-      if (tapeCache) return tapeCache;
-      var W = 256, H = 256, hF = new Float32Array(W * H), colD = new Uint8Array(W * H * 4), normD = new Uint8Array(W * H * 4), x, y;
-      for (y = 0; y < H; y++) {
-        var ny = y / H;
-        for (x = 0; x < W; x++) {
-          var nx = x / W, hv = 0.5;
-          if (nx < 0.09 || nx > 0.91) {
-            var ex = nx < 0.09 ? nx / 0.09 : (1 - nx) / 0.09;
-            hv = cl(0.48 + 0.24 * (0.5 + 0.5 * Math.sin(ny * 48 * Math.PI * 2)) + (Math.abs(ex - 0.82) < 0.14 ? -0.18 : 0.0), 0.1, 0.95);
-          } else {
-            var chev = 0.5 + 0.5 * Math.sin((Math.abs(nx - 0.5) * 18.0 + ny * 18.0) * Math.PI * 2);
-            var wft = 0.5 + 0.5 * Math.sin(ny * 54 * Math.PI * 2 + Math.floor(nx * 24) * 1.1), wrp = 0.5 + 0.5 * Math.sin(nx * 48 * Math.PI * 2);
-            hv = cl(0.18 + 0.56 * chev + 0.16 * wft + 0.10 * wrp, 0.04, 0.98);
-          }
-          var idx = y * W + x; hF[idx] = hv; var lum = Math.round(cl(0.66 + 0.42 * hv, 0, 1) * 255);
-          colD[idx * 4] = colD[idx * 4 + 1] = colD[idx * 4 + 2] = lum; colD[idx * 4 + 3] = 255;
-        }
-      }
-      var mX = W - 1, mY = H - 1;
-      for (y = 0; y < H; y++) {
-        var ym = (y - 1) & mY, yp = (y + 1) & mY;
-        for (x = 0; x < W; x++) {
-          var xm = (x - 1) & mX, xp = (x + 1) & mX, lx = -(hF[y * W + xp] - hF[y * W + xm]) * 2.4, ly = -(hF[yp * W + x] - hF[ym * W + x]) * 2.4, inv = 1 / Math.sqrt(lx * lx + ly * ly + 1), idx2 = (y * W + x) * 4;
-          normD[idx2] = Math.round((lx * inv * 0.5 + 0.5) * 255); normD[idx2 + 1] = Math.round((ly * inv * 0.5 + 0.5) * 255); normD[idx2 + 2] = Math.round((inv * 0.5 + 0.5) * 255); normD[idx2 + 3] = 255;
-        }
-      }
-      function mkT(d, srgb) {
-        var t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-        t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = maxAniso; t.needsUpdate = true; return t;
-      }
-      tapeCache = { map: mkT(colD, true), normalMap: mkT(normD, false) };
-      return tapeCache;
-    }
-
-    // ─── 정석 천 광학 셰이더 훅 (다중 벽 uWinRects[6] + 3D 선분 간접등 uCoveA/B + 주름/벨벳/실크/시접/Beer-Lambert/슬랫) ───
     var sharedU = {
       uBackLightCol: { value: new THREE.Vector3(1.65, 1.56, 1.42) },
       uCoveLightCol: { value: new THREE.Vector3(0, 0, 0) },
@@ -1275,247 +579,8 @@
       uBgWide: { value: null },
       uSheerInvRes: { value: new THREE.Vector2(1 / 1280, 1 / 800) },
       uSheerOptOn: { value: 0.0 }
-    };      // 418번: 속지 광학 투과(뒤 장면 3단 흐림 + 역광 산란)
-
-    function mkEmptyWins() { var a = [], i; for (i = 0; i < 6; i++) a.push(new THREE.Vector4(9, 9, 9, 9)); return a; }
-
-    function attachHook(mat, localU, isSheer, hasFoldAO, isSlat) {
-      mat.userData.pbrU = localU;
-      mat.customProgramCacheKey = function () { return 'redam_pbr_' + (isSheer ? 'S' : 'D') + (hasFoldAO ? 'F' : '') + (isSlat ? 'L' : ''); };
-      mat.onBeforeCompile = function (shader) {
-        for (var sk in sharedU) shader.uniforms[sk] = sharedU[sk];
-        for (var lk in localU) shader.uniforms[lk] = localU[lk];
-        var vHead = (hasFoldAO ? 'attribute float aFoldAO;\n' : '') + (isSlat ? 'attribute vec2 aSlatCoord;\n' : '') + 'varying vec3 vFabWorldPos;\nvarying vec2 vFabLocalXY;\nvarying float vFoldAO;\nvarying vec2 vSlatCoord;\nuniform vec2 uFabOff;\n';
-        shader.vertexShader = vHead + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFabWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n\tvFabLocalXY = position.xy + uFabOff;\n\tvFoldAO = ' + (hasFoldAO ? 'aFoldAO;' : '1.0;') + '\n\tvSlatCoord = ' + (isSlat ? 'aSlatCoord;' : 'vec2(0.5, 1.0);'));
-
-        var fHead = [
-          'varying vec3 vFabWorldPos;\nvarying vec2 vFabLocalXY;\nvarying float vFoldAO;\nvarying vec2 vSlatCoord;',
-          'uniform vec4 uWinRects[6];\nuniform float uWinBars[6];',
-          'uniform vec3 uBackLightCol;\nuniform vec3 uCoveLightCol;\nuniform vec3 uCoveA;\nuniform vec3 uCoveB;',
-          'uniform float uBacklit;\nuniform float uHemY;\nuniform float uSheerFold;\nuniform float uScatterEdge;\nuniform float uFoldAOStr;',
-          'uniform float uVelvetCore;\nuniform float uSilkLuster;\nuniform float uSilkSharp;\nuniform float uSilkAniso;\nuniform float uIsGapSheer;',
-          'uniform float uMacroBreak;\nuniform float uPrivacyDiff;\nuniform float uSlatTilt;\nuniform float uSheerGather;',
-          'uniform sampler2D uBgSharp;\nuniform sampler2D uBgMed;\nuniform sampler2D uBgWide;\nuniform vec2 uSheerInvRes;\nuniform float uSheerOptOn;\nuniform float uSheerOptMode;\nuniform float uSheerBlurLvl;',
-          'float fabWinMask(vec2 p, float e) {',
-          '  float best = 0.0;',
-          '  for (int i = 0; i < 6; i++) {',
-          '    vec4 r = uWinRects[i]; if (r.x > r.y - 0.005) continue;',
-          '    float mx = smoothstep(r.x - e, r.x + e, p.x) * (1.0 - smoothstep(r.y - e, r.y + e, p.x));',
-          '    float my = smoothstep(r.z - e, r.z + e, p.y) * (1.0 - smoothstep(r.w - e, r.w + e, p.y));',
-          '    float w = max(r.y - r.x, 0.05), bn = max(uWinBars[i], 1.0), u = (p.x - r.x) / w * bn;',
-          '    float d = abs(u - floor(u + 0.5)) * w / bn;',
-          '    float bars = 1.0 - 0.34 * (1.0 - smoothstep(0.018, 0.018 + e * 1.4, d));',
-          '    best = max(best, mx * my * bars);',
-          '  }',
-          '  return best;',
-          '}',
-          'float fabMacroWave(vec3 wp) { return sin(wp.x * 7.3 + wp.y * 2.1) * cos(wp.y * 5.7 - wp.x * 3.1) * 0.5 + 0.5; }'
-        ].join('\n');
-
-        var fs = fHead + '\n' + shader.fragmentShader;
-        var mapPatch = ['#include <map_fragment>', 'if (uMacroBreak > 0.001) { diffuseColor.rgb *= (1.0 + (fabMacroWave(vFabWorldPos) - 0.5) * uMacroBreak); }'];
-        if (isSheer) {
-          mapPatch.push(
-            'float shRawAlpha = clamp(diffuseColor.a, 0.02, 0.992);',
-            'float shDayEnergy = clamp(dot(uBackLightCol, vec3(0.333)) * 0.65, 0.0, 1.0);',
-            'if (uSheerFold > 0.5) {',
-            '  vec3 fN = normalize(vNormal); vec3 fV = normalize(vViewPosition);',
-            '  float ndv = clamp(abs(dot(fN, fV)), 0.16, 1.0);',
-            '  float optLayers = mix(1.0, 1.0 / pow(ndv, 0.80), 0.82) * max(1.0, uSheerGather);',
-            '  float nightDense = mix(1.48, 1.0, shDayEnergy);',
-            '  float effLayers = optLayers * nightDense;',
-            '  if (uIsGapSheer > 0.5) { float holeK = smoothstep(0.35, 0.72, shRawAlpha); effLayers = mix(optLayers * 0.72 * nightDense, effLayers * 1.15, holeK); }',
-            '  float aBeer = 1.0 - pow(1.0 - shRawAlpha, effLayers);',
-            '  float hemBand = 1.0 - smoothstep(uHemY - 0.004, uHemY + 0.004, vFabWorldPos.y);',
-            '  float aHem = 1.0 - pow(1.0 - aBeer, 1.85);',
-            '  diffuseColor.a = clamp(mix(aBeer, aHem, hemBand * step(-5.0, uHemY)), 0.04, 0.985);',
-            '}'
-          );
-        }
-        fs = fs.replace('#include <map_fragment>', mapPatch.join('\n'));
-
-        var lPatch = [];
-        if (isSlat) {
-          lPatch.push(
-            'float slDay = clamp(dot(uBackLightCol, vec3(0.333)) * 0.65, 0.0, 1.0);',
-            'float slClose = clamp(abs(uSlatTilt), 0.0, 1.0);',
-            'float upFrac = uSlatTilt >= 0.0 ? (1.0 - vSlatCoord.x) : vSlatCoord.x;',
-            'float isBotFace = step(vSlatCoord.y, -0.35);',
-            'float shadCut = mix(0.36, 0.74, slClose);',
-            'float penum = mix(0.28, 0.22, slClose);',
-            'float litBand = smoothstep(shadCut - penum, shadCut + penum, upFrac);',
-            'float ovCrease = 1.0 - smoothstep(0.90, 0.995, upFrac) * (0.20 + 0.28 * slClose);',
-            'float minSh = mix(0.72, mix(0.56, 0.44, slClose), slDay);',
-            'float slSh = mix(minSh, 1.16, litBand) * ovCrease * mix(1.0, mix(0.88, 0.72, slDay), isBotFace);',
-            'outgoingLight *= slSh;',
-            'if (slDay > 0.03) {',
-            '  float slitBand = smoothstep(shadCut - 0.10, 0.90, upFrac) * (1.0 - smoothstep(0.93, 1.0, upFrac) * 0.44);',
-            '  float wMaskSl = fabWinMask(vFabLocalXY, 0.04);',
-            '  float tBoost = 0.36 + 0.64 * smoothstep(0.08, 0.88, slClose);',
-            '  outgoingLight += mix(diffuseColor.rgb, vec3(1.0, 0.985, 0.96), 0.36) * uBackLightCol * slitBand * wMaskSl * tBoost * 0.38;',
-            '}'
-          );
-        } else if (!isSheer) {
-          lPatch.push(
-            'vec3 pN = normalize(vNormal); vec3 pV = normalize(vViewPosition);',
-            'float pNdv = clamp(abs(dot(pN, pV)), 0.05, 1.0);',
-            'float cavAO = clamp(vFoldAO, 0.25, 1.0);',
-            'vec3 mbAO = vec3(cavAO) / max(vec3(0.18), vec3(1.0) - diffuseColor.rgb * 0.66 * (1.0 - cavAO));',
-            'outgoingLight *= mix(vec3(1.0), mbAO, uFoldAOStr);',
-            'float clothSoft = pow(1.0 - pNdv, 1.65) * (0.35 + 0.65 * cavAO);',
-            'float clothLit = clamp(dot(outgoingLight, vec3(0.33)) * 0.95 + 0.08, 0.08, 0.85);',
-            'outgoingLight += diffuseColor.rgb * clothSoft * clothLit * 0.17;',
-            'if (uVelvetCore > 0.01) {',
-            '  float coreDepth = mix(1.0, 0.74, pow(pNdv, 1.25) * uVelvetCore);',
-            '  float gHalo = pow(1.0 - pNdv, 2.0) * uVelvetCore * (0.45 + 0.55 * cavAO);',
-            '  vec3 hTint = mix(diffuseColor.rgb, vec3(1.0, 0.99, 0.97), 0.28);',
-            '  float ambL = clamp(dot(outgoingLight, vec3(0.33)) * 1.15 + 0.14, 0.12, 0.95);',
-            '  outgoingLight = outgoingLight * coreDepth + hTint * gHalo * ambL * 0.62;',
-            '}',
-            'if (uSilkLuster > 0.01) {',
-            '  float crest = mix(0.42 + 0.58 * cavAO, smoothstep(0.54, 0.99, cavAO), 0.35 + 0.65 * uSilkAniso);',
-            '  vec3 halfV = normalize(normalize(vec3(-0.35, 0.40, 0.84)) + pV);',
-            '  float sExp = mix(4.5, 16.0, uSilkSharp), shW = mix(0.26, 0.10, uSilkSharp);',
-            '  float sBnd = pow(clamp(abs(dot(pN, halfV)), 0.0, 1.0), sExp), shBnd = exp(-pow((pNdv - 0.70) / shW, 2.0));',
-            '  float rib = clamp(sBnd * 0.70 + shBnd * mix(0.38, 0.54, uSilkSharp), 0.0, 1.15) * crest;',
-            '  vec3 sTint = mix(diffuseColor.rgb, vec3(1.0, 0.995, 0.985), mix(0.28, 0.44, uSilkSharp));',
-            '  float rLit = clamp(dot(outgoingLight, vec3(0.33)) * 1.25 + 0.10, 0.10, 0.96);',
-            '  outgoingLight = outgoingLight * mix(1.0, 0.83, (1.0 - rib * 0.55) * uSilkLuster) + sTint * rib * uSilkLuster * rLit * 0.64;',
-            '}',
-            'if (uHemY > -5.0) {',
-            '  float dyHem = vFabWorldPos.y - uHemY;',
-            '  float hemCr = exp(-pow((dyHem - 0.002) / 0.0032, 2.0)), hemRg = exp(-pow((dyHem + 0.003) / 0.0045, 2.0));',
-            '  float stDot = smoothstep(0.45, 0.95, sin(vFabWorldPos.x * 520.0 + vFabWorldPos.z * 520.0)) * exp(-pow((dyHem - 0.0005) / 0.0018, 2.0));',
-            '  float inHm = 1.0 - smoothstep(-0.003, 0.003, dyHem);',
-            '  outgoingLight *= (1.0 - hemCr * 0.095 - stDot * 0.045 - inHm * 0.025) * (1.0 + hemRg * 0.045);',
-            '}',
-            'if (uBacklit > 0.002) {',
-            '  float wMask = fabWinMask(vFabLocalXY, uScatterEdge);',
-            '  float hPas = mix(1.0, 0.50, (1.0 - smoothstep(uHemY - 0.005, uHemY + 0.005, vFabWorldPos.y)) * step(-5.0, uHemY));',
-            '  float fPas = mix(0.52, 1.12, pow(pNdv, 0.75)) * (0.65 + 0.35 * cavAO);',
-            '  vec3 fTint = mix(vec3(1.0), diffuseColor.rgb / max(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), 0.08), 0.62);',
-            '  outgoingLight += diffuseColor.rgb * fTint * uBackLightCol * uBacklit * wMask * fPas * hPas;',
-            '}'
-          );
-        } else {
-          lPatch.push(
-            'vec3 sN = normalize(vNormal); vec3 sV = normalize(vViewPosition);',
-            'float sNdv = clamp(abs(dot(sN, sV)), 0.14, 1.0), sCav = clamp(vFoldAO, 0.30, 1.0);',
-            'float wMaskS = fabWinMask(vFabLocalXY, uScatterEdge), dayStr = clamp(dot(uBackLightCol, vec3(0.333)) * 0.62, 0.0, 1.0);',
-            'float hemS = 1.0 - smoothstep(uHemY - 0.005, uHemY + 0.005, vFabWorldPos.y);',
-            'vec3 sMbAO = vec3(sCav) / max(vec3(0.22), vec3(1.0) - diffuseColor.rgb * 0.58 * (1.0 - sCav));',
-            'outgoingLight *= mix(vec3(1.0), sMbAO, 0.85);',
-            'if (uSheerOptOn > 0.5 && uSheerOptMode > 0.5) {',
-            '  vec2 sUv = clamp(gl_FragCoord.xy * uSheerInvRes, vec2(0.002), vec2(0.998));',
-            '  vec3 bg0 = texture2D(uBgSharp, sUv).rgb;',
-            '  vec3 bg1 = texture2D(uBgMed, sUv).rgb;',
-            '  vec3 bg2 = texture2D(uBgWide, sUv).rgb;',
-            '  float blBase = uSheerBlurLvl <= 0.5 ? 0.18 : (uSheerBlurLvl <= 1.5 ? 0.54 : (uSheerBlurLvl <= 2.5 ? 0.88 : 1.0));',
-            '  float foldThick = clamp(1.0 - sNdv * (0.55 + 0.45 * sCav), 0.0, 1.0);',
-            '  float gapSharp = uIsGapSheer > 0.5 ? (1.0 - smoothstep(0.32, 0.72, shRawAlpha)) * 0.24 : 0.0;',
-            '  float blAmt = clamp(blBase + foldThick * 0.22 + (max(1.0, uSheerGather) - 1.0) * 0.18 - gapSharp, 0.0, 1.0);',
-            '  vec3 bgBlur = blAmt < 0.5 ? mix(bg0, bg1, blAmt * 2.0) : mix(bg1, bg2, (blAmt - 0.5) * 2.0);',
-            '  float bgLum = dot(bg2, vec3(0.2126, 0.7152, 0.0722));',
-            '  float hemAtt = mix(1.0, 0.54, hemS * step(-5.0, uHemY));',
-            '  float flTrans = pow(sNdv, 0.85) * (0.50 + 0.50 * sCav);',
-            '  float scLvl = uSheerBlurLvl <= 0.5 ? 0.24 : (uSheerBlurLvl <= 1.5 ? 0.44 : (uSheerBlurLvl <= 2.5 ? 0.68 : 0.38));',
-            '  float veilK = uSheerBlurLvl <= 0.5 ? 0.06 : (uSheerBlurLvl <= 1.5 ? 0.16 : (uSheerBlurLvl <= 2.5 ? 0.32 : 0.24));',
-            '  vec3 fabTint = mix(vec3(1.0, 0.996, 0.990), diffuseColor.rgb, uSheerBlurLvl >= 2.5 ? 0.62 : 0.36);',
-            '  float litGate = smoothstep(0.03, 0.42, bgLum) * clamp(0.35 + 0.65 * dayStr, 0.0, 1.0);',
-            '  vec3 bgVeiled = mix(bgBlur, max(bgBlur, bg2 * 1.04), veilK * litGate);',
-            '  vec3 fwdScatter = bg2 * fabTint * scLvl * flTrans * hemAtt * (0.45 + 0.55 * wMaskS) * clamp(uBacklit * 1.15, 0.25, 1.25);',
-            '  float pleatDip = mix(1.0, mix(0.68, 1.06, flTrans), litGate * (0.35 + 0.45 * blAmt));',
-            '  vec3 fabFront = outgoingLight * pleatDip;',
-            '  float effA = clamp(diffuseColor.a, 0.05, 0.985);',
-            '  outgoingLight = mix(bgVeiled, fabFront, effA) + fwdScatter * (0.35 + 0.65 * effA);',
-            '  diffuseColor.a = 1.0;',
-            '} else if (dayStr > 0.02) {',
-            '  float flTrans = pow(sNdv, 0.90) * (0.48 + 0.52 * sCav);',
-            '  float hemAtt = mix(1.0, 0.56, hemS * step(-5.0, uHemY));',
-            '  float yMsk = uIsGapSheer > 0.5 ? smoothstep(0.38, 0.78, shRawAlpha) : 0.35;',
-            '  vec3 trCol = mix(vec3(1.0, 0.992, 0.978), diffuseColor.rgb, mix(0.28, 0.76, yMsk));',
-            '  float silDip = mix(1.0, mix(0.62, 1.04, flTrans), wMaskS * dayStr * 0.78);',
-            '  outgoingLight = outgoingLight * silDip + trCol * uBackLightCol * uBacklit * wMaskS * flTrans * hemAtt * mix(0.92, 0.54, yMsk);',
-            '}'
-          );
-        }
-        lPatch.push(
-          'if (dot(uCoveLightCol, vec3(1.0)) > 0.001) {',
-          '  vec3 cAB = uCoveB - uCoveA; float cAB2 = max(dot(cAB, cAB), 0.0001);',
-          '  vec3 qBar = uCoveA + cAB * clamp(dot(vFabWorldPos - uCoveA, cAB) / cAB2, 0.0, 1.0);',
-          '  vec3 toB = qBar - vFabWorldPos; float d2B = dot(toB, toB), dLB = sqrt(max(d2B, 0.002));',
-          '  vec3 lDW = toB / dLB, lDV = normalize((viewMatrix * vec4(lDW, 0.0)).xyz), cN = normalize(normal);',
-          '  float dirK = max(dot(cN, lDV), 0.0) * 0.72 + clamp(dot(cN, lDV) * 0.55 + 0.45, 0.0, 1.0) * 0.28;',
-          '  float dMsk = smoothstep(-0.12, 0.24, lDW.y), att = 1.0 / (0.14 + d2B * 1.85 + dLB * 0.78);',
-          '  outgoingLight += diffuseColor.rgb * uCoveLightCol * dirK * dMsk * att * mix(0.42, 1.0, clamp(vFoldAO, 0.30, 1.0));',
-          '}',
-          '#include <opaque_fragment>'
-        );
-        shader.fragmentShader = fs.replace('#include <opaque_fragment>', lPatch.join('\n'));
-      };
-    }
-
-    function createMat(rawRecipe, opts) {
-      opts = opts || {};
-      var rec = normalizeRecipe(rawRecipe), sciSc = opts.sciScale != null ? opts.sciScale : 1.0, tiles = getTiles(rec, sciSc);
-      var s = rec.surface, g = rec.gloss, o = rec.optics, l = rec.light;
-      var isSh = l.mode === 'sheerEven' || l.mode === 'sheerGap', isGap = l.mode === 'sheerGap', isMet = g.level === 'metal' || g.level === 'metalPaint';
-      var isPerf = rec.category === 'alu' && rec.weave.kind === 'perf', isWd = rec.category === 'wood', isSlat = isWd || rec.category === 'alu';
-      var hasAO = opts.hasFoldAO != null ? !!opts.hasFoldAO : (rec.category === 'drape' || rec.category === 'sheer');
-      var vel01 = !isSh && !isMet && !isWd ? (o ? cl(o.velvetScore / 100, 0, 1) : (rec.weave.kind === 'dot' && s.sheen >= 0.35 ? 0.90 : 0.0)) : 0.0;
-      var bLin = hx2lin(rec.baseHex);
-      var spCol = new THREE.Color().setRGB(cl(bLin[0] * 0.62 + 0.38, 0, 1), cl(bLin[1] * 0.62 + 0.38, 0, 1), cl(bLin[2] * 0.62 + 0.38, 0, 1), THREE.LinearSRGBColorSpace);
-      var nScale = s.bumpMm < 0.03 ? cl(s.bumpMm * 4.0, 0.02, 0.12) : cl(0.14 + s.bumpMm * 1.05, 0.10, 1.35);
-      var spec01 = o ? cl(o.specScore / 100, 0, 1) : null;
-      var envInt = g.level === 'metal' ? 1.15 : g.level === 'metalPaint' ? 0.85 : g.level === 'woodCoat' ? 0.92 : spec01 != null ? (isSh ? 0.32 + spec01 * 0.16 : 0.32 + Math.pow(spec01, 0.70) * 0.56) : g.level === 'gloss' ? 0.84 : g.level === 'semi' ? 0.54 : 0.32;
-      var mat = (isWd || isMet)
-        ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: tiles.colorMap, normalMap: tiles.normalMap, normalScale: new THREE.Vector2(nScale, nScale), roughness: 1.0, roughnessMap: tiles.roughnessMap, metalness: g.metalness, specularIntensity: g.specular, specularColor: g.level === 'metal' ? new THREE.Color(0xffffff) : spCol, clearcoat: g.clearcoat, clearcoatRoughness: g.clearcoatRough, envMapIntensity: envInt, side: isPerf ? THREE.DoubleSide : THREE.FrontSide, transparent: false, alphaTest: isPerf ? 0.45 : 0.0, opacity: 1.0, depthWrite: true })
-        : new THREE.MeshStandardMaterial({ color: 0xffffff, map: tiles.colorMap, normalMap: tiles.normalMap, normalScale: new THREE.Vector2(nScale, nScale), roughness: 1.0, roughnessMap: tiles.roughnessMap, metalness: 0.0, envMapIntensity: envInt, side: isSh ? THREE.DoubleSide : THREE.FrontSide, transparent: isSh, alphaTest: 0.0, opacity: 1.0, depthWrite: rec.category === 'sheer' ? true : !isSh });      // 418번: 광학 속지는 앞 주름이 뒤 주름을 정확히 가리도록 depthWrite
-
-      var silkL = 0.0, silkS = 0.5, silkA = 0.7;
-      if (!isSh && !isMet && !isWd) {
-        if (o) { var sp = cl(o.specScore / 100, 0, 1); silkL = sp < 0.04 ? 0.0 : cl(Math.pow(sp, 0.42) * 0.355, 0.0, 0.39); silkS = cl(1.0 - (o.bandDeg - 18) / 42, 0.0, 1.0); silkA = cl(o.anisotropy, 0.0, 1.0); }
-        else { silkL = g.level === 'gloss' ? 0.35 : g.level === 'semi' ? 0.18 : 0.0; silkS = g.level === 'gloss' ? 0.80 : 0.35; silkA = g.anisotropy > 0.01 ? cl(g.anisotropy * 1.8, 0.0, 1.0) : 0.7; }
-      }
-      var lU = {
-        uFabOff: { value: new THREE.Vector2() }, uWinRects: { value: mkEmptyWins() }, uWinBars: { value: [1, 1, 1, 1, 1, 1] },
-        uCoveA: { value: new THREE.Vector3(0, 99, 0) }, uCoveB: { value: new THREE.Vector3(0, 99, 0) },
-        uBacklit: { value: l.backlit }, uHemY: { value: opts.hemY != null ? opts.hemY : -10.0 },
-        uSheerFold: { value: isSh ? 1.0 : 0.0 }, uScatterEdge: { value: isSh ? 0.16 : 0.06 },
-        uFoldAOStr: { value: hasAO ? 0.90 : 0.0 }, uVelvetCore: { value: cl(vel01 * 0.48, 0.0, 0.62) },
-        uSilkLuster: { value: silkL }, uSilkSharp: { value: silkS }, uSilkAniso: { value: silkA },
-        uIsGapSheer: { value: isGap ? 1.0 : 0.0 },
-        uMacroBreak: { value: rec.weave.kind === 'grid' || rec.weave.kind === 'slub' ? 0.065 : rec.category === 'drape' ? 0.040 : 0.02 },
-        uPrivacyDiff: { value: l.blurLevel >= 2 ? 1.0 : 0.0 }, uSlatTilt: { value: opts.slatTilt != null ? opts.slatTilt : 0.25 },
-        uSheerGather: { value: opts.sheerGather != null ? opts.sheerGather : 1.0 },
-        uSheerOptMode: { value: rec.category === 'sheer' && isSh ? 1.0 : 0.0 },
-        uSheerBlurLvl: { value: l.blurLevel }
-      };      // 418번: 속지 광학 흐림 단계
-      attachHook(mat, lU, isSh, hasAO, isSlat);
-      mat.userData.pbrTiles = tiles;
-      mat.userData.pbrBaseBacklit = l.backlit;
-      mat.userData.pbrManaged = true;
-      return mat;
-    }
-
-    function createCombiSheerBandMat(rawRecipe) {
-      var rec = normalizeRecipe(rawRecipe), bLin = hx2lin(rec.baseHex);
-      var col = new THREE.Color().setRGB(cl(bLin[0] * 0.45 + 0.55, 0, 1), cl(bLin[1] * 0.45 + 0.55, 0, 1), cl(bLin[2] * 0.45 + 0.55, 0, 1), THREE.LinearSRGBColorSpace);
-      var mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.78, metalness: 0.0, envMapIntensity: 0.4, transparent: true, opacity: rec.light.combiSheerOpacity, depthWrite: false, side: THREE.DoubleSide });
-      var lU = {
-        uFabOff: { value: new THREE.Vector2() }, uWinRects: { value: mkEmptyWins() }, uWinBars: { value: [1, 1, 1, 1, 1, 1] },
-        uCoveA: { value: new THREE.Vector3(0, 99, 0) }, uCoveB: { value: new THREE.Vector3(0, 99, 0) },
-        uBacklit: { value: 0.45 }, uHemY: { value: -10.0 }, uSheerFold: { value: 0.0 }, uScatterEdge: { value: 0.08 },
-        uFoldAOStr: { value: 0.0 }, uVelvetCore: { value: 0.0 }, uSilkLuster: { value: 0.0 }, uSilkSharp: { value: 0.5 },
-        uSilkAniso: { value: 0.0 }, uIsGapSheer: { value: 0.0 }, uMacroBreak: { value: 0.0 }, uPrivacyDiff: { value: 0.0 },
-        uSlatTilt: { value: 0.0 }, uSheerGather: { value: 1.0 },
-        uSheerOptMode: { value: 0.0 }, uSheerBlurLvl: { value: 0.0 }
-      };
-      attachHook(mat, lU, false, false, false);
-      mat.userData.pbrBaseBacklit = 0.45;
-      mat.userData.pbrManaged = true;
-      return mat;
-    }
+    };      // 418·425번: 속지 광학 투과 + 천 공용 조명 유니폼(mat3d.js와 공유)
+    var MAT3D = window.RedamMat3D.create(THREE, renderer, { isTablet: IS_TABLET, patJacqMask: patJacqMask, sharedU: sharedU });      // 425번: 통합 실내 재질 공장
 
     // ─── 절차적 방 환경맵(PMREM) + 물리 조명 5종 (단일 패스 · 태블릿 그림자 1024px) ───
     var pmrem = new THREE.PMREMGenerator(renderer), envRT = null, envKey = '', envRebuilds = 0, lastSyncArgs = null;
@@ -1752,9 +817,7 @@
     }
 
     function disposeAll() {
-      tileCache.forEach(function (e) { e.colorMap.dispose(); e.normalMap.dispose(); e.roughnessMap.dispose(); }); tileCache.clear();
-      wallCache.forEach(function (e) { e.map.dispose(); e.normalMap.dispose(); }); wallCache.clear();
-      if (tapeCache) { tapeCache.map.dispose(); tapeCache.normalMap.dispose(); tapeCache = null; }
+      MAT3D.disposeAll();
       if (envRT) { envRT.dispose(); envRT = null; envKey = ''; scene.environment = null; }
       if (pmrem) { pmrem.dispose(); pmrem = null; }
       ['bgRT', 'tmpRT', 'medRT', 'wideRT'].forEach(function (k) { if (shOpt[k]) { shOpt[k].dispose(); shOpt[k] = null; } });
@@ -1765,10 +828,13 @@
     }
 
     return {
-      IS_TABLET: IS_TABLET, resolveOptics: resolveOptics, normalizeRecipe: normalizeRecipe, recipeFromLayer: recipeFromLayer,
-      getTiles: getTiles, getWallpaperPBR: getWallpaperPBR, getTapeTex: getTapeTex, createMat: createMat, createCombiSheerBandMat: createCombiSheerBandMat,
+      IS_TABLET: IS_TABLET, mat3d: MAT3D,
+      resolveOptics: MAT3D.resolveOptics, normalizeRecipe: MAT3D.normalizeRecipe, recipeFromLayer: MAT3D.recipeFromLayer,
+      getTiles: MAT3D.getTiles, getWallpaperPBR: MAT3D.getWallpaperPBR, getTapeTex: MAT3D.getTapeTex,
+      createMat: MAT3D.createFabricMat, createCombiSheerBandMat: MAT3D.createCombiSheerBandMat,
+      arch: MAT3D.arch, createSurfaceMat: MAT3D.createSurfaceMat, floorPBRMaps: MAT3D.floorPBRMaps, floorEnvIntensity: MAT3D.floorEnvIntensity, makeFurnMat: MAT3D.makeFurnMat,
       syncLights: syncLights, setDragging: setDragging, markShadowDirty: markShadowDirty, renderSheerBackdrop: renderSheerBackdrop, disposeAll: disposeAll,
-      stats: function () { return { tablet: IS_TABLET, dpr: renderer.getPixelRatio(), shadowRes: shadowRes, tiles: tileCache.size, walls: wallCache.size, envRebuilds: envRebuilds, dragging: pbrDragging, sheerOpt: shOpt.active, sheerBlurLvl: shOpt.maxLvl, sheerBg: [shOpt.bgW, shOpt.bgH] }; }
+      stats: function () { var ms = MAT3D.stats(); return { tablet: IS_TABLET, dpr: renderer.getPixelRatio(), shadowRes: shadowRes, tiles: ms.tiles, walls: ms.walls, mat3d: ms, envRebuilds: envRebuilds, dragging: pbrDragging, sheerOpt: shOpt.active, sheerBlurLvl: shOpt.maxLvl, sheerBg: [shOpt.bgW, shOpt.bgH] }; }
     };
   })();
   // 258번: 앱에서 받은 것 — HOST 공간 이름 · LAYER 겹마다 고른 원단 { name, hex, density, blindKind, band } · FIXED 품목이 있어 구성을 여기서 바꾸지 않음 · BKFIX 블라인드 종류를 원단이 정함
@@ -1967,7 +1033,6 @@
       SUN.mv = false; paintSheer();
       if (kindNow() === 'blind' && BK[bkNow()] && BK[bkNow()].band && now - (LT.flow.lastB || 0) >= 16) { LT.flow.lastB = now; blindsGeo(); }
       else ltAll();
-      if (!SUN.ok) patchSet();
       tmLabelOnly();
     } else if (flDone) {
       SUN.mv = false; if (kindNow() === 'blind') blindsGeo(); LT.sig = ''; render(false);
@@ -2026,35 +1091,7 @@
     });
     return tot ? clamp(sum / tot + (lk || LTLEAK), 0, 1) : 1;
   }
-  // 천(겉커튼 · 속커튼 · 블라인드)의 재료에 '받은 빛'을 더한다 — 화면의 점 하나하나에서 그 자리가 유리 앞인지 따져(창 모양 그대로, 가장자리만 조금 번지게 · 창짝이 만나는 자리는 창살 그림자로 덜 밝게) 햇빛 색 쪽으로 섞는다
-  //  uLtM: 방 안 밝기(천의 앞면은 방의 빛을 받는다) · uLtK: 섞는 정도(천을 지나는 빛 × 바깥 빛) · uLtSun: 받은 빛의 색 · uLtOff: 그 천의 원점(벽 기준) · uLtWin: 그 벽의 유리들 [왼쪽, 오른쪽, 아래, 위] 여섯까지 · uLtN: 창짝 수. 주름의 밝기는 그대로 남긴다
-  var LTP = { value: 0 };      // 382번(결정 #621): 새 입체 주름일 때만 1 — 실제 방 반사광 · 해 방향 반사광(구운 주름 모드와 간섭 없음)
-  function ltMat(mat, cl) {      // 379번 cl: 커튼 천(겉지 · 속지) — 천장 등빛을 매끈한 면 방향으로
-    var U = mat.userData.lt = { r: { value: 0 }, sk: { value: 0 }, sh: { value: new THREE.Vector4() }, sm: { value: new THREE.Matrix4() }, k: { value: 0 }, e: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(1, 1, 1) }, m: { value: new THREE.Vector3(1, 1, 1) }, off: { value: new THREE.Vector2() }, win: { value: [0, 1, 2, 3, 4, 5].map(function () { return new THREE.Vector4(9, 9, 9, 9); }) }, n: { value: [1, 1, 1, 1, 1, 1] } };
-    mat.index0AttributeName = 'position'; if (cl) mat.defines = Object.assign({}, mat.defines, { LTCLN: '' });      // 294번: aLt가 없는 천에서도 첫 자리는 늘 꼭짓점 자리
-    mat.onBeforeCompile = function (sh) {
-      sh.uniforms.uLtK = U.k; sh.uniforms.uLtE = U.e; sh.uniforms.uLtSun = U.sun; sh.uniforms.uLtM = U.m; sh.uniforms.uLtOff = U.off; sh.uniforms.uLtWin = U.win; sh.uniforms.uLtN = U.n;
-      if (LMP.ok) { for (var k in SUNU) sh.uniforms[k] = SUNU[k]; for (k in LMPU) sh.uniforms[k] = LMPU[k]; sh.uniforms.uLtR = U.r; sh.uniforms.uLtSk = U.sk; sh.uniforms.uLtSh = U.sh; sh.uniforms.uLtSm = U.sm; sh.uniforms.uLtP = LTP; }      // 365번 · 382번      // 362번: 천(커튼 · 블라인드)도 등빛 · 햇빛을 받는다(WebGL2에서만)
-      sh.vertexShader = 'attribute vec2 aLt;\nvarying vec2 vLt;\nvarying vec2 vLtA;\nuniform vec2 uLtOff;\n' + (LMP.ok ? 'varying vec3 vSunW;\nvarying vec3 vClN;\nvarying vec3 vWallN;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLt = position.xy + uLtOff;\n\tvLtA = aLt;' + (LMP.ok ? '\n\tvSunW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n\tvClN = mat3(modelMatrix) * normal;\n\tvWallN = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));' : ''));      // 379번 · 382번: 매끈한 면 방향 · 창벽 안쪽 방향
-      sh.fragmentShader = (LMP.ok ? sunGL() + 'uniform float uLtR;\nuniform float uLtP;\n' + LTSHGL + 'varying vec3 vClN;\nvarying vec3 vWallN;\nvec3 ltNrm() {\n\tvec3 f = normalize(cross(dFdx(vSunW), dFdy(vSunW)));\n#ifdef LTCLN\n\tif (dot(vClN, vClN) > 0.04) return normalize(vClN) * (gl_FrontFacing ? 1.0 : -1.0);\n#endif\n\treturn f;\n}\n'      /* 379번: 겉지 · 속지 재료(LTCLN)만 매끈한 방향 — 블라인드는 전처럼 조각 방향 */
-        + 'vec3 ltLm(vec3 c, vec3 b) {\n\tif (uLmN < 0.5 && uSunC.r + uSunC.g + uSunC.b < 0.001) return c;\n\tvec3 a = b * (sunAt() * uLtR + lmAtS(vSunW, ltNrm()));\n\treturn c + sunF(c + a) - sunF(c);\n}\n' : '') + 'varying vec2 vLt;\nvarying vec2 vLtA;\nuniform float uLtK;\nuniform vec3 uLtE;\nuniform vec3 uLtSun;\nuniform vec3 uLtM;\nuniform vec4 uLtWin[6];\nuniform float uLtN[6];\n'
-        + 'float ltEdge(float a, float b, float x) { return smoothstep(a - 0.045, a + 0.045, x) * (1.0 - smoothstep(b - 0.045, b + 0.045, x)); }\n'
-        + 'float ltBars(vec4 q, float n, float x) { float w = max(q.y - q.x, 0.01), u = (x - q.x) / w * n, d = abs(u - floor(u + 0.5)) * w / n; return 1.0 - 0.5 * (1.0 - smoothstep(0.02, 0.08, d)); }\n'
-        + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tvec3 ltB0 = diffuseColor.rgb;\n\tdiffuseColor.rgb *= uLtM;' + (LMP.ok ? '\n#ifdef LTCLN\n\tif (uLtP > 0.5 && dot(vClN, vClN) > 0.04) {\n\t\tvec3 cn = ltNrm();\n\t\tvec3 wn = normalize(vWallN);\n\t\tfloat ambDiff = clamp((dot(cn, wn) + 0.65) / 1.65, 0.0, 1.0);\n\t\tfloat ambLit = 0.85 + 0.17 * ambDiff;\n\t\tvec3 sunIn = -uSunL;\n\t\tvec3 hSun = sunIn - wn * dot(sunIn, wn);\n\t\tvec3 bounceDir = normalize(wn * 0.72 + hSun * 0.95 + vec3(0.0, -0.15, 0.0));\n\t\tfloat sunK = clamp((uSunC.r + uSunC.g + uSunC.b) / 2.2, 0.0, 1.0);\n\t\tfloat sunBounce = clamp((dot(cn, bounceDir) + 0.45) / 1.45, 0.0, 1.0);\n\t\tfloat dirLit = mix(1.0, 0.82 + 0.30 * sunBounce, sunK);\n\t\tfloat rim = pow(1.0 - clamp(abs(dot(cn, wn)), 0.0, 1.0), 2.0) * 0.04;\n\t\tfloat realLit = ambLit * dirLit + rim;\n\t\tfloat dayW = clamp((uLtM.r + uLtM.g + uLtM.b) / 3.0, 0.25, 1.0);\n#ifdef USE_COLOR_ALPHA\n\t\tdiffuseColor.rgb *= mix(1.0, realLit, 0.22 * dayW);\n#else\n\t\tdiffuseColor.rgb *= mix(1.0, realLit, 0.95 * dayW);\n#endif\n\t}\n#endif' : '') + '\n\tvec2 ltA = max(vLtA, 0.0);\n\tfloat ltG = uLtE.x * vLtA.x + uLtE.y * vLtA.y + uLtE.z * dot(ltA, ltA);\n\tif (uLtK > 0.001 || abs(ltG) > 0.001) {\n\t\tfloat ltW = 0.0;\n\t\tfor (int i = 0; i < 6; i++) { vec4 q = uLtWin[i]; ltW = max(ltW, ltEdge(q.x, q.y, vLt.x) * ltEdge(q.z, q.w, vLt.y) * ltBars(q, uLtN[i], vLt.x)); }\n\t\tvec3 ltS = uLtSun;\n\t\t#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n\t\tltS *= vColor.rgb;\n\t\t#endif\n\t\tdiffuseColor.rgb *= 1.0 + min(ltG, 0.0) * ltW;\n\t\tdiffuseColor.rgb = mix(diffuseColor.rgb, ltS, clamp((uLtK + max(ltG, 0.0)) * ltW, 0.0, 1.0));\n\t}' + (LMP.ok ? '\n\tdiffuseColor.rgb = ltLm(diffuseColor.rgb, ltB0);' : ''));      // 362번 · 382번: 실제 빛 반사광 + 앞면 등빛 · 햇빛
-    };
-  }
-  function ltTint(hex) {      // 천을 지나온 빛은 천의 색을 조금 띤다(짙은 남색 천은 회색이 아니라 옅은 남빛으로) — 천 색을 가장 밝게 편 것과 흰빛의 가운데
-    if (!hex) return [1, 1, 1];
-    var b = rgb01(hex), mx = Math.max(b[0], b[1], b[2], 0.05);
-    return b.map(function (v) { return 0.5 + 0.5 * v / mx; });
-  }
-  function ltU(mat, ox, oy, k, sc, M, list, hex, e) {
-    var U = mat.userData.lt, i, q, t = ltTint(hex); if (!U) return;
-    U.e.value.set(e ? e[0] : 0, e ? e[1] : 0, e ? e[2] : 0);      // 294번: 번지는 빛의 세기
-    U.k.value = k; U.sun.value.set(Math.min(1.1, sc[0] * t[0]), Math.min(1.1, sc[1] * t[1]), Math.min(1.1, sc[2] * t[2])); U.m.value.set(M[0], M[1], M[2]); U.off.value.set(ox, oy);
-    for (i = 0; i < 6; i++) { q = list[i]; if (q) { U.win.value[i].set(q[0], q[1], q[2], q[3]); U.n.value[i] = q[4]; } else { U.win.value[i].set(9, 9, 9, 9); U.n.value[i] = 1; } }
-  }
-  // 403번: 단일 HDR 물리 패스(Layer 0 통합) + 다중 벽/창/간접등 셰이더 유니폼 동기화
+  // 403·425번: 단일 HDR 물리 패스(Layer 0 통합) + 다중 벽/창/간접등 셰이더 유니폼 동기화(옛 2패스 ltMat/ltU 제거)
   function ltLay(o) { o.traverse(function (x) { if (x.layers.mask === 16) x.layers.set(0); }); }
   function pbrCoveSeg(wi) {
     var b = bx(wi), on = b && b.on && b.k > 0.001, sg = on ? boxSeg(wi) : { a: -wlen(wi) / 2 + 0.05, b: wlen(wi) / 2 - 0.05 };
@@ -2079,7 +1116,6 @@
   }
   function ltAll() {
     if (!ALIVE) return;
-    LTP.value = procOn() ? 1 : 0;
     var key, o, k = roomReady() ? kindNow() : null, tp = ltPassT(k), qf = QUICK && !QLT;
     if (LT.pt == null || QUICK || CALM || LT.snap) LT.pv = LT.pt = tp; else if (Math.abs(tp - LT.pt) > 0.0005) { LT.pt = tp; ltKick(); }
     var sq = sunPlan(), sd = skyDayK(sunSky()[1]), tn = sunTone(), sCol = tn[0], nlPow = qf ? 0 : nlK() * nlS() * GLS.k * SUNK.k;
@@ -2112,12 +1148,11 @@
       [[st.l, -1], [st.r, 1]].forEach(function (q) {
         var d = q[0];
         pbrSyncMat(d.m.material, gr.wall, c.cx + q[1] * vw / 2, c.cy, dHemY, coveSeg, list, drPas);
-        if (d.p && d.p.mat && d.p.mat.userData.lt) ltU(d.p.mat, c.cx + q[1] * vw / 2, c.cy, hasD && d.p.hex ? Td * Bd * LTG : 0, sc, M, list, d.p.hex);
       });
       if (hasS || hasD) ltSpill(st, gr, c, vw, B * 0.45, sc, hasS, hasD, Ts, Td);
     });
     else WINS.forEach(function (w, j) { ltBlind(w, j, B * 0.45, sc, M); });
-    glassSync(); shPatch(); lampGo(false); invalidate();
+    glassSync(); lampGo(false); invalidate();
   }
   // 새는 빛(11-28 밤 사장님: 원단 양옆 · 아랫단으로 빛이 번지는 모습, 밑단을 바닥에서 띄울수록 더) — 커튼이 유리를 덮은 자리의 아랫단 밑 바닥에 한 줄, 커튼 양 끝 바깥의 벽에 한 줄씩 햇빛 색을 옅게 얹는다
   //  아래: 밑단이 바닥에 닿을수록 가늘고 옅게, 띄울수록(12 cm까지) 밝고 방 안쪽으로 길게. 창턱이 높은 창은 덜(빛이 커튼 뒤를 타고 내려와야 한다). 창 아래까지만 오는 짧은 커튼은 밑단 아래 벽에
@@ -2220,11 +1255,7 @@
     pbrSyncMat(b.sm.material, w.wall, ox, oy, -10.0, coveSeg, list, 1.0, null, tiltNorm);
     pbrSyncMat(b.m2.material, w.wall, ox, oy, -10.0, coveSeg, list, 1.0, null, tiltNorm);
     pbrSyncMat(b.m4.material, w.wall, ox, oy, -10.0, coveSeg, list, 1.0, null, tiltNorm);
-    var SU = b.ps.mat.userData.lt; if (SU && SU.sk) { var bk2 = bkNow(); SU.sk.value = qf || !b.shd ? 0 : BK[bk2].band ? 1 : SLAT[bk2] ? 2 : 0; if (SU.sk.value) { b.m.updateMatrixWorld(); SU.sm.value.copy(b.m.matrixWorld).invert(); SU.sh.value.set(b.shd[0], b.shd[1], b.shd[2], b.shd[3]); } }
-    var rk = 0.4 + 0.6 * ltRho(hx), e1 = null, e2 = null, t1 = hx ? fb.t1 : 0, t2 = hx ? fb.t2 : 0;
-    if (qf) e2 = null; else if (hx && fb.slat) e2 = [B * rk * LTSL.glow, ltSun() * GLS.k * SUNK.k * rk * LTSL.glow, 0];
-    else if (hx && fb.band) { e1 = [0, 0, B * rk * LTGAP.front]; e2 = [0, 0, B * rk * LTGAP.back]; }
-    ltU(b.p.mat, ox, oy, t1 * B * LTG, sc, M, list, hx, e1); ltU(b.ps.mat, ox, oy, t1 * B * LTG, sc, M, list, hx, e2); ltU(b.mat2, ox, oy, t2 * B * LTG, sc, M, list, hx);
+    // 425번: 옛 2패스 블라인드 ltU/SU 제거 (단일 PBR 셰이더 pbrSyncMat으로 통합)
     if (b.ov) b.ov.material.opacity = fb.band && hx && !qf ? clamp(LTOV * fb.t1 * B * 0.45, 0, 0.14) : 0;
     if (b.pc) { b.pc.tex.repeat.copy(b.p.tex.repeat); b.pc.set(b.p.hex, false); }
     ltSpillB(b, w, bb, B, sc, 0.35 + 0.65 * (1 - Math.min(1, fb.low * 1.5)));
@@ -2581,7 +1612,7 @@
   var V = { t: 0, az: 0.62, el: 0.6, yaw: 0, rad: 0, h: 0, hy: 0, c: 0, cy: 0, s: 0, ed: 1, ey: 1.30 };          // t: 0 위에서 내려다봄 → 1 눈높이 · h: 0 → 1 밑단 보기 · hy: 밑단 둘레로 돈 각 · c: 0 → 1 모서리 보기(415번) · cy: 모서리 둘레로 돈 각 · s: 0 → 1 속커튼 볼 때 창 앞으로 다가감 · ed: 383번 앞뒤 거리 · ey: 388번 눈높이(m)
   var EDMIN = 0.55, EDMAX = 1.85, EYHID = 0;
   var RISE = { k: 0 }, GLS = { k: 0 };                            // 벽이 서는 정도 · 창이 뚫리는 정도
-  var FL = { w: 1, d: 1 }, SUNK = { k: 1 }, PATCH0 = 0, BUILD = false, BLD = false, BLDC = false, ENDV = false;      // 267번: ENDV 다 지어 눈높이로 내려온 때(한 번 더 '다음'이면 닫고 질문으로) · 263번: FL 바닥이 가로 · 세로로 펴진 정도(점 → 선 → 바닥) · SUNK 창으로 드는 빛(방향을 확인하면 0 → 1) · BUILD 공간 크기를 짓는 중 · BLD 공간 추가에서 짓기(build) · BLDC 폰에서 벽 · 바닥 색을 둘 다 잼
+  var FL = { w: 1, d: 1 }, SUNK = { k: 1 }, BUILD = false, BLD = false, BLDC = false, ENDV = false;      // 267번: ENDV 다 지어 눈높이로 내려온 때(한 번 더 '다음'이면 닫고 질문으로) · 263번: FL 바닥이 가로 · 세로로 펴진 정도(점 → 선 → 바닥) · SUNK 창으로 드는 빛(방향을 확인하면 0 → 1) · BUILD 공간 크기를 짓는 중 · BLD 공간 추가에서 짓기(build) · BLDC 폰에서 벽 · 바닥 색을 둘 다 잼
   var BMS = 0;      // 263번: 짓기에서 움직임 한 번 900 ms(0.6 ~ 1초, 결정 #410) — 0이면 예전 빠르기
   var SHARES = {}, ZONE = 0, sharesDirty = true, UNDO = [], UB = 0, STGK = '';      // 361번: UB = 지금 단계(측정 · 겉커튼 · 속커튼)에 이번에 들어올 때의 되돌리기 수 · STGK = 그 단계 — 뒤로는 UB 위의 것만 되돌린다
   // 공간들 — 폰에서 재 온 공간이 공간 화면에 미리 떠 있다(아직 안 한 모양). 공간 추가는 폰에서 안 잰 공간에만. LIVE: 지금 편집기에 열린 공간(공간 화면이면 -1)
@@ -2912,193 +1943,35 @@
   }
   function tmTap() { tmOpen(!TMP); }
   function tmConfirm() { var m = TM_PICK.mo, h = TM_PICK.hr; tmOpen(false); tmGoTo(m, h, false); }      // 390번: 확인 시 팝업 닫고 스르르 흐름
-  var SUNC = [1, 0.82, 0.6], SUNG = 1.3, SUNDF = 0.6;      // 햇빛 색(늦은 오후의 따뜻한 빛) · 세기 · 천이 퍼뜨린 빛의 몫 — '과하다 · 약하다'는 SUNG 하나로. 시안 값
-  var SUN = { ok: renderer.capabilities.isWebGL2 !== false /* 367번: r163부터 이 칸이 없음(늘 WebGL2) */, on: false, dirty: true, sig: '', n: Math.min(2048, renderer.capabilities.maxTextureSize), d: new THREE.Vector3(0, -0.44, 0.9), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60), lit: [false, false, false, false], tm: {} };
-  SUN.D = new THREE.WebGLRenderTarget(SUN.n, SUN.n, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
-  SUN.T = new THREE.WebGLRenderTarget(SUN.n / 2, SUN.n / 2, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true });      // 작은 판(밉맵)을 같이 — 천이 퍼뜨린 빛은 흐린 판에서 읽는다
-  SUN.cam.layers.set(0); SUN.cam.layers.enable(4);      // 방(0번 층)과 창 · 커튼 · 블라인드(4번 층) — 넓이를 재는 층(1 ~ 3)은 안 본다
-  SUN.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); SUN.none = new THREE.MeshBasicMaterial({ visible: false });
-  SUN.bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
-  var SUNU = { uSunD: { value: SUN.D.texture }, uSunT: { value: SUN.T.texture }, uSunMat: { value: new THREE.Matrix4() }, uSunL: { value: new THREE.Vector3(0, 0.44, -0.9) }, uSunC: { value: new THREE.Vector3() }, uSunM: { value: new THREE.Vector3(1, 1, 1) }, uSunTx: { value: 1 / SUN.n }, uSunB: { value: 0.01 }, uSunBL: { value: 4 }, uSunZ: { value: 0.0003 }, uSunBox: { value: new THREE.Vector3(9, 9, 9) } };
-  function sunRecv(m) { m.userData.sunR = true; return m; }      // 해를 받는 재료 — 바닥 · 벽 면 · 벽 몸 · 걸레받이 · 가구(방 안 상자 안쪽만 — uSunBox). 재료는 그대로 두고 햇빛 판(sunTwin)을 따로 그린다
-  function sunTwin(m) {      // 햇빛 판 — 같은 색 · 그림으로, 해가 닿는 만큼만 더한다(더하기 섞기). 방 밝기를 곱한 뒤에 그려서 어두운 방에서도 빛줄기가 밝다
-    var t = m.userData.sunT;
-    if (!t) { t = m.userData.sunT = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); t.onBeforeCompile = sunCompile; if (m.isMeshLambertMaterial) t.defines = { LMFK: LMFUR }; }      // 377번: 가구(명암 재료)만 천장 등빛을 LMFUR배로
-    t.color.copy(m.color); if (t.map !== m.map) { t.map = m.map || null; t.needsUpdate = true; }
-    t.side = m.side; t.polygonOffset = m.polygonOffset; t.polygonOffsetFactor = m.polygonOffsetFactor; t.polygonOffsetUnits = m.polygonOffsetUnits;
-    return t;
-  }
-  var LMFUR = '0.6';      // 377번: 가구에 더하는 천장 등빛(1이면 벽 · 바닥과 같음) — 등을 켠 밤에 가구 윗면 · 얇은 받침 윗면이 하얗게 타서 흰 줄처럼 보이지 않게. 시안 값('과하다 · 약하다'는 이 값 하나로, 소수로 적음)
-  function sunCompile(sh) {
-    for (var k in SUNU) sh.uniforms[k] = SUNU[k]; for (k in LMPU) sh.uniforms[k] = LMPU[k];      // 362번: 천장 등도 같은 판에서 더한다
-    sh.vertexShader = 'varying vec3 vSunW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvSunW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = '#ifndef LMFK\n#define LMFK 1.0\n#endif\n' + sunGL() + sh.fragmentShader.replace('#include <opaque_fragment>' /* 367번: r154부터 이 자리 이름 */, 'vec3 sunA = diffuseColor.rgb * (sunAt() + LMFK * lmAt(vSunW, normalize(cross(dFdx(vSunW), dFdy(vSunW))))), sunB = outgoingLight * uSunM;\n\tgl_FragColor = vec4(sunF(sunB + sunA) - sunF(sunB), 1.0);');      // 바탕(방 밝기를 곱한 색) 위에 더할 몫만 — 362번: 햇빛 + 천장 등빛
-  }
-  function sunGL() {      // 362번: 해 지도 · 천장 등을 읽는 글 — 햇빛 판과 천(커튼 · 블라인드)이 같이 쓴다
-    return 'uniform sampler2D uSunD;\nuniform sampler2D uSunT;\nuniform mat4 uSunMat;\nuniform vec3 uSunL;\nuniform vec3 uSunC;\nuniform vec3 uSunM;\nuniform float uSunTx;\nuniform float uSunB;\nuniform float uSunBL;\nuniform float uSunZ;\nuniform vec3 uSunBox;\nvarying vec3 vSunW;\n'
-      + 'float sunDep(vec2 u) { return dot(texture2D(uSunD, u), vec4(255.0 / 256.0, 255.0 / 65536.0, 255.0 / 16777216.0, 1.0 / 16777216.0)); }\n'      // 367번: r16x부터 깊이를 담는 순서가 뒤집힘
-      + 'vec3 sunAt() {\n'
-      + '\tif (uSunC.r + uSunC.g + uSunC.b < 0.001 || abs(vSunW.x) > uSunBox.x || abs(vSunW.z) > uSunBox.y || vSunW.y > uSunBox.z) return vec3(0.0);\n'      // 방 안만 — 잘라 보이는 벽 윗면 · 끝면에는 해가 들지 않는다
-      + '\tvec3 n = normalize(cross(dFdx(vSunW), dFdy(vSunW)));\n'      // 면이 보는 쪽(눈 쪽) — 해를 등진 면은 받지 않는다
-      + '\tfloat ndl = dot(n, uSunL);\n'
-      + '\tif (ndl <= 0.0) return vec3(0.0);\n'
-      + '\tvec3 s = (uSunMat * vec4(vSunW + n * 0.012, 1.0)).xyz;\n'
-      + '\tif (s.x < 0.0 || s.y < 0.0 || s.x > 1.0 || s.y > 1.0 || s.z > 1.0) return vec3(0.0);\n'
-      + '\tfloat lit = 0.0;\n'
-      + '\tfor (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) lit += step(s.z - uSunZ, sunDep(s.xy + vec2(float(i), float(j)) * uSunTx));\n'
-      + '\tlit /= 9.0;\n'
-      + '\tif (lit < 0.001) return vec3(0.0);\n'
-      + '\tvec2 tx = vec2(uSunTx * 2.0);\n'
-      + '\tfloat dr = 0.25 * (textureLod(uSunT, s.xy + tx * vec2(0.5, 0.5), 0.0).r + textureLod(uSunT, s.xy + tx * vec2(-0.5, 0.5), 0.0).r + textureLod(uSunT, s.xy + tx * vec2(0.5, -0.5), 0.0).r + textureLod(uSunT, s.xy + tx * vec2(-0.5, -0.5), 0.0).r);\n'
-      + '\tfloat df = 0.0;\n'
-      + '\tfor (int i = 0; i < 6; i++) { float a = float(i) * 1.0472; vec4 t = textureLod(uSunT, s.xy + vec2(cos(a), sin(a)) * uSunB, uSunBL); df += t.g - t.r; }\n'
-      + '\tdf /= 6.0;\n'
-      + '\treturn uSunC * lit * ndl * (dr + ' + SUNDF.toFixed(2) + ' * df);\n'
-      + '}\n'
-      + 'vec3 sunF(vec3 x) { return mix(x, 0.85 + 0.15 * (1.0 - exp(-(x - 0.85) / 0.15)), step(vec3(0.85), x)); }\n'      // 밝은 곳이 하얗게 날아가지 않게 — 0.85 위만 부드럽게 눌러 준다
-      + LMGL;
-  }
+  var SUNG = 1.3;      // 425번: 옛 2패스 해 지도(SUN.D/SUN.T/sunPass/sunTwin) 및 LMPU/LMGL/LTSHGL 삭제 — 태양 방향(SUN.d)·세기·천장등 3D 기구만 유지
+  var SUN = { ok: renderer.capabilities.isWebGL2 !== false, on: false, dirty: true, sig: '', d: new THREE.Vector3(0, -0.44, 0.9), c: [0, 0, 0], lit: [false, false, false, false] };
   function sunPlan() {      // 해의 자리 — 창 방향(둘이면 가운데) · 해가 드는 벽(창이 가장 넓은 벽)
     var d = A.dir && A.dir.length ? A.dir : ['남'], yaw = 0, el = 0, p = 0, n = 0, wa = [0, 0, 0, 0], wall = 0, i;
-    d.forEach(function (x) { var q = sunWin(x); /* 378번: 실제 해(시간 · 계절) */ if (!q) return; p += q[2]; if (q[2] > 0) { yaw += q[0]; el += q[1]; n++; } });
+    d.forEach(function (x) { var q = sunWin(x); if (!q) return; p += q[2]; if (q[2] > 0) { yaw += q[0]; el += q[1]; n++; } });
     if (n) { yaw /= n; el /= n; } else el = 24;
     WINS.forEach(function (w) { wa[w.wall] += w.w * (w.top - w.sill); });
     for (i = 1; i < 4; i++) if (wa[i] > wa[wall] + 0.0001) wall = i;
-    return { yaw: yaw * Math.PI / 180, el: el * Math.PI / 180, p: p / d.length, wall: wall };      // 390번: 순수 태양 결과만 반환(가로등은 sunSync에서 nite 판정 후 적용)
+    return { yaw: yaw * Math.PI / 180, el: el * Math.PI / 180, p: p / d.length, wall: wall };
   }
-  function sunSync() {      // 해의 세기 · 방향 — 그리기 전마다(가볍다). 방향이 바뀌면 해 지도를 다시
+  function sunSync() {      // 해의 세기 · 방향 — 그리기 전마다(가볍다). 방향이 바뀌면 그림자 갱신 예약
     var q = sunPlan(), live = SUN.ok && ALIVE && !QUICK && LIVE >= 0 && STEPS.indexOf(S.step) >= 0 && WINS.length > 0;
-    var k = live ? wxSunF(LT.wxv) * sm(NIGHT, 0.22, LT.out) * q.p * SUNK.k * GLS.k * RISE.k : 0, nw = WALLS[q.wall].n, rt = new THREE.Vector3(nw.z, 0, -nw.x);      // 390번: 날씨 3단계 × 낮 기운 × 순수 태양(q.p)
+    var k = live ? wxSunF(LT.wxv) * sm(NIGHT, 0.22, LT.out) * q.p * SUNK.k * GLS.k * RISE.k : 0, nw = WALLS[q.wall].n, rt = new THREE.Vector3(nw.z, 0, -nw.x);
     var nk = live ? nlK() * SUNK.k * GLS.k * RISE.k : 0, nite = nk > k;
-    if (nite) { k = nk; q = { yaw: (C.nly != null ? -nlY() : NLD[0]) * Math.PI / 180, el: nlA() * Math.PI / 180, p: 1, wall: q.wall }; }      // 366번 · 378번 · 383번 · 390번: 가로등 밤빛이 우세할 때만 가로등 각도 채택
+    if (nite) { k = nk; q = { yaw: (C.nly != null ? -nlY() : NLD[0]) * Math.PI / 180, el: nlA() * Math.PI / 180, p: 1, wall: q.wall }; }
     SUN.on = k > 0.002;
-    var tn = nite ? null : sunTone(), sc = nite ? NLC : tn[0], sg = nite ? NLG * nlS() /* 378번 */ : SUNG * tn[1];      // 366번: 밤빛은 차갑고 옅게      // 380번: 햇빛 색 · 세기는 해 높이에 따라(sunTone)
-    SUNU.uSunC.value.set(sc[0] * sg * k, sc[1] * sg * k, sc[2] * sg * k);
-    var h = Math.cos(q.el), sig = [q.wall, q.yaw.toFixed(4), q.el.toFixed(4), RISE.k.toFixed(3), GLS.k.toFixed(3), FL.w, FL.d, roomReady() ? 1 : 0 /* 391번 */, kindNow(), lvNow(), bkNow(), S.hideFur, furRoot.visible].join('|');      // 393번: 0.0001 rad 정밀도로 부드러운 시간 흐름 추적
-    if (sig !== SUN.sig) { SUN.sig = sig; SUN.dirty = true; SUN.d.copy(nw).multiplyScalar(h * Math.cos(q.yaw)).addScaledVector(rt, h * Math.sin(q.yaw)).setY(-Math.sin(q.el)).normalize(); SUNU.uSunL.value.copy(SUN.d).negate(); }
-    SUNU.uSunM.value.set(LAMPV[0], LAMPV[1], LAMPV[2]);
-    lmSync();      // 362번
+    var tn = nite ? null : sunTone(), sc = nite ? NLC : tn[0], sg = nite ? NLG * nlS() : SUNG * tn[1];
+    SUN.c[0] = sc[0] * sg * k; SUN.c[1] = sc[1] * sg * k; SUN.c[2] = sc[2] * sg * k;
+    var h = Math.cos(q.el), sig = [q.wall, q.yaw.toFixed(4), q.el.toFixed(4), RISE.k.toFixed(3), GLS.k.toFixed(3), FL.w, FL.d, roomReady() ? 1 : 0, kindNow(), lvNow(), bkNow(), S.hideFur, furRoot.visible].join('|');
+    if (sig !== SUN.sig) { SUN.sig = sig; SUN.dirty = true; SUN.d.copy(nw).multiplyScalar(h * Math.cos(q.yaw)).addScaledVector(rt, h * Math.sin(q.yaw)).setY(-Math.sin(q.el)).normalize(); }
+    lmSync();
   }
-  function sunTMat(r, g) {      // 천을 지나는 빛을 해 지도에 곱해 넣는 재료(값마다 하나)
-    var key = r.toFixed(2) + '|' + g.toFixed(2);
-    if (!SUN.tm[key]) SUN.tm[key] = new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, 1), blending: THREE.MultiplyBlending, premultipliedAlpha: true /* 367번: 새 판은 곱하기 섞기에 이것이 있어야 함 */, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
-    return SUN.tm[key];
-  }
-  function sunTList() {      // 해가 드는 벽의 천 — [그리는 판, 곧바로 지나는 몫, 퍼뜨려 지나는 몫]
-    var L = [], k = roomReady() ? kindNow() : null, key, o;      // 391번: 벽 · 바닥 색을 정해 커튼이 실제로 걸리기 전에는 햇빛 그림자에 커튼을 넣지 않음
-    if (!k) return L;
-    for (key in POOL) {
-      o = POOL[key]; if (!o.live) continue;
-      if (o.kind === 'set') {
-        var gi = +key.slice(1), gr = groups()[gi]; if (!gr || !SUN.lit[gr.wall]) continue;
-        if (k === 'double' || k === 'drape') { var td = 0.5 * ltDT(gi), odS = C.openDir === 'left' || C.openDir === 'right' ? C.openDir : 'both'; if (odS !== 'right') L.push([o.l.m, 0, td]); if (odS !== 'left') L.push([o.r.m, 0, td]); }      // 396번: 한 장이면 보이는 쪽 자락만 그림자
-        if (k === 'double' || k === 'sheer') { var ts = LTST[lvOf(gi)]; var sq = shSun(gi, ts); L.push([o.sh, sq[0], sq[1]], [o.shH, sq[0], sq[1]]); }      // #196 결정 #583: 속지는 빛을 퍼뜨린다 — 곧바로 지나는 몫 · 번져 지나는 몫을 비침마다      // 속커튼은 거의 다 퍼뜨린다(쉬폰 — 바닥에 창 모양이 흐리게)
-      } else if (o.kind === 'blind' && k === 'blind') {
-        var j = +key.slice(1), w = WINS[j]; if (!w || !SUN.lit[w.wall]) continue;
-        var f = LAYER.blind, dark = !!(f && f.blackout === 'full'), kn = bkNow();
-        if (SLAT[kn]) continue;      // 우드 · 알루미늄 날개는 빛을 막는 것(해 지도의 거리)
-        if (BK[kn].band) { var so = dark ? 0 : LTB.solid; L.push([o.m, 0, so], [o.sm, 0, so], [o.m2, dark ? 0 : 0.3, dark ? 0 : LTB.sheer], [o.m4, dark ? 0 : 0.3, dark ? 0 : LTB.sheer]); }
-        else L.push([o.m, 0, dark ? 0 : Math.min(1, LTB.roll * 1.6)]);
-      }
-    }
-    return L;
-  }
-  function sunMaps() {      // 해 지도 둘을 그린다 — 보는 자리 때문에 걷어 둔 벽 · 천장도 빛은 막는다. 재료를 잠깐 바꿔 그리고 되돌린다(숨기면 그 안의 날개까지 숨어서)
-    SUN.dirty = false;
-    var W = R.W, D = R.D, H = R.H, c = new THREE.Vector3(0, H / 2, 0), cam = SUN.cam, i, v = new THREE.Vector3(), mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
-    WALLS.forEach(function (w, i) { SUN.lit[i] = w.n.dot(SUN.d) > 0.05; });
-    cam.position.copy(c).addScaledVector(SUN.d, -30); cam.up.set(0, 1, 0); if (Math.abs(SUN.d.y) > 0.98) cam.up.set(0, 0, 1); cam.lookAt(c); cam.updateMatrixWorld();
-    for (i = 0; i < 8; i++) {      // 방 상자의 귀 여덟 — 해에서 본 넓이
-      v.set((i & 1 ? 1 : -1) * (W / 2 + 0.4), i & 2 ? H + 0.5 : -0.05, (i & 4 ? 1 : -1) * (D / 2 + 0.4)).applyMatrix4(cam.matrixWorldInverse);
-      mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y), Math.min(mn[2], v.z)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y), Math.max(mx[2], v.z)];
-    }
-    cam.left = mn[0]; cam.right = mx[0]; cam.bottom = mn[1]; cam.top = mx[1]; cam.near = Math.max(0.01, -mx[2] - 0.5); cam.far = -mn[2] + 0.5; cam.updateProjectionMatrix();
-    SUNU.uSunBox.value.set(W / 2 + 0.015, D / 2 + 0.015, H + 0.01);
-    SUNU.uSunMat.value.copy(SUN.bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
-    SUNU.uSunTx.value = 1 / SUN.n; SUNU.uSunZ.value = 0.006 / (cam.far - cam.near); var span = Math.max(0.1, mx[0] - mn[0], mx[1] - mn[1]); SUNU.uSunB.value = 0.18 / span; SUNU.uSunBL.value = Math.log2(Math.max(1, 0.25 / span * SUN.n / 2));      // 천이 퍼뜨린 빛은 30 cm쯤 번진다(흐린 판 + 둘레 여섯 곳) — 천이 빛을 넓게 흩는다
-    var vis = [], T = sunTList(), tset = new Map(), cc = new THREE.Color(), ca = renderer.getClearAlpha(), ms = [];
-    function hv(o, b) { vis.push([o, o.visible]); o.visible = b; }
-    T.forEach(function (q) { if (q[0]) tset.set(q[0], q); });
-    WALLS.forEach(function (w, i) { [w.vis, WG[i]].forEach(function (o) { if (!o.visible) hv(o, true); }); });
-    if (!ceil.visible) hv(ceil, true);
-    scene.traverse(function (o) {      // 1 빛을 막는 것 · 2 천(해가 드는 벽) · 0 안 그림(선 · 유리 · 옅은 판 · 숨긴 재료)
-      if (o.isLine || o.isPoints || o.isSprite) { if (o.visible) hv(o, false); return; }
-      if (!o.isMesh) return;
-      var m = o.material, q = tset.get(o);
-      ms.push([o, m, q ? 2 : (!m || m.visible === false || o.userData.noSun || (m.transparent && (m.opacity < 0.99 || m.depthWrite === false))) ? 0 : 1, q]);
-      if (q && !o.visible) hv(o, true);
-    });
-    renderer.getClearColor(cc);
-    ms.forEach(function (q) { q[0].material = q[2] === 1 ? SUN.depth : SUN.none; });
-    renderer.setRenderTarget(SUN.D); renderer.setClearColor(0xffffff, 1); renderer.render(scene, cam);
-    ms.forEach(function (q) { q[0].material = q[2] === 2 ? sunTMat(q[3][1], q[3][2]) : SUN.none; });      // 천을 지나는 빛 — 해가 드는 벽의 천만 곱해 넣는다
-    renderer.setRenderTarget(SUN.T); renderer.render(scene, cam);
-    ms.forEach(function (q) { q[0].material = q[1]; });
-    for (i = vis.length - 1; i >= 0; i--) vis[i][0].visible = vis[i][1];
-    renderer.setRenderTarget(null); renderer.setClearColor(cc, ca); lmLit();      // 362번
-  }
-  // ───── 362번 · 389번(결정 #631): 천장 조명 5종 + 커튼박스 간접등 별도 스위치 — 천장에 등을 놓고 거리 · 각도로 밝기를 센다 ─────
-  //  구성 다섯(LMCF): 0 둥근 사각 기본 방등 · 1 엣지등+벽면 포인트 매입등(2~4구) · 2 무메인등 평천장+양쪽 벽 2줄 월워싱 매입등(6~8구) · 3 우물천장 4면 간접등+다듬은 실링팬+절제된 매입등(4~6구) · 4 2줄 매립 블랙 마그네틱 레일등(스팟/라인 모듈)
-  //  커튼박스 간접등(LT.cove): 어느 구성과도 조합 가능, 메인등 OFF 시 단독 무드등 점등 지원. 색온도는 빛 색 막대 공용
+  // ───── 362번 · 389번 · 425번: 천장 조명 5종 + 커튼박스 간접등 3D 기구·발광체 ─────
   var LMCF = [{ fill: 0.34, main: 3.1 }, { fill: 0.34, main: 2.25, down: 0.85 }, { fill: 0.33, down: 0.92 }, { fill: 0.34, down: 0.78, cove: 0.55, bounce: 1.55 }, { fill: 0.33, line: 0.65, spot: 0.86 }];
-  var LMCOVE_FILL = 0.14, LMCOVE_P = 1.28;      // 389번: 커튼박스 간접등 반사 채움 · 줄 조명 세기(1 m당)
-  var LMS = '0.3', LMG = 1, LMDROP = 0.12;
-  // 381번: 줄 조명 — 등 자리 표에 두 칸(시작 · 끝)으로 넣고, 끝 칸은 세기 자리에 −(줄 셈 값). 셰이더는 줄 위에서 받는 자리에 가장 가까운 점을 빛 자리로 쓴다
-  function LNK(k) { return k >= 1.25 ? 1.44 : 1.57; }      // 381번: 줄을 따라 더한 빛 — 비스듬히 오는 빛은 등 방향(k제곱) · 받는 면 방향만큼 약하다(k 1.5 → 1.44 · k 1 → 1.57, 점 등을 촘촘히 늘어놓아 더한 값과 같음)
-  var LMLN = "\t\tif (uLmP[i].w < 0.0) continue;\n\t\tvec3 c = uLmP[i].xyz; float ln = 0.0, lf = 0.0;\n"
-    + "\t\tif (float(i + 1) < uLmN && uLmP[i + 1].w < 0.0) { vec3 s = uLmP[i + 1].xyz - c; float sl = max(length(s), 0.0001); vec3 u = s / sl, pc = p - c; float tp = dot(pc, u), r = sqrt(max(dot(pc, pc) - tp * tp, 0.0) + " + LMS + "), a0 = atan(-tp / r), a1 = atan((sl - tp) / r);\n"
-    + "\t\t\tln = -uLmP[i + 1].w / 1.5708 * ((a1 - a0) * 0.5 + (sin(2.0 * a1) - sin(2.0 * a0)) * 0.25) / r; lf = 1.0; c += u * clamp(tp, 0.0, sl); }\n";      // 381번(새 창 검토): 줄의 실제 길이만큼만 더함 — 줄 끝 · 먼 자리도 점 등을 촘촘히 늘어놓아 더한 값과 같게(∫cos² = θ/2 + sin2θ/4)      // LMS 등 바로 밑이 하얗게 타지 않게 · LMG 등빛 전체 세기('과하다 · 약하다'는 이 값 하나로) · LMDROP 우물천장 둘레가 내려온 깊이(m)
-  var LMP = { ok: SUN.ok, on: false, n: 0, sig: '', open: false, root: new THREE.Group(), glow: new THREE.MeshBasicMaterial({ color: 0xffffff }), coveGlow: new THREE.MeshBasicMaterial({ color: 0xffffff }), coveG: null, wellG: null, mainHaloG: null, mainHaloMat: null, wellHaloMat: null, coveHaloMat: null, body: null, fan: null, trim: null, dark: null, darkE: null, mainE: [], coveE: [], glows: [] };      // 412번: 국소 빛 번짐 슬롯
+  var LMCOVE_FILL = 0.14, LMCOVE_P = 1.28, LMG = 1, LMDROP = 0.12;
+  function LNK(k) { return k >= 1.25 ? 1.44 : 1.57; }
+  var LMP = { ok: SUN.ok, on: false, n: 0, sig: '', open: false, root: new THREE.Group(), glow: new THREE.MeshBasicMaterial({ color: 0xffffff }), coveGlow: new THREE.MeshBasicMaterial({ color: 0xffffff }), coveG: null, wellG: null, mainHaloG: null, mainHaloMat: null, wellHaloMat: null, coveHaloMat: null, body: null, fan: null, trim: null, dark: null, darkE: null, mainE: [], coveE: [], glows: [] };
   LMP.root.visible = false; scene.add(LMP.root);
-  var LMPU = { uLmP: { value: [] }, uLmA: { value: [] }, uLmN: { value: 0 }, uLmC: { value: new THREE.Vector3() }, uLmBox: { value: new THREE.Vector3(9, 9, 9) } };
-  (function () { for (var i = 0; i < 32; i++) { LMPU.uLmP.value.push(new THREE.Vector4()); LMPU.uLmA.value.push(new THREE.Vector4(0, -1, 0, 1)); } })();
-  var LMGL = 'uniform vec4 uLmP[32];\nuniform vec4 uLmA[32];\nuniform float uLmN;\nuniform vec3 uLmC;\nuniform vec3 uLmBox;\n'
-    + 'vec3 lmAt(vec3 p, vec3 n) {\n'
-    + '\tif (uLmN < 0.5 || abs(p.x) > uLmBox.x || abs(p.z) > uLmBox.y || p.y > uLmBox.z) return vec3(0.0);\n'      // 방 안만(커튼박스 안 포함)
-    + '\tfloat e = 0.0;\n'
-    + '\tfor (int i = 0; i < 32; i++) {\n'
-    + '\t\tif (float(i) >= uLmN) break;\n'
-    + LMLN      // 381번: 줄 조명이면 줄에서 가장 가까운 자리(c) · 끝 칸은 건너뜀
-    + '\t\tvec3 v = c - p; float d2 = dot(v, v); vec3 l = v * inversesqrt(d2 + 0.000001);\n'
-    + '\t\te += uLmP[i].w * pow(max(dot(-l, uLmA[i].xyz), 0.0), uLmA[i].w) * max(dot(n, l), 0.0) * (lf > 0.5 ? ln : 1.0 / (d2 + ' + LMS + '));\n'
-    + '\t}\n'
-    + '\treturn uLmC * e;\n'
-    + '}\n';
-  // 365번: 블라인드 등빛 그림자 — 그림자 지도 없이 모양으로 바로 셈(무겁지 않게). 받는 자리에서 등 쪽으로 곧게 가다가
-  //  콤비 뒷장(uLtSk 1): 앞장(블라인드 자리 z = uLtSh.w)을 지나는 높이가 앞 솔리드 띠([0, b0], 띠 차례 uLtSh.y)면 가림 · 위 상자(띠 위)도 가림
-  //  우드 · 알루미늄(uLtSk 2): 제 날개 · 위 날개 둘의 판(가운데 uLtSh.x − (k + 0.5)p, 반폭 uLtSh.z, 기울기 uLtSh.w)에 걸리면 가림. 0.1 ~ 0.15는 천을 지나는 빛
-  var CGAP = 0.022;      // 콤비 앞뒤 장 사이(밑대 두께) — 시안 값
-  var LTSHGL = 'uniform float uLtSk;\nuniform vec4 uLtSh;\nuniform mat4 uLtSm;\n'
-    + 'float ltShd(vec3 p, vec3 q) {\n'
-    + '\tvec3 a = (uLtSm * vec4(p, 1.0)).xyz, d = (uLtSm * vec4(q, 1.0)).xyz - a;\n'
-    + '\tif (uLtSk < 1.5) {\n'
-    + '\t\tif (d.z < 0.0001) return 1.0;\n'
-    + '\t\tfloat t = uLtSh.x - (a.y + d.y * (-a.z) / d.z);\n'
-    + '\t\tif (t < 0.0) return 0.15;\n'
-    + '\t\tfloat f = mod(t - uLtSh.w, uLtSh.y);\n'
-    + '\t\treturn 1.0 - 0.85 * smoothstep(-0.003, 0.003, f) * smoothstep(-0.003, 0.003, uLtSh.z - f);\n'
-    + '\t}\n'
-    + '\tfloat c = cos(uLtSh.w), s = sin(uLtSh.w), k = floor((uLtSh.x - a.y) / uLtSh.y), det = -c * d.y - s * d.z, sh = 1.0;\n'
-    + '\tif (abs(det) < 0.000001) return 1.0;\n'
-    + '\tfor (int j = 0; j < 3; j++) {\n'
-    + '\t\tvec2 r = vec2(uLtSh.x - (k - float(j) + 0.5) * uLtSh.y - a.y, -a.z);\n'
-    + '\t\tfloat t = (-c * r.x - s * r.y) / det, u = (d.y * r.y - d.z * r.x) / det;\n'
-    + '\t\tif (t > 0.0008 && t < 1.0) sh = min(sh, 0.1 + 0.9 * smoothstep(uLtSh.z - 0.003, uLtSh.z + 0.003, abs(u)));\n'
-    + '\t}\n'
-    + '\treturn sh;\n'
-    + '}\n'
-    + 'vec3 lmAtS(vec3 p, vec3 n) {\n'
-    + '\tif (uLtSk < 0.5) return lmAt(p, n);\n'
-    + '\tif (uLmN < 0.5 || abs(p.x) > uLmBox.x || abs(p.z) > uLmBox.y || p.y > uLmBox.z) return vec3(0.0);\n'
-    + '\tfloat e = 0.0;\n'
-    + '\tfor (int i = 0; i < 32; i++) {\n'
-    + '\t\tif (float(i) >= uLmN) break;\n'
-    + LMLN      // 381번
-    + '\t\tvec3 v = c - p; float d2 = dot(v, v); vec3 l = v * inversesqrt(d2 + 0.000001);\n'
-    + '\t\te += uLmP[i].w * pow(max(dot(-l, uLmA[i].xyz), 0.0), uLmA[i].w) * max(dot(n, l), 0.0) * (lf > 0.5 ? ln : 1.0 / (d2 + ' + LMS + ')) * ltShd(p, c);\n'
-    + '\t}\n'
-    + '\treturn uLmC * e;\n'
-    + '}\n';
+  var CGAP = 0.022;
   function lmCf() { return LT.cf != null ? LT.cf : A.type === '거실' ? 1 : 0; }
   function lmOpen(b) { LMP.open = !!b; if (LMP.open) scnOpen(false); var p = $('ltcfs'), t = $('ltcf'); if (p) p.hidden = !LMP.open; if (t) t.setAttribute('aria-expanded', String(LMP.open)); }
   function lmPick(i) { LT.cf = clamp(i, 0, 4); LT.dirty = true; if (!ltIsOn()) { LT.on = true; LT.touched = true; } lmOpen(false); LT.sig = ''; ltPaint(); ltGo(); }      // 389번: 5종 구성 선택 시 꺼져 있던 메인등 켜기
@@ -3112,8 +1985,8 @@
     while (g.children.length) { var o = g.children.pop(); o.traverse(function (x) { if (x.geometry) x.geometry.dispose(); }); }
     LMP.glows.length = 0; LMP.mainE = E; LMP.coveE = CE; LMP.wellG = null;
     if (!LMP.body) {
-      LMP.body = pbrStd('#F3F0EB', 0.94, { envMapIntensity: 0.08 }); LMP.trim = pbrStd('#DDD9D2', 0.95, { envMapIntensity: 0.06 }); LMP.fan = pbrStd('#EAE6DF', 0.65);      // 416번: 가로등 아래 반사 방지 무광 처리
-      LMP.dark = pbrStd('#2A2826', 0.40, { metalness: 0.25 }); LMP.darkE = new THREE.LineBasicMaterial({ color: 0x161513, transparent: true, opacity: 0.28 });
+      LMP.body = PBR_OPT.arch('lampBody', '#F3F0EB'); LMP.trim = PBR_OPT.arch('lampTrim', '#DDD9D2'); LMP.fan = PBR_OPT.arch('lampFan', '#EAE6DF');      // 416·425번: 통합 재질 공장(mat3d.js)
+      LMP.dark = PBR_OPT.arch('lampDark', '#2A2826'); LMP.darkE = new THREE.LineBasicMaterial({ color: 0x161513, transparent: true, opacity: 0.28 });
       LMP.glow.toneMapped = false; LMP.coveGlow.toneMapped = false;
       var mkHaloRad = function () {
         var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 31);
@@ -3307,65 +2180,32 @@
     LMP.n = E.length + CE.length;
     if (typeof moldUpdate === 'function') moldUpdate();      // 408번: 우물천장(cf=3) ↔ 평천장 전환 시 몰딩 높이 맞춤
   }
-  function lmLit() {      // 해 지도를 그린 뒤 — 해가 드는 벽의 천(커튼 · 블라인드)은 햇빛을 앞면으로 받지 않는다(뒤에서 비쳐 빛나는 것은 293번 그대로). 다른 벽의 천만 받는다
-    var key, o, gs = groups(), wl, r;
-    for (key in POOL) {
-      o = POOL[key]; wl = o.kind === 'set' ? (gs[+key.slice(1)] || {}).wall : o.kind === 'blind' ? (WINS[+key.slice(1)] || {}).wall : null; if (wl == null) continue; r = SUN.lit[wl] ? 0 : 1;
-      [o.l && o.l.p.mat, o.r && o.r.p.mat, o.sh && o.sh.material, o.p && o.p.mat, o.ps && o.ps.mat, o.mat2].forEach(function (m) { if (m && m.userData.lt) m.userData.lt.r.value = r; });
-    }
-  }
-  function lmSync() {      // 그리기 전마다(가볍다) — 메인등(onv)과 커튼박스 간접등(covev)을 따로 합쳐 셰이더에 전달(단독 무드등 지원)
+  function lmSync() {      // 389·425번: 천장등·커튼박스 간접등 3D 기구·발광체·번짐 동기화(옛 2패스 LMPU·sunPass 제거)
     if (!LMP.ok) return;
-    var live = ALIVE && (!QUICK || QLT) && LIVE >= 0 && STEPS.indexOf(S.step) >= 0 && RISE.k > 0.999, cf = lmCf(), bh = 0, i;      // 397번: 밤 비교 멈춘 그림(QLT)도 천장등 · 간접등 점등
-    for (i = 0; i < 4; i++) { var b = bx(i); bh = Math.max(bh, b.h * b.k); }
+    var live = ALIVE && (!QUICK || QLT) && LIVE >= 0 && STEPS.indexOf(S.step) >= 0 && RISE.k > 0.999, cf = lmCf(), i;
     var sig = [cf, R.W, R.D, R.H].concat([0, 1, 2, 3].map(function (i) { var b = bx(i); return [b.k > 0.001 ? b.d : 0, (b.h * b.k).toFixed(3), b.len, b.at, WINS.some(function (w) { return w.wall === i; })].join(','); })).join('|');
     if (sig !== LMP.sig) { LMP.sig = sig; lmBuild(cf); }
-    var din = ltIn(), br = LT.brv, wMain = live ? LT.onv * br * (1 - 0.75 * din) : 0, wCove = live ? LT.covev * br * (1 - 0.70 * din) : 0, Lc = ltLampCol(), M = LAMPV;      // 391번: 메인등 · 커튼박스 간접등 함께 밝기 적용
-    var n = 0;
-    function pushE(arr, w) {
-      if (w <= 0.002) return;
-      for (var j = 0; j < arr.length && n < 32; j++) {
-        var e = arr[j];
-        // 줄 조명(시작 + 끝 쌍)이 32칸 경계에서 잘리지 않게 보호
-        if (e[3] >= 0 && j + 1 < arr.length && arr[j + 1][3] < 0 && n >= 31) break;
-        LMPU.uLmP.value[n].set(e[0], e[1], e[2], e[3] < 0 ? e[3] : e[3] * w);
-        LMPU.uLmA.value[n].set(e[4], e[5], e[6], e[7]);
-        n++;
-      }
-    }
-    pushE(LMP.mainE, wMain); pushE(LMP.coveE, wCove);
-    LMP.on = n > 0;
-    LMPU.uLmN.value = n; LMPU.uLmC.value.set(Lc[0], Lc[1], Lc[2]); LMPU.uLmBox.value.set(R.W / 2 + 0.015, R.D / 2 + 0.015, R.H + bh + 0.01);
+    var din = ltIn(), br = LT.brv, wMain = live ? LT.onv * br * (1 - 0.75 * din) : 0, wCove = live ? LT.covev * br * (1 - 0.70 * din) : 0, Lc = ltLampCol(), M = LAMPV;
+    LMP.on = (wMain > 0.002 && LMP.mainE.length > 0) || (wCove > 0.002 && LMP.coveE.length > 0);
     var t = clamp(LT.onv * Math.min(1, 0.35 + 0.65 * br), 0, 1), tc = clamp(LT.covev * Math.min(1, 0.35 + 0.65 * br), 0, 1);
-    var gOff0 = Math.pow(clamp(M[0] * 0.86, 0, 1), 2.1), gOff1 = Math.pow(clamp(M[1] * 0.86, 0, 1), 2.1), gOff2 = Math.pow(clamp(M[2] * 0.86, 0, 1), 2.1);      // 421번: toneMapped=false 꺼진 등판이 밤에 청회색으로 빛나지 않게 선형 감쇠
+    var gOff0 = Math.pow(clamp(M[0] * 0.86, 0, 1), 2.1), gOff1 = Math.pow(clamp(M[1] * 0.86, 0, 1), 2.1), gOff2 = Math.pow(clamp(M[2] * 0.86, 0, 1), 2.1);
     LMP.glow.color.setRGB(gOff0 + (Math.min(1, Lc[0] * 1.04) - gOff0) * t, gOff1 + (Math.min(1, Lc[1] * 1.04) - gOff1) * t, gOff2 + (Math.min(1, Lc[2] * 1.04) - gOff2) * t);
-    if (LMP.body) { var bkR = M[0] + (1 - M[0]) * t, bkG = M[1] + (1 - M[1]) * t, bkB = M[2] + (1 - M[2]) * t; LMP.body.color.setRGB(0.953 * bkR, 0.941 * bkG, 0.922 * bkB); if (LMP.trim) LMP.trim.color.setRGB(0.867 * bkR, 0.851 * bkG, 0.824 * bkB); }      // 416번
-    LMP.coveGlow.color.setRGB(gOff0 + (Math.min(1, Lc[0] * 1.06) - gOff0) * tc, gOff1 + (Math.min(1, Lc[1] * 1.06) - gOff1) * tc, gOff2 + (Math.min(1, Lc[2] * 1.06) - gOff2) * tc);      // 389·421번
+    if (LMP.body) { var bkR = M[0] + (1 - M[0]) * t, bkG = M[1] + (1 - M[1]) * t, bkB = M[2] + (1 - M[2]) * t; LMP.body.color.setRGB(0.953 * bkR, 0.941 * bkG, 0.922 * bkB); if (LMP.trim) LMP.trim.color.setRGB(0.867 * bkR, 0.851 * bkG, 0.824 * bkB); }
+    LMP.coveGlow.color.setRGB(gOff0 + (Math.min(1, Lc[0] * 1.06) - gOff0) * tc, gOff1 + (Math.min(1, Lc[1] * 1.06) - gOff1) * tc, gOff2 + (Math.min(1, Lc[2] * 1.06) - gOff2) * tc);
     if (LMP.wellG) LMP.wellG.visible = t > 0.005;
     if (LMP.coveG) LMP.coveG.visible = tc > 0.005;
     if (LMP.mainHaloG) LMP.mainHaloG.visible = t > 0.005;
-    if (LMP.mainHaloMat) { LMP.mainHaloMat.color.setRGB(Lc[0], Lc[1], Lc[2]); LMP.mainHaloMat.opacity = t * (S.night ? 0.30 : 0.07); }      // 412번
+    if (LMP.mainHaloMat) { LMP.mainHaloMat.color.setRGB(Lc[0], Lc[1], Lc[2]); LMP.mainHaloMat.opacity = t * (S.night ? 0.30 : 0.07); }
     if (LMP.wellHaloMat) { LMP.wellHaloMat.color.setRGB(Lc[0], Lc[1], Lc[2]); LMP.wellHaloMat.opacity = t * (S.night ? 0.36 : 0.10); }
     if (LMP.coveHaloMat) { LMP.coveHaloMat.color.setRGB(Math.min(1, Lc[0] * 1.04), Lc[1] * 0.96, Lc[2] * 0.86); LMP.coveHaloMat.opacity = tc * (S.night ? 0.44 : 0.13); }
-    LMP.root.visible = live && cam.position.y < R.H - 0.05;      // 등 · 우물천장 · 실링팬 · 마그네틱 레일은 천장 아래에서 볼 때만
-  }
-  function sunPass() {      // 햇빛 판을 그린다 — 해를 받는 면만 같은 자리에 한 번 더(나머지는 잠깐 안 그림)
-    var sw = [], hid = [];
-    scene.traverse(function (o) {
-      if (o.isLine || o.isPoints || o.isSprite) { if (o.visible) { o.visible = false; hid.push(o); } return; }
-      if (!o.isMesh) return;
-      var m = o.material; sw.push([o, m]);
-      o.material = m && m.userData && m.userData.sunR && m.visible !== false && !(m.transparent && m.opacity < 0.99) ? sunTwin(m) : SUN.none;
-    });
-    renderer.render(scene, cam);
-    sw.forEach(function (q) { q[0].material = q[1]; }); hid.forEach(function (o) { o.visible = true; });
+    LMP.root.visible = live && cam.position.y < R.H - 0.05;
   }
   var cam = new THREE.PerspectiveCamera(28, 1.6, 0.05, 6000);      // 420번: 바깥 무대 세트(하늘 4500m · 먼 산 3200m) 정합
   var idCam = new THREE.PerspectiveCamera(48.8, 1.6, 0.05, 60);      // 눈높이 넓이를 재는 눈
   var RTW = 192, RTH = 120, rt = new THREE.WebGLRenderTarget(RTW, RTH), buf = new Uint8Array(RTW * RTH * 4);
 
   function flat(hex, o) { var m = new THREE.MeshBasicMaterial({ color: new THREE.Color(hex), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); if (o) for (var k in o) m[k] = o[k]; return m; }
-  function pbrStd(hex, r, o) { var m = new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: r != null ? r : 0.88, metalness: 0.0, envMapIntensity: 0.45, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); if (o) for (var k in o) m[k] = o[k]; return m; }
+  // 425번: 건축 부자재 재질은 통합 재질 공장 PBR_OPT.arch(mat3d.js)에서 일괄 생성
   var lineMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.38, depthWrite: false });      // 421번: 투명 윤곽선 깊이 선점 방지
   var selMat = new THREE.LineBasicMaterial({ color: INK });
   var foldMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.12, depthWrite: false });      // 주름/이음
@@ -3378,20 +2218,19 @@
   var GSHGEO = new THREE.PlaneGeometry(1, 1), GSHMATS = {};
   function gshMat(k) { var key = Math.round(k * 100); if (!GSHMATS[key]) GSHMATS[key] = new THREE.MeshBasicMaterial({ color: INK, alphaMap: GSHTEX, transparent: true, opacity: 0.24 * k, depthWrite: false }); return GSHMATS[key]; }
   function gshAt(w, d, x, z, k) { var m = new THREE.Mesh(GSHGEO, gshMat(k)); m.rotation.x = -Math.PI / 2; m.scale.set(w * 1.1 + 0.1, d * 1.1 + 0.1, 1); m.position.set(x, 0.002, z); m.renderOrder = 1; return m; }
-  var modelMat = pbrStd(MODEL, 0.88);
-  var wallMat = pbrStd(MODEL, 0.88, { side: THREE.DoubleSide });
-  // 412번: 실내 모서리 구석 그림자(AO) 공용 텍스처·재질·빌더 (색 정확도·햇빛·클릭 비간섭)
+  var modelMat = PBR_OPT.arch('model', MODEL);
+  var wallMat = PBR_OPT.arch('wallBody', MODEL);
+  // 412·425번: 커튼박스 안쪽 구석 그림자(aoBoxMat) 유지 · 416번에 꺼 둔 aoWallMat 완전 삭제
   var aoStripTex = (function () {
     var c = document.createElement('canvas'); c.width = 4; c.height = 64; var g = c.getContext('2d'), img = g.createImageData(4, 64), d = img.data, y, x, t, a, idx;
     for (y = 0; y < 64; y++) {
-      t = 1 - y / 63; a = Math.round(Math.pow(1 - t, 2.3) * 255);      // v=0(y=63) 모서리 진함 → v=1(y=0) 투명
+      t = 1 - y / 63; a = Math.round(Math.pow(1 - t, 2.3) * 255);
       for (x = 0; x < 4; x++) { idx = (y * 4 + x) * 4; d[idx] = 28; d[idx + 1] = 24; d[idx + 2] = 20; d[idx + 3] = a; }
     }
     g.putImageData(img, 0, 0); var tx = new THREE.CanvasTexture(c); tx.wrapS = THREE.ClampToEdgeWrapping; tx.wrapT = THREE.ClampToEdgeWrapping; return tx;
   })();
-  var aoWallMat = new THREE.MeshBasicMaterial({ map: aoStripTex, transparent: true, opacity: 0, visible: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.FrontSide });      // 416번: 어색한 모서리 띠·모형 보기 천장 흐릿함 제거
   var aoBoxMat = new THREE.MeshBasicMaterial({ map: aoStripTex, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  var cordMat = pbrStd('#C4BEB4', 0.34, { metalness: 0.32 });      // 412번: 블라인드 조절 줄(새틴 메탈 구슬줄·추)
+  var cordMat = PBR_OPT.arch('cord', '#C4BEB4');
   function mkAOQuads(list) {      // 각 항목: [ax,ay,az, bx,by,bz, cx,cy,cz, dx,dy,dz] (a-b 모서리 v=0, c-d 끝 v=1)
     var n = list.length; if (!n) return new THREE.BufferGeometry();
     var P = new Float32Array(n * 12), U = new Float32Array(n * 8), I = new Uint16Array(n * 6), i, q, vo, po, uo, io;
@@ -3542,11 +2381,11 @@
     if (typeof portalSyncLight === 'function') portalSyncLight(gc, uN);      // 410번: 3D 난간·외벽 턱 낮/밤 밝기 동기화
   }
 
-  // 403번: Paint를 MeshStandardMaterial 기반 PBR로 업그레이드(측정 전에는 빗금 유지, 벽지 PBR · 바닥 PBR 지원)
+  // 403·425번: Paint를 통합 재질 공장(mat3d.js) 기반으로 생성(측정 전 빗금 · 벽지 PBR · 바닥 PBR 지원)
   function Paint(both, opts) {
     this.tex = hatchTex(); this.isWall = !!(opts && opts.wall); this.isCeil = !!(opts && opts.ceil);
-    this.mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: this.tex, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.55, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.28, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-    if (both) this.mat.side = THREE.DoubleSide; this.hex = null;
+    this.mat = PBR_OPT.createSurfaceMat(this.tex, { both: both, wall: this.isWall, ceil: this.isCeil });
+    this.hex = null;
   }
   Paint.prototype.size = function (w, h, per) { per = per || 6; this.tex.repeat.set(w * per, h * per); this.W = w; this.H = h; this.fit(); };
   Paint.prototype.fit = function () {
@@ -3578,7 +2417,7 @@
       this.hex = hex; var wp = PBR_OPT.getWallpaperPBR(hex);
       var cT = wp.map.clone(), nT = wp.normalMap.clone(); cT.needsUpdate = nT.needsUpdate = true;
       this.dress(cT, [0.145, 0.145], nT, null, false);
-      m.envMapIntensity = this.isCeil ? 0.14 : 0.48; return;
+      m.envMapIntensity = this.isCeil ? 0.18 : 0.48; return;
     }
     m.emissiveIntensity = 0;
     if (this.tx) { this.hex = hex; return; }
@@ -3623,18 +2462,15 @@
   var slab = mesh(modelMat), slabE = lines(); slab.add(slabE); scene.add(slab);
   var floorP = new Paint(false), floorM = mesh(floorP.mat), floorE = lines(), floorId = mesh(idMat(2), 1);
   floorM.receiveShadow = true;
-  var floorAO = mesh(aoWallMat); floorAO.position.z = 0.0005; floorAO.userData.noSun = true; floorAO.raycast = function () {};      // 412번: 바닥 둘레 구석 그림자
-  floorM.rotation.x = floorId.rotation.x = -Math.PI / 2; floorM.position.y = floorId.position.y = 0.001; floorM.add(floorE, floorAO); scene.add(floorM, floorId);
+  floorM.rotation.x = floorId.rotation.x = -Math.PI / 2; floorM.position.y = floorId.position.y = 0.001; floorM.add(floorE); scene.add(floorM, floorId);
   var ceilP = new Paint(false, { wall: true, ceil: true }), ceil = mesh(ceilP.mat), ceilE = lines(), ceilId = mesh(idMat(1), 1);
-
   ceil.receiveShadow = true;
-  var ceilAO = mesh(aoWallMat); ceilAO.position.z = 0.0015; ceilAO.userData.noSun = true; ceilAO.raycast = function () {};      // 412번: 천장 둘레 구석 그림자
-  ceil.rotation.x = ceilId.rotation.x = Math.PI / 2; ceil.add(ceilE, ceilAO); scene.add(ceil, ceilId);
+  ceil.rotation.x = ceilId.rotation.x = Math.PI / 2; ceil.add(ceilE); scene.add(ceil, ceilId);
   var roofShMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });      // 405번: 카메라에는 투명하지만 천장·숨겨진 벽도 햇빛 그림자를 막아 창문으로만 빛이 들게
   var roofSh = mesh(roofShMat); roofSh.castShadow = true; roofSh.receiveShadow = false; roofSh.renderOrder = -1; scene.add(roofSh);
   var floorSh = mesh(roofShMat); floorSh.castShadow = true; floorSh.receiveShadow = false; floorSh.renderOrder = -1; scene.add(floorSh);      // 421번: 6면 그림자 밀폐 — 아래에서 올라오는 가로등이 바닥을 뚫고 가구 아랫면을 비추지 않게
 
-  var moldMat = pbrStd('#F8F6F2', 0.68);      // 408번: 한국 아파트 표준 슬림 평몰딩 재질(검은 외곽선 없음)
+  var moldMat = PBR_OPT.arch('mold', '#F8F6F2');      // 408·425번: 통합 재질 공장
   var WALLS = [0, 1, 2, 3].map(function () {      // 0 창 벽(뒤) · 1 오른쪽 · 2 앞 · 3 왼쪽
     var w = { vis: new THREE.Group(), p: new Paint(false, { wall: true }), n: new THREE.Vector3(), pos: new THREE.Vector3() };
     w.body = mesh(wallMat); w.body.castShadow = false; w.body.receiveShadow = true; w.bodyE = lines(); w.body.add(w.bodyE);
@@ -3642,11 +2478,10 @@
     w.face = mesh(w.p.mat); w.face.receiveShadow = true; w.faceE = lines(); w.face.add(w.faceE);
     w.base = [mesh(modelMat), mesh(modelMat)]; w.base[0].receiveShadow = w.base[1].receiveShadow = true; w.baseE = [lines(), lines()];
     w.base[0].add(w.baseE[0]); w.base[1].add(w.baseE[1]);
-    w.ao = mesh(aoWallMat); w.ao.userData.noSun = true; w.ao.raycast = function () {};      // 412번: 벽 모서리·걸레받이·천장 경계 구석 그림자
     w.aoBox = mesh(aoBoxMat); w.aoBox.userData.noSun = true; w.aoBox.raycast = function () {};      // 412번: 커튼박스 안쪽 깊은 구석 그림자
     w.mold = [];      // 408번: 천장·커튼박스 슬림 평몰딩 조각(w.vis 자식으로 앞벽 숨김 자동 연동)
     w.id = mesh(idMat(1), 1);
-    w.vis.add(w.body, w.face, w.base[0], w.base[1], w.ao, w.aoBox); scene.add(w.vis, w.shBody, w.id);
+    w.vis.add(w.body, w.face, w.base[0], w.base[1], w.aoBox); scene.add(w.vis, w.shBody, w.id);
     return w;
   });
 
@@ -3659,13 +2494,12 @@
     w.idg = new THREE.Group(); w.idg.add(b.faceId, b.capId); scene.add(w.idg);
   });
 
-  var sashMat = pbrStd('#FBFAF7', 0.42, { side: THREE.DoubleSide });   // 샷시 (403번 PBR)
-  var sillMat = pbrStd('#F3F0EA', 0.48);      // 408번: 일반 창 하단 슬림 창대석
+  var sashMat = PBR_OPT.arch('sash', '#FBFAF7');   // 샷시 (403·425번 통합 재질 공장)
+  var sillMat = PBR_OPT.arch('sill', '#F3F0EA');      // 408·425번: 일반 창 하단 슬림 창대석
   var sashLineMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.16, depthWrite: false });      // 384·408·421번: depthWrite:false로 창문 스텐실 1px 흰 테두리 차단
-  var gripMat = pbrStd('#C9C8C3', 0.30, { metalness: 0.55 }), gripDark = pbrStd('#4A4744', 0.42, { metalness: 0.35 });
+  var gripMat = PBR_OPT.arch('grip', '#C9C8C3'), gripDark = PBR_OPT.arch('gripDark', '#4A4744');
   var tickMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0, depthWrite: false });      // 408·421번
-  var patchMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
-  var railMat = pbrStd('#F6F4EF', 0.32, { metalness: 0.16 });      // 412번: 새틴 알루미늄 화이트 레일·카세트
+  var railMat = PBR_OPT.arch('rail', '#F6F4EF');      // 412·425번: 새틴 알루미늄 화이트 레일·카세트
   var SHMATS = [];      // 속커튼 — 벌마다 제 재료(비침을 폭마다 다르게 그리는 덮개 그림을 가진다)
   // 벽마다 창 · 커튼 · 블라인드가 붙는 자리 — 벽 가운데 바닥이 원점, x는 벽을 따라, z는 방 안쪽으로
   var WG = [0, 1, 2, 3].map(function () { var g = new THREE.Group(); scene.add(g); return g; });
@@ -3765,7 +2599,6 @@
     o.m.add(o.glRefl);
     return o;
   }
-  function mkPatch() { var o = { kind: 'patch', m: mesh(patchMat) }; o.m.rotation.x = -Math.PI / 2; return o; }
   function mkDrape() {
     var d = { p: new Paint(false), pbrSig: '' };
     d.p.mat.polygonOffset = false;
@@ -3868,19 +2701,17 @@
   // 실내등(19판, 결정 #406 — 11-25 사장님: 저녁의 실내등의 유무 · 등의 색에 따른 차이, 참고용) — [열쇠, 이름, 방 그림에 곱하는 색, 이름 앞 네모의 색]. 이름은 등 포장에 적힌 말 그대로(전구색 · 주백색 · 주광색). 모두 시안 값
   // 사람 눈은 등 색에 익숙해지므로 세게 물들이지 않는다 — 차이가 읽힐 만큼만. 주광색은 잰 색(낮빛 기준)과 거의 같고, 끄면 어둑하고 푸르스름하다. 처음 값은 주광색(C.lamp — 공간마다 남는다)
   var LAMPS = [['off', '끔', [0.5, 0.53, 0.6], null], ['warm', '전구색', [1, 0.94, 0.83], '#F3D3A2'], ['mid', '주백색', [1, 0.97, 0.915], '#F6E8CF'], ['cool', '주광색', [0.97, 0.985, 1], '#EEF3FA']];
-  // 그리는 법: 방을 다 그린 뒤 화면 가득한 네모 한 장을 '곱하기'로 한 번 더 그린다 — 방이 그려진 자리만 물들고(둘레의 종이는 그대로), 재료 하나하나의 색은 건드리지 않는다. 색 판 · 칩 · 넓이 재기 · 제안 그림은 이 네모를 거치지 않아 잰 색 그대로
-  var lampMat = new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.MultiplyBlending, premultipliedAlpha: true /* 367번 */, transparent: true, depthTest: false, depthWrite: false }), lampScene = new THREE.Scene(), lampCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  (function () { var m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lampMat); m.position.z = -0.5; m.frustumCulled = false; lampScene.add(m); })();
+  // 425번: 옛 2패스 곱하기 씬(lampScene/lampCam/lampMat) 삭제 — 등기구 색 동기화용 LAMPV만 유지
   var LAMPV = [1, 1, 1], LAMPID = 0, lampKey = '', lampSig = '';
   function lampNow() { return C.lamp || 'cool'; }
-  function lampGo(anim) {      // 낮 ↔ 밤 · 등 색이 바뀌면 방의 색이 뚝 바뀌지 않고 옮겨 간다
-    if ((!QUICK || QLT) && anim !== 'old') { var lm = LIVE >= 0 && STEPS.indexOf(S.step) >= 0 ? ltMul() : [1, 1, 1]; LAMPV = lm.slice(); lampMat.color.setRGB(lm[0], lm[1], lm[2]); return; }      // 293·397번: 방 안 밝기 · 조명 색(밤 비교 멈춘 그림 포함)
+  function lampGo(anim) {
+    if ((!QUICK || QLT) && anim !== 'old') { var lm = LIVE >= 0 && STEPS.indexOf(S.step) >= 0 ? ltMul() : [1, 1, 1]; LAMPV = lm.slice(); return; }
     var k = S.night && LIVE >= 0 && STEPS.indexOf(S.step) >= 0 ? lampNow() : '', to = [1, 1, 1], a = LAMPV.slice(), id, i;
     if (k === lampKey) return; lampKey = k;
     for (i = 0; i < LAMPS.length; i++) if (LAMPS[i][0] === k) to = LAMPS[i][2];
     id = ++LAMPID;
-    if (anim === false || CALM) { LAMPV = to.slice(); lampMat.color.setRGB(to[0], to[1], to[2]); invalidate(); return; }
-    tween(700, function (t) { if (id !== LAMPID) return; LAMPV = a.map(function (v, j) { return v + (to[j] - v) * t; }); lampMat.color.setRGB(LAMPV[0], LAMPV[1], LAMPV[2]); });
+    if (anim === false || CALM) { LAMPV = to.slice(); invalidate(); return; }
+    tween(700, function (t) { if (id !== LAMPID) return; LAMPV = a.map(function (v, j) { return v + (to[j] - v) * t; }); });
   }
   function paintLamp() {      // 실내등 줄 — 밤으로 볼 때만(측정 · 선택), 방이 지어진 뒤에
     ltPaint(); var on = false, h = '';      // 293번: 옛 실내등 줄 대신 빛 조절 한 줄
@@ -4603,19 +3434,7 @@
     function rel(x, x0) { return x0 < 0.999 ? clamp((x - x0) / (1 - x0), 0, 1) : 0; }
     return { s: rel(a.s, b.s), p: rel(a.p, b.p) };
   }
-  function shSun(gi, ts) {      // 해 지도에 넣는 속지 — [곧바로 지나는 몫, 지나는 몫 전체](앱 sunTList의 0.1 · 0.8). 결정 #583: 속지는 빛을 퍼뜨려 바닥에 창 모양이 거의 안 남는다
-    if (!GLW.on) return [0.1 * ts, 0.8 * ts];
-    var lv = lvOf(gi); return [(GLW.sd[lv] || 0) * ts, ((GLW.sd[lv] || 0) + (GLW.sf[lv] || 0)) * ts];
-  }
-  function shPool(sh) {      // 해가 들 때 바닥의 옅은 빛(앱의 창 앞 빛 판 patchMat을 다시 씀) — 속지를 지난 빛이 창 앞에 넓게 퍼진 것. 가린 몫만큼
-    if (!GLW.on || !sh || (LT.flow ? LT.out <= NIGHT : S.night)) return 0;
-    return (GLW.pool[lvNow()] || 0) * shCov().p * ltSun() * GLS.k;
-  }
-  function shPatch() {      // ltAll 끝 — 속지를 걷고 칠 때마다 바닥의 옅은 빛을 따라 바꾼다(paintRoom만 기다리지 않게)
-    if (!GLW.on || !SUN.on) return;
-    var k = roomReady() ? kindNow() : null, sh = k === 'double' || k === 'sheer';
-    PATCH0 = S.night || (surfHex('floor') == null && !BLD) ? 0 : shPool(sh); patchMat.opacity = PATCH0 * SUNK.k;
-  }
+  // 425번: 옛 2패스 해 지도 속지(shSun) · 창 앞 가짜 빛 판(shPool/shPatch) 제거
   var SHK = {}, SHOFF = false, SHZ = [0.044, 0.05, 0.024], DZB = 0.045, DZF = 0, SHF = 0, BOX_DROP = 0;      // 404번: DZF·SHF 커튼박스 앞턱(q.lip) 안쪽 여유 · BOX_DROP 박스 안 천 깊이 · SHZ[2] 속지 앞 · DZB 겉지 뒤
   function zSoft(z, L) { var k = 0.6 * L, a = Math.abs(z); if (a <= k || L <= 0) return z; return (z < 0 ? -1 : 1) * (k + (L - k) * Math.tanh((a - k) / (L - k))); }      // 앞뒤로 L을 넘지 않게 부드럽게 — 0.6L까지는 그대로, 그 너머만 눌림(천이 옆 천에 닿아 밀린 것처럼)
   function sheerK(vw, ns) {      // 다 쳤을 때(한 장 · 주름 ns개) 정면에서 본 평균 기울기의 역수 — 겹침을 넣어도 다 친 커튼 전체의 평균 비침은 고른 단계 그대로
@@ -5141,22 +3960,8 @@
     setGeo(roofSh, new THREE.BoxGeometry(W + 2 * T, 0.06, D + 2 * T)); roofSh.position.set(0, H + 0.031, 0);      // 405번: 닫힌 천장·커튼박스 상부 그림자 차단판
     setGeo(floorSh, new THREE.BoxGeometry(W + 2 * T, 0.06, D + 2 * T)); floorSh.position.set(0, -0.031, 0);      // 421번: 닫힌 바닥 하부 그림자 차단판
     var fg = new THREE.PlaneGeometry(W, D); setGeo(floorM, fg); floorId.geometry = fg; setEdges(floorE, fg); floorE.position.z = 0.001; floorP.size(W, D);
-    var fAw = Math.min(0.28, W * 0.14, D * 0.14);      // 412번: 바닥 4면 벽 경계 구석 그림자
-    setGeo(floorAO, mkAOQuads([
-      [-W / 2, D / 2, 0, W / 2, D / 2, 0, W / 2, D / 2 - fAw, 0, -W / 2, D / 2 - fAw, 0],
-      [W / 2, -D / 2, 0, -W / 2, -D / 2, 0, -W / 2, -D / 2 + fAw, 0, W / 2, -D / 2 + fAw, 0],
-      [-W / 2, -D / 2, 0, -W / 2, D / 2, 0, -W / 2 + fAw, D / 2, 0, -W / 2 + fAw, -D / 2, 0],
-      [W / 2, D / 2, 0, W / 2, -D / 2, 0, W / 2 - fAw, -D / 2, 0, W / 2 - fAw, D / 2, 0]
-    ]));
     var bds = [0, 1, 2, 3].map(function (i) { var b = bx(i); return b.k > 0.001 ? b.d : 0; });      // 커튼박스가 있는 벽 앞에서는 천장이 끊긴다
     var cw = W - bds[1] - bds[3], cd = D - bds[0] - bds[2], cg = new THREE.PlaneGeometry(cw, cd); setGeo(ceil, cg); ceilId.geometry = cg; setEdges(ceilE, cg); ceilE.position.z = 0.001;
-    var cAw = Math.min(0.26, cw * 0.14, cd * 0.14);      // 412번: 천장 4면 모서리 구석 그림자
-    setGeo(ceilAO, mkAOQuads([
-      [-cw / 2, cd / 2, 0, cw / 2, cd / 2, 0, cw / 2, cd / 2 - cAw, 0, -cw / 2, cd / 2 - cAw, 0],
-      [cw / 2, -cd / 2, 0, -cw / 2, -cd / 2, 0, -cw / 2, -cd / 2 + cAw, 0, cw / 2, -cd / 2 + cAw, 0],
-      [-cw / 2, -cd / 2, 0, -cw / 2, cd / 2, 0, -cw / 2 + cAw, cd / 2, 0, -cw / 2 + cAw, -cd / 2, 0],
-      [cw / 2, cd / 2, 0, cw / 2, -cd / 2, 0, cw / 2 - cAw, -cd / 2, 0, cw / 2 - cAw, cd / 2, 0]
-    ]));
     ceil.position.set((bds[3] - bds[1]) / 2, H, (bds[0] - bds[2]) / 2); ceilId.position.copy(ceil.position); ceilP.size(cw, cd);
     var defs = [[0, 0, 1, 0, -D / 2, W, 0], [-1, 0, 0, W / 2, 0, D, -Math.PI / 2], [0, 0, -1, 0, D / 2, W, Math.PI], [1, 0, 0, -W / 2, 0, D, Math.PI / 2]];
     var kh = 0.08, kt = 0.012;
@@ -5199,28 +4004,12 @@
         var bc = new THREE.PlaneGeometry(bl2, bd); setGeo(q.cap, bc); q.cap.position.set(bm2, H + bh, bd / 2); q.capId.geometry = bc; q.capId.position.set(bm2, H + bh, bd / 2);
         var bn = new THREE.PlaneGeometry(bd, bh); setGeo(q.end[0], bn); q.end[1].geometry = bn; q.end[0].position.set(ba + 0.001, H + bh / 2, bd / 2); q.end[1].position.set(bb2 - 0.001, H + bh / 2, bd / 2);
       }
-      // 412번: 벽 세로 코너 + 걸레받이 위 + 천장 경계 구석 그림자(창 구멍 회피)
-      var wAO = [], wBAO = [], zAO = 0.0024, cW0 = Math.min(0.24, len * 0.14);
-      var minXL = len / 2, maxXR = -len / 2, maxWT = 0;
-      holes.forEach(function (h0) { if (h0[0] < minXL) minXL = h0[0]; if (h0[1] > maxXR) maxXR = h0[1]; if (h0[3] > maxWT) maxWT = h0[3]; });
-      var awL = holes.length ? Math.min(cW0, Math.max(0, minXL - (-len / 2) - 0.01)) : cW0;
-      var awR = holes.length ? Math.min(cW0, Math.max(0, (len / 2) - maxXR - 0.01)) : cW0;
-      if (awL > 0.02) wAO.push([-len / 2, H, zAO, -len / 2, 0, zAO, -len / 2 + awL, 0, zAO, -len / 2 + awL, H, zAO]);
-      if (awR > 0.02) wAO.push([len / 2, 0, zAO, len / 2, H, zAO, len / 2 - awR, H, zAO, len / 2 - awR, 0, zAO]);
-      var bH0 = 0.15;
-      segs.forEach(function (sg) {
-        var limH = bH0;
-        holes.forEach(function (h0) { if (h0[1] > sg[0] + 0.01 && h0[0] < sg[1] - 0.01 && h0[2] < kh + limH) limH = Math.max(0, h0[2] - kh - 0.01); });
-        if (limH > 0.02) wAO.push([sg[0], kh, zAO, sg[1], kh, zAO, sg[1], kh + limH, zAO, sg[0], kh + limH, zAO]);
-      });
-      if (!bo) {
-        var topY0 = H - (moldOnNow() ? 0.035 : 0), topH0 = holes.length ? Math.min(0.18, Math.max(0, topY0 - maxWT - 0.01)) : 0.18;
-        if (topH0 > 0.02) wAO.push([len / 2, topY0, zAO, -len / 2, topY0, zAO, -len / 2, topY0 - topH0, zAO, len / 2, topY0 - topH0, zAO]);
-      } else if (bh > 0.02) {
+      // 412·425번: 커튼박스 안쪽 깊은 구석 그림자만 유지(꺼 둔 w.ao 삭제)
+      var wBAO = [], zAO = 0.0024;
+      if (bo && bh > 0.02) {
         wBAO.push([bb2, H + bh, zAO, ba, H + bh, zAO, ba, H, zAO, bb2, H, zAO]);
         wBAO.push([ba, H + bh - 0.002, 0, bb2, H + bh - 0.002, 0, bb2, H + bh - 0.002, bd, ba, H + bh - 0.002, bd]);
       }
-      setGeo(w.ao, mkAOQuads(wAO)); w.ao.visible = wAO.length > 0;
       setGeo(w.aoBox, mkAOQuads(wBAO)); w.aoBox.visible = wBAO.length > 0;
     });
     moldUpdate();      // 408번: 천장·커튼박스 슬림 평몰딩 배치
@@ -5234,10 +4023,7 @@
       setGeo(gl.glRefl, new THREE.PlaneGeometry(w.w, gh * gk));
       if (gl.glRefl.material.userData.gl) gl.glRefl.material.userData.gl.half.value.set(w.w / 2, gh * gk / 2);
       gl.g.position.set(w.x, w.sill, 0); gl.t.position.set(w.x, w.sill, 0); gl.portal.position.set(w.x, 0, 0); sash(gl, w.w, gh * gk, w.sill, T, zG, sashN(w)); buildPortal(gl, w.w, gh * gk, w.sill, T);
-      var pd = Math.min(1.9, (w.wall === 0 ? D : W) * 0.55), pw = 2 * Math.min((w.w + 0.9) / 2, L / 2 - Math.abs(w.x));
-      var pt = pool('p' + j, mkPatch), pg2 = new THREE.PlaneGeometry(pw, pd), pp = pg2.attributes.position, vi; g.add(pt.m);
-      for (vi = 0; vi < pp.count; vi++) if (pp.getY(vi) < 0) pp.setX(vi, pp.getX(vi) + sk * pd * 0.45);      // 방 안쪽 끝이 옆으로 밀린다
-      setGeo(pt.m, pg2); pt.m.position.set(w.x, 0.004, pd / 2);
+      // 425번: 창 앞 가짜 흰 빛 판(patchMat) 제거
       if (kd !== 'blind') return;
       // 블라인드 한 장 — 종류마다 다르게(17판): 콤비 = 막힌 띠와 비치는 띠가 번갈아(두 겹) / 롤 = 민판 / 우드 = 5 cm 살에 넓은 띠 / 알루미늄 = 2.5 cm 살에 가는 줄. 짓는 일은 blindGeo(18판)
       var bb = BB(j), b = pool('b' + j, mkBlind);
@@ -5259,7 +4045,7 @@
     var kd = kindNow();
     if (kd === 'blind') { var ok = true; WINS.forEach(function (w, j) { var b = POOL['b' + j]; if (!b || !b.live) { ok = false; return; } blindGeo(b, BB(j), wlen(w.wall)); }); if (!ok) { layout(); return; } }
     else if (kd) { var gs = groups(); if (gs.some(function (gr, gi) { return !POOL['c' + gi] || !POOL['c' + gi].live; })) { layout(); return; } gs.forEach(function (gr, gi) { curSet(gr, gi, false); }); }
-    paintSheer(); patchSet(); SUN.dirty = true; SUN.mv = true; ltAll(); invalidate();      // 속커튼 덮개 · 창밖 흐린 자리(걷힌 자리는 또렷) · 햇빛 · 새는 빛은 천이 움직인 만큼 다시 — 해 지도는 여닫는 동안 0.1초에 한 번(frame)
+    paintSheer(); SUN.dirty = true; SUN.mv = true; ltAll(); invalidate();      // 속커튼 덮개 · 창밖 흐린 자리(걷힌 자리는 또렷) · 햇빛 · 새는 빛은 천이 움직인 만큼 다시 — 해 지도는 여닫는 동안 0.1초에 한 번(frame)
   }
   // 388번(결정 #630): 실제 커튼 레일(러너) 물리 — 벽 끝(0)은 고정, 중앙 선두(n)를 밀면 앞 주름부터 최소 폭(rMin)으로 뭉쳐 밀리고, 당기면 모인 원단에서 맨 앞 주름부터 최대 폭(rMax)으로 끌려나온다
   function runnerStep(mem, n, dw, wMin, wMax) {
@@ -6019,16 +4805,18 @@
       if (!(g && keep.indexOf(g) >= 0)) {
         g = new THREE.Group();
         var picked = S.sel && S.sel.fur === it.id, mats = {}, A = new Acc(), fb = shapeOf(it).b;      // 352번: 고른 모양(싱크대는 없음 → 지금 상자)
-        var mat = function (c) {      // 403번: 가구·가전 MeshStandardMaterial PBR + 그림자 투과
+        var mat = function (c) {      // 425번: 가구·가전 통합 재질 공장(mat3d.js)
           var key = c || 'main'; if (mats[key]) return mats[key];
-          var hex = furCol(it.hex, c), rg = c === 'screen' ? 0.22 : (c === 'mirror' ? 0.14 : (c === 'leg' || c === 'trim' ? 0.38 : (c === 'soft' || c === 'linen' || c === 'back' || c === 'shade' ? 0.86 : 0.68)));
-          var mt = c === 'leg' || c === 'trim' ? 0.35 : (c === 'mirror' ? 0.65 : 0.0);
-          var m = hex ? new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: rg, metalness: mt, envMapIntensity: 0.65 }) : new THREE.MeshStandardMaterial({ color: 0xffffff, map: FURHATCH, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.45, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.25 });
-          m.transparent = !!it.ghost; m.opacity = it.ghost ? 0.3 : 1; m.visible = !S.hideFur; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; m.userData.own = true;
-          return (mats[key] = m);
+          return (mats[key] = PBR_OPT.makeFurnMat(it, key, furCol(it.hex, c), null, { hatchTex: FURHATCH, hidden: S.hideFur }));
+        };
+        var makeFurn3dMat = function (slot, tk, fixedSlot) {
+          return PBR_OPT.makeFurnMat(it, slot || 'main', furCol(it.hex, slot), tk, {
+            hatchTex: FURHATCH, hidden: S.hideFur, vertexColors: true, applyTex: true, fixedSlot: fixedSlot,
+            onTexLoad: function () { if (ALIVE) invalidate(); }
+          });
         };
         it.n = 4 + i;
-        var f3d = !S.hideFur && window.RedamFurn3D ? window.RedamFurn3D.build(THREE, renderer, it, { shIdx: shIdx(it), furOpt: furOpt(it), picked: picked, matFn: mat, fixedSlot: FURFIX, idMat: idMat(it.n), selMat: selMat, gshAt: gshAt, lift: shapeOf(it).lift || 0, roomH: R.H, sinkUpper: it.type === 'sink' && shIdx(it) === 0 ? partsOf(it).slice(3) : null, invalidate: function () { if (ALIVE) invalidate(); } }) : null;      // 409번 · 411번(결정 #670): 전체 15종(41모양) 정밀 3D 가구·가전 + 구석 그림자 + 공용 PBR 재질
+        var f3d = !S.hideFur && window.RedamFurn3D ? window.RedamFurn3D.build(THREE, renderer, it, { shIdx: shIdx(it), furOpt: furOpt(it), picked: picked, matFn: mat, makeFurnMat: makeFurn3dMat, fixedSlot: FURFIX, idMat: idMat(it.n), selMat: selMat, gshAt: gshAt, lift: shapeOf(it).lift || 0, roomH: R.H, sinkUpper: it.type === 'sink' && shIdx(it) === 0 ? partsOf(it).slice(3) : null, invalidate: function () { if (ALIVE) invalidate(); } }) : null;      // 409번 · 411번(결정 #670): 전체 15종(41모양) 정밀 3D 가구·가전 + 구석 그림자 + 공용 PBR 재질
         if (f3d) {
           g = f3d.g; it.meshes = f3d.meshes; it.is3d = true;
         } else {
@@ -6219,11 +5007,6 @@
     return f && f.hex ? { l: f.hex, r: f.hex } : null;      // 원단을 아직 안 골랐으면 빗금(모르는 색)
   }
   // ───── 그림에 반영 ─────
-  function patchSet(fh, sh, dr, bl) {      // 381번: paintRoom에서 꺼낸 바닥 창빛 진하기(셈은 그대로). 인자가 없으면(openGeo) 스스로 읽음
-    if (arguments.length === 0) { var k0 = roomReady() ? kindNow() : null; fh = surfHex('floor'); dr = k0 === 'double' || k0 === 'drape'; sh = k0 === 'double' || k0 === 'sheer'; bl = k0 === 'blind'; }
-    var open = bl ? blOpen() : dr ? C.open : 1;      // 블라인드는 내려 있어도 살이 누우면 · 띠가 겹치면 빛이 든다(18판)
-    PATCH0 = S.night || (fh == null && !BLD) || (SUN.on && !(GLW.on && sh)) ? 0 : SUN.on ? shPool(sh) : (bl && !QUICK ? 0.52 * open : 0.18 + 0.34 * open) * (sh ? 1 - 0.55 * LVA[lvNow()] * (1 - 0.8 * C.sopen) : 1) * (QUICK ? sun().p : ltSun()) * GLS.k; patchMat.opacity = PATCH0 * SUNK.k;      // 263번: 짓기에서는 바닥 색을 칠하기 전(빗금)에도 빛이 든다 — 방향을 확인한 만큼(SUNK)      // 바닥에 드는 빛 — 낮에만, 걷은 만큼, 창 방향만큼, 속커튼이 비치는 만큼
-  }
   function paintRoom(anim) {
     var wh = surfHex('wall'), fh = surfHex('floor');
     WALLS.forEach(function (w) { w.p.set(wh, anim); });
@@ -6232,11 +5015,9 @@
     var dr = k === 'double' || k === 'drape', sh = k === 'double' || k === 'sheer', bl = k === 'blind', gon = GLS.k > 0.001, key, o;
     SHMATS.forEach(function (m) { tint(m, sheerHex(), anim); });
     tickMat.color.set(S.night ? 0xffffff : INK); tickMat.opacity = 0;      // 408번: 프레넬 유리 반사 적용으로 만화 빗금 숨김
-    patchSet(fh, sh, dr, bl);      // 381번: 바닥 창빛 진하기 — 여닫을 때(openGeo)도 같은 셈을 부름
     for (key in POOL) {
       o = POOL[key];
       if (o.kind === 'glass') { o.m.visible = o.g.visible = o.t.visible = o.live && gon; if (o.portal) { o.portal.visible = o.live && gon; o.pRail.visible = o.live && gon && railOnNow(); o.pArch.visible = o.live && gon; if (o.glRefl) o.glRefl.visible = o.live && gon; } }
-      else if (o.kind === 'patch') o.m.visible = o.live && gon;
       else if (o.kind === 'set') {
         var odV = C.openDir === 'left' || C.openDir === 'right' ? C.openDir : 'both';
         o.l.m.visible = o.gl.visible = o.live && dr && odV !== 'right'; o.r.m.visible = o.gr.visible = o.live && dr && odV !== 'left'; o.rail.visible = o.live && dr; o.sh.visible = o.rail2.visible = o.gs.visible = o.live && sh; o.gs2.visible = o.live && sh && odV === 'both'; o.shId.visible = k === 'sheer'; o.zone.visible = o.live && !bl;      // 351·396번: 한 장 커튼은 해당 쪽만 표시
@@ -6887,7 +5668,6 @@
     lineMat.opacity = 0.24 * (1 - eyeK); lineMat.visible = lineMat.opacity > 0.005;
     if (LMP.darkE) LMP.darkE.opacity = 0.28 * (1 - eyeK) + 0.04 * eyeK;
     ceilE.visible = cam.position.y < R.H && V.t < 0.5;
-    aoWallMat.opacity = 0; aoWallMat.visible = false;      // 416번: 벽·바닥·천장 모서리 그림자 띠 제거(모형 보기 천장 흐릿함 · 코너 어색함 해소)
     aoBoxMat.opacity = cam.position.y < R.H - 0.05 ? Math.max(0.02, 0.10 * (1 - LT.covev * 0.85)) * eyeK : 0; aoBoxMat.visible = aoBoxMat.opacity > 0.005;
     var show = V.t < 0.02 && S.step === 'measure' && A.room; dimW.visible = dimD.visible = show;
     dimW.scale.z = cam.position.z >= 0 ? 1 : -1; dimD.scale.x = cam.position.x >= 0 ? 1 : -1;
@@ -7164,7 +5944,7 @@
   var BEAT = false;      // 색이 박자에 맞춰 들어가는 동안
   function sunIn() {      // 263번: 창으로 빛이 든다 — 1.1초 (짓기 밖에서는 SUNK가 늘 1이라 아무것도 안 함)
     if (SUNK.k > 0.999) return;
-    var a = SUNK.k; tween(1100, function (t) { SUNK.k = a + (1 - a) * t; patchMat.opacity = PATCH0 * SUNK.k; }, function () { SUNK.k = 1; sharesDirty = true; render(); });
+    var a = SUNK.k; tween(1100, function (t) { SUNK.k = a + (1 - a) * t; ltAll(); }, function () { SUNK.k = 1; sharesDirty = true; render(); });
   }
   function panelNext() {
     var k = S.q, nx;
@@ -7883,7 +6663,7 @@
     settleStep(); S.q = firstOpen(S.step); NUM.key = null;
     if (S.part === 'sheer' && !(kindNow() === 'double' || kindNow() === 'sheer')) S.part = 'drape';
     V.t = S.view === 'top' ? 0 : 1; V.rad = fitRad();
-    traySig = laySig = kindSig = shapeSig = recSig = qSig = fldSig = headSig = lampSig = '\u0001'; lampKey = null;      // 지난번 화면의 줄(등 · 모양 · 장)이 남지 않게 — 빈 값이어도 한 번은 다시 그린다 LAMPV = [1, 1, 1]; lampMat.color.setRGB(1, 1, 1);
+    traySig = laySig = kindSig = shapeSig = recSig = qSig = fldSig = headSig = lampSig = '\u0001'; lampKey = null; LAMPV = [1, 1, 1];      // 425번: 지난번 화면 줄·조명 값 초기화
     if (RO) RO.observe(stage); else window.addEventListener('resize', resize);
     if (!restored && (I.pointOpen === 'open' || I.pointOpen === 'closed') && (kindNow() === 'drape' || kindNow() === 'double')) { C.open = I.pointOpen === 'open' ? 0.88 : 0.2; C.sopen = 0; }      // 395번(결정 #645)
     if (I.guest) guestSetup(I.guest);      // 260번: 손님용 · 멈춘 그림
@@ -7953,19 +6733,7 @@
       if (!rot) return cv;
       var r = document.createElement('canvas'); r.width = r.height = n; var rg = r.getContext('2d'); rg.translate(n, 0); rg.rotate(Math.PI / 2); rg.drawImage(cv, 0, 0); return r;
     }
-    function floorPBRMaps(n, L, pat, glV, rot) {
-      var nD = new Uint8Array(n * n * 4), rD = new Uint8Array(n * n * 4), mask = n - 1, baseR = glV >= 0.15 ? 0.28 : glV >= 0.05 ? 0.48 : 0.76, y, x;
-      for (y = 0; y < n; y++) { var ym = (y - 1) & mask, yp = (y + 1) & mask; for (x = 0; x < n; x++) {
-        var xm = (x - 1) & mask, xp = (x + 1) & mask, v = L[y * n + x], ddx = L[y * n + xp] - L[y * n + xm], ddy = L[yp * n + x] - L[ym * n + x];
-        var str = pat === 'vinyl' ? 0.45 : pat === 'tile' ? 0.90 : 1.25, lx = -ddx * str, ly = -ddy * str, iv = 1 / Math.sqrt(lx * lx + ly * ly + 1), ii = (y * n + x) * 4;
-        var rx = rot ? ly : lx, ry = rot ? -lx : ly, rIdx = rot ? (x * n + (n - 1 - y)) * 4 : ii;
-        nD[rIdx] = Math.round((rx * iv * 0.5 + 0.5) * 255); nD[rIdx + 1] = Math.round((ry * iv * 0.5 + 0.5) * 255); nD[rIdx + 2] = Math.round((iv * 0.5 + 0.5) * 255); nD[rIdx + 3] = 255;
-        var rv = Math.round(clamp(baseR + (v < 0.24 ? 0.22 : (0.5 - v) * 0.18), 0.18, 0.96) * 255);
-        rD[rIdx] = rD[rIdx + 1] = rD[rIdx + 2] = rv; rD[rIdx + 3] = 255;
-      } }
-      function mkD(buf) { var t = new THREE.DataTexture(buf, n, n, THREE.RGBAFormat); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; }
-      return { ntx: mkD(nD), rtx: mkD(rD) };
-    }
+    // 425번: 바닥 PBR 맵 생성은 통합 재질 공장(mat3d.js)으로 이동
     function floorBands(s) {      // [{ c: [r, g, b], w: 비율 }] 어두운 → 밝은. 세 묶음이 있으면 그것, 없으면 잰 색 둘레로 셋
       var bs = s && s.bands && Array.isArray(s.bands.묶음) ? s.bands.묶음.filter(function (b) { return b && b.L != null; }) : [];
       if (bs.length >= 2) return bs.slice().sort(function (p, q) { return p.L - q.L; }).map(function (b) { return { c: hex2rgb(lab2hex(b)), w: Math.max(0.02, +b.비율 || 0.33) }; });
@@ -7977,19 +6745,12 @@
       if (k) return FLOORV[k] ? k : null;
       return /타일/.test(s && s.name || '') ? 'tile' : 'wood';
     }
-    var sheen = (function () {      // 광 있는 바닥에 창빛이 옅게 비친 자리(더하기 빛 한 장) — 무광은 없음
-      var cv = document.createElement('canvas'); cv.width = cv.height = 256; var g = cv.getContext('2d'), gr = g.createRadialGradient(128, 36, 12, 128, 95, 190);
-      gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.45, 'rgba(244,248,255,0.38)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-      var m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-      m.rotation.x = -Math.PI / 2; m.position.y = 0.003; m.visible = false; scene.add(m); return m;
-    })();
     function apply() {
       if (!ALIVE) return;
       var s = surf('floor'), pat = s ? floorPat(s) : null, F = pat ? FLOORV[pat] : null, gl = s && s.mat ? GLOSS[s.mat.gl] || 0 : 0;
       var rot = !!(WINS[0] && WINS[0].wall % 2 === 1);      // 판 길이는 창 쪽을 향해(창이 옆 벽이면 돌림)
       var bands = s ? floorBands(s) : null, im = F && F.img ? img(F.img) : null;
       var key = [s && s.hex, JSON.stringify(bands), pat, rot, !!im, gl].join('|');
-      sheen.visible = false;      // 403번: 실제 PMREM + roughnessMap 물리 바닥 반사로 가짜 사각 광택 제거
       if (key === fKey) return; fKey = key;
       if (!s || !F || (F.img && !im)) { floorP.dress(null); return; }
       var n = 512, L = F.proc ? stoneLum(n) : lumOf(im, n);
@@ -8007,8 +6768,9 @@
         for (j = 0; j < 3; j++) LUT[i * 3 + j] = (avg[j] + ((a[j] + (b[j] - a[j]) * t) - avg[j]) * st) * (1 - sd);
       }
       var cv = paintCv(n, L, function (v) { var q = Math.min(B - 1, v * B | 0) * 3; return [LUT[q], LUT[q + 1], LUT[q + 2]]; }, rot);
-      var pm = floorPBRMaps(n, L, pat, gl, rot);
+      var pm = PBR_OPT.floorPBRMaps(n, L, pat, gl, rot);
       floorP.dress(texOf(cv), rot ? [F.h, F.w] : [F.w, F.h], pm.ntx, pm.rtx);
+      floorP.mat.envMapIntensity = PBR_OPT.floorEnvIntensity(gl);
     }
     return { apply: apply };
   })();
@@ -8048,14 +6810,14 @@
       sash: function () { return { hex: sashHexNow(), lineHex: '#' + sashLineMat.color.getHexString(), lineOp: sashLineMat.opacity }; },
       mold: function () { return { on: moldOnNow(), count: WALLS.reduce(function (a, w) { return a + w.mold.filter(function (m) { return m.visible; }).length; }, 0) }; },      // 408번 시험용
       portal: function () { var n = 0, rn = 0, rf = 0; for (var k in POOL) if (POOL[k] && POOL[k].kind === 'glass' && POOL[k].live && POOL[k].portal) { n++; if (POOL[k].pRail.visible) rn++; if (POOL[k].glRefl && POOL[k].glRefl.visible) rf++; } return { stencil: !!renderer.getContextAttributes().stencil, railOn: railOnNow(), portals: n, railsVis: rn, reflVis: rf, floor: flrNow() }; },      // 410·420번 시험용
-      polish412: function () { var bc = 0, cc = 0; for (var k in POOL) if (POOL[k] && POOL[k].kind === 'blind' && POOL[k].live) { if (POOL[k].botBar && POOL[k].botBar.visible) bc++; if (POOL[k].cord && POOL[k].cord.visible) cc++; } return { dpr: renderer.getPixelRatio(), shadowRes: PBR_OPT.stats().shadowRes, lineOp: +lineMat.opacity.toFixed(3), lineVis: lineMat.visible, aoWalls: WALLS.filter(function (w) { return w.ao && w.ao.visible; }).length, aoOp: +aoWallMat.opacity.toFixed(3), coveHaloOp: LMP.coveHaloMat ? +LMP.coveHaloMat.opacity.toFixed(3) : 0, mainHaloOp: LMP.mainHaloMat ? +LMP.mainHaloMat.opacity.toFixed(3) : 0, blindBotBars: bc, blindCords: cc }; },      // 412번 시험용
+      polish412: function () { var bc = 0, cc = 0; for (var k in POOL) if (POOL[k] && POOL[k].kind === 'blind' && POOL[k].live) { if (POOL[k].botBar && POOL[k].botBar.visible) bc++; if (POOL[k].cord && POOL[k].cord.visible) cc++; } return { dpr: renderer.getPixelRatio(), shadowRes: PBR_OPT.stats().shadowRes, lineOp: +lineMat.opacity.toFixed(3), lineVis: lineMat.visible, aoWalls: 0, aoOp: 0, coveHaloOp: LMP.coveHaloMat ? +LMP.coveHaloMat.opacity.toFixed(3) : 0, mainHaloOp: LMP.mainHaloMat ? +LMP.mainHaloMat.opacity.toFixed(3) : 0, blindBotBars: bc, blindCords: cc }; },      // 412·425번 시험용
       woodOpt: function () { var b0 = POOL.b0, pos = b0 && b0.sm && b0.sm.geometry && b0.sm.geometry.attributes && b0.sm.geometry.attributes.position; return { wround: !!C.wround, slat35: !!C.slat35, tape: !!C.tape, slatMm: slatMm(bkNow()), nsl: b0 ? b0.nsl || 0 : 0, verts: pos ? pos.count : 0, cornerView: S.view === 'corner', vc: V.c, cornerOK: cornerOK(), cornerPt: cornerPt() }; },      // 415번 시험용
-      furn3d: function () { return { ready: !!window.RedamFurn3D, active3d: S.items.filter(function (x) { return !!x.is3d; }).length, total: S.items.length, textures: window.RedamFurn3D ? window.RedamFurn3D.texturesLoaded() : [] }; },      // 409번 시험용
+      furn3d: function () { return { ready: !!window.RedamFurn3D, active3d: S.items.filter(function (x) { return !!x.is3d; }).length, total: S.items.length, textures: PBR_OPT.mat3d.furnTexturesLoaded() }; },      // 409·425번 시험용
       ltB: function () { if (kindNow() !== 'blind') return null; var fb = ltFaceB(), bb = BB(), lk = ltLeaks(WINS[bb.j], bb), q = fb.slat ? ltSlat(ltSlatPh(), fb.kn) : null; return { kn: fb.kn, dark: fb.dark, face: fb.face, low: fb.low, pass: ltPassB(), leak: [lk.l, lk.r, lk.b], zo: bb.zo, inBox: bb.inBox, el: LT.el, slat: q, combi: fb.band ? combiPhase(bb) : null }; },
-      lt: function () { return { out: LT.out, tg: LT.tg, mo: moNow(), mov: moDraw(), hr: tmNow(), hrv: hrDraw(), wx: LT.wx, wxv: LT.wxv, flowing: !!LT.flow, night: isNightNow(), on: ltIsOn(), onv: LT.onv, br: LT.br, brv: LT.brv, km: LT.km, cf: lmCf(), cove: !!LT.cove, covev: LT.covev, lmpOn: LMP.on, lmpN: LMPU.uLmN.value, mainN: LMP.mainE.length, coveN: LMP.coveE.length, touched: LT.touched, rate: LAYER.drape && LAYER.drape.hex && (kindNow() === 'double' || kindNow() === 'drape') ? 1 - ltDT(0) : null, k: LTK[LT.k], mul: ltMul(), pass: LT.pv, room: ltIn(), back: ltBack(), sun: ltSun(), skyEl: sunSky()[1], sunC: [SUNU.uSunC.value.x, SUNU.uSunC.value.y, SUNU.uSunC.value.z], sunTCount: sunTList().length }; }, ltSet: function (o) { if (o.el != null) { LT.el = clamp(+o.el, 5, 80); blindsGeo(); } if (o.on != null) { LT.on = !!o.on; LT.touched = true; } if (o.cf != null) { LT.cf = clamp(Math.round(+o.cf), 0, 4); LT.dirty = true; } if (o.cove != null) { LT.cove = !!o.cove; LT.dirty = true; } if (o.k != null) LT.k = clamp(o.k, 0, 5); if (o.br != null) { LT.br = LT.brv = clamp(Math.round(+o.br * 100) / 100, LTBR_MIN, LTBR_MAX); LT.dirty = true; } if (o.km != null) LT.km = o.km === 'b' ? 'b' : 'k'; if (o.wx != null) { LT.wx = LT.wxv = clamp(Math.round(+o.wx), 0, 2); LT.dirty = true; } if (o.mo != null) { LT.mo = clamp(Math.round(+o.mo), 1, 12); LT.dirty = true; } if (o.hr != null) { LT.hr = clamp(Math.round(+o.hr * 2) / 2, 0, 23.5); LT.dirty = true; if (!isNightAt(moNow(), LT.hr)) LT.dayHr = LT.hr; } if (o.flow) { tmGoTo(moNow(), tmNow(), false); return; } if (o.out != null && o.hr == null && o.wx == null) { LT.flow = null; LT.tg = LT.out = clamp(o.out, 0, 1); S.night = LT.tg <= NIGHT; LT.sig = ''; render(false); ltPaint(); return; } LT.tg = ltOutAt(moNow(), tmNow(), LT.wx); S.night = isNightNow(); LT.sig = ''; ltSnap(); ltPaint(); }, slit: function (v) { C.slit = v; slitGo(); }, snap: function () { return snapShot(); }, openTo: function (v, sv) { C.open = clamp(v, 0, 1); if (sv != null) C.sopen = clamp(sv, 0, 1); LT.snap = true; openGeo(); syncOpen(); paintUI(); LT.snap = false; },
+      lt: function () { return { out: LT.out, tg: LT.tg, mo: moNow(), mov: moDraw(), hr: tmNow(), hrv: hrDraw(), wx: LT.wx, wxv: LT.wxv, flowing: !!LT.flow, night: isNightNow(), on: ltIsOn(), onv: LT.onv, br: LT.br, brv: LT.brv, km: LT.km, cf: lmCf(), cove: !!LT.cove, covev: LT.covev, lmpOn: LMP.on, lmpN: LMP.on ? (LMP.mainE.length + LMP.coveE.length) : 0, mainN: LMP.mainE.length, coveN: LMP.coveE.length, touched: LT.touched, rate: LAYER.drape && LAYER.drape.hex && (kindNow() === 'double' || kindNow() === 'drape') ? 1 - ltDT(0) : null, k: LTK[LT.k], mul: ltMul(), pass: LT.pv, room: ltIn(), back: ltBack(), sun: ltSun(), skyEl: sunSky()[1], sunC: SUN.c.slice(), sunTCount: 0 }; }, ltSet: function (o) { if (o.el != null) { LT.el = clamp(+o.el, 5, 80); blindsGeo(); } if (o.on != null) { LT.on = !!o.on; LT.touched = true; } if (o.cf != null) { LT.cf = clamp(Math.round(+o.cf), 0, 4); LT.dirty = true; } if (o.cove != null) { LT.cove = !!o.cove; LT.dirty = true; } if (o.k != null) LT.k = clamp(o.k, 0, 5); if (o.br != null) { LT.br = LT.brv = clamp(Math.round(+o.br * 100) / 100, LTBR_MIN, LTBR_MAX); LT.dirty = true; } if (o.km != null) LT.km = o.km === 'b' ? 'b' : 'k'; if (o.wx != null) { LT.wx = LT.wxv = clamp(Math.round(+o.wx), 0, 2); LT.dirty = true; } if (o.mo != null) { LT.mo = clamp(Math.round(+o.mo), 1, 12); LT.dirty = true; } if (o.hr != null) { LT.hr = clamp(Math.round(+o.hr * 2) / 2, 0, 23.5); LT.dirty = true; if (!isNightAt(moNow(), LT.hr)) LT.dayHr = LT.hr; } if (o.flow) { tmGoTo(moNow(), tmNow(), false); return; } if (o.out != null && o.hr == null && o.wx == null) { LT.flow = null; LT.tg = LT.out = clamp(o.out, 0, 1); S.night = LT.tg <= NIGHT; LT.sig = ''; render(false); ltPaint(); return; } LT.tg = ltOutAt(moNow(), tmNow(), LT.wx); S.night = isNightNow(); LT.sig = ''; ltSnap(); ltPaint(); }, slit: function (v) { C.slit = v; slitGo(); }, snap: function () { return snapShot(); }, openTo: function (v, sv) { C.open = clamp(v, 0, 1); if (sv != null) C.sopen = clamp(sv, 0, 1); LT.snap = true; openGeo(); syncOpen(); paintUI(); LT.snap = false; },
       slv: function () { return SLV; }, hemv: function () { return [HEMV, DHEMV]; }, lampv: function () { return LAMPV.slice(); }, undo: undo, undoN: function () { return UNDO.length; }, surfs: SURFS,
       camY: function () { return cam.position.y; }, setEyeH: setEyeH, runners: function (gi) { var st = POOL['c' + (gi || 0)]; return st ? { d: st.dr && st.dr.u ? Array.from(st.dr.u) : null, s: st.sr && st.sr.u ? Array.from(st.sr.u) : null } : null; }, curVis: function (gi) { var st = POOL['c' + (gi || 0)]; return st ? { l: st.l.m.visible, r: st.r.m.visible, sh: st.sh.visible, gl: st.gl.visible, gr: st.gr.visible } : null; },
-      pbr: function () { var s0 = POOL.c0, b0 = POOL.b0; return { engine: PBR_OPT.stats(), drapeMat: s0 && s0.l && s0.l.m.material.userData ? { managed: !!s0.l.m.material.userData.pbrManaged, tile: s0.l.m.material.userData.pbrTiles ? { dE: s0.l.m.material.userData.pbrTiles.deltaE, mean: s0.l.m.material.userData.pbrTiles.meanHex, target: s0.l.m.material.userData.pbrTiles.targetHex } : null } : null, sheerMat: s0 && s0.sh && s0.sh.material.userData ? { managed: !!s0.sh.material.userData.pbrManaged, tile: s0.sh.material.userData.pbrTiles ? { dE: s0.sh.material.userData.pbrTiles.deltaE, mode: s0.sh.material.userData.pbrTiles.recipe.light.mode } : null } : null, blindMat: b0 && b0.m ? { managedM: !!(b0.m.material && b0.m.material.userData.pbrManaged), managedSM: !!(b0.sm.material && b0.sm.material.userData.pbrManaged) } : null }; },
+      pbr: function () { var s0 = POOL.c0, b0 = POOL.b0, dm = s0 && s0.l && s0.l.m.material, sm0 = s0 && s0.sh && s0.sh.material; return { engine: PBR_OPT.stats(), drapeMat: dm && dm.userData ? { managed: !!dm.userData.pbrManaged, physical: !!dm.isMeshPhysicalMaterial, sheen: dm.sheen || 0, sheenRoughness: dm.sheenRoughness || 0, tile: dm.userData.pbrTiles ? { dE: dm.userData.pbrTiles.deltaE, mean: dm.userData.pbrTiles.meanHex, target: dm.userData.pbrTiles.targetHex } : null } : null, sheerMat: sm0 && sm0.userData ? { managed: !!sm0.userData.pbrManaged, physical: !!sm0.isMeshPhysicalMaterial, sheen: sm0.sheen || 0, tile: sm0.userData.pbrTiles ? { dE: sm0.userData.pbrTiles.deltaE, mode: sm0.userData.pbrTiles.recipe.light.mode } : null } : null, blindMat: b0 && b0.m ? { managedM: !!(b0.m.material && b0.m.material.userData.pbrManaged), physicalM: !!(b0.m.material && b0.m.material.isMeshPhysicalMaterial), managedSM: !!(b0.sm.material && b0.sm.material.userData.pbrManaged) } : null }; },
       l2s: function (wall, x, y, z) { WG[wall].updateMatrixWorld(); var q = L2W(wall, x, y, z).clone().project(cam), r = stage.getBoundingClientRect(); return { x: r.left + (q.x * 0.5 + 0.5) * r.width, y: r.top + (-q.y * 0.5 + 0.5) * r.height }; } };
   }
   DEF = pack(true);
