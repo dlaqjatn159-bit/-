@@ -1,5 +1,5 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261457';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
-// light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO (426·427번 · 문서 #1014 2·3단계)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261458';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+// light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
 //  - 스텐실=0(방 불투명 면)에만 곱해 창밖 3D 풍경과 Layer 5 광학 속지에는 절대 침범하지 않는다.
@@ -539,8 +539,8 @@
       var cam = ctx.cam;
       renderer.getDrawingBufferSize(gtao.dbSize);
       var dbW = Math.max(1, ctx.width || gtao.dbSize.x), dbH = Math.max(1, ctx.height || gtao.dbSize.y);
-      var scale = highQuality ? 0.65 : (IS_TABLET ? 0.50 : 0.55);
-      var maxW = highQuality ? 1280 : 768, maxH = highQuality ? 800 : 512;
+      var scale = highQuality ? 0.55 : (IS_TABLET ? 0.50 : 0.55);
+      var maxW = highQuality ? 1500 : 768, maxH = highQuality ? 1000 : 512;
       var aoW = cl(Math.round(dbW * scale), 256, maxW);
       var aoH = cl(Math.round(dbH * scale), 160, maxH);
       ensureGTAO(aoW, aoH);
@@ -693,6 +693,124 @@
       return { roomExp: lastExp.roomExp, outExp: lastExp.outExp, envInt: lastExp.envInt };
     }
 
+    // ─── 428번(문서 #1014 4단계 · 결정 #685): ~3000px 고화질 정적 사진 촬영 ───
+    //  현재 시점의 비율을 유지한 채 최대 3000px(GPU 한계 내 안전 상한)로 4패스 풀품질 렌더:
+    //  그림자 강제 갱신 + 실제 방 반사광 갱신 + 고해상도 속지 배경 + GTAO 강제 최대 품질(UI 꺼짐 무관)
+    //  촬영 직후 임시 고해상도 버퍼를 즉시 해제하고 라이브 해상도로 복원(VRAM 누수 0).
+    var photoCount = 0;
+    function captureHighResPhoto(ctx) {
+      var t0 = performance.now();
+      var cam = ctx.cam;
+      var gl = renderer.getContext();
+      var vpLim = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+      var maxVp = vpLim && vpLim.length ? Math.min(vpLim[0], vpLim[1]) : 4096;
+      var maxDim = Math.min(
+        renderer.capabilities.maxTextureSize || 4096,
+        gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096,
+        maxVp || 4096,
+        4096
+      );
+      var reqLong = cl(Math.round(ctx.longEdge || 3000), 640, maxDim);
+      var srcW = Math.max(1, ctx.w || 1280), srcH = Math.max(1, ctx.h || 800);
+      var asp = cl(srcW / srcH, 0.35, 3.0);
+      var outW, outH;
+      if (asp >= 1) {
+        outW = reqLong;
+        outH = Math.max(2, Math.round(reqLong / asp));
+      } else {
+        outH = reqLong;
+        outW = Math.max(2, Math.round(reqLong * asp));
+      }
+      outW -= outW & 1; outH -= outH & 1;
+
+      var hideBak = [];
+      function hideOne(obj) {
+        if (obj && obj.visible) { hideBak.push([obj, true]); obj.visible = false; }
+      }
+      if (ctx.hideObjs && ctx.hideObjs.length) {
+        for (var hi = 0; hi < ctx.hideObjs.length; hi++) hideOne(ctx.hideObjs[hi]);
+      }
+
+      var prevDpr = renderer.getPixelRatio();
+      var prevSize = new THREE.Vector2();
+      renderer.getSize(prevSize);
+      var prevExp = renderer.toneMappingExposure;
+      var prevAC = renderer.autoClear;
+      var prevSm = renderer.shadowMap.needsUpdate;
+      var prevCamAsp = cam.aspect;
+      var prevClearA = renderer.getClearAlpha();
+      renderer.getClearColor(tmpClr);
+      var wasGtaoOn = gtao.enabled;
+
+      var dataUrl = '';
+      try {
+        // 1) 그림자·반사광 최대 품질 강제 갱신
+        renderer.shadowMap.needsUpdate = true;
+        if (ctx.bounceCtx) updateBounceEnv(ctx.bounceCtx, true);
+
+        // 2) 그리기 버퍼만 고해상도로 일시 확대 (CSS 크기 불변 → 화면 번쩍임 없음)
+        renderer.setPixelRatio(1);
+        renderer.setSize(outW, outH, false);
+        cam.aspect = outW / outH;
+        cam.updateProjectionMatrix();
+
+        // 3) 고해상도 속지 광학 배경 + 강제 고품질 GTAO(토글이 꺼져 있어도 사진에는 항상 적용)
+        if (ctx.renderSheerBackdrop) ctx.renderSheerBackdrop(outW, outH, true);
+        bakeGTAO({ cam: cam, width: outW, height: outH, hemDim: ctx.hemDim }, true);
+        if (ctx.onShadowAtten) ctx.onShadowAtten(1.0);
+
+        // 4) 4패스 정식 합성 (ACESFilmic 톤매핑 + sRGB + 하드웨어 MSAA + 스텐실 그대로 적용)
+        var expCfg = getExposure();
+        renderer.toneMappingExposure = expCfg.roomExp;
+        renderer.setRenderTarget(null);
+        renderer.autoClear = false;
+        renderer.setClearColor(0x000000, 0);
+        renderer.clear(true, true, true);
+        cam.layers.set(0);
+        renderer.render(scene, cam);
+        compositeGTAO(1.0);
+        if (ctx.outside && ctx.hasGlass) ctx.outside.render(renderer, cam, expCfg.roomExp, false, expCfg.outExp);
+        renderer.toneMappingExposure = expCfg.roomExp;
+        cam.layers.set(5);
+        renderer.render(scene, cam);
+        cam.layers.set(0);
+
+        // 5) 2D 캔버스로 종이 바탕 합성 후 고화질 JPEG 출력
+        var c2d = document.createElement('canvas');
+        c2d.width = outW; c2d.height = outH;
+        var g2d = c2d.getContext('2d');
+        g2d.fillStyle = ctx.bgHex || '#f7f5f1';
+        g2d.fillRect(0, 0, outW, outH);
+        g2d.drawImage(renderer.domElement, 0, 0, outW, outH);
+        dataUrl = c2d.toDataURL(ctx.mime || 'image/jpeg', ctx.quality != null ? ctx.quality : 0.94);
+        c2d.width = 0; c2d.height = 0;
+        photoCount++;
+      } finally {
+        for (var bi = hideBak.length - 1; bi >= 0; bi--) hideBak[bi][0].visible = hideBak[bi][1];
+        cam.aspect = prevCamAsp;
+        cam.updateProjectionMatrix();
+        renderer.setPixelRatio(prevDpr);
+        renderer.setSize(Math.max(1, prevSize.x), Math.max(1, prevSize.y), false);
+        renderer.setClearColor(tmpClr, prevClearA);
+        renderer.toneMappingExposure = prevExp;
+        renderer.autoClear = prevAC;
+        renderer.shadowMap.needsUpdate = prevSm;
+        // 고해상도 임시 GTAO 리소스 즉시 해제 (꺼져 있었으면 0 유지, 켜져 있었으면 라이브 크기로 깔끔히 재계산)
+        disposeGTAOResources();
+        gtao.enabled = wasGtaoOn;
+        if (ctx.onShadowAtten) ctx.onShadowAtten(0);
+        if (ctx.onRestoreLive) ctx.onRestoreLive();
+      }
+      return {
+        dataUrl: dataUrl,
+        width: outW,
+        height: outH,
+        ms: +(performance.now() - t0).toFixed(1),
+        gtaoApplied: true,
+        photoCount: photoCount
+      };
+    }
+
     function disposeAll() {
       disposeGTAOResources();
       if (envRT) { envRT.dispose(); envRT = null; scene.environment = null; }
@@ -720,6 +838,7 @@
       prepareGTAO: prepareGTAO,
       bakeGTAO: bakeGTAO,
       compositeGTAO: compositeGTAO,
+      captureHighResPhoto: captureHighResPhoto,
       disposeGTAOResources: disposeGTAOResources,
       disposeAll: disposeAll,
       stats: function () {
@@ -739,7 +858,8 @@
           gtaoBakes: gtao.bakes,
           gtaoBakeMs: gtao.lastBakeMs,
           gtaoRes: [gtao.w, gtao.h],
-          gtaoAllocated: !!gtao.depthRT
+          gtaoAllocated: !!gtao.depthRT,
+          photoCount: photoCount
         };
       }
     };
