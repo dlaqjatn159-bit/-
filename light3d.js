@@ -1,11 +1,22 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261456';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
-// light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 (426번 · 문서 #1014 2단계)
-//  가짜 상자 환경맵(rebuildPMREM)과 가짜 채움 빛(roomBounceLight · winSkyLight)을 걷어 내고,
-//  방 가운데에서 실제 방 6면(벽·천장·바닥·가구·커튼·실제 창밖 3D 하늘/풍경)을 찍어 PMREM 반사광을 만든다.
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261457';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+// light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO (426·427번 · 문서 #1014 2·3단계)
+//  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
+//  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
+//  - 스텐실=0(방 불투명 면)에만 곱해 창밖 3D 풍경과 Layer 5 광학 속지에는 절대 침범하지 않는다.
 (function (global) {
   'use strict';
 
+  var GTAO_STORE_KEY = 'redam_room3d_gtao_v1';
+
   function cl(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+  function readGtaoPref() {
+    try { var v = localStorage.getItem(GTAO_STORE_KEY); if (v === '0') return false; } catch (e) {}
+    return true;      // 결정 #684: 기본 켜짐
+  }
+  function saveGtaoPref(on) {
+    try { localStorage.setItem(GTAO_STORE_KEY, on ? '1' : '0'); } catch (e) {}
+  }
 
   function kelvinCol(THREE, k) {
     if (k <= 2850) return new THREE.Color(0xffd7ad);
@@ -24,7 +35,7 @@
       return {
         roomExp: lit ? 1.06 : 1.00,
         outExp: lit ? 0.96 : 0.94,
-        envInt: lit ? 0.88 : cl(0.42 + nl * 0.14, 0.38, 0.62)      // 421·426번: 밤 불 끔 시 창틀·등판 과반사 차단
+        envInt: lit ? 0.88 : cl(0.42 + nl * 0.14, 0.38, 0.62)
       };
     }
     var isSunset = st.skyEl != null && st.skyEl < 14;
@@ -37,10 +48,10 @@
     opts = opts || {};
     var IS_TABLET = !!opts.isTablet;
     var sharedU = opts.sharedU || {};
+    var onNeedRender = typeof opts.onNeedRender === 'function' ? opts.onNeedRender : function () {};
     var shadowRes = 2048;
 
     // ─── 정석 물리 조명 3종 (가짜 채움 빛 roomBounceLight · winSkyLight 완전 삭제) ───
-    //  skyHemi는 실제 방 반사광(CubeCamera→PMREM)을 해치지 않는 최소 안전 바닥 역할만 담당
     var skyHemi = new THREE.HemisphereLight(0xf6f8fc, 0xede9e1, 0.28);
     scene.add(skyHemi);
 
@@ -88,9 +99,7 @@
       }
     }
 
-    function markBounceDirty() {
-      bounceDirty = true;
-    }
+    function markBounceDirty() { bounceDirty = true; }
 
     function markShadowDirty() {
       shadowDirty = true;
@@ -109,7 +118,6 @@
       if (!isNite) {
         var outK = cl(p.out, 0.15, 1.0);
         var wf = p.wxv <= 1 ? 1 - 0.18 * p.wxv : 0.82 - 0.24 * (p.wxv - 1);
-        // 가짜 채움 빛 대신 실제 방 CubeCamera 반사광이 주역 — skyHemi는 부드러운 최소 바닥만
         skyHemi.color.copy(wCol).lerp(new THREE.Color('#eef4fc'), isCloudy ? 0.55 : 0.48);
         skyHemi.groundColor.copy(fCol).lerp(wCol, 0.65);
         skyHemi.intensity = (0.34 + 0.36 * pass) * outK * wf;
@@ -164,7 +172,6 @@
       renderer.toneMappingExposure = lastExp.roomExp;
       if ('environmentIntensity' in scene) scene.environmentIntensity = lastExp.envInt;
 
-      // 빛/색/날씨/등 조건이 바뀌면 방 안 반사광 재촬영 예약
       var sig = [
         wHex, fHex, isNite ? 1 : 0, isCloudy ? 1 : 0,
         Math.round((p.out || 0) * 20), Math.round(pass * 20),
@@ -179,7 +186,6 @@
       }
     }
 
-    // 실제 방 6면 CubeCamera 촬영 → PMREM 굽기 (드래그 중에는 건너뛰고 손 뗀 뒤 1회)
     function updateBounceEnv(ctx, force) {
       if (!force && (!bounceDirty || dragging)) return false;
       ensureCube();
@@ -193,7 +199,6 @@
       var outside = ctx && ctx.outside;
       var hasGlass = !!(ctx && ctx.hasGlass);
 
-      // 1) 잘려 있던 네 벽 · 천장 강제 복원 + UI/치수선/선택선 숨김
       var visBak = [];
       function setVis(obj, v) { if (!obj || obj.visible === v) return; visBak.push([obj, obj.visible]); obj.visible = v; }
       for (var wi = 0; wi < walls.length; wi++) {
@@ -207,12 +212,10 @@
       if (ctx.hideObjs) {
         for (var hi = 0; hi < ctx.hideObjs.length; hi++) setVis(ctx.hideObjs[hi], false);
       }
-      // 가구 선택 테두리(Line) 임시 숨김
       if (ctx.furRoot) {
         ctx.furRoot.traverse(function (o) { if (o.isLine && o.visible) setVis(o, false); });
       }
 
-      // 2) 촬영 상태 백업(밝기 발산 방지: environment=null, 선형 HDR NoToneMapping, 속지 스크린블러 끔)
       var prevEnv = scene.environment;
       var prevTM = renderer.toneMapping;
       var prevExp = renderer.toneMappingExposure;
@@ -226,13 +229,11 @@
       if (sharedU.uSheerOptOn) sharedU.uSheerOptOn.value = 0.0;
       renderer.shadowMap.needsUpdate = false;
       renderer.toneMapping = THREE.NoToneMapping;
-      // 밤 불 끔 시 큐브맵 배경/노출을 어둡게 유지해 421번 정합 보장
       var isNite = !!(lastSyncArgs && lastSyncArgs.isNight);
       var hasLit = !!(lastSyncArgs && (lastSyncArgs.onv > 0.02 || lastSyncArgs.covev > 0.02));
       var cubeOutExp = isNite ? (hasLit ? 0.85 : 0.65) : cl(lastExp.outExp * 1.28, 0.90, 1.45);
       var bgClear = isNite ? 0x070a10 : 0xdad5cc;
 
-      // 3) 방 정가운데에서 6면(방 불투명 + 창밖 스텐실 + Layer 5 속지/유리) 촬영
       cubeCam.position.set(0, Math.max(0.5, H * 0.5), 0);
       cubeCam.updateMatrixWorld(true);
       renderer.autoClear = false;
@@ -249,13 +250,11 @@
         fc.layers.set(0);
       }
 
-      // 4) PMREM 굽기
       renderer.setRenderTarget(null);
       var nextRT = pmrem.fromCubemap(cubeRT.texture);
       if (envRT) envRT.dispose();
       envRT = nextRT;
 
-      // 5) 원래 상태 복원
       scene.environment = envRT.texture;
       if ('environmentIntensity' in scene) scene.environmentIntensity = lastExp.envInt;
       if (sharedU.uSheerOptOn) sharedU.uSheerOptOn.value = prevShOpt;
@@ -268,11 +267,422 @@
       return true;
     }
 
+    // ─── 427번(문서 #1014 3단계 · 결정 #682 · #684): 오프라인 자립형 경량 GTAO ───
+    //  움직임 중 비용 0ms → 멈춘 뒤 200ms 후 1회 베이크 → 260ms 스르르 페이드인 → 정지(재렌더 0회)
+    //  스텐실=0(방 불투명 면)에만 곱하기 합성해 창밖 3D 풍경 및 Layer 5 광학 속지 비침범 보장
+    var gtao = {
+      enabled: readGtaoPref(),
+      delayMs: 200,
+      fadeMs: 260,
+      strength: 0.82,
+      timer: 0,
+      needBake: false,
+      baked: false,
+      alpha: 0,
+      fadeT0: 0,
+      lastSig: '',
+      bakes: 0,
+      lastBakeMs: 0,
+      w: 0, h: 0,
+      depthRT: null, aoRT: null, blurRT: null, finalRT: null,
+      quadScene: null, quadCam: null, quadMesh: null, quadGeo: null,
+      depthMat: null, aoMat: null, blurMat: null, compMat: null,
+      invProj: new THREE.Matrix4(),
+      dbSize: new THREE.Vector2()
+    };
+
+    function disposeGTAOResources() {
+      if (gtao.timer) { clearTimeout(gtao.timer); gtao.timer = 0; }
+      ['depthRT', 'aoRT', 'blurRT', 'finalRT'].forEach(function (k) {
+        if (gtao[k]) {
+          if (gtao[k].depthTexture) gtao[k].depthTexture.dispose();
+          gtao[k].dispose();
+          gtao[k] = null;
+        }
+      });
+      if (gtao.quadGeo) { gtao.quadGeo.dispose(); gtao.quadGeo = null; }
+      if (gtao.depthMat) { gtao.depthMat.dispose(); gtao.depthMat = null; }
+      if (gtao.aoMat) { gtao.aoMat.dispose(); gtao.aoMat = null; }
+      if (gtao.blurMat) { gtao.blurMat.dispose(); gtao.blurMat = null; }
+      if (gtao.compMat) { gtao.compMat.dispose(); gtao.compMat = null; }
+      gtao.quadScene = gtao.quadCam = gtao.quadMesh = null;
+      gtao.w = gtao.h = 0;
+      gtao.baked = false; gtao.needBake = false; gtao.alpha = 0; gtao.lastSig = '';
+    }
+
+    function ensureGTAO(targetW, targetH) {
+      if (!gtao.quadScene) {
+        gtao.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        gtao.quadScene = new THREE.Scene();
+        gtao.quadGeo = new THREE.PlaneGeometry(2, 2);
+        gtao.depthMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: true, side: THREE.DoubleSide });
+
+        var quadVS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+
+        // 8방향 × 3스텝 Horizon-based GTAO (min-diff 법선으로 모서리 아티팩트 차단, 원경/창 구멍 1.0)
+        gtao.aoMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uDepth: { value: null },
+            uInvProj: { value: new THREE.Matrix4() },
+            uInvRes: { value: new THREE.Vector2(1 / 512, 1 / 320) },
+            uProjScale: { value: 300.0 },
+            uRadius: { value: 0.68 },
+            uBias: { value: 0.018 }
+          },
+          vertexShader: quadVS,
+          fragmentShader: [
+            'uniform sampler2D uDepth;',
+            'uniform mat4 uInvProj;',
+            'uniform vec2 uInvRes;',
+            'uniform float uProjScale;',
+            'uniform float uRadius;',
+            'uniform float uBias;',
+            'varying vec2 vUv;',
+            'vec3 getVP(vec2 uv) {',
+            '  float d = texture2D(uDepth, uv).r;',
+            '  vec4 p = uInvProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);',
+            '  return p.xyz / p.w;',
+            '}',
+            'float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }',
+            'void main() {',
+            '  float d0 = texture2D(uDepth, vUv).r;',
+            '  if (d0 >= 0.99995) { gl_FragColor = vec4(1.0); return; }',
+            '  vec3 P = getVP(vUv);',
+            '  vec3 Pl = getVP(clamp(vUv - vec2(uInvRes.x, 0.0), 0.001, 0.999));',
+            '  vec3 Pr = getVP(clamp(vUv + vec2(uInvRes.x, 0.0), 0.001, 0.999));',
+            '  vec3 Pb = getVP(clamp(vUv - vec2(0.0, uInvRes.y), 0.001, 0.999));',
+            '  vec3 Pt = getVP(clamp(vUv + vec2(0.0, uInvRes.y), 0.001, 0.999));',
+            '  vec3 dPx = abs(Pr.z - P.z) < abs(P.z - Pl.z) ? (Pr - P) : (P - Pl);',
+            '  vec3 dPy = abs(Pt.z - P.z) < abs(P.z - Pb.z) ? (Pt - P) : (P - Pb);',
+            '  vec3 N = normalize(cross(dPx, dPy));',
+            '  float pxRad = clamp(uRadius * uProjScale / max(0.35, -P.z), 5.0, 46.0);',
+            '  float ang0 = ign(gl_FragCoord.xy) * 6.2831853;',
+            '  float occ = 0.0;',
+            '  for (int i = 0; i < 8; i++) {',
+            '    float a = ang0 + float(i) * 0.78539816;',
+            '    vec2 dir = vec2(cos(a), sin(a)) * uInvRes;',
+            '    float maxH = 0.0;',
+            '    for (int s = 1; s <= 3; s++) {',
+            '      float frac = (float(s) - 0.35) / 3.0;',
+            '      vec2 suv = vUv + dir * (pxRad * frac);',
+            '      if (suv.x < 0.002 || suv.x > 0.998 || suv.y < 0.002 || suv.y > 0.998) continue;',
+            '      float sd = texture2D(uDepth, suv).r;',
+            '      if (sd >= 0.99995) continue;',
+            '      vec3 S = getVP(suv);',
+            '      vec3 diff = S - P;',
+            '      float dist2 = dot(diff, diff);',
+            '      if (dist2 < 0.0001 || dist2 > uRadius * uRadius * 1.45) continue;',
+            '      float dist = sqrt(dist2);',
+            '      float elev = (dot(diff, N) - uBias) / dist;',
+            '      float fall = 1.0 - clamp(dist / uRadius, 0.0, 1.0);',
+            '      maxH = max(maxH, clamp(elev, 0.0, 1.0) * fall * (1.25 - 0.25 * fall));',
+            '    }',
+            '    occ += maxH;',
+            '  }',
+            '  float ao = 1.0 - (occ / 8.0) * 1.45;',
+            '  ao = clamp(pow(clamp(ao, 0.0, 1.0), 1.35), 0.36, 1.0);',
+            '  gl_FragColor = vec4(ao, ao, ao, 1.0);',
+            '}'
+          ].join('\n'),
+          depthTest: false, depthWrite: false, toneMapped: false
+        });
+
+        // 깊이 인식 양방향 블러(Bilateral Blur) — 가구·창틀 윤곽 보존
+        gtao.blurMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uTex: { value: null },
+            uDepth: { value: null },
+            uDir: { value: new THREE.Vector2(1 / 512, 0) },
+            uInvProj: { value: new THREE.Matrix4() }
+          },
+          vertexShader: quadVS,
+          fragmentShader: [
+            'uniform sampler2D uTex;',
+            'uniform sampler2D uDepth;',
+            'uniform vec2 uDir;',
+            'uniform mat4 uInvProj;',
+            'varying vec2 vUv;',
+            'float viewZ(vec2 uv) {',
+            '  float d = texture2D(uDepth, uv).r;',
+            '  vec4 p = uInvProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);',
+            '  return p.z / p.w;',
+            '}',
+            'void main() {',
+            '  float d0 = texture2D(uDepth, vUv).r;',
+            '  if (d0 >= 0.99995) { gl_FragColor = vec4(1.0); return; }',
+            '  float z0 = viewZ(vUv);',
+            '  float c = texture2D(uTex, vUv).r;',
+            '  float sum = c * 0.28, wsum = 0.28;',
+            '  float wts[3]; wts[0] = 0.22; wts[1] = 0.10; wts[2] = 0.04;',
+            '  for (int i = 1; i <= 3; i++) {',
+            '    float k = float(i);',
+            '    vec2 u1 = clamp(vUv + uDir * k, 0.002, 0.998);',
+            '    vec2 u2 = clamp(vUv - uDir * k, 0.002, 0.998);',
+            '    float dz1 = abs(viewZ(u1) - z0), dz2 = abs(viewZ(u2) - z0);',
+            '    float g1 = wts[i - 1] * exp(-dz1 * dz1 * 280.0);',
+            '    float g2 = wts[i - 1] * exp(-dz2 * dz2 * 280.0);',
+            '    sum += texture2D(uTex, u1).r * g1 + texture2D(uTex, u2).r * g2;',
+            '    wsum += g1 + g2;',
+            '  }',
+            '  float outAo = sum / max(0.001, wsum);',
+            '  gl_FragColor = vec4(outAo, outAo, outAo, 1.0);',
+            '}'
+          ].join('\n'),
+          depthTest: false, depthWrite: false, toneMapped: false
+        });
+
+        // 스텐실=0(방 불투명 면)에만 곱하기 합성 — 창 구멍(스텐실≠0) 100% 비침범
+        gtao.compMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uAO: { value: null },
+            uAlpha: { value: 0.0 },
+            uStrength: { value: gtao.strength }
+          },
+          vertexShader: quadVS,
+          fragmentShader: [
+            'uniform sampler2D uAO;',
+            'uniform float uAlpha;',
+            'uniform float uStrength;',
+            'varying vec2 vUv;',
+            'void main() {',
+            '  float ao = texture2D(uAO, vUv).r;',
+            '  float k = mix(1.0, ao, clamp(uAlpha * uStrength, 0.0, 1.0));',
+            '  gl_FragColor = vec4(k, k, k, 1.0);',
+            '}'
+          ].join('\n'),
+          transparent: true,
+          blending: THREE.CustomBlending,
+          blendEquation: THREE.AddEquation,
+          blendSrc: THREE.DstColorFactor,
+          blendDst: THREE.ZeroFactor,
+          blendSrcAlpha: THREE.ZeroFactor,
+          blendDstAlpha: THREE.OneFactor,
+          depthTest: false,
+          depthWrite: false,
+          toneMapped: false,
+          stencilWrite: true,
+          stencilRef: 0,
+          stencilFunc: THREE.EqualStencilFunc,
+          stencilFuncMask: 0xff,
+          stencilWriteMask: 0x00,
+          stencilZPass: THREE.KeepStencilOp,
+          stencilFail: THREE.KeepStencilOp,
+          stencilZFail: THREE.KeepStencilOp
+        });
+
+        gtao.quadMesh = new THREE.Mesh(gtao.quadGeo, gtao.aoMat);
+        gtao.quadMesh.frustumCulled = false;
+        gtao.quadScene.add(gtao.quadMesh);
+      }
+
+      if (!gtao.depthRT || gtao.w !== targetW || gtao.h !== targetH) {
+        ['depthRT', 'aoRT', 'blurRT', 'finalRT'].forEach(function (k) {
+          if (gtao[k]) {
+            if (gtao[k].depthTexture) gtao[k].depthTexture.dispose();
+            gtao[k].dispose();
+            gtao[k] = null;
+          }
+        });
+        var dt = new THREE.DepthTexture(targetW, targetH);
+        dt.type = THREE.UnsignedIntType;
+        dt.format = THREE.DepthFormat;
+        gtao.depthRT = new THREE.WebGLRenderTarget(targetW, targetH, {
+          depthBuffer: true, stencilBuffer: false, depthTexture: dt,
+          minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter
+        });
+        var rtOpts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, depthBuffer: false, stencilBuffer: false };
+        gtao.aoRT = new THREE.WebGLRenderTarget(targetW, targetH, rtOpts);
+        gtao.blurRT = new THREE.WebGLRenderTarget(targetW, targetH, rtOpts);
+        gtao.finalRT = new THREE.WebGLRenderTarget(targetW, targetH, rtOpts);
+        gtao.w = targetW; gtao.h = targetH;
+      }
+    }
+
+    function cancelGTAO() {
+      if (gtao.timer) { clearTimeout(gtao.timer); gtao.timer = 0; }
+      gtao.needBake = false;
+      gtao.baked = false;
+      gtao.alpha = 0;
+    }
+
+    function scheduleGTAO() {
+      if (!gtao.enabled) return;
+      if (gtao.timer) clearTimeout(gtao.timer);
+      gtao.timer = setTimeout(function () {
+        gtao.timer = 0;
+        if (!gtao.enabled || dragging) return;
+        gtao.needBake = true;
+        onNeedRender();
+      }, gtao.delayMs);
+    }
+
+    function setGtaoEnabled(on) {
+      var next = !!on;
+      if (gtao.enabled === next) return;
+      gtao.enabled = next;
+      saveGtaoPref(next);
+      if (!next) {
+        disposeGTAOResources();
+        onNeedRender();
+      } else {
+        gtao.lastSig = '';
+        gtao.needBake = true;
+        onNeedRender();
+      }
+    }
+
+    function isGtaoEnabled() { return gtao.enabled; }
+    function getGtaoAlpha() { return gtao.enabled && gtao.baked ? gtao.alpha : 0; }
+
+    function bakeGTAO(ctx, highQuality) {
+      var t0 = performance.now();
+      var cam = ctx.cam;
+      renderer.getDrawingBufferSize(gtao.dbSize);
+      var dbW = Math.max(1, ctx.width || gtao.dbSize.x), dbH = Math.max(1, ctx.height || gtao.dbSize.y);
+      var scale = highQuality ? 0.65 : (IS_TABLET ? 0.50 : 0.55);
+      var maxW = highQuality ? 1280 : 768, maxH = highQuality ? 800 : 512;
+      var aoW = cl(Math.round(dbW * scale), 256, maxW);
+      var aoH = cl(Math.round(dbH * scale), 160, maxH);
+      ensureGTAO(aoW, aoH);
+
+      // 1) 깊이 전용 패스: 방 불투명 면만(그림자 차단판 · 창 스텐실 판 · 투명/depthWrite=false 판 · UI 선 모두 제외)
+      var hid = [];
+      scene.traverse(function (o) {
+        if (!o.visible) return;
+        if (o.isLine || o.isPoints || o.isSprite) { o.visible = false; hid.push(o); return; }
+        if (o.isMesh) {
+          var m = o.material;
+          if (!m || (!Array.isArray(m) && (m.visible === false || m.depthWrite === false || m.colorWrite === false || (m.transparent && m.opacity < 0.85)))) {
+            o.visible = false; hid.push(o);
+          }
+        }
+      });
+      if (ctx.hemDim && ctx.hemDim.visible) { ctx.hemDim.visible = false; hid.push(ctx.hemDim); }
+
+      var prevOvr = scene.overrideMaterial;
+      var prevAC = renderer.autoClear;
+      var prevSm = renderer.shadowMap.needsUpdate;
+      var prevTM = renderer.toneMapping;
+      var prevA = renderer.getClearAlpha();
+      renderer.getClearColor(tmpClr);
+
+      renderer.shadowMap.needsUpdate = false;
+      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.autoClear = true;
+      scene.overrideMaterial = gtao.depthMat;
+      cam.layers.set(0);
+      renderer.setRenderTarget(gtao.depthRT);
+      renderer.clear(true, true, false);
+      renderer.render(scene, cam);
+
+      scene.overrideMaterial = prevOvr;
+      for (var i = hid.length - 1; i >= 0; i--) hid[i].visible = true;
+
+      // 2) Horizon GTAO 계산
+      gtao.invProj.copy(cam.projectionMatrix).invert();
+      var projScale = aoH / (2.0 * Math.tan((cam.fov || 28) * Math.PI / 360));
+      gtao.aoMat.uniforms.uDepth.value = gtao.depthRT.depthTexture;
+      gtao.aoMat.uniforms.uInvProj.value.copy(gtao.invProj);
+      gtao.aoMat.uniforms.uInvRes.value.set(1 / aoW, 1 / aoH);
+      gtao.aoMat.uniforms.uProjScale.value = projScale;
+      gtao.quadMesh.material = gtao.aoMat;
+      renderer.setRenderTarget(gtao.aoRT);
+      renderer.render(gtao.quadScene, gtao.quadCam);
+
+      // 3) 깊이 인식 양방향 블러 (가로 + 세로)
+      gtao.blurMat.uniforms.uDepth.value = gtao.depthRT.depthTexture;
+      gtao.blurMat.uniforms.uInvProj.value.copy(gtao.invProj);
+      gtao.blurMat.uniforms.uTex.value = gtao.aoRT.texture;
+      gtao.blurMat.uniforms.uDir.value.set(1.2 / aoW, 0);
+      gtao.quadMesh.material = gtao.blurMat;
+      renderer.setRenderTarget(gtao.blurRT);
+      renderer.render(gtao.quadScene, gtao.quadCam);
+
+      gtao.blurMat.uniforms.uTex.value = gtao.blurRT.texture;
+      gtao.blurMat.uniforms.uDir.value.set(0, 1.2 / aoH);
+      renderer.setRenderTarget(gtao.finalRT);
+      renderer.render(gtao.quadScene, gtao.quadCam);
+
+      // 4) 복원
+      renderer.setRenderTarget(null);
+      renderer.setClearColor(tmpClr, prevA);
+      renderer.toneMapping = prevTM;
+      renderer.autoClear = prevAC;
+      renderer.shadowMap.needsUpdate = prevSm;
+
+      gtao.baked = true;
+      gtao.needBake = false;
+      gtao.bakes++;
+      gtao.lastBakeMs = +(performance.now() - t0).toFixed(1);
+      return gtao.finalRT.texture;
+    }
+
+    // frame() 시작부에서 호출 — 움직이면 0ms로 걷고 200ms 뒤 예약, 준비되면 1회 베이크 + 260ms 페이드인 진행
+    function prepareGTAO(ctx) {
+      if (!gtao.enabled || ctx.quick) {
+        if (gtao.alpha > 0) gtao.alpha = 0;
+        return { active: false, fading: false, alpha: 0 };
+      }
+      var cam = ctx.cam;
+      var sig = [
+        cam.position.x.toFixed(3), cam.position.y.toFixed(3), cam.position.z.toFixed(3),
+        cam.quaternion.x.toFixed(4), cam.quaternion.y.toFixed(4), cam.quaternion.z.toFixed(4), cam.quaternion.w.toFixed(4),
+        (cam.fov || 28).toFixed(2), ctx.w, ctx.h, bounceRebuilds, ctx.sceneSig || ''
+      ].join('|');
+
+      var moving = dragging || !!ctx.moving;
+      if (moving || sig !== gtao.lastSig) {
+        gtao.lastSig = sig;
+        cancelGTAO();
+        if (!moving) scheduleGTAO();
+        return { active: false, fading: false, alpha: 0 };
+      }
+
+      if (!gtao.baked && !gtao.needBake) {
+        if (!gtao.timer) scheduleGTAO();
+        return { active: false, fading: false, alpha: 0 };
+      }
+
+      if (gtao.needBake) {
+        bakeGTAO(ctx, false);
+        gtao.fadeT0 = ctx.now || performance.now();
+        gtao.alpha = ctx.calm ? 1.0 : 0.02;
+      }
+
+      if (!gtao.baked) return { active: false, fading: false, alpha: 0 };
+
+      if (ctx.calm || gtao.alpha >= 0.999) {
+        gtao.alpha = 1.0;
+        return { active: true, fading: false, alpha: 1.0 };
+      }
+      var elapsed = Math.max(0, (ctx.now || performance.now()) - gtao.fadeT0);
+      var t = cl(elapsed / gtao.fadeMs, 0, 1);
+      gtao.alpha = t * t * (3 - 2 * t);
+      return { active: true, fading: t < 1.0, alpha: gtao.alpha };
+    }
+
+    // 1패스(방 불투명) 직후, 2패스(창밖 3D) 직전에 호출 — 스텐실=0(방 안 불투명 면)에만 구석 그늘 곱하기 합성
+    function compositeGTAO(alphaOverride, strengthOverride) {
+      if (!gtao.baked || !gtao.finalRT || !gtao.compMat) return;
+      var a = alphaOverride != null ? alphaOverride : gtao.alpha;
+      if (a <= 0.002) return;
+      var prevTM = renderer.toneMapping;
+      renderer.toneMapping = THREE.NoToneMapping;
+      gtao.compMat.uniforms.uAO.value = gtao.finalRT.texture;
+      gtao.compMat.uniforms.uAlpha.value = a;
+      gtao.compMat.uniforms.uStrength.value = strengthOverride != null ? strengthOverride : gtao.strength;
+      gtao.quadMesh.material = gtao.compMat;
+      renderer.render(gtao.quadScene, gtao.quadCam);
+      renderer.toneMapping = prevTM;
+    }
+
     function setDragging(flag, onRelease) {
       var was = dragging;
       dragging = !!flag;
+      if (dragging) cancelGTAO();
       if (was && !dragging) {
         if (shadowDirty) { renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
+        scheduleGTAO();
         if (bounceDirty || shadowDirty) {
           if (onRelease) onRelease();
         }
@@ -284,6 +694,7 @@
     }
 
     function disposeAll() {
+      disposeGTAOResources();
       if (envRT) { envRT.dispose(); envRT = null; scene.environment = null; }
       if (cubeRT) { cubeRT.dispose(); cubeRT = null; }
       if (pmrem) { pmrem.dispose(); pmrem = null; }
@@ -303,6 +714,13 @@
       updateBounceEnv: updateBounceEnv,
       setDragging: setDragging,
       getExposure: getExposure,
+      setGtaoEnabled: setGtaoEnabled,
+      isGtaoEnabled: isGtaoEnabled,
+      getGtaoAlpha: getGtaoAlpha,
+      prepareGTAO: prepareGTAO,
+      bakeGTAO: bakeGTAO,
+      compositeGTAO: compositeGTAO,
+      disposeGTAOResources: disposeGTAOResources,
       disposeAll: disposeAll,
       stats: function () {
         return {
@@ -314,7 +732,14 @@
           dragging: dragging,
           roomExp: lastExp.roomExp,
           outExp: lastExp.outExp,
-          envInt: lastExp.envInt
+          envInt: lastExp.envInt,
+          gtaoOn: gtao.enabled,
+          gtaoBaked: gtao.baked,
+          gtaoAlpha: +gtao.alpha.toFixed(3),
+          gtaoBakes: gtao.bakes,
+          gtaoBakeMs: gtao.lastBakeMs,
+          gtaoRes: [gtao.w, gtao.h],
+          gtaoAllocated: !!gtao.depthRT
         };
       }
     };

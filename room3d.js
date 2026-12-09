@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261456';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261457';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -480,6 +480,8 @@
     + LM_UI      // 362번: 조명 구성(전구 옆)
     + '<button type="button" class="lti ltbm off" id="r3d-ltbm" data-ltb="bm" aria-label="조명 밝기 100%" aria-pressed="false" title="색온도 ↔ 밝기 전환"><svg viewBox="0 0 32 32" aria-hidden="true"><circle class="rg-bg" cx="16" cy="16" r="13.5"/><circle class="rg-fg" cx="16" cy="16" r="13.5" stroke-dasharray="84.8 84.8"/></svg><span class="bn">100</span></button>'      // 392번(결정 #641): 원형 다이얼 링 숫자 토글 1개로 색온도·밝기 막대 공유
     + '<div class="ltx off" id="r3d-ltk" data-ltx="k" role="slider" tabindex="0" aria-label="방 조명 빛 색" aria-valuemin="2700" aria-valuemax="6500" aria-valuenow="6500"><i class="tr"><i class="sg" style="background:#F6C98A"></i><i class="sg" style="background:#F4D2A0"></i><i class="sg" style="background:#F7E6CB"></i><i class="sg" style="background:#F7F0E2"></i><i class="sg" style="background:#F2F4F5"></i><i class="sg" style="background:#E4EDFB"></i></i><i class="tk" hidden></i><i class="th"></i></div>'
+    + '<i class="ltsep"></i>'
+    + '<button type="button" class="lti on" id="r3d-ltgtao" data-ltb="gtao" aria-label="구석 그늘" aria-pressed="true" title="구석 그늘 켜고 끄기"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="glow" d="M4.5 7.5L12 12v7.5L4.5 16.5z" stroke="none"/><path d="M4.5 7.5v9l7.5 3 7.5-3v-9M12 4.5v15M4.5 16.5L12 12l7.5 4.5"/></svg></button>'      // 427번(결정 #682 · #684): 구석 그늘(GTAO) 토글
     + SL_UI + '</div>';
   // 378번(결정 #617) · 383번: 가로등 작은 창 — 막대 셋: 좌우 방향(왼쪽에서 ↔ 오른쪽에서) · 빛 높이(아래에서 ↔ 위에서) · 빛 세기(약하게 ↔ 세게)
   var NL_UI = '<div class="nlp" id="r3d-nlp" role="group" aria-label="가로등 빛" hidden>'
@@ -582,14 +584,20 @@
     };      // 418·425번: 속지 광학 투과 + 천 공용 조명 유니폼(mat3d.js와 공유)
     var MAT3D = window.RedamMat3D.create(THREE, renderer, { isTablet: IS_TABLET, patJacqMask: patJacqMask, sharedU: sharedU });      // 425번: 통합 실내 재질 공장
 
-    // ─── 426번(문서 #1014 2단계): 실제 방 CubeCamera→PMREM 반사광 + 단일 노출/조명 제어(light3d.js 위임, 가짜 상자·winSkyLight·roomBounceLight 삭제) ───
-    var LIGHT3D = window.RedamLight3D.create(THREE, renderer, scene, { isTablet: IS_TABLET, sharedU: sharedU });
+    // ─── 426·427번(문서 #1014 2·3단계): 실제 방 반사광 + 단일 노출/조명 + 오프라인 경량 GTAO(light3d.js 위임) ───
+    var LIGHT3D = window.RedamLight3D.create(THREE, renderer, scene, { isTablet: IS_TABLET, sharedU: sharedU, onNeedRender: function () { if (typeof invalidate === 'function') invalidate(); } });
     function syncLights(p) { LIGHT3D.syncLights(p); }
     function setDragging(flag) { LIGHT3D.setDragging(flag, function () { if (typeof invalidate === 'function') invalidate(); }); }
     function markShadowDirty() { LIGHT3D.markShadowDirty(); }
     function markBounceDirty() { LIGHT3D.markBounceDirty(); }
     function updateBounceEnv(ctx, force) { return LIGHT3D.updateBounceEnv(ctx, force); }
     function getExposure() { return LIGHT3D.getExposure(); }
+    function setGtaoEnabled(on) { LIGHT3D.setGtaoEnabled(on); }
+    function isGtaoEnabled() { return LIGHT3D.isGtaoEnabled(); }
+    function getGtaoAlpha() { return LIGHT3D.getGtaoAlpha(); }
+    function prepareGTAO(ctx) { return LIGHT3D.prepareGTAO(ctx); }
+    function bakeGTAO(ctx, hq) { return LIGHT3D.bakeGTAO(ctx, hq); }
+    function compositeGTAO(a, s) { LIGHT3D.compositeGTAO(a, s); }
 
     // 418번: 속지 뒤 장면(3D 샷시·난간·창밖·벽) 오프스크린 캡처 + 저해상도 2단계 가우시안 분리 블러
     var shOpt = { bgRT: null, tmpRT: null, medRT: null, wideRT: null, bScene: null, bCam: null, bMat: null, bGeo: null, bgW: 0, bgH: 0, blW: 0, blH: 0, active: false, maxLvl: 0, dbSize: new THREE.Vector2(), clr: new THREE.Color() };
@@ -703,7 +711,7 @@
       getTiles: MAT3D.getTiles, getWallpaperPBR: MAT3D.getWallpaperPBR, getTapeTex: MAT3D.getTapeTex,
       createMat: MAT3D.createFabricMat, createCombiSheerBandMat: MAT3D.createCombiSheerBandMat,
       arch: MAT3D.arch, createSurfaceMat: MAT3D.createSurfaceMat, floorPBRMaps: MAT3D.floorPBRMaps, floorEnvIntensity: MAT3D.floorEnvIntensity, makeFurnMat: MAT3D.makeFurnMat,
-      syncLights: syncLights, setDragging: setDragging, markShadowDirty: markShadowDirty, markBounceDirty: markBounceDirty, updateBounceEnv: updateBounceEnv, getExposure: getExposure, renderSheerBackdrop: renderSheerBackdrop, disposeAll: disposeAll,
+      syncLights: syncLights, setDragging: setDragging, markShadowDirty: markShadowDirty, markBounceDirty: markBounceDirty, updateBounceEnv: updateBounceEnv, getExposure: getExposure, setGtaoEnabled: setGtaoEnabled, isGtaoEnabled: isGtaoEnabled, getGtaoAlpha: getGtaoAlpha, prepareGTAO: prepareGTAO, bakeGTAO: bakeGTAO, compositeGTAO: compositeGTAO, renderSheerBackdrop: renderSheerBackdrop, disposeAll: disposeAll,
       stats: function () { var ms = MAT3D.stats(), ls = LIGHT3D.stats(); return { tablet: IS_TABLET, dpr: renderer.getPixelRatio(), shadowRes: ls.shadowRes, tiles: ms.tiles, walls: ms.walls, mat3d: ms, light3d: ls, envRebuilds: ls.bounceRebuilds, bounceRebuilds: ls.bounceRebuilds, dragging: ls.dragging, sheerOpt: shOpt.active, sheerBlurLvl: shOpt.maxLvl, sheerBg: [shOpt.bgW, shOpt.bgH] }; }
     };
   })();
@@ -1151,7 +1159,7 @@
     var el = $('lt'); if (!el) return;
     var show = GUEST ? !GUEST.still : (S.step === 'measure' || S.step === 'cur') && !!A.room && !!A.win && SUNK.k > 0.999;      // 361번: 벽 · 바닥 색을 안 재도(나중에 측정) · 공간 짓기에서도 방향을 확인해 빛이 들면(짓기 밖은 늘 1)
     if (el.hidden !== !show) el.hidden = !show; if (!show) { if (TMP) tmOpen(false); return; }      // 380번: 빛 줄이 숨으면 해 작은 창도 닫는다
-    var ng = $('ltng'), dy = $('ltdy'), wx = $('ltwx'), kq = $('ltk'), bm = $('ltbm'), b = $('lton'), cb = $('ltcove'), lon = ltIsOn(), cov = !!LT.cove, nt = isNightNow(), brPct = Math.round(LT.br * 100), brM = LT.km === 'b', sk = slPaintKind(), sig = [nt ? 1 : 0, LT.wx, LT.k, brPct, LT.km, lon, cov, sk, sk ? (sk === 'band' ? C.open.toFixed(4) : C.slit.toFixed(3) + '|' + C.open.toFixed(3)) : '', lmCf(), moNow(), tmNow(), (A.dir || []).join()].join('|');      // 389번 · 390번 · 391번: 밝기 숫자 토글 · 공유 막대
+    var ng = $('ltng'), dy = $('ltdy'), wx = $('ltwx'), kq = $('ltk'), bm = $('ltbm'), b = $('lton'), cb = $('ltcove'), gt = $('ltgtao'), gOn = PBR_OPT.isGtaoEnabled(), lon = ltIsOn(), cov = !!LT.cove, nt = isNightNow(), brPct = Math.round(LT.br * 100), brM = LT.km === 'b', sk = slPaintKind(), sig = [nt ? 1 : 0, LT.wx, LT.k, brPct, LT.km, lon, cov, gOn ? 1 : 0, sk, sk ? (sk === 'band' ? C.open.toFixed(4) : C.slit.toFixed(3) + '|' + C.open.toFixed(3)) : '', lmCf(), moNow(), tmNow(), (A.dir || []).join()].join('|');      // 389·390·391·427번: 밝기 · 구석 그늘 토글
     if (sig === LT.sig) return; LT.sig = sig;
     slPaint(sk);      // 297번
     if (ng) { ng.classList.toggle('on', nt); ng.setAttribute('aria-pressed', String(nt)); }
@@ -1175,6 +1183,7 @@
     }
     b.classList.toggle('on', lon); b.setAttribute('aria-pressed', String(lon));
     if (cb) { cb.hidden = !LMP.ok; cb.classList.toggle('on', cov); cb.setAttribute('aria-pressed', String(cov)); }      // 389번: 커튼박스 간접등 스위치
+    if (gt) { gt.classList.toggle('on', gOn); gt.setAttribute('aria-pressed', String(gOn)); }      // 427번: 구석 그늘 토글 상태
     lmPaint();      // 362번
     tmPaint();      // 380번 · 390번
   }
@@ -2086,7 +2095,8 @@
   var FURLINE = 0.4, furLineMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.42 * FURLINE, depthWrite: false }), furSeamMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.42 * FURLINE * 0.85, depthWrite: false }), furSelSeam = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.6, depthWrite: false }), furBareMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.42, depthWrite: false });
   var GSHTEX = (function () { var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.filter = 'blur(13px)'; g.fillStyle = '#fff'; g.beginPath(); if (g.roundRect) g.roundRect(26, 26, 76, 76, 18); else g.rect(26, 26, 76, 76); g.fill(); return new THREE.CanvasTexture(c); })();
   var GSHGEO = new THREE.PlaneGeometry(1, 1), GSHMATS = {};
-  function gshMat(k) { var key = Math.round(k * 100); if (!GSHMATS[key]) GSHMATS[key] = new THREE.MeshBasicMaterial({ color: INK, alphaMap: GSHTEX, transparent: true, opacity: 0.24 * k, depthWrite: false }); return GSHMATS[key]; }
+  function gshMat(k) { var key = Math.round(k * 100); if (!GSHMATS[key]) { var m = new THREE.MeshBasicMaterial({ color: INK, alphaMap: GSHTEX, transparent: true, opacity: 0.24 * k, depthWrite: false }); m.userData.baseOp = 0.24 * k; GSHMATS[key] = m; } return GSHMATS[key]; }
+  function syncGtaoShadowAtten(a) { var gK = 1 - 0.72 * a, bK = 1 - 0.55 * a, kk; for (kk in GSHMATS) if (GSHMATS[kk]) GSHMATS[kk].opacity = (GSHMATS[kk].userData.baseOp || 0.24) * gK; if (aoBoxMat.visible) { aoBoxMat.opacity *= bK; aoBoxMat.visible = aoBoxMat.opacity > 0.005; } }      // 427번: GTAO 페이드인 시 바닥·박스 가짜 그림자 이중 겹침 감쇠
   function gshAt(w, d, x, z, k) { var m = new THREE.Mesh(GSHGEO, gshMat(k)); m.rotation.x = -Math.PI / 2; m.scale.set(w * 1.1 + 0.1, d * 1.1 + 0.1, 1); m.position.set(x, 0.002, z); m.renderOrder = 1; return m; }
   var modelMat = PBR_OPT.arch('model', MODEL);
   var wallMat = PBR_OPT.arch('wallBody', MODEL);
@@ -5692,6 +5702,9 @@
     var outReady = ensureOutside(), hasGl = GLS.k > 0.001 && WINS.length > 0;
     PBR_OPT.updateBounceEnv({ H: R.H, WALLS: WALLS, WG: WG, ceil: ceil, furRoot: furRoot, hemDim: hemDim, dimW: dimW, dimD: dimD, outside: outReady, hasGlass: hasGl }, !!QUICK);      // 426번: 실제 방 6면 CubeCamera→PMREM 반사광
     PBR_OPT.renderSheerBackdrop({ POOL: POOL, furRoot: furRoot, hemDim: hemDim, scene: scene, cam: cam, outside: outReady, hasGlass: hasGl });      // 418·420번: 속지 뒤 3D 샷시·난간·창밖 무대 세트 통째 흐림 패스
+    var gtaoSceneSig = [C.open.toFixed(3), C.sopen.toFixed(3), C.slit.toFixed(3), S.items.length, S.hideFur, kindNow(), V.t.toFixed(2), RISE.k.toFixed(2)].join('|');
+    var gtaoSt = PBR_OPT.prepareGTAO({ cam: cam, now: now, w: SW, h: SH, quick: !!QUICK, calm: !!CALM, moving: tweens.length > 0 || !!LT.flow || !!(drag && drag.type === 'look'), hemDim: hemDim, sceneSig: gtaoSceneSig });      // 427번: 정지 200ms 뒤 1장 베이크 · 260ms 페이드인
+    syncGtaoShadowAtten(gtaoSt.alpha);
     var expCfg = PBR_OPT.getExposure(), prevExp = expCfg.roomExp;
     renderer.toneMappingExposure = prevExp;
     renderer.setRenderTarget(null);
@@ -5700,13 +5713,14 @@
     renderer.clear(true, true, true);
     cam.layers.set(0);
     renderer.render(scene, cam);      // 1패스: 방(불투명) + 3D 샷시 + 창 구멍 스텐실 1 + 3D 난간·처마
+    if (gtaoSt.active) PBR_OPT.compositeGTAO(gtaoSt.alpha);      // 1.5패스(427번): 스텐실=0(방 불투명 면)에만 구석 그늘 곱하기 합성
     if (outReady && hasGl) outReady.render(renderer, cam, prevExp, false, expCfg.outExp);      // 2패스: 바깥 무대 세트(스텐실 1 안쪽만, 단일 노출 기준 연동)
     renderer.toneMappingExposure = prevExp;
     cam.layers.set(5);
     renderer.render(scene, cam);      // 3패스: 유리 프레넬 반사 + 콤비 쉬어 띠 + 비침 롤 + 광학 속지
     cam.layers.set(0);
     renderer.autoClear = true;
-    if (tweens.length) invalidate();
+    if (tweens.length || gtaoSt.fading) invalidate();
   }
 
   // ───── 누르기 · 끌기 ─────
@@ -6242,6 +6256,7 @@
       else if (k === 'wx') ltWxNext();
       else if (k === 'min') tmGoTo(moNow(), LTN_HR, true);
       else if (k === 'max') tmGoTo(moNow(), ltDayHr(), true);
+      else if (k === 'gtao') { PBR_OPT.setGtaoEnabled(!PBR_OPT.isGtaoEnabled()); LT.sig = ''; ltPaint(); }      // 427번: 구석 그늘 켜고 끄기
       return;
     }
     if (e.target.closest('[data-ltx]')) return;
@@ -6689,7 +6704,7 @@
       furn3d: function () { return { ready: !!window.RedamFurn3D, active3d: S.items.filter(function (x) { return !!x.is3d; }).length, total: S.items.length, textures: PBR_OPT.mat3d.furnTexturesLoaded() }; },      // 409·425번 시험용
       ltB: function () { if (kindNow() !== 'blind') return null; var fb = ltFaceB(), bb = BB(), lk = ltLeaks(WINS[bb.j], bb), q = fb.slat ? ltSlat(ltSlatPh(), fb.kn) : null; return { kn: fb.kn, dark: fb.dark, face: fb.face, low: fb.low, pass: ltPassB(), leak: [lk.l, lk.r, lk.b], zo: bb.zo, inBox: bb.inBox, el: LT.el, slat: q, combi: fb.band ? combiPhase(bb) : null }; },
       lt: function () { return { out: LT.out, tg: LT.tg, mo: moNow(), mov: moDraw(), hr: tmNow(), hrv: hrDraw(), wx: LT.wx, wxv: LT.wxv, flowing: !!LT.flow, night: isNightNow(), on: ltIsOn(), onv: LT.onv, br: LT.br, brv: LT.brv, km: LT.km, cf: lmCf(), cove: !!LT.cove, covev: LT.covev, lmpOn: LMP.on, lmpN: LMP.on ? (LMP.mainE.length + LMP.coveE.length) : 0, mainN: LMP.mainE.length, coveN: LMP.coveE.length, touched: LT.touched, rate: LAYER.drape && LAYER.drape.hex && (kindNow() === 'double' || kindNow() === 'drape') ? 1 - ltDT(0) : null, k: LTK[LT.k], mul: ltMul(), pass: LT.pv, room: ltIn(), back: ltBack(), sun: ltSun(), skyEl: sunSky()[1], sunC: SUN.c.slice(), sunTCount: 0 }; }, ltSet: function (o) { if (o.el != null) { LT.el = clamp(+o.el, 5, 80); blindsGeo(); } if (o.on != null) { LT.on = !!o.on; LT.touched = true; } if (o.cf != null) { LT.cf = clamp(Math.round(+o.cf), 0, 4); LT.dirty = true; } if (o.cove != null) { LT.cove = !!o.cove; LT.dirty = true; } if (o.k != null) LT.k = clamp(o.k, 0, 5); if (o.br != null) { LT.br = LT.brv = clamp(Math.round(+o.br * 100) / 100, LTBR_MIN, LTBR_MAX); LT.dirty = true; } if (o.km != null) LT.km = o.km === 'b' ? 'b' : 'k'; if (o.wx != null) { LT.wx = LT.wxv = clamp(Math.round(+o.wx), 0, 2); LT.dirty = true; } if (o.mo != null) { LT.mo = clamp(Math.round(+o.mo), 1, 12); LT.dirty = true; } if (o.hr != null) { LT.hr = clamp(Math.round(+o.hr * 2) / 2, 0, 23.5); LT.dirty = true; if (!isNightAt(moNow(), LT.hr)) LT.dayHr = LT.hr; } if (o.flow) { tmGoTo(moNow(), tmNow(), false); return; } if (o.out != null && o.hr == null && o.wx == null) { LT.flow = null; LT.tg = LT.out = clamp(o.out, 0, 1); S.night = LT.tg <= NIGHT; LT.sig = ''; render(false); ltPaint(); return; } LT.tg = ltOutAt(moNow(), tmNow(), LT.wx); S.night = isNightNow(); LT.sig = ''; ltSnap(); ltPaint(); }, slit: function (v) { C.slit = v; slitGo(); }, snap: function () { return snapShot(); }, openTo: function (v, sv) { C.open = clamp(v, 0, 1); if (sv != null) C.sopen = clamp(sv, 0, 1); LT.snap = true; openGeo(); syncOpen(); paintUI(); LT.snap = false; },
-      slv: function () { return SLV; }, hemv: function () { return [HEMV, DHEMV]; }, lampv: function () { return LAMPV.slice(); }, setSpill: function (v) { LTSP = clamp(+v, 0, 1.5); ltAll(); invalidate(); }, undo: undo, undoN: function () { return UNDO.length; }, surfs: SURFS,
+      slv: function () { return SLV; }, hemv: function () { return [HEMV, DHEMV]; }, lampv: function () { return LAMPV.slice(); }, setSpill: function (v) { LTSP = clamp(+v, 0, 1.5); ltAll(); invalidate(); }, gtao: function () { return PBR_OPT.light3d.stats(); }, setGtao: function (on) { PBR_OPT.setGtaoEnabled(on); LT.sig = ''; ltPaint(); }, isIdle: function () { return !raf && !tweens.length; }, undo: undo, undoN: function () { return UNDO.length; }, surfs: SURFS,
       camY: function () { return cam.position.y; }, setEyeH: setEyeH, runners: function (gi) { var st = POOL['c' + (gi || 0)]; return st ? { d: st.dr && st.dr.u ? Array.from(st.dr.u) : null, s: st.sr && st.sr.u ? Array.from(st.sr.u) : null } : null; }, curVis: function (gi) { var st = POOL['c' + (gi || 0)]; return st ? { l: st.l.m.visible, r: st.r.m.visible, sh: st.sh.visible, gl: st.gl.visible, gr: st.gr.visible } : null; },
       pbr: function () { var s0 = POOL.c0, b0 = POOL.b0, dm = s0 && s0.l && s0.l.m.material, sm0 = s0 && s0.sh && s0.sh.material; return { engine: PBR_OPT.stats(), drapeMat: dm && dm.userData ? { managed: !!dm.userData.pbrManaged, physical: !!dm.isMeshPhysicalMaterial, sheen: dm.sheen || 0, sheenRoughness: dm.sheenRoughness || 0, tile: dm.userData.pbrTiles ? { dE: dm.userData.pbrTiles.deltaE, mean: dm.userData.pbrTiles.meanHex, target: dm.userData.pbrTiles.targetHex } : null } : null, sheerMat: sm0 && sm0.userData ? { managed: !!sm0.userData.pbrManaged, physical: !!sm0.isMeshPhysicalMaterial, sheen: sm0.sheen || 0, tile: sm0.userData.pbrTiles ? { dE: sm0.userData.pbrTiles.deltaE, mode: sm0.userData.pbrTiles.recipe.light.mode } : null } : null, blindMat: b0 && b0.m ? { managedM: !!(b0.m.material && b0.m.material.userData.pbrManaged), physicalM: !!(b0.m.material && b0.m.material.isMeshPhysicalMaterial), managedSM: !!(b0.sm.material && b0.sm.material.userData.pbrManaged) } : null }; },
       l2s: function (wall, x, y, z) { WG[wall].updateMatrixWorld(); var q = L2W(wall, x, y, z).clone().project(cam), r = stage.getBoundingClientRect(); return { x: r.left + (q.x * 0.5 + 0.5) * r.width, y: r.top + (-q.y * 0.5 + 0.5) * r.height }; } };
