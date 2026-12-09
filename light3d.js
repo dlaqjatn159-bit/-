@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261458';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -6,13 +6,13 @@
 (function (global) {
   'use strict';
 
-  var GTAO_STORE_KEY = 'redam_room3d_gtao_v1';
+  var GTAO_STORE_KEY = 'redam_room3d_gtao_v2';      // 429번: 새 이름 — 예전에 켜 둔 기기도 모두 꺼짐에서 다시 시작
 
   function cl(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
   function readGtaoPref() {
-    try { var v = localStorage.getItem(GTAO_STORE_KEY); if (v === '0') return false; } catch (e) {}
-    return true;      // 결정 #684: 기본 켜짐
+    try { var v = localStorage.getItem(GTAO_STORE_KEY); if (v === '1') return true; } catch (e) {}
+    return false;      // 429번: 기본 꺼짐(12-09 사장님 — 구석 그늘을 손볼 때까지, AI 할 일 #275)
   }
   function saveGtaoPref(on) {
     try { localStorage.setItem(GTAO_STORE_KEY, on ? '1' : '0'); } catch (e) {}
@@ -741,6 +741,7 @@
       var prevClearA = renderer.getClearAlpha();
       renderer.getClearColor(tmpClr);
       var wasGtaoOn = gtao.enabled;
+      var photoGtao = wasGtaoOn;      // 429번
 
       var dataUrl = '';
       try {
@@ -754,10 +755,12 @@
         cam.aspect = outW / outH;
         cam.updateProjectionMatrix();
 
-        // 3) 고해상도 속지 광학 배경 + 강제 고품질 GTAO(토글이 꺼져 있어도 사진에는 항상 적용)
+        // 3) 고해상도 속지 광학 배경 + 고품질 GTAO — 429번: 사진도 화면의 구석 그늘 단추를 따름(꺼져 있으면 사진에도 안 넣음)
         if (ctx.renderSheerBackdrop) ctx.renderSheerBackdrop(outW, outH, true);
-        bakeGTAO({ cam: cam, width: outW, height: outH, hemDim: ctx.hemDim }, true);
-        if (ctx.onShadowAtten) ctx.onShadowAtten(1.0);
+        if (photoGtao) {
+          bakeGTAO({ cam: cam, width: outW, height: outH, hemDim: ctx.hemDim }, true);
+          if (ctx.onShadowAtten) ctx.onShadowAtten(1.0);
+        }
 
         // 4) 4패스 정식 합성 (ACESFilmic 톤매핑 + sRGB + 하드웨어 MSAA + 스텐실 그대로 적용)
         var expCfg = getExposure();
@@ -768,7 +771,7 @@
         renderer.clear(true, true, true);
         cam.layers.set(0);
         renderer.render(scene, cam);
-        compositeGTAO(1.0);
+        if (photoGtao) compositeGTAO(1.0);
         if (ctx.outside && ctx.hasGlass) ctx.outside.render(renderer, cam, expCfg.roomExp, false, expCfg.outExp);
         renderer.toneMappingExposure = expCfg.roomExp;
         cam.layers.set(5);
@@ -806,7 +809,7 @@
         width: outW,
         height: outH,
         ms: +(performance.now() - t0).toFixed(1),
-        gtaoApplied: true,
+        gtaoApplied: photoGtao,
         photoCount: photoCount
       };
     }
