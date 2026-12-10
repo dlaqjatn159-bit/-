@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['furn3d.js']='20261464';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['furn3d.js']='20261465';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // furn3d.js — 입체 방 고도화 2·4단계(409번 · 411번 · 결정 #670): 전체 15종(41개 모양) 3D 가구·가전 정밀 조형 + 실시간 3D 구석 그림자(AO) + 5종 공용 PBR 재질
 //  좌표계(room3d.js와 동일): X = 폭(-w/2..+w/2), Y = 높이(바닥 0..+h), Z = 앞뒤(등/벽쪽 -d/2, 앞/사람쪽 +d/2), 단위 m
 (function (global) {
@@ -87,18 +87,39 @@
     return geo;
   }
 
+  // 436번: 이음매 그늘 잇기 — 상자 면마다 따로 계산되던 그늘 방향을, 같은 자리 꼭짓점끼리 꺾임이 creaseDeg보다 작으면 평균(UV는 그대로)
+  function smoothByPos(geo, creaseDeg) {
+    var pos = geo.attributes.position, nrm = geo.attributes.normal; if (!pos || !nrm) return geo;
+    var cosT = Math.cos((creaseDeg || 60) * Math.PI / 180), q = 1e4, map = {}, i, k, n = pos.count;
+    for (i = 0; i < n; i++) { k = Math.round(pos.getX(i) * q) + '_' + Math.round(pos.getY(i) * q) + '_' + Math.round(pos.getZ(i) * q); (map[k] || (map[k] = [])).push(i); }
+    var src = new Float32Array(nrm.array), out = new Float32Array(n * 3);
+    for (k in map) {
+      var g = map[k];
+      for (var a = 0; a < g.length; a++) {
+        var ia = g[a], ax = src[ia * 3], ay = src[ia * 3 + 1], az = src[ia * 3 + 2], sx = 0, sy = 0, sz = 0;
+        for (var b = 0; b < g.length; b++) {
+          var ib = g[b], bx = src[ib * 3], by = src[ib * 3 + 1], bz = src[ib * 3 + 2];
+          if (ax * bx + ay * by + az * bz >= cosT) { sx += bx; sy += by; sz += bz; }
+        }
+        var l = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1; out[ia * 3] = sx / l; out[ia * 3 + 1] = sy / l; out[ia * 3 + 2] = sz / l;
+      }
+    }
+    nrm.array.set(out); nrm.needsUpdate = true;
+    return geo;
+  }
+
   // ───── 고급 조형 프리미티브 ─────
   function mkBevelBox(THREE, sx, sy, sz, bevel, segs) {
     sx = Math.max(0.006, sx); sy = Math.max(0.006, sy); sz = Math.max(0.006, sz);
     var r = Math.min(bevel || 0.012, sx * 0.36, sy * 0.36, sz * 0.36);
-    var bSeg = segs || 2;
+    var bSeg = Math.max(3, segs || 2);      // 436번: 깎은 단을 최소 3으로
     var iw = Math.max(0.002, sx - 2 * r), ih = Math.max(0.002, sy - 2 * r), id = Math.max(0.002, sz - 2 * r);
     var sh = new THREE.Shape(), hw = iw * 0.5, hh = ih * 0.5;
     sh.moveTo(-hw, -hh); sh.lineTo(hw, -hh); sh.lineTo(hw, hh); sh.lineTo(-hw, hh); sh.closePath();
     var g = new THREE.ExtrudeGeometry(sh, { depth: id, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: bSeg, curveSegments: 4 });
     g.translate(0, 0, -id * 0.5);
     g.computeVertexNormals();
-    return applyBoxUV(g);
+    return smoothByPos(applyBoxUV(g), 50);      // 436번
   }
 
   // 411번: 둥근 모서리 수직 기둥 (에어컨 · 공기청정기 큐브 등 라운드 코너 바디)
@@ -115,16 +136,17 @@
     g.rotateX(Math.PI * 0.5);
     g.translate(0, (sy - 2 * bv) * 0.5, 0);
     g.computeVertexNormals();
-    return applyBoxUV(g);
+    return smoothByPos(applyBoxUV(g), 50);      // 436번
   }
 
   // 유기적 소파 방석 · 등받이 · 헤드보드 쿠션 (슈퍼엘립소이드 + 크라운 팽창 + 위쪽 테이퍼 + 미세 천 주름)
   function mkCushion(THREE, sx, sy, sz, o) {
     o = o || {};
-    var segX = o.segX || 10, segY = o.segY || 6, segZ = o.segZ || 8;
+    var segX = Math.round((o.segX || 10) * 1.4), segY = Math.round((o.segY || 6) * 1.4), segZ = Math.round((o.segZ || 8) * 1.4);      // 436번: 더 매끈한 곡면
     var g = new THREE.BoxGeometry(2, 2, 2, segX, segY, segZ);
     var pos = g.attributes.position, hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
     var puffY = o.puffY || 0.016, puffZ = o.puffZ || 0.012, pinch = o.pinch != null ? o.pinch : 0.16, taperZ = o.taperZ || 0;
+    pinch = Math.min(0.40, pinch * 1.3 + 0.03);      // 436번: 모서리를 더 둥글게(빛 추적 사진의 소파 수준)
     for (var i = 0; i < pos.count; i++) {
       var u = pos.getX(i), v = pos.getY(i), w = pos.getZ(i); // [-1..1], +w = 앞쪽(+Z), -w = 등쪽(-Z)
       var r2 = u * u + v * v + w * w, u2 = u, v2 = v, w2 = w;
@@ -147,7 +169,7 @@
       pos.setXYZ(i, px, py + wr * 0.7, pz + wr);
     }
     g.computeVertexNormals();
-    return applyBoxUV(g);
+    return smoothByPos(applyBoxUV(g), 89);      // 436번: 쿠션은 이음매를 모두 이음
   }
 
   // 침대 베개 (테두리 핀치 + 중앙 도톰 + 기대는 기울기)
@@ -165,7 +187,7 @@
     }
     if (tiltX) g.rotateX(tiltX); // 머리쪽(-Z)이 높게 기대어짐
     g.computeVertexNormals();
-    return applyBoxUV(g);
+    return smoothByPos(applyBoxUV(g), 89);      // 436번
   }
 
   // 호텔식 드레이프 이불 (양옆·발치 매트리스 감싸 내려옴 + 유기적 주름)
