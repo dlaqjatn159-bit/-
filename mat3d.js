@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261462';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261463';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // mat3d.js — 입체 방 통합 실내 재질 공장 (425번 · 문서 #1014 1단계)
 //  천(겉지·속지·롤·콤비·우드·알루) · 벽/천장 · 바닥 · 가구/가전 · 건축 부자재 5종을 종류별 한 곳에서 생성한다.
 //  천 재질은 MeshPhysicalMaterial 표준 sheen(원단 실측 MEASURED / f.optics 연동) + ΔE≈0 선형 밉맵 타일 + 418번 속지 광학 투과를 통합한다.
@@ -939,20 +939,20 @@
           lPatch.push(
             'float slDay = clamp(dot(uBackLightCol, vec3(0.333)) * 0.65, 0.0, 1.0);',
             'float slClose = clamp(abs(uSlatTilt), 0.0, 1.0);',
-            'float upFrac = uSlatTilt >= 0.0 ? (1.0 - vSlatCoord.x) : vSlatCoord.x;',
+            'float upFrac = 1.0 - vSlatCoord.x;',      // 434번: 창 쪽 끝(uu=1)이 항상 빛 방향 · 방 쪽 끝(uu=0)이 그늘 방향(위로 닫힘 반전 수정)
             'float isBotFace = step(vSlatCoord.y, -0.35);',
-            'float shadCut = mix(0.36, 0.74, slClose);',
-            'float penum = mix(0.28, 0.22, slClose);',
+            'float shadCut = mix(0.36, 0.76, slClose);',
+            'float penum = mix(0.28, 0.20, slClose);',
             'float litBand = smoothstep(shadCut - penum, shadCut + penum, upFrac);',
-            'float ovCrease = 1.0 - smoothstep(0.90, 0.995, upFrac) * (0.20 + 0.28 * slClose);',
-            'float minSh = mix(0.72, mix(0.56, 0.44, slClose), slDay);',
-            'float slSh = mix(minSh, 1.16, litBand) * ovCrease * mix(1.0, mix(0.88, 0.72, slDay), isBotFace);',
+            'float ovCrease = 1.0 - smoothstep(0.90, 0.995, upFrac) * (0.18 + 0.24 * slClose);',
+            'float minSh = mix(0.82, mix(0.70, 0.58, slClose), slDay);',
+            'float slSh = mix(minSh, 1.12, litBand) * ovCrease * mix(1.0, mix(0.92, 0.82, slDay), isBotFace);',
             'outgoingLight *= slSh;',
             'if (slDay > 0.03) {',
-            '  float slitBand = smoothstep(shadCut - 0.10, 0.90, upFrac) * (1.0 - smoothstep(0.93, 1.0, upFrac) * 0.44);',
+            '  float slitBand = smoothstep(shadCut - 0.08, 0.90, upFrac) * (1.0 - smoothstep(0.93, 1.0, upFrac) * 0.44);',
             '  float wMaskSl = fabWinMask(vFabLocalXY, 0.04);',
-            '  float tBoost = 0.36 + 0.64 * smoothstep(0.08, 0.88, slClose);',
-            '  outgoingLight += mix(diffuseColor.rgb, vec3(1.0, 0.985, 0.96), 0.36) * uBackLightCol * slitBand * wMaskSl * tBoost * 0.38;',
+            '  float tBoost = (0.32 + 0.52 * smoothstep(0.08, 0.88, slClose)) * mix(1.0, 0.52, isBotFace);',
+            '  outgoingLight += mix(diffuseColor.rgb, vec3(1.0, 0.995, 0.99), 0.30) * uBackLightCol * slitBand * wMaskSl * tBoost * 0.30;',
             '}'
           );
         } else if (!isSheer) {

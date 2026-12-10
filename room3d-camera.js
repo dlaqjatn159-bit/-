@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-camera.js']='20261462';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-camera.js']='20261463';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-camera.js — 입체 방 카메라와 손잡이 자리 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 카메라와 손잡이 자리 함수 27개(보는 자리 · 눈높이 · 위에서 보기 · 가까이 보기 · 확대 · 화면 위 손잡이를 방 가장자리에 놓기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -23,14 +23,14 @@
     var want = R3E.S.step === 'cur' && roomReady() && kindNow() ? 1 : 0; if (want === R3E.ZT) return;      // 고르기에서는 늘 고르는 벌 앞으로 — 장이 넓어져 방이 좁아진 만큼
     R3E.ZT = want; var a = R3E.V.s, id = ++R3E.ZID; tween(1100, function (k) { if (id === R3E.ZID) R3E.V.s = a + (want - a) * k; });
   }
-  function cornerOK() { return R3E.S.step === 'cur' && roomReady() && kindNow() === 'blind' && bkNow() === 'wood'; }      // 415번: 우드 블라인드 모서리 가까이 보기
-  function cornerPt() {      // 415번: 우드 블라인드 옆 모서리 자리(조절 줄 없는 왼쪽 우선, 공간 여유에 따라 선택)
+  function cornerOK() { var kn = bkNow(); return R3E.S.step === 'cur' && roomReady() && kindNow() === 'blind' && (kn === 'wood' || kn === 'alu'); }      // 415·434번: 우드 모서리 · 알루미늄 날개(타공) 가까이 보기
+  function cornerPt() {      // 415·434번: 우드는 옆 모서리, 알루미늄은 날개 면(타공·무타공 비교)에 가까이
     if (!cornerOK()) return null;
-    var b = R3E.BB(), L = wlen(b.wall), vbw = Math.min(b.w, L - 0.006), hx = vbw / 2;
+    var b = R3E.BB(), L = wlen(b.wall), vbw = Math.min(b.w, L - 0.006), hx = vbw / 2, isAlu = bkNow() === 'alu';
     var spL = (b.cx - hx) + L / 2, spR = L / 2 - (b.cx + hx), side = spL + 0.05 >= spR ? -1 : 1;
-    var tx = b.cx + side * Math.max(0, hx - 0.025);
-    var ty = clamp(b.bot + Math.min(b.full * 0.45, 0.55), b.bot + 0.08, Math.max(b.bot + 0.08, b.top - 0.12));
-    return { wall: b.wall, x: tx, y: ty, z: b.zo, side: side };
+    var tx = isAlu ? (b.cx + side * Math.max(0, hx - Math.min(0.24, hx * 0.45))) : (b.cx + side * Math.max(0, hx - 0.025));
+    var ty = clamp(b.bot + Math.min(b.full * 0.48, 0.58), b.bot + 0.08, Math.max(b.bot + 0.08, b.top - 0.12));
+    return { wall: b.wall, x: tx, y: ty, z: b.zo, side: side, alu: isAlu };
   }
   function resize() { var r = R3E.stage.getBoundingClientRect(); R3E.SW = Math.max(1, r.width); R3E.SH = Math.max(1, r.height); R3E.renderer.setSize(R3E.SW, R3E.SH, false); invalidate(); }
   function fitRad() { return 0.44 * Math.sqrt(Math.pow(R3E.R.W + 1.3, 2) + Math.pow(R3E.R.D + 1.3, 2) + R3E.R.H * R3E.R.H); }
@@ -78,11 +78,11 @@
         R3E.cam.position.lerp(hc, kh); R3E.tgt.lerp(ht, kh); fov += (42 * Math.PI / 180 - fov) * kh;
       }
     }
-    if (R3E.V.c > 0.0005) {      // 415번: 우드 모서리 가까이 보기 — 옆 모서리에 28 cm쯤 다가가 직각 ↔ 라운드 비교
+    if (R3E.V.c > 0.0005) {      // 415·434번: 우드 모서리(28cm 비스듬히) · 알루미늄 날개/타공(24cm 정면 가까이)
       var cp = cornerPt(), kc = ease(R3E.V.c);
       if (cp) {
         R3E.WG[cp.wall].updateMatrixWorld();
-        var ca = cp.side * 0.55 + R3E.V.cy, cdd = 0.28, cey = clamp(cp.y + 0.11, 0.12, R3E.R.H - 0.08);
+        var ca = cp.side * (cp.alu ? 0.18 : 0.55) + R3E.V.cy, cdd = cp.alu ? 0.24 : 0.28, cey = clamp(cp.y + (cp.alu ? 0.03 : 0.11), 0.12, R3E.R.H - 0.08);
         var cc = L2W(cp.wall, cp.x + Math.sin(ca) * cdd, cey, cp.z + Math.cos(ca) * cdd).clone(), ct = L2W(cp.wall, cp.x, cp.y, cp.z).clone();
         cc.x = clamp(cc.x, -R3E.R.W / 2 + 0.06, R3E.R.W / 2 - 0.06); cc.z = clamp(cc.z, -R3E.R.D / 2 + 0.06, R3E.R.D / 2 - 0.06);
         R3E.cam.position.lerp(cc, kc); R3E.tgt.lerp(ct, kc); fov += (38 * Math.PI / 180 - fov) * kc;
@@ -243,7 +243,10 @@
     if (v === 'hem' && !R3E.hemOK()) return;
     if (v === 'corner' && !cornerOK()) return;      // 415번
     if ((v === 'hem' || v === 'corner') && kindNow() === 'blind' && R3E.C.open > 0.001) { var o0 = R3E.C.open; tween(900, function (k) { R3E.C.open = o0 * (1 - k); R3E.openGeo(); }); }      /* 381번 · 415번 */      // 블라인드는 내려야 밑단 · 모서리가 보인다
-    if (v === 'corner' && Math.abs(R3E.C.slit - 1) > 0.65) { R3E.C.slit = 1; R3E.slitGo(); }      // 415번: 모서리 가까이 보기 — 닫힌 날개면 수평(열림)으로 열어 둥근 끝이 잘 보이게
+    if (v === 'corner') {      // 415·434번: 우드는 수평(열림)으로 둥근 모서리 확인 · 알루미늄은 닫힘으로 타공 구멍·면 질감 확인
+      if (bkNow() === 'wood' && Math.abs(R3E.C.slit - 1) > 0.65) { R3E.C.slit = 1; R3E.slitGo(); }
+      else if (bkNow() === 'alu' && Math.abs(R3E.C.slit - 1) < 0.35) { R3E.C.slit = 0; R3E.slitGo(); }
+    }
     R3E.S.view = v; var a = R3E.V.t, b = v === 'top' ? 0 : 1, y0 = R3E.V.yaw, h0 = R3E.V.h, h1 = v === 'hem' ? 1 : 0, q0 = R3E.V.hy, c0 = R3E.V.c, c1 = v === 'corner' ? 1 : 0, cq0 = R3E.V.cy, d0 = R3E.V.ed, d1 = 1, e0 = R3E.V.ey, rstE = !!reset && v === 'eye', eyId = rstE ? ++R3E.EYHID : 0;
     if (rstE) R3E.S.eyeh = 1;
     var dur = reset && Math.abs(a - b) < 0.01 && h0 < 0.01 && c0 < 0.01 ? 500 : v === 'hem' || h0 > 0.5 || v === 'corner' || c0 > 0.5 ? 1100 : 1500;

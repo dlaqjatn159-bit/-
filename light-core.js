@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261462';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261463';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light-core.js — 빛 핵심 (문서 #1021 코드 정리 2단계 · 문서 #1030 · AI 할 일 #274)
 //  빛 색(색온도 → 색)과 밝기 맞춤(노출)을 이 한 곳에서만 정합니다.
 //  입체 방(light3d.js)과 최종 제안 '밤에는' 그림(ticket.js)은 공식을 따로 갖지 않고 window.RedamLight를 부릅니다(새 공식 금지 — 문서 #1021 '다시 누더기가 안 되게').
@@ -41,7 +41,7 @@
     dayK: 1.9, aS: 0.5, sunW: 0.3, aW: 0,               // 햇빛에 맞춘 눈
     lampK: 1.25, aL: 0.3, coveShare: 0, mixP: 1.4,      // 조명에 맞춘 눈 · 둘이 더해질 때 — 간접등은 눈이 안 맞추고 그대로 더해짐(12-09 사장님, 커튼박스 위가 날아가도 실제와 같음)
     lo: 0.8, hi: 6,
-    skyTint: '#fbede0', skyMix: 0.8, skyMixCloudy: 0.55      // 낮 하늘빛 색 = 벽 색에 이 색을 이만큼 섞음 — 창밖 하늘 반사광의 푸른 기를 덜어 벽이 잰 색에 가깝게(결정 대기 #80, 12-09 · 426번은 '#eef4fc' 0.48)
+    skyTint: '#f5f8fd', skyMix: 0.72, skyMixCloudy: 0.78      // 434번: 낮 자연광 그대로(살구·노란기 제거 — 맑은 낮 하늘 확산광, 필요 시 실내등 켜기)
   };
   function isNew(st) { return STD.on && !st.quick; }      // 멈춘 그림('밤에는' 조명 그림 두 장)도 새 기준(12-09 결정 대기 #79 · 사장님 "예, 새 밝기로")
 

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261462';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261463';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-panel.js — 입체 방 화면 글 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 화면 글 함수 65개(오른쪽 판 · 아래 띠 · 물음 칸 · 숫자 칸 · 마감 칸 · 창밖 · 층 · 샤시 고르기 · 달 · 시간 바퀴 · 손님 화면 글)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -379,6 +379,10 @@
         var con = R3E.S.view === 'corner', cnm = con ? '모서리 가까이 보기 끝내기' : '모서리 가까이 보기';
         h += srow('모서리', tapChip('wround', 'sq', '', '직각', '', !R3E.C.wround) + tapChip('wround', 'rd', '', '라운드', '', !!R3E.C.wround));
         h += '<button type="button" class="srow sub' + (con ? ' on' : '') + '" data-view="corner" aria-pressed="' + con + '" aria-label="' + cnm + '" title="' + cnm + '"><span class="k"></span><span class="v">' + (con ? '모서리 가까이 보는 중' : '모서리 가까이 보기') + '</span><i class="ti">' + R3E.TI.zoom + '</i></button>';
+      }
+      if (bl && bkNow() === 'alu') {      // 434번: 알루미늄 날개 가까이 보기(타공·무타공·질감 비교)
+        var acon = R3E.S.view === 'corner', acnm = acon ? '날개 가까이 보기 끝내기' : '날개 가까이 보기';
+        h += '<button type="button" class="srow' + (acon ? ' on' : '') + '" data-view="corner" aria-pressed="' + acon + '" aria-label="' + acnm + '" title="' + acnm + '"><span class="k">날개</span><span class="v">' + (acon ? '가까이 보는 중' : '가까이 보기') + '</span><i class="ti">' + R3E.TI.zoom + '</i></button>';
       }
       var curMoved = bl ? (Object.keys(R3E.C.bl || {}).length > 0 || Math.abs(R3E.C.open - 0.55) > 0.02 || (!R3E.BK[bkNow()].band && Math.abs(R3E.C.slit) > 0.01) || R3E.C.bat != null) : (Object.keys(R3E.C.sz || {}).length > 0 || Math.abs(R3E.C.open - 0.55) > 0.02 || R3E.C.sopen > 0.02);
       if (curMoved) h += '<div class="srow sub"><span class="k"></span><button type="button" class="act" id="r3d-cur-reset"><span>처음 자리로</span></button></div>';      // 417번: 움직인 커튼·블라인드 처음 자리로 초기화

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261462';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261463';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -57,6 +57,7 @@
     scene.add(ceilMainLight, ceilMainLight.target);
 
     [skyHemi, sunLight, ceilMainLight].forEach(function (l) { l.layers.enable(5); });
+    sunLight.shadow.camera.layers.enable(5);      // 434번: Layer 5 속커튼이 바닥 직사광선 그림자(비침 단계별 차광)를 드리우도록 허용
 
     // ─── 실제 방 CubeCamera → PMREM 반사광 시스템 ───
     var CUBE_RES = 128;
@@ -105,9 +106,9 @@
       if (!isNite) {
         var outK = cl(p.out, 0.15, 1.0);
         var wf = p.wxv <= 1 ? 1 - 0.18 * p.wxv : 0.82 - 0.24 * (p.wxv - 1);
-        var SS = window.RedamLight.std; skyHemi.color.copy(wCol).lerp(new THREE.Color(SS.skyTint || '#eef4fc'), isCloudy ? SS.skyMixCloudy : SS.skyMix);      // 하늘빛 섞는 색 · 양은 빛 핵심 기준 값에서(색 단계, 문서 #1030)
-        skyHemi.groundColor.copy(fCol).lerp(wCol, 0.65);
-        skyInt = (0.34 + 0.36 * pass) * outK * wf;
+        var SS = window.RedamLight.std; skyHemi.color.copy(wCol).lerp(new THREE.Color(SS.skyTint || '#f5f8fd'), isCloudy ? SS.skyMixCloudy : SS.skyMix);      // 434번: 낮 자연광 그대로
+        skyHemi.groundColor.set('#f4f5f6').lerp(fCol, 0.16);      // 434번: 낮 천장·벽 반사광 과다 노란기 완화(마루 온기 16%만 은은히)
+        skyInt = (0.34 + 0.36 * pass + (p.sheerDiff || 0)) * outK * wf;      // 434번: 속지 닫힘 시 차단된 직사광선을 부드러운 확산광으로 전환
         skyHemi.intensity = skyInt;
         if (LV.dayHemi > 0) {      // 낮에 켠 조명: 하늘빛에 조명 퍼짐을 더하고, 색도 그만큼 조명 쪽으로
           var lw = LV.dayHemi / (skyInt + LV.dayHemi);
@@ -120,7 +121,7 @@
         sunLight.color.setRGB(sC[0], sC[1], sC[2], THREE.SRGBColorSpace);
         sunLight.intensity = (isCloudy ? 0.48 : 2.35 * (p.wxSun != null ? p.wxSun : 1.0)) * outK * cl(p.sunMul != null ? p.sunMul : 1.0, 0.0, 1.2);
 
-        if (sharedU.uBackLightCol) sharedU.uBackLightCol.value.set(sC[0] * 1.65 * outK, sC[1] * 1.60 * outK, sC[2] * 1.50 * outK);
+        if (sharedU.uBackLightCol) sharedU.uBackLightCol.value.set(sC[0] * 1.60 * outK, sC[1] * 1.60 * outK, sC[2] * 1.60 * outK);      // 434번: 낮 역광 중립 자연광
       } else {
         var nl = p.nlPow || 0, nlC = p.nlCol || [0.72, 0.82, 1.0], covCol = kelvinCol(THREE, Math.min(kVal, 3000));
         var nlColObj = new THREE.Color().setRGB(nlC[0], nlC[1], nlC[2], THREE.SRGBColorSpace);
@@ -227,7 +228,7 @@
       var isNite = !!(lastSyncArgs && lastSyncArgs.isNight);
       var hasLit = !!(lastSyncArgs && (lastSyncArgs.onv > 0.02 || lastSyncArgs.covev > 0.02));
       var cubeOutExp = isNite ? (hasLit ? 0.85 : 0.65) : cl(lastExp.outExp * 1.28, 0.90, 1.45);
-      var bgClear = isNite ? 0x070a10 : 0xdad5cc;
+      var bgClear = isNite ? 0x070a10 : 0xe4e7eb;      // 434번: 낮 반사맵 배경 중립 자연광
 
       cubeCam.position.set(0, Math.max(0.5, H * 0.5), 0);
       cubeCam.updateMatrixWorld(true);

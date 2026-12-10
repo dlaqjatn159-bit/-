@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261462';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261463';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-curtain.js — 입체 방 커튼과 블라인드 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 커튼과 블라인드 함수 87개(겉커튼 주름 · 속커튼 비침 · 블라인드 살 · 콤비 · 레일 · 열고 닫기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -140,7 +140,15 @@
     var shMat = new R3E.THREE.MeshStandardMaterial({ color: new R3E.THREE.Color(R3E.SHEER0), roughness: 0.85, metalness: 0.0, transparent: true, opacity: 0.55, depthWrite: false, side: R3E.THREE.DoubleSide }); R3E.SHMATS.push(shMat);
     var o = { kind: 'set', l: mkDrape(), r: mkDrape(), sh: mesh(shMat), shBase: shMat, shPbrSig: '', shF: lines(R3E.foldMat), shE: lines(R3E.foldMat), shH: mesh(shMat), shHL: lines(R3E.stitchMat), shId: mesh(idMat(3, true), 3), rail: mesh(R3E.railMat), railE: lines(), rail2: mesh(R3E.railMat), rail2E: lines(), zone: mesh(idMat(3), 2), actx: acv.getContext('2d'), atex: atex, asig: '' };
     o.sh.layers.set(5); o.shF.layers.set(5); o.shE.layers.set(5); o.shH.layers.set(5); o.shHL.layers.set(5);      // 420번: 바깥 무대 세트 다음 Layer 5 광학 합성
-    o.sh.receiveShadow = true; o.sh.castShadow = false; o.sh.renderOrder = 6; o.shH.visible = false;      // 418번: 유리·샷시·난간·반사막 다음 광학 합성
+    o.sh.receiveShadow = false; o.sh.castShadow = true; o.sh.renderOrder = 6; o.shH.visible = false;      // 418·434번: 속지가 바닥 직사광선을 비침 단계대로 약화·차단(자체 그림자 얼룩 방지)
+    var shDep = new R3E.THREE.MeshDepthMaterial({ depthPacking: R3E.THREE.RGBADepthPacking, side: R3E.THREE.DoubleSide });
+    shDep.userData.uShBlock = { value: 0.85 };
+    shDep.customProgramCacheKey = function () { return 'redam_sheer_depth_434'; };
+    shDep.onBeforeCompile = function (sh) {
+      sh.uniforms.uShBlock = shDep.userData.uShBlock;
+      sh.fragmentShader = 'uniform float uShBlock;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n\tif (uShBlock < 0.995) { vec2 bp = mod(floor(gl_FragCoord.xy), 4.0); int bx = int(bp.x), by = int(bp.y); int bi = by * 4 + bx; float thr = (bi==0?0.0:bi==1?8.0:bi==2?2.0:bi==3?10.0:bi==4?12.0:bi==5?4.0:bi==6?14.0:bi==7?6.0:bi==8?3.0:bi==9?11.0:bi==10?1.0:bi==11?9.0:bi==12?15.0:bi==13?7.0:bi==14?13.0:5.0) / 16.0; if (uShBlock <= thr) discard; }');
+    };
+    o.sh.customDepthMaterial = shDep; o.shDep = shDep;
     o.railE.visible = o.rail2E.visible = false;      // 412번: 3D 프로필 레일은 검은 모형 선 없이 PBR 음영
     o.sh.add(o.shF, o.shE, o.shH, o.shHL, o.shId); o.sh.userData.hit = 'curtain'; o.rail.add(o.railE); o.rail2.add(o.rail2E);
     o.gl = gshAt(1, 1, 0, 0, 1.1); o.gr = gshAt(1, 1, 0, 0, 1.1); o.gs = gshAt(1, 1, 0, 0, 0.6); o.gs2 = gshAt(1, 1, 0, 0, 0.6);
@@ -244,7 +252,7 @@
   // 블라인드가 걸리는 자리 — 창마다 한 장. 창을 조금 덮되 옆 창과 붙어 있으면 그쪽은 덮지 않는다. 커튼박스가 있고 앞뒤 폭이 넉넉하면 박스 안에서 내려온다(창틀에 달 수도 있다 — C.bat). 폭이 좁으면 창틀에만
   function BB(j) {
     if (j == null || !R3E.WINS[j]) j = R3E.WINS[R3E.S.wsel] ? R3E.S.wsel : 0;
-    var w = R3E.WINS[j], z = R3E.C.bl[j] || R3E.NOSZ, L = wlen(w.wall), bw = R3E.bx(w.wall), K = R3E.BK[bkNow()], fits = bw.on && bw.d >= K.box - 0.0005, inBox = fits && R3E.C.bat !== 'win', pad = inBox ? 0.1 : 0.04, gl = Infinity, gr = Infinity;
+    var w = R3E.WINS[j], z = R3E.C.bl[j] || R3E.NOSZ, L = wlen(w.wall), bw = R3E.bx(w.wall), K = R3E.BK[bkNow()], fits = bw.on && bw.d >= K.box - 0.0005, inBox = fits && R3E.C.bat !== 'win', pad = 0.1, gl = Infinity, gr = Infinity;      // 434번: 창에 맞춤(창틀·천장·커튼박스 모두) 블라인드 좌우 10cm 여유
     R3E.WINS.forEach(function (o) { if (o === w || o.wall !== w.wall) return; if (o.x < w.x) gl = Math.min(gl, (w.x - w.w / 2) - (o.x + o.w / 2)); else gr = Math.min(gr, (o.x - o.w / 2) - (w.x + w.w / 2)); });
     var sgB = inBox ? boxSeg(w.wall) : { a: -L / 2, b: L / 2 }, mxL = Math.max(-0.005, Math.min(gl / 2 - 0.005, w.x - w.w / 2 - sgB.a)), mxR = Math.max(-0.005, Math.min(gr / 2 - 0.005, sgB.b - (w.x + w.w / 2)));      // 양옆으로 더 나갈 수 있는 만큼(옆 창 · 벽 끝까지)
     var el = Math.min(pad, mxL), er = Math.min(pad, mxR), recW = w.w + el + er, minW = w.w + Math.min(0, mxL) + Math.min(0, mxR), maxW = w.w + mxL + mxR, ex;
@@ -1163,6 +1171,11 @@
       }
       var sg = new R3E.THREE.BufferGeometry(); sg.setAttribute('position', new R3E.THREE.Float32BufferAttribute(P, 3)); sg.setAttribute('uv', new R3E.THREE.Float32BufferAttribute(Uv, 2)); sg.setAttribute('aSlatCoord', new R3E.THREE.Float32BufferAttribute(Scd, 2)); sg.setAttribute('color', new R3E.THREE.Float32BufferAttribute(Cc, 3)); sg.setIndex(I); sg.computeVertexNormals();
       setGeo(b.sm, sg); setGeo(b.m, new R3E.THREE.BufferGeometry()); setGeo(b.m2, new R3E.THREE.BufferGeometry()); setGeo(b.m4, new R3E.THREE.BufferGeometry());
+      if (b.shM) {      // 434번: 우드·무타공 알루미늄 완전 닫힘 시 shadow normalBias로 인한 바닥 햇빛 샘 차단
+        var slClosed = !isPerf && Math.abs(ph) >= R3E.SLCLOSE * 0.90;
+        b.shM.visible = slClosed;
+        if (slClosed) { setGeo(b.shM, new R3E.THREE.PlaneGeometry(vbw, bb.h)); b.shM.position.z = 0; }
+      }
     } else {      // 롤 — 민판 + 10cm 물리 타일 UV
       var rg = new R3E.THREE.PlaneGeometry(vbw, bb.h), rUv2 = rg.attributes.uv; for (i = 0; i < rUv2.count; i++) rUv2.setXY(i, rUv2.getX(i) * vbw / 0.10, rUv2.getY(i) * bb.h / 0.10);
       setGeo(b.m, rg); setGeo(b.m2, new R3E.THREE.BufferGeometry()); setGeo(b.m4, new R3E.THREE.BufferGeometry()); setGeo(b.sm, new R3E.THREE.BufferGeometry());
@@ -1317,8 +1330,10 @@
   }
   function paintSheer() {
     var k = roomReady() ? kindNow() : null, hasSh = k === 'double' || k === 'sheer', dl = lvNow(), gs = groups();
+    var shBlkTab = [0.68, 0.85, 1.0, 1.0];      // 434번: 속지 비침 4단계별 바닥 직사광선 차광률(많이 비침 68% · 은은 85% · 낮 가림·중지 100%)
     gs.forEach(function (gr, gi) {      // 속커튼 덮개 — 폭마다 덮는 정도. 걷혀서 모이면 천이 겹쳐 덜 비친다(19판)
       var st = R3E.POOL['c' + gi]; if (!st || !st.live) return;
+      if (st.shDep && st.shDep.userData.uShBlock) { var nb = shBlkTab[lvOf(gi)] != null ? shBlkTab[lvOf(gi)] : 0.85; if (st.shDep.userData.uShBlock.value !== nb) { st.shDep.userData.uShBlock.value = nb; R3E.PBR_OPT.markShadowDirty(); } }
       var c = CB(gr), ds1 = curDrawSpan(gr, c), vw = ds1.vw, x0 = ds1.vcx - vw / 2, sp = stripsOf(gr, gi), sRef = c.one ? vw : vw / 2, sdSpan = Math.max(0.01, c.one ? Math.min(c.sdw, vw) : vw), f = st.baked ? 1 : Math.min(3, sRef / Math.max(0.01, Math.min(c.sdw, sRef))), a0 = R3E.ltAlpha(R3E.LVA[lvOf(gi)]);      // 밤에는 바깥이 어두워 속커튼이 더 막아 보인다 · 396 · 404번
       var sig = [lvOf(gi) + '@' + R3E.LT.out.toFixed(2), vw.toFixed(3), x0.toFixed(3), c.openDir, sdSpan.toFixed(3), f.toFixed(2), sp ? sp.list.map(function (q) { return q[0].toFixed(3) + ',' + q[1].toFixed(3) + ',' + q[2]; }).join(';') : ''].join('|');
       if (st.asig === sig) return; st.asig = sig;

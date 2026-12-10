@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261462';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261463';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-light.js — 입체 방 빛 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 빛 함수 89개(해 · 하늘 · 날씨 · 천장등 · 간접등 · 가로등 · 블라인드 빛 · 빛 조절 줄)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -175,8 +175,10 @@
     var liveL = (!R3E.QUICK || R3E.QLT) && R3E.LIVE >= 0 && R3E.STEPS.indexOf(R3E.S.step) >= 0 && R3E.RISE.k > 0.999;
     var onvL = liveL ? R3E.LT.onv : (qf ? 0.25 : 0), covevL = liveL ? R3E.LT.covev : 0, brvL = liveL ? R3E.LT.brv : 1.0;
     var kv = R3E.LTK[clamp(Math.round(R3E.LT.kv), 0, 5)] || 6500;
+    var shDiffTab = [0.16, 0.22, 0.24, 0.06], shCovP = (!qf && (k === 'double' || k === 'sheer')) ? R3E.shCov().p : 0;      // 434번: 속지가 직사광선을 퍼뜨려 실내를 부드럽게 밝힘
+    var sheerDiff = shCovP * (shDiffTab[lvNow()] || 0) * (qf ? 0 : wxSunF(R3E.LT.wxv) * R3E.GLS.k * R3E.SUNK.k * (0.35 + 0.65 * sq.p) * outOcc);
     R3E.PBR_OPT.syncLights({
-      wallHex: surfHex('wall'), floorHex: surfHex('floor'), isNight: isNight, wxv: qf ? 0 : R3E.LT.wxv,
+      wallHex: surfHex('wall'), floorHex: surfHex('floor'), isNight: isNight, wxv: qf ? 0 : R3E.LT.wxv, sheerDiff: sheerDiff,
       out: qf ? 1.0 : R3E.LT.out, pass: qf ? 0.9 : (R3E.LT.pv != null ? R3E.LT.pv : 0.8), onv: onvL, covev: covevL, brv: brvL, kelvin: kv,
       sunCol: sCol, skyEl: qf ? 42 : sunSky()[1], wxSun: qf ? 1.0 : wxSunF(R3E.LT.wxv), sunMul: qf ? 1.0 : R3E.GLS.k * R3E.SUNK.k * (0.35 + 0.65 * sq.p) * outOcc,
       sunDir: R3E.SUN.d, winNormal: R3E.WALLS[sq.wall] ? R3E.WALLS[sq.wall].n : null, nlPow: nlPow, nlCol: R3E.NLC,
