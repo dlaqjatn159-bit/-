@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261465';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261466';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light-core.js — 빛 핵심 (문서 #1021 코드 정리 2단계 · 문서 #1030 · AI 할 일 #274)
 //  빛 색(색온도 → 색)과 밝기 맞춤(노출)을 이 한 곳에서만 정합니다.
 //  입체 방(light3d.js)과 최종 제안 '밤에는' 그림(ticket.js)은 공식을 따로 갖지 않고 window.RedamLight를 부릅니다(새 공식 금지 — 문서 #1021 '다시 누더기가 안 되게').

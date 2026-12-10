@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-build.js']='20261465';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-build.js']='20261466';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-build.js — 입체 방 방 짓기 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 방 짓기 함수 25개(벽 · 천장 · 바닥 짓기(layout) · 창 유리 · 샤시 · 몰딩 · 창 너머 통로 · 창밖 잇기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -283,13 +283,14 @@
     var ov = 0.004, ovB = door ? 0 : ov; if (ih > 0.02 && iw > 0.02) add(ringGeo(w + 2 * ov, h + ov + ovB, f + ov, f + ov, fb + ovB, T + 0.002), 0, -ovB, -(T - 0.01));      // 421번: 벽 구멍보다 4 mm 넓게 덮어 경계 1px 흰 배경 비침 차단
     if (!door && w > 0.15) add(new R3E.THREE.BoxGeometry(w + 0.03, 0.024, T + 0.028), 0, -0.012, -(T - 0.024) / 2, R3E.sillMat);      // 408번: 일반 창 하단 슬림 창대석(벽 안쪽 2.2cm 돌출)
     if (ih < 0.06 || iw < 0.06) { setLines(o.t, []); return; }
+    if (iw < n * 0.16) n = Math.max(1, Math.floor(iw / 0.16));      // 너무 좁으면 짝 수를 줄인다
+    zA = n === 2 || n === 4 ? -0.028 : 0; zB = zA - 0.038;      // 437번(AI 할 일 #297): 샷시의 가장 방 쪽(앞 짝 손잡이 끝 · 손잡이 없는 앞 짝은 그 면)을 벽면에 — 실제 시공(사장님 12-11), 뒤 레일은 3.8 cm 뒤
     if (iw > 0.12 && ih > 0.12) {      // 408번: 이중창 상·하부 레일 단차(2줄 트랙)
       [zA - pd * 0.5, zB - pd * 0.5].forEach(function (zr) {
         add(new R3E.THREE.BoxGeometry(iw, 0.012, 0.014), 0, fb + 0.006, zr);
         add(new R3E.THREE.BoxGeometry(iw, 0.010, 0.014), 0, h - f - 0.005, zr);
       });
     }
-    if (iw < n * 0.16) n = Math.max(1, Math.floor(iw / 0.16));      // 너무 좁으면 짝 수를 줄인다
     s = clamp(Math.min(iw / n, ih) * 0.3, 0.022, 0.06); sb = s * 1.15;      // 작은 창(주방 · 욕실)도 틀과 선대는 굵은 그대로이고 유리가 작아진다(사진) — 유리가 남지 않을 만큼 작을 때만 가늘어진다
     // 창짝: [가운데 x, 폭, 앞면 z, 손잡이 쪽(-1 왼 선대 · 1 오른 선대 · 0 없음)]
     if (n === 1) ps = [[0, iw, zA, 0]];

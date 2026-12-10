@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261465';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261466';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-curtain.js — 입체 방 커튼과 블라인드 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 커튼과 블라인드 함수 87개(겉커튼 주름 · 속커튼 비침 · 블라인드 살 · 콤비 · 레일 · 열고 닫기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -262,7 +262,9 @@
     var hang = inBox ? R3E.R.H + bw.h * bw.k : onCeil ? R3E.R.H - 0.005 : Math.min(R3E.R.H - 0.01, w.top + 0.12), top = hang - K.cas[0] - (inBox ? 0.01 : 0), botMax = Math.max(w.sill, 0.1);      // hang: 다는 높이(박스 안 천장 · 천장 직부 · 창틀 위)
     var bot = z.bot == null ? Math.max(0.01, w.sill - 0.04) : clamp(z.bot, 0, botMax), full = top - bot, minH = 0.12;
     var h = minH + (full - minH) * (1 - R3E.C.open);
-    return { j: j, w: b - a, cx: (a + b) / 2, wx: w.x, top: top, bot: bot, hang: hang, len: hang - bot, full: full, minH: minH, h: h, y: top - h, zo: inBox ? bw.d / 2 : onCeil ? Math.max(R3E.ZB, K.cas[1] / 2 + 0.012) : Math.max(R3E.ZB, K.cas[1] / 2 + 0.004), ch: K.cas[0], cd: K.cas[1], inBox: inBox, onCeil: onCeil, fits: fits, wall: w.wall, minW: minW, maxW: maxW, recW: recW, botMax: botMax, adjL: adjL, adjR: adjR };
+    var zo = Math.max(R3E.ZB, K.cas[1] / 2 + (onCeil ? 0.012 : 0.004));      // 437번(AI 할 일 #297): 커튼박스 안 · 창틀 · 천장 모두 위 상자 뒷면을 벽에서 4 mm(천장 직부는 몰딩 1.2 cm 앞) — 박스 한가운데에 띄우지 않음(실제 시공, 사장님 12-11)
+    if (w.sill >= 0.3 && bot < w.sill - 0.001) zo = Math.max(zo, 0.026 + 0.004 + (R3E.SLAT[bkNow()] ? slatMm(bkNow()) / 2000 : K.band ? R3E.CGAP : 0.008));      // 437번: 창대석(벽에서 2.6 cm 돌출) 앞을 지나 내려오면 날개 · 뒷장 · 하단 바가 4 mm 띄워 지나가게
+    return { j: j, w: b - a, cx: (a + b) / 2, wx: w.x, top: top, bot: bot, hang: hang, len: hang - bot, full: full, minH: minH, h: h, y: top - h, zo: zo, ch: K.cas[0], cd: K.cas[1], inBox: inBox, onCeil: onCeil, fits: fits, wall: w.wall, minW: minW, maxW: maxW, recW: recW, botMax: botMax, adjL: adjL, adjR: adjR };
   }
   function blOf(j) { return R3E.C.bl[j] || (R3E.C.bl[j] = {}); }
   function sWaveOn() { try { return RedamStore.get('redam_sheer_wave_v1') === 'show'; } catch (e) { return false; } }      // 374번(결정 #594): 설정 칸 '마무리 속커튼 주름' — 기본은 나비주름만(줄 숨김)
