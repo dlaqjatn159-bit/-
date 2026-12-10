@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['outside3d.js']='20261461';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['outside3d.js']='20261462';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // outside3d.js — 입체 방 창밖 3D 무대 세트 4종: 아파트 · 주택가(가까운 집 입체 빌라 블록) · 산 · 도시(420·423·430번 · 문서 #1009 · #1029)
 //  원칙: 바깥 재료에 빛을 그려 넣지 않고 방과 같은 해·하늘이 빛을 준다.
 //  구조: 세트 묶음(고른 세트만 지연 생성 · 안 보이는 세트는 그림자 제외) / 공통 도구 / 아파트 / 주택가 / 산 / 도시.
@@ -987,49 +987,12 @@
 
     var winNearParts = { acUnit: null, pipe: null };
     (function initWindowNearProps() {
-      // 1) 에어컨 실외기 + 철제 앵글 거치대 + 배관 (난간 아래 오른쪽 바깥 구석에 38도 비스듬히 살짝만 보임 — 중앙 시야 침범 0%!)
-      var acGrp = new THREE.Group();
-      var acBodyTex = tex(256, 192, function (g, W, H) {
-        g.fillStyle = '#dddad3'; g.fillRect(0, 0, W, H);
-        g.fillStyle = '#363b42'; g.beginPath(); g.arc(W * 0.36, H * 0.52, H * 0.35, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = '#c4c2bc'; g.lineWidth = 3;
-        for (var r = 14; r <= H * 0.35; r += 11) { g.beginPath(); g.arc(W * 0.36, H * 0.52, r, 0, Math.PI * 2); g.stroke(); }
-        g.fillStyle = '#cecbc4'; g.fillRect(W * 0.72, H * 0.24, W * 0.20, H * 0.56);
-        g.fillStyle = '#8b8e93';
-        for (var y = H * 0.28; y < H * 0.76; y += 8) g.fillRect(W * 0.74, y, W * 0.16, 2.5);
-        g.strokeStyle = 'rgba(40,42,46,0.20)'; g.lineWidth = 4; g.strokeRect(2, 2, W - 4, H - 4);
-      }, { repeat: false });
-      var acShellMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xdcd9d2, roughness: 0.68, metalness: 0.10 }));
-      var acFrontMat = trackMat(new THREE.MeshStandardMaterial({ map: acBodyTex, roughness: 0.65, metalness: 0.10 }));
-      var acIronMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x3b3f45, roughness: 0.72, metalness: 0.42 }));
-
-      var acBox = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.68, 0.48, 0.26)), [acShellMat, acShellMat, acShellMat, acShellMat, acFrontMat, acFrontMat]);
-      acBox.position.set(0, 0.28, 0);
-      acGrp.add(acBox);
-
-      var brParts = [
-        new THREE.BoxGeometry(0.035, 0.035, 0.40).translate(-0.26, 0.025, 0.05),
-        new THREE.BoxGeometry(0.035, 0.035, 0.40).translate( 0.26, 0.025, 0.05),
-        new THREE.BoxGeometry(0.035, 0.42, 0.035).translate(-0.26, -0.17, 0.22),
-        new THREE.BoxGeometry(0.035, 0.42, 0.035).translate( 0.26, -0.17, 0.22),
-        new THREE.BoxGeometry(0.72, 0.028, 0.028).translate(0, 0.025, -0.12),
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-          new THREE.Vector3(0.34, 0.18, 0.02), new THREE.Vector3(0.41, 0.22, 0.08), new THREE.Vector3(0.39, 0.38, 0.24)
-        ]), 8, 0.020, 6, false)
-      ];
-      var brGeo = trackGeo(mergeGeos(THREE, brParts, false));
-      for (var bi = 0; bi < brParts.length; bi++) brParts[bi].dispose();
-      acGrp.add(new THREE.Mesh(brGeo, acIronMat));
-      portalize([acShellMat, acFrontMat, acIronMat]);
-      windowNearGroup.add(acGrp);
-      winNearParts.acUnit = acGrp;
-
-      // 2) 외벽 세로 우수관(빗물 파이프) — 창 왼쪽 끝 바깥 귀퉁이(병합 1콜)
+      // 433번: 창 앞 근경 에어컨 실외기 제거 — 왼쪽 끝 외벽 세로 우수관만 유지
       var downMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xb4b8bc, roughness: 0.58, metalness: 0.26 }));
       var pParts = [new THREE.CylinderGeometry(0.038, 0.038, 3.0, 8).translate(0, 1.35, 0)];
       for (var cy = 0.35; cy <= 2.25; cy += 0.95) pParts.push(new THREE.CylinderGeometry(0.048, 0.048, 0.042, 8).translate(0, cy, 0));
       var pipeM = new THREE.Mesh(trackGeo(mergeGeos(THREE, pParts, false)), downMat);
-      for (bi = 0; bi < pParts.length; bi++) pParts[bi].dispose();
+      for (var bi = 0; bi < pParts.length; bi++) pParts[bi].dispose();
       portalize([downMat]);
       windowNearGroup.add(pipeM);
       winNearParts.pipe = pipeM;
@@ -6588,8 +6551,7 @@ const RedamMountain = (function (THREE) {
         }
         mPost.castShadow = mBar.castShadow = true; mPost.frustumCulled = mBar.frustumCulled = false;
         cg.near.add(mPost, mBar);
-        // 산기슭 외곽 길목 전신주·전선 한 줄 (사람 사는 동네 경계 감각)
-        addUtilityPoleLine(cg.near, [[-110, -56], [-72, -56], [-34, -56], [4, -56], [42, -56], [80, -56], [118, -56]], { alongX: true, height: 9.2, sag: 0.78 });
+        // 433번: 산뷰 바깥 전신주·전선 제거
       })();
     }
 

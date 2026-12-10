@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-build.js']='20261461';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-build.js']='20261462';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-build.js — 입체 방 방 짓기 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 방 짓기 함수 25개(벽 · 천장 · 바닥 짓기(layout) · 창 유리 · 샤시 · 몰딩 · 창 너머 통로 · 창밖 잇기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -126,7 +126,7 @@
     if (typeof portalSyncLight === 'function') portalSyncLight(gc, uN);      // 410번: 3D 난간·외벽 턱 낮/밤 밝기 동기화
   }
   // 410·420번: 창별 스텐실(1~250)로 난간·처마 이웃 창 겹침 0% + outside3d는 ≠0으로 단일 공유
-  function mkPortalRailMat(ref) { return new R3E.THREE.MeshStandardMaterial({ color: '#3E3C39', roughness: 0.44, metalness: 0.52, stencilWrite: true, stencilRef: ref || 1, stencilFunc: R3E.THREE.EqualStencilFunc, stencilZPass: R3E.THREE.KeepStencilOp, stencilFail: R3E.THREE.KeepStencilOp, stencilZFail: R3E.THREE.KeepStencilOp }); }
+  function mkPortalRailMat(ref) { return new R3E.THREE.MeshStandardMaterial({ color: '#3E3C39', roughness: 0.90, metalness: 0.06, envMapIntensity: 0.16, stencilWrite: true, stencilRef: ref || 1, stencilFunc: R3E.THREE.EqualStencilFunc, stencilZPass: R3E.THREE.KeepStencilOp, stencilFail: R3E.THREE.KeepStencilOp, stencilZFail: R3E.THREE.KeepStencilOp }); }      // 433번: 무광 분체도장 난간(좌우 이동·속커튼 닫힘 시 하얀 반사광 선 차단)
   function mkPortalArchMat(ref) { return new R3E.THREE.MeshStandardMaterial({ color: '#D6D1C8', roughness: 0.88, metalness: 0.0, stencilWrite: true, stencilRef: ref || 1, stencilFunc: R3E.THREE.EqualStencilFunc, stencilZPass: R3E.THREE.KeepStencilOp, stencilFail: R3E.THREE.KeepStencilOp, stencilZFail: R3E.THREE.KeepStencilOp }); }
   function portalSyncLight(gc, uN) {
     R3E.PORTAL_LC.gc = gc; R3E.PORTAL_LC.uN = uN;
@@ -136,7 +136,7 @@
     for (var k in R3E.POOL) {
       var o = R3E.POOL[k];
       if (!o || o.kind !== 'glass') continue;
-      if (o.pRail && o.pRail.material) o.pRail.material.color.setRGB(rr, rg, rb);
+      if (o.pRail && o.pRail.material) o.pRail.material.color.setRGB(rr, rg, rb, R3E.THREE.SRGBColorSpace);      // 433번: sRGB 차콜 색 유지(선형 오적용으로 은빛·하얀 선 뜨던 현상 차단)
       if (o.pArch && o.pArch.material) o.pArch.material.color.setRGB(ar, ag, ab);
     }
   }
