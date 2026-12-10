@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261461';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-curtain.js — 입체 방 커튼과 블라인드 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 커튼과 블라인드 함수 87개(겉커튼 주름 · 속커튼 비침 · 블라인드 살 · 콤비 · 레일 · 열고 닫기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -160,7 +160,8 @@
     b.ov = mesh(new R3E.THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false })); b.ov.renderOrder = 3; b.ov.position.z = 0.0006;
     b.botBar = mesh(R3E.railMat); b.botBar.castShadow = true; b.botBar.receiveShadow = true; b.botBar.visible = false;      // 412번: 콤비·롤 입체 하단 바
     b.cord = mesh(R3E.cordMat); b.cord.userData.noSun = true; b.cord.raycast = function () {}; b.cord.visible = false;      // 412번: 우측 조절 줄
-    b.m.add(b.f, b.e, b.id, b.sm, b.m4, b.m2, b.tp, b.ov, b.hit, b.botBar, b.cord);
+    b.shM = mesh(R3E.roofSh ? R3E.roofSh.material : new R3E.THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: R3E.THREE.DoubleSide })); b.shM.castShadow = true; b.shM.receiveShadow = false; b.shM.renderOrder = -1; b.shM.raycast = function () {}; b.shM.visible = false;      // 432번: 콤비 단일 그림자 차광 판(앞·뒷장 Z 간격 역전 차단)
+    b.m.add(b.f, b.e, b.id, b.sm, b.m4, b.m2, b.tp, b.ov, b.hit, b.botBar, b.cord, b.shM);
     b.cas = mesh(R3E.railMat); b.cas.castShadow = true; b.cas.receiveShadow = true; b.casE = lines(); b.casE.visible = false; b.cas.add(b.casE); b.zone = mesh(idMat(3), 2); return b;
   }
   // 레일 자리(벽에서 떨어진 거리) — 커튼박스가 있으면 그 앞뒤 폭 안에 들어간다. 폭이 좁으면 두 줄이 서로 붙는다
@@ -1015,6 +1016,7 @@
     var kn = bkNow(), K = R3E.BK[kn], SL = R3E.SLAT[kn], vbw = Math.min(bb.w, L - 0.006), hx = vbw / 2, by = bb.h / 2, e = 0.001, t = clamp(R3E.SLV, 0, R3E.SLAT[kn] ? 2 : 1), sl = [], ed, y;      // 294번: 날개는 0 아래로 닫힘 → 1 수평 → 2 위로 닫힘
     var bg = new R3E.THREE.PlaneGeometry(vbw, bb.h); b.id.geometry.dispose(); b.id.geometry = b.hit.geometry = bg;
     b.m.position.set(bb.cx, bb.top - by, bb.zo); b.p.size(bb.w, bb.h, 11); b.ps.W = bb.w; b.ps.H = bb.h; b.ps.fit(); /* 375번: 뒤 겹의 무늬도 실제 크기로 */ b.band = !!K.band; b.m2.visible = b.m4.visible = b.band; b.ov.visible = b.band && !(R3E.QUICK && !R3E.QLT); b.sm.visible = !!(K.band || SL); b.sm.position.z = b.m4.position.z = 0;
+    b.m.castShadow = !b.band; b.sm.castShadow = !b.band; if (b.shM) { b.shM.visible = b.band; b.shM.position.z = 0; }      // 432번: 콤비는 단일 그림자 판만 투영(롤·우드·알루미늄은 기존 그대로)
     if (b.tp) b.tp.visible = false;
     if (K.band) {      // 424번(결정 #683): 콤비 한 장 감김 — 뒷장(창 쪽)은 위 상자에 고정, 앞장(방 쪽)이 하단 바를 돌아 2배 속도로 위로 감겨 올라감
       var cp = combiPhase(bb), b0 = cp.b0, per = cp.per, opq = [], thin = [], opq2 = [], thin2 = [], a0, a1, ki;
@@ -1035,6 +1037,19 @@
       b.m.geometry.computeVertexNormals(); b.m2.geometry.computeVertexNormals(); b.sm.geometry.computeVertexNormals(); b.m4.geometry.computeVertexNormals();
       var bp = bandPat(); if (bp) { var isTwo = bp.k === 'band2' || bp.k === 'jacq'; bandUv(b.m.geometry, opq, vbw, b0, false, isTwo); bandUv(b.sm.geometry, opq2, vbw, b0, true, isTwo); }
       b.sm.position.z = b.m4.position.z = R3E.QUICK ? -0.012 : -R3E.CGAP;
+      if (b.shM) {      // 432번: 앞·뒷장 막힌 띠(opq ∪ opq2)를 한 평면에 합쳐 그림자 투영 — 닫힘(openT=0) 완전 차광 · 열림(openT=1) 자연 줄무늬
+        var shRaw = [], shList = [], si;
+        for (si = 0; si < opq.length; si++) shRaw.push([opq[si][0], opq[si][1]]);
+        for (si = 0; si < opq2.length; si++) shRaw.push([opq2[si][0], opq2[si][1]]);
+        shRaw.sort(function (u, v) { return u[0] - v[0]; });
+        for (si = 0; si < shRaw.length; si++) {
+          if (shList.length && shRaw[si][0] <= shList[shList.length - 1][1] + 0.0005) {
+            if (shRaw[si][1] > shList[shList.length - 1][1]) shList[shList.length - 1][1] = shRaw[si][1];
+          } else shList.push([shRaw[si][0], shRaw[si][1]]);
+        }
+        setGeo(b.shM, bandGeo(vbw, bb.h, shList));
+        b.shM.position.z = R3E.QUICK ? -0.006 : -R3E.CGAP * 0.5;
+      }
       b.shd = [by, per, b0, cp.fOff];      // 424번: 앞장 솔리드 감김 위상을 뒷장 등빛 그림자에 반영
       var sq = R3E.sunPlan(), shf = R3E.QUICK || !R3E.SUN.ok ? 0 : R3E.CGAP * Math.tan(sq.el) / Math.max(0.3, Math.cos(sq.yaw)); if (shf > 0.0005) opq2 = opq2.map(function (r) { return [r[0] + shf, r[1] + shf]; });
       var ovl = []; opq.forEach(function (q) { opq2.forEach(function (r) { var y0 = Math.max(q[0], r[0]), y1 = Math.min(q[1], r[1]); if (y1 - y0 > 0.0005) ovl.push([y0, y1]); }); }); setGeo(b.ov, bandGeo(vbw, bb.h, ovl));
