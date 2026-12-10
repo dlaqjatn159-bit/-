@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-build.js']='20261466';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-build.js']='20261467';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-build.js — 입체 방 방 짓기 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 방 짓기 함수 25개(벽 · 천장 · 바닥 짓기(layout) · 창 유리 · 샤시 · 몰딩 · 창 너머 통로 · 창밖 잇기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -276,7 +276,7 @@
     return new R3E.THREE.ExtrudeGeometry(sh, { depth: depth, bevelEnabled: false, curveSegments: 1 });
   }
   function sashN(w) { var iw = w.w - 0.11; return w.n || (iw < 0.5 ? 1 : iw <= 2.3 ? 2 : 3); }      // 창짝 수 — 사장님이 고른 값(폰 실측 · 창을 다시 누르기)이 먼저, 없으면 폭을 보고 (결정 #386)
-  function sash(o, w, h, sill, T, zG, n) {      // o.g의 원점은 창 아래 가운데(벽 면)
+  function sash(o, w, h, sill, T, zG, n, cu) {      // 438번 cu: 폰에서 나눈 블라인드 이음매 자리(창 가운데에서, m) — 있으면 짝이 거기서 만남      // o.g의 원점은 창 아래 가운데(벽 면)
     var g = o.g, door = sill < 0.3, k = clamp(Math.min(w, h) / 0.4, 0.5, 1), f = 0.055 * k, fb = (door ? 0.04 : 0.075) * k, s = 0.06, sb = 0.07, iw = w - 2 * f, ih = h - f - fb, zA = -0.03, zB = -0.068, pd = 0.032, tk = [], ps, pw, pc;
     while (g.children.length) { var c0 = g.children[0]; g.remove(c0); c0.traverse(function (x) { if (x.geometry) x.geometry.dispose(); }); }
     function add(ge, x, y, z, mat) { var m = new R3E.THREE.Mesh(ge, mat || R3E.sashMat); m.castShadow = true; m.receiveShadow = true; m.position.set(x, y, z); m.add(new R3E.THREE.LineSegments(new R3E.THREE.EdgesGeometry(ge, 30), mat ? R3E.lineMat : R3E.sashLineMat)); g.add(m); }
@@ -297,6 +297,10 @@
     else if (n === 2) { pw = (iw + s) / 2; ps = [[-iw / 2 + pw / 2, pw, zB, -1], [iw / 2 - pw / 2, pw, zA, 1]]; }
     else if (n === 3) { pc = iw / 2 + s; pw = iw / 4 + s / 2; ps = [[-iw / 2 + pw / 2, pw, zB, -1], [0, pc, zA, 0], [iw / 2 - pw / 2, pw, zB, 1]]; }
     else { pw = (iw + 2 * s) / 4; ps = [[-iw / 2 + pw / 2, pw, zB, 0], [-pw / 2, pw, zA, 1], [pw / 2, pw, zA, -1], [iw / 2 - pw / 2, pw, zB, 0]]; }
+    if (cu && cu.length === n - 1 && n <= 3) {      // 438번(AI 할 일 #297): 블라인드 이음매 = 샷시 짝이 겹쳐 만나는 세로 틀의 한가운데(사장님 "샷시 중앙에서 갈라야") — 짝 폭만 그 자리에 맞춤, 레일 · 손잡이는 그대로
+      var qs = ps.map(function (p, i) { var a = i ? cu[i - 1] - s / 2 : -iw / 2, c = i < n - 1 ? cu[i] + s / 2 : iw / 2; return [(a + c) / 2, c - a, p[2], p[3]]; });
+      if (qs.every(function (q) { return q[1] > 2 * s + 0.06; })) ps = qs;      // 짝이 너무 좁아지면 기본 꼴 그대로
+    }
     var hy = door ? 1.0 - sill : fb + ih / 2, hl = door ? 0.2 : Math.min(0.14, ih * 0.3), hok = hy > fb + sb + hl / 2 + 0.02 && hy < h - f - s - hl / 2 - 0.02;
     ps.forEach(function (p) {
       add(ringGeo(p[1], ih, s, s, sb, pd), p[0], fb, p[2] - pd);
@@ -431,7 +435,7 @@
       setGeo(gl.m, new R3E.THREE.PlaneGeometry(w.w, gh * gk)); gl.m.position.set(w.x, w.sill + gh * gk / 2, zG);      // 유리는 벽 두께 안쪽에
       setGeo(gl.glRefl, new R3E.THREE.PlaneGeometry(w.w, gh * gk));
       if (gl.glRefl.material.userData.gl) gl.glRefl.material.userData.gl.half.value.set(w.w / 2, gh * gk / 2);
-      gl.g.position.set(w.x, w.sill, 0); gl.t.position.set(w.x, w.sill, 0); gl.portal.position.set(w.x, 0, 0); sash(gl, w.w, gh * gk, w.sill, T, zG, sashN(w)); buildPortal(gl, w.w, gh * gk, w.sill, T);
+      gl.g.position.set(w.x, w.sill, 0); gl.t.position.set(w.x, w.sill, 0); gl.portal.position.set(w.x, 0, 0); var bwc = R3E.BB(j).wcu; sash(gl, w.w, gh * gk, w.sill, T, zG, bwc && !w.n && bwc.length <= 2 ? bwc.length + 1 : sashN(w), bwc); buildPortal(gl, w.w, gh * gk, w.sill, T);
       // 425번: 창 앞 가짜 흰 빛 판(patchMat) 제거
       if (kd !== 'blind') return;
       // 블라인드 한 장 — 종류마다 다르게(17판): 콤비 = 막힌 띠와 비치는 띠가 번갈아(두 겹) / 롤 = 민판 / 우드 = 5 cm 살에 넓은 띠 / 알루미늄 = 2.5 cm 살에 가는 줄. 짓는 일은 blindGeo(18판)

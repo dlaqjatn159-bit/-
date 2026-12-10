@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261466';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261467';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-curtain.js — 입체 방 커튼과 블라인드 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 커튼과 블라인드 함수 87개(겉커튼 주름 · 속커튼 비침 · 블라인드 살 · 콤비 · 레일 · 열고 닫기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -262,9 +262,11 @@
     var hang = inBox ? R3E.R.H + bw.h * bw.k : onCeil ? R3E.R.H - 0.005 : Math.min(R3E.R.H - 0.01, w.top + 0.12), top = hang - K.cas[0] - (inBox ? 0.01 : 0), botMax = Math.max(w.sill, 0.1);      // hang: 다는 높이(박스 안 천장 · 천장 직부 · 창틀 위)
     var bot = z.bot == null ? Math.max(0.01, w.sill - 0.04) : clamp(z.bot, 0, botMax), full = top - bot, minH = 0.12;
     var h = minH + (full - minH) * (1 - R3E.C.open);
+    var blc0 = R3E.BLC[j], wcu = null, cu = null, bsum = 0;      // 438번: 폰에서 나눈 창 — 이음매(샷시 중앙) 자리. wcu: 창 가운데에서 · cu: 블라인드 가운데에서(m)
+    if (blc0 && Array.isArray(blc0.w) && blc0.w.length >= 2) { blc0.w.forEach(function (q) { bsum += q; }); if (Math.abs(bsum - w.w) <= 0.011) { wcu = []; bsum = -w.w / 2; for (var bi = 0; bi < blc0.w.length - 1; bi++) { bsum += blc0.w[bi]; wcu.push(bsum); } cu = wcu.map(function (c) { return c + w.x - (a + b) / 2; }); } }      // 창 가로를 고쳐 합이 안 맞으면 한 장(견적도 한 장으로 돌아감 — 435번)
     var zo = Math.max(R3E.ZB, K.cas[1] / 2 + (onCeil ? 0.012 : 0.004));      // 437번(AI 할 일 #297): 커튼박스 안 · 창틀 · 천장 모두 위 상자 뒷면을 벽에서 4 mm(천장 직부는 몰딩 1.2 cm 앞) — 박스 한가운데에 띄우지 않음(실제 시공, 사장님 12-11)
     if (w.sill >= 0.3 && bot < w.sill - 0.001) zo = Math.max(zo, 0.026 + 0.004 + (R3E.SLAT[bkNow()] ? slatMm(bkNow()) / 2000 : K.band ? R3E.CGAP : 0.008));      // 437번: 창대석(벽에서 2.6 cm 돌출) 앞을 지나 내려오면 날개 · 뒷장 · 하단 바가 4 mm 띄워 지나가게
-    return { j: j, w: b - a, cx: (a + b) / 2, wx: w.x, top: top, bot: bot, hang: hang, len: hang - bot, full: full, minH: minH, h: h, y: top - h, zo: zo, ch: K.cas[0], cd: K.cas[1], inBox: inBox, onCeil: onCeil, fits: fits, wall: w.wall, minW: minW, maxW: maxW, recW: recW, botMax: botMax, adjL: adjL, adjR: adjR };
+    return { j: j, w: b - a, cx: (a + b) / 2, wx: w.x, top: top, bot: bot, hang: hang, len: hang - bot, full: full, minH: minH, h: h, y: top - h, zo: zo, wcu: wcu, cu: cu, sides: cu ? blc0.side || null : null, ch: K.cas[0], cd: K.cas[1], inBox: inBox, onCeil: onCeil, fits: fits, wall: w.wall, minW: minW, maxW: maxW, recW: recW, botMax: botMax, adjL: adjL, adjR: adjR };
   }
   function blOf(j) { return R3E.C.bl[j] || (R3E.C.bl[j] = {}); }
   function sWaveOn() { try { return RedamStore.get('redam_sheer_wave_v1') === 'show'; } catch (e) { return false; } }      // 374번(결정 #594): 설정 칸 '마무리 속커튼 주름' — 기본은 나비주름만(줄 숨김)
@@ -1022,6 +1024,47 @@
     if (SL.soft) return [[0, 0.4, 1 - sh, m1], [0.4, 0.72, m1, m2], [0.72, 1, m2, 1 + G]];      // 우드 — 창 쪽 끝에서 부드럽게 번져 들어온다
     return [[0, 0.2, 1 - sh, 1 - sh], [0.2, 0.74, 1, 1], [0.74, 1, 1 + G, 1 + G]];      // 알루미늄 — 가늘고 또렷한 띠
   }
+  // 438번: 블라인드 한 장을 이음매에서 나누는 도구 — 남길 가로 구간(KP) 밖을 잘라 내고, 위 상자 · 하단 바 · 줄은 장마다 따로 지어 합침
+  var SEAM = 0.008;      // 이음매 틈 8 mm(435번 연창과 같음)
+  function keepOf(cu) { var k = [], lo = -1e9; cu.forEach(function (c) { k.push([lo, c - SEAM / 2]); lo = c + SEAM / 2; }); k.push([lo, 1e9]); return k; }
+  function clipX(g, keep) {      // 삼각형을 x 구간마다 잘라 남김 — 모든 칸(자리 · 면 방향 · 무늬 · 색 · 빛 칸)을 같은 비율로 나눔
+    var names = Object.keys(g.attributes), A = names.map(function (k) { return g.attributes[k]; }), S = A.map(function (a) { return a.itemSize; }), pi = names.indexOf('position');
+    var idx = g.index ? g.index.array : null, nT = idx ? idx.length / 3 : A[pi].count / 3, out = A.map(function () { return []; }), t;
+    function vtx(i) { return A.map(function (a, k) { var r = [], q; for (q = 0; q < S[k]; q++) r.push(a.array[i * S[k] + q]); return r; }); }
+    function mix(p, q, f) { return p.map(function (u, k) { return u.map(function (v, z) { return v + (q[k][z] - v) * f; }); }); }
+    function cut(poly, x, hi) { var res = [], i, a, c, ax, cx, ia, ic; for (i = 0; i < poly.length; i++) { a = poly[i]; c = poly[(i + 1) % poly.length]; ax = a[pi][0]; cx = c[pi][0]; ia = hi ? ax >= x : ax <= x; ic = hi ? cx >= x : cx <= x; if (ia) res.push(a); if (ia !== ic) res.push(mix(a, c, (x - ax) / (cx - ax))); } return res; }
+    function emit(poly) { for (var i = 1; i + 1 < poly.length; i++) [poly[0], poly[i], poly[i + 1]].forEach(function (v) { v.forEach(function (u, k) { for (var z = 0; z < u.length; z++) out[k].push(u[z]); }); }); }
+    for (t = 0; t < nT; t++) {
+      var tri = [0, 1, 2].map(function (c) { return vtx(idx ? idx[t * 3 + c] : t * 3 + c); }), x0 = Math.min(tri[0][pi][0], tri[1][pi][0], tri[2][pi][0]), x1 = Math.max(tri[0][pi][0], tri[1][pi][0], tri[2][pi][0]);
+      keep.forEach(function (r) { if (x1 <= r[0] || x0 >= r[1]) return; if (x0 >= r[0] && x1 <= r[1]) { emit(tri); return; } var q = cut(cut(tri, r[0], true), r[1], false); if (q.length >= 3) emit(q); });
+    }
+    var ng = new R3E.THREE.BufferGeometry(); names.forEach(function (k, i) { ng.setAttribute(k, new R3E.THREE.Float32BufferAttribute(out[i], S[i])); }); return ng;
+  }
+  function clipSeg(arr, keep) {      // 선(두 점씩)도 같은 구간으로
+    var o = [], i; for (i = 0; i + 5 < arr.length; i += 6) (function (ax, ay, az, bx, by2, bz) {
+      keep.forEach(function (r) {
+        if (Math.abs(bx - ax) < 1e-9) { if (ax >= r[0] && ax <= r[1]) o.push(ax, ay, az, bx, by2, bz); return; }
+        var lo = Math.max(r[0], Math.min(ax, bx)), hi = Math.min(r[1], Math.max(ax, bx)), f0, f1; if (hi - lo < 1e-6) return;
+        f0 = (lo - ax) / (bx - ax); f1 = (hi - ax) / (bx - ax); o.push(lo, ay + (by2 - ay) * f0, az + (bz - az) * f0, hi, ay + (by2 - ay) * f1, az + (bz - az) * f1);
+      });
+    })(arr[i], arr[i + 1], arr[i + 2], arr[i + 3], arr[i + 4], arr[i + 5]);
+    return o;
+  }
+  function mergeGeo(gs) {      // 같은 꼴 모양 여럿을 한 모양으로(자리 · 면 방향 · 무늬)
+    var names = [['position', 3], ['normal', 3], ['uv', 2]], out = names.map(function () { return []; }), n = 0, m = new R3E.THREE.BufferGeometry();
+    gs.forEach(function (g) { var q = g.index ? g.toNonIndexed() : g; n += q.attributes.position.count; names.forEach(function (k, i) { var a = q.attributes[k[0]]; if (a) for (var z = 0; z < a.array.length; z++) out[i].push(a.array[z]); }); if (q !== g) q.dispose(); g.dispose(); });
+    names.forEach(function (k, i) { if (out[i].length === n * k[1]) m.setAttribute(k[0], new R3E.THREE.Float32BufferAttribute(out[i], k[1])); }); return m;
+  }
+  function pieceGeo(fn, W, cu) {      // 폭 W인 것을 이음매마다 틈을 두고 장마다 따로 지음(위 상자 · 하단 바)
+    var ed = [-W / 2].concat(cu, [W / 2]), gs = [], i, a, c;
+    for (i = 0; i < ed.length - 1; i++) { a = ed[i] + (i ? SEAM / 2 : 0); c = ed[i + 1] - (i < ed.length - 2 ? SEAM / 2 : 0); if (c - a > 0.01) gs.push(fn(c - a).translate((a + c) / 2, 0, 0)); }
+    return mergeGeo(gs);
+  }
+  function cordXs(bb, hx) {      // 줄은 장마다 손잡이 쪽(폰 값 · 없으면 오른쪽) — 바깥 끝은 지금처럼 6 mm 밖, 이음매 쪽은 1.2 cm 안
+    var ed = [-hx].concat(bb.cu, [hx]), xs = [], i, last = ed.length - 2;
+    for (i = 0; i <= last; i++) { var lf = bb.sides && bb.sides[i] === '좌'; xs.push(lf ? (i === 0 ? ed[0] - 0.006 : ed[i] + SEAM / 2 + 0.012) : (i === last ? ed[i + 1] + 0.006 : ed[i + 1] - SEAM / 2 - 0.012)); }
+    return xs;
+  }
   function blindGeo(b, bb, L) {
     var kn = bkNow(), K = R3E.BK[kn], SL = R3E.SLAT[kn], seamTrim = (bb.adjL ? 0.004 : 0) + (bb.adjR ? 0.004 : 0), vbw = Math.max(0.05, Math.min(bb.w - seamTrim, L - 0.006)), hx = vbw / 2, by = bb.h / 2, e = 0.001, t = clamp(R3E.SLV, 0, R3E.SLAT[kn] ? 2 : 1), sl = [], ed, y;      // 294·435번: 연창 만나는 자리 4mm 시각 틈만 분리(숫자 폭 유지)
     var bg = new R3E.THREE.PlaneGeometry(vbw, bb.h); b.id.geometry.dispose(); b.id.geometry = b.hit.geometry = bg;
@@ -1151,10 +1194,10 @@
       }
       ed.push(-hx, yT, hw2 + e, hx, yT, hw2 + e, hx, yT, hw2 + e, hx, yB, hw2 + e, hx, yB, hw2 + e, -hx, yB, hw2 + e, -hx, yB, hw2 + e, -hx, yT, hw2 + e, -hx, yT, hw2, -hx, yT, -hw2, hx, yT, hw2, hx, yT, -hw2, -hx, yT, -hw2, hx, yT, -hw2);
       if (yT - yB > rail + 0.003) { ed.push(-hx, yB + rail, hw2 + e, hx, yB + rail, hw2 + e); for (y = yB + rail + Math.max(SL.st, 0.012); y < yT - 0.004; y += Math.max(SL.st, 0.012)) sl.push(-hx, y, hw2 + e, hx, y, hw2 + e); }
-      var nn = Math.max(2, Math.ceil((vbw - 0.3) / 1.0) + 1), tx0 = -(hx - Math.min(0.15, vbw * 0.18)), ti, tx, ta, tb;
+      var TXS = [], ti, tx, ta, tb; (bb.cu ? keepOf(bb.cu) : [[-hx, hx]]).forEach(function (r) { var a0 = Math.max(r[0], -hx), a1 = Math.min(r[1], hx), pw = a1 - a0, nn = Math.max(2, Math.ceil((pw - 0.3) / 1.0) + 1), x0 = pw / 2 - Math.min(0.15, pw * 0.18), mc = (a0 + a1) / 2; for (var q = 0; q < nn; q++) TXS.push(mc - x0 + 2 * x0 * q / (nn - 1)); });      // 438번: 사다리 줄 · 테이프를 장마다(나누지 않으면 예전과 같은 자리)
       var tpP = [], tpU = [], tpI = [];
-      if (yT < by - 0.002) for (ti = 0; ti < nn; ti++) {
-        tx = tx0 - 2 * tx0 * ti / (nn - 1);
+      if (yT < by - 0.002) for (ti = 0; ti < TXS.length; ti++) {
+        tx = TXS[ti];
         if (K.tape && R3E.C.tape && b.tp) {
           var tapeW = R3E.C.slat35 ? 0.025 : K.tape;      // 415번: 35mm 슬랫은 25mm 테이프, 50mm는 38mm 테이프
           ta = tx - tapeW / 2; tb = tx + tapeW / 2;
@@ -1183,18 +1226,25 @@
       setGeo(b.m, rg); setGeo(b.m2, new R3E.THREE.BufferGeometry()); setGeo(b.m4, new R3E.THREE.BufferGeometry()); setGeo(b.sm, new R3E.THREE.BufferGeometry());
       ed = [-hx, by, e, hx, by, e, hx, by, e, hx, -by, e, hx, -by, e, -hx, -by, e, -hx, -by, e, -hx, by, e, -hx, -by + 0.03, e, hx, -by + 0.03, e];
     }
+    if (bb.cu) {      // 438번: 폰에서 나눈 창 — 샷시 중앙(이음매)에서 8 mm 틈을 두고 장마다 나눔(누르는 면 · 넓이 재는 면은 한 판 그대로)
+      var KP = keepOf(bb.cu);
+      [b.m, b.m2, b.sm, b.m4, b.ov, b.shM, b.tp].forEach(function (mm) { if (mm && mm.geometry && mm.geometry.attributes.position && mm.geometry.attributes.position.count) setGeo(mm, clipX(mm.geometry, KP)); });
+      sl = clipSeg(sl, KP); ed = clipSeg(ed, KP);
+      bb.cu.forEach(function (c) { [c - SEAM / 2, c + SEAM / 2].forEach(function (x) { if (!SL) ed.push(x, by, e, x, -by, e); else if (typeof yT === 'number') ed.push(x, yT, hw2 + e, x, yB, hw2 + e); }); });      // 장마다 옆 테두리
+    }
     b.f.material = K.strong ? R3E.hemMat : R3E.foldMat;
     setLines(b.f, sl); setLines(b.e, ed);
     var casW = Math.min(bb.w + 0.02, L - 0.006);      // 412번: 둥근 상단 카세트 + 입체 하단 바 + 조절 줄
-    setGeo(b.cas, mkCassetteGeo(casW, bb.ch, bb.cd, !SL)); b.cas.position.set(bb.cx, bb.top + bb.ch / 2, bb.zo);
+    setGeo(b.cas, bb.cu ? pieceGeo(function (pw) { return mkCassetteGeo(pw, bb.ch, bb.cd, !SL); }, casW, bb.cu) : mkCassetteGeo(casW, bb.ch, bb.cd, !SL)); b.cas.position.set(bb.cx, bb.top + bb.ch / 2, bb.zo);      // 438번: 나눈 창은 위 상자도 장마다
     var curHexB = R3E.LAYER.blind && R3E.LAYER.blind.hex; if (K.own && curHexB) { if (!b.pc) b.pc = new Paint(false); b.pc.set(curHexB, false); b.pc.mat.roughness = kn === 'wood' ? 0.48 : 0.30; b.pc.mat.metalness = kn === 'alu' ? 0.55 : 0.0; b.cas.material = b.pc.mat; } else { b.cas.material = R3E.railMat; }      // 403번
     if (b.botBar) {
       b.botBar.visible = !SL && bb.h > 0.04;
-      if (b.botBar.visible) { setGeo(b.botBar, mkBotBarGeo(vbw + 0.004)); b.botBar.position.set(0, -by + 0.011, K.band ? -R3E.CGAP * 0.5 : 0); b.botBar.material = b.cas.material; }
+      if (b.botBar.visible) { setGeo(b.botBar, bb.cu ? pieceGeo(mkBotBarGeo, vbw + 0.004, bb.cu) : mkBotBarGeo(vbw + 0.004)); b.botBar.position.set(0, -by + 0.011, K.band ? -R3E.CGAP * 0.5 : 0); b.botBar.material = b.cas.material; }
     }
     if (b.cord) {
       b.cord.visible = bb.full > 0.35;
-      if (b.cord.visible) { setGeo(b.cord, mkCordGeo(bb.full * 0.68)); b.cord.position.set(hx + 0.006, by, Math.min(bb.cd * 0.25, 0.014)); }
+      if (b.cord.visible && bb.cu) { setGeo(b.cord, mergeGeo(cordXs(bb, hx).map(function (x) { return mkCordGeo(bb.full * 0.68).translate(x, 0, 0); }))); b.cord.position.set(0, by, Math.min(bb.cd * 0.25, 0.014)); }      // 438번: 줄도 장마다
+      else if (b.cord.visible) { setGeo(b.cord, mkCordGeo(bb.full * 0.68)); b.cord.position.set(hx + 0.006, by, Math.min(bb.cd * 0.25, 0.014)); }
     }
     setGeo(b.zone, new R3E.THREE.PlaneGeometry(vbw, bb.full)); b.zone.position.set(bb.cx, bb.top - bb.full / 2, bb.zo);
   }

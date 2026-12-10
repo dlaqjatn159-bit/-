@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261466';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261467';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -576,6 +576,7 @@
     get CGAP() { return CGAP; },
     get CURGAP() { return CURGAP; },
     get DELTA() { return DELTA; },
+    get BLC() { return BLC; },      // 438번: 폰 실측에서 나눈 블라인드(창 차례마다 { w: [장 폭 m], side: [손잡이] } · 없으면 null)
     get DHEMV() { return DHEMV; }, set DHEMV(v) { DHEMV = v; },
     get DN_DRAG() { return DN_DRAG; }, set DN_DRAG(v) { DN_DRAG = v; },
     get DN_SKIP() { return DN_SKIP; }, set DN_SKIP(v) { DN_SKIP = v; },
@@ -1159,7 +1160,7 @@
   })();
   // 258번: 앱에서 받은 것 — HOST 공간 이름 · LAYER 겹마다 고른 원단 { name, hex, density, blindKind, band } · FIXED 품목이 있어 구성을 여기서 바꾸지 않음 · BKFIX 블라인드 종류를 원단이 정함
   var HOST = { name: '' }, LAYER = { drape: null, sheer: null, blind: null }, LAYER_BASE = { drape: null, sheer: null, blind: null }, BPREV = { drape: false, sheer: false, blind: false }, FIXED = false, BKFIX = false;      // 422번: 실속 교체 전/후 전환 상태
-  var ALIVE = false, SESSION = 0, SIG = '', MSIG = null, SEED = null, ONFIN = null, DELTA = {};
+  var ALIVE = false, SESSION = 0, SIG = '', MSIG = null, SEED = null, ONFIN = null, DELTA = {}, BLC = [];
   var CURI = null;      // 266번: 앱 품목의 커튼 크기 { w, h (m), need: 선택에서 품목 크기로 맞출지, hand: 커튼 크기를 손으로 바꿨는지 }
   var GUEST = null, QUICK = false, QLT = false, FIN = null;      // 260·397번: GUEST 손님용 · QUICK 멈춘 그림 · QLT 멈춘 그림에 빛 조건(밤 비교 등) 적용
   // ───── 293번: 빛 둘 — 바깥 빛은 뒤에서(창 쪽에서) 비춰 창 모양으로 천을 밝히고, 커튼을 지나 방에 든 만큼 방 안을 밝힌다. 방 조명은 앞에서 비춰 방 전체의 색을 기울인다. 아래 값은 모두 시안 값 ─────
@@ -2574,6 +2575,7 @@
     SURFS.wall = (I.wall ? [I.wall] : []).concat(SAMPLES.wall); SURFS.floor = (I.floor ? [I.floor] : []).concat(SAMPLES.floor);
     tweens.length = 0; glideId++; GT = null; NUDGE = null; drag = null; BEAT = false; clearTimeout(advT); FGRP = null;      // 363번
     unpack(DEF); P = {}; DELTA = {};
+    BLC = Array.isArray(I.blc) ? I.blc : [];      // 438번: 폰에서 나눈 블라인드는 열 때마다 폰 값으로(저장하지 않음 — 견적과 같은 값)
     var p = I.pack && I.pack.v === 1 ? I.pack : null, restored = false;
     if (p && p.sig === SIG && (!MSIG || !p.msig || p.msig === MSIG) && p.R && Array.isArray(p.WINS) && p.WINS.length && Array.isArray(p.boxes)) {
       try { unpack(JSON.stringify(p)); restored = true; } catch (err) { unpack(DEF); DELTA = {}; }
@@ -3145,6 +3147,12 @@
     W = lim(W, 1.5, 15); D = lim(D, 1.0, 12); H = lim(H, 2.1, 6);      // 272번: 천장 6 m까지(입체 방 RMAX와 같게 — 여기는 엔진 밖이라 숫자로)
     // 창(m) — [가로, 세로, 바닥에서, 짝]. 폰 실측 → 앱의 블라인드 나눔(장마다) → 앱의 크기 한 장
     var ws = (m && Array.isArray(m.창) ? m.창 : []).filter(function (w) { return w && num(w.w) && num(w.h); }), wins = [], winsOk = false, c0 = items[0] || {};
+    var blc = ws.map(function (w) {      // 438번: 폰 실측 3판의 블라인드 나눔(2~4장) — 장 폭 합이 창 가로와 1 cm 안으로 같을 때만(견적 435번과 같은 값)
+      var bs = Array.isArray(w.blinds) ? w.blinds : null, sum = 0;
+      if (!bs || bs.length < 2 || bs.length > 4 || !bs.every(function (q) { return q && num(q.w); })) return null;
+      bs.forEach(function (q) { sum += Number(q.w); });
+      return Math.abs(sum - Number(w.w)) <= 1 ? { w: bs.map(function (q) { return Number(q.w) / 100; }), side: bs.map(function (q) { return q.side === '좌' ? '좌' : '우'; }) } : null;
+    });
     if (ws.length) { wins = ws.map(function (w) { return [w.w / 100, w.h / 100, zero(w.sill) != null ? w.sill / 100 : null, w.n || null]; }); winsOk = ws.every(function (w) { return zero(w.sill) != null; }); }
     else if (Array.isArray(r.panes) && r.panes.some(function (p) { return p && num(p.w); })) r.panes.forEach(function (p) { var q = Math.max(1, parseInt(p.qty, 10) || 1), w = num(p.w) || num(r.width), h = num(p.h) || num(r.height); if (!w || !h) return; while (q-- > 0) wins.push([w / 100, h / 100, null, null]); });
     if (!wins.length) { var w0 = num(r.width) || num(c0.width), h0 = num(r.height) || num(c0.height); wins = [[w0 ? w0 / 100 : 2.4, h0 ? h0 / 100 : 2.1, null, null]]; }
@@ -3176,7 +3184,7 @@
     return {
       roomId: r.id != null ? r.id : null, peers: Array.isArray(o.peers) ? o.peers : czPeers,
       name: clean(r.name) || '공간', type: type, kind: kind, fixed: items.length > 0, layers: layers, build: !!o.build, blank: !!o.build && !m,      // 263번: 공간 추가에서 짓기 · blank = 폰 실측이 없는 공간(공간 · 창을 칸마다 적는다)
-      room: [W, D, H], roomOk: roomOk, wins: wins, winsOk: winsOk, box: box, dir: dir,
+      room: [W, D, H], roomOk: roomOk, wins: wins, blc: blc, winsOk: winsOk, box: box, dir: dir,
       scn: m && m.창밖 != null ? scnParse(m.창밖) : null,
       flr: m && m.층수 != null ? flrParse(m.층수, scnMaxFlr(m && m.창밖)) : null,
       sash: sashOf(r, m),
