@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261463';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261464';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-panel.js — 입체 방 화면 글 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 화면 글 함수 65개(오른쪽 판 · 아래 띠 · 물음 칸 · 숫자 칸 · 마감 칸 · 창밖 · 층 · 샤시 고르기 · 달 · 시간 바퀴 · 손님 화면 글)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -466,7 +466,7 @@
     if (!kept.length) {
       fresh.forEach(function (o) { o.w = clamp(o.w, R3E.WMIN, R3E.R.W - 0.3); tot += o.w; });
       if (tot <= R3E.R.W - 0.1) {      // 다 들어가면 벽에 고르게 띄워 놓는다 — 띄울 틈이 거의 없으면 붙여서(연창). 큰 거실의 4 m 창 둘 · 셋도 이렇게 놓이고, 자리는 끌어 맞춘다
-        var gap = (R3E.R.W - tot) / (fresh.length + 1); if (gap < 0.2) gap = 0;
+        var gap = (R3E.R.W - tot) / (fresh.length + 1); if (gap < 0.2 || R3E.A.type === '베란다' || (R3E.P && R3E.P.type === '베란다')) gap = 0;      // 435번: 베란다 2·3짝 창은 벽에 여유가 있어도 붙여서(연창) 배치
         at = gap ? -R3E.R.W / 2 + gap : -tot / 2;
         fresh.forEach(function (o) { o.wall = 0; o.x = at + o.w / 2; at += o.w + gap; });
         return;

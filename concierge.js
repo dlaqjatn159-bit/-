@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261463';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261464';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -1033,10 +1033,17 @@
     const ROOM_KINDS = ['거실', '안방', '작은방', '아이방', '서재', '주방', '알파룸', '드레스룸', '베란다'];      // 1.5 단추와 같은 말
     const cmInt = v => Math.max(0, Math.floor(Number(v) || 0));
     function phoneMeasures() { const v = window.redamVisit && window.redamVisit.now(); return (v && Array.isArray(v.measures)) ? v.measures : []; }
-    function phoneWins(m) { return (Array.isArray(m && m.창) ? m.창 : []).map(w => ({ w: cmInt(w.w), h: cmInt(w.h), side: w.side })).filter(w => w.w > 0 && w.h > 0); }
-    function phoneSizeText(m) {      // 칩 글: 창 하나 "240 × 230" · 여럿 "420 × 230 · 3장"(가로 합 × 가장 큰 세로) · 전체만 그 크기
+    function phoneWins(m) {      // 435번(결정 #716): 폰 실측 3판(mount · blinds · adjL · adjR)과 입체 방 자리(wall · x) 함께 보존
+        const numOrNull = v => (v === '' || v == null || !Number.isFinite(Number(v))) ? null : Number(v);
+        return (Array.isArray(m && m.창) ? m.창 : []).map(w => {
+            const bs = Array.isArray(w && w.blinds) && w.blinds.length >= 2 ? w.blinds.map(b => ({ w: cmInt(b && b.w), side: (b && b.side) || '' })).filter(b => b.w > 0) : null;
+            return { w: cmInt(w && w.w), h: cmInt(w && w.h), side: (w && w.side) || '', mount: (w && w.mount) === 'in' ? 'in' : 'out', blinds: bs && bs.length >= 2 ? bs : null, adjL: numOrNull(w && w.adjL), adjR: numOrNull(w && w.adjR), wall: (w && w.wall != null) ? Number(w.wall) : null, x: numOrNull(w && w.x) };
+        }).filter(w => w.w > 0 && w.h > 0);
+    }
+    function phoneSizeText(m) {      // 칩 글: 창 하나 "240 × 230" · 여럿(또는 한 창 분할) "420 × 230 · 3장"(가로 합 × 가장 큰 세로) · 전체만 그 크기
         const ws = phoneWins(m);
         if (ws.length > 1) return `${ws.reduce((s, w) => s + w.w, 0)} × ${Math.max(...ws.map(w => w.h))} · ${ws.length}장`;
+        if (ws.length === 1 && ws[0].blinds) return `${ws[0].w} × ${ws[0].h} · ${ws[0].blinds.length}장`;
         const w = ws[0] || (m.전체 && cmInt(m.전체.w) > 0 ? { w: cmInt(m.전체.w), h: cmInt(m.전체.h) } : null);
         return w ? `${w.w} × ${w.h}` : '';
     }
@@ -1061,32 +1068,83 @@
         if (!(w > 0 && h > 0)) return null;
         return { w: Math.max(w, ws.reduce((s, x) => s + x.w, 0)), h };
     }
-    // 265번: 폰 실측 한 공간 → 공간 추가 그림의 크기 칸. comp: 이 구성으로 셈 — 커튼(이중 · 겉만 · 속만)이면 벽에서 벽 · '전체', 블라인드만 · 모름이면 창 크기(예전 그대로). 크기를 모르면 null
+    // 435번(결정 #716): 블라인드 창별 바깥 여유 셈 — 기본 좌우 +10cm(창틀 안쪽 매립은 0 · 벽 여유가 모자라면 남은 만큼만 · 한 창 분할/맞붙은 연창의 만나는 자리는 0cm)
+    function blindOuterPads(m, ws, i, wallW) {
+        const w = ws[i], PAD = 10;
+        let defL = PAD, defR = PAD;
+        if (w.mount === 'in') { defL = 0; defR = 0; }
+        else if (w.wall != null && w.x != null && m && m.공간) {      // 입체 방에서 지은 창: 같은 벽 이웃 창 · 벽 끝까지 남은 거리를 정확히 셈
+            const side = w.wall === 1 || w.wall === 3, Lw = cmInt(side ? m.공간.d : m.공간.w);
+            const a = w.x - w.w / 2, b = w.x + w.w / 2;
+            let spL = Lw > 0 ? Math.max(0, Math.floor(a + Lw / 2 + 1e-6)) : PAD;
+            let spR = Lw > 0 ? Math.max(0, Math.floor(Lw / 2 - b + 1e-6)) : PAD;
+            ws.forEach((o, j) => {
+                if (j === i || o.wall !== w.wall || o.x == null) return;
+                if (o.x < w.x) { const g = a - (o.x + o.w / 2); spL = Math.min(spL, g < 2 ? 0 : Math.floor(g / 2)); }
+                else { const g = (o.x - o.w / 2) - b; spR = Math.min(spR, g < 2 ? 0 : Math.floor(g / 2)); }
+            });
+            defL = Math.min(PAD, Math.max(0, spL)); defR = Math.min(PAD, Math.max(0, spR));
+        } else if (ws.length > 1 && ((m && m.종류 === '베란다') || /베란다/.test(String((m && m.이름) || '')))) {      // 옛 실측 호환: 베란다 2·3짝을 창 여러 개로 적었을 때 만나는 자리는 0cm, 바깥쪽만 여유
+            const sumW = ws.reduce((s, x) => s + x.w, 0);
+            const outer = wallW > 0 ? Math.min(PAD, Math.floor(Math.max(0, wallW - sumW) / 2)) : PAD;
+            defL = i === 0 ? outer : 0;
+            defR = i === ws.length - 1 ? outer : 0;
+        } else if (wallW > 0) {
+            const sumW = ws.reduce((s, x) => s + x.w, 0);
+            if (ws.length === 1) {
+                const each = Math.min(PAD, Math.floor(Math.max(0, wallW - w.w) / 2));
+                defL = each; defR = each;
+            } else if (sumW <= wallW) {      // 같은 벽 안에 들어가는 여러 별개 창: 벽을 넘지 않도록 한도 안배(꽉 찬 연창이면 0)
+                const rem = Math.max(0, wallW - sumW);
+                const each = rem <= 2 ? 0 : Math.min(PAD, Math.floor(rem / (2 * ws.length)));
+                defL = each; defR = each;
+            }
+        }
+        return { l: w.adjL != null ? Math.round(w.adjL) : defL, r: w.adjR != null ? Math.round(w.adjR) : defR };
+    }
+    // 265·435번: 폰 실측 한 공간 → 공간 추가 그림의 크기 칸. 커튼이면 벽에서 벽 · 블라인드면 창 맞춤 좌우 10cm 여유(분할·연창 만나는 자리는 0cm)
     function phoneSizeOf(m, comp) {
         const d = {};
-        const wall = phoneWallSize(m, phoneWins(m));
+        const ws = phoneWins(m);
+        const wall = phoneWallSize(m, ws);
         if (wall && comp !== 'blind_only' && COMP_KINDS[comp]) return { sizeMode: 'full', spaceWidth: wall.w, spaceHeight: wall.h, width: wall.w, height: Math.max(10, wall.h - 1), partWidth: 0, partHeight: 0, paneBase: 0, panes: null };      // 422번(결정 #679): 커튼 기본 높이는 천장·박스 안쪽 높이에서 1cm 뜬 값
         const hand = s => s === '좌' ? 'L' : (s === '우' ? 'R' : Pricing.PANE_HAND_DEFAULT);
-        const ws = phoneWins(m);
         const full = (m.전체 && cmInt(m.전체.w) > 0) ? { w: cmInt(m.전체.w), h: cmInt(m.전체.h) } : null;
         if (!ws.length && !full) return null;
-        if (ws.length > 1) {      // 창 여럿 = 한 품목 여러 장(216번), 저절로 '부분'(234번)
-            const sum = ws.reduce((s, w) => s + w.w, 0), maxH = Math.max(...ws.map(w => w.h)), sameH = ws.every(w => w.h === ws[0].h);
-            d.panes = ws.map(w => ({ w: w.w, h: sameH ? null : w.h, hand: hand(w.side), qty: 1 }));
+        if (!ws.length) {      // 창 없이 전체만 잰 경우
+            d.sizeMode = 'full'; d.spaceWidth = full.w; d.spaceHeight = full.h; d.width = full.w; d.height = full.h;
+            return d;
+        }
+        const bx = (m.박스 && typeof m.박스 === 'object') ? m.박스 : null;
+        const wallW = cmInt(m.커튼벽 && m.커튼벽.w) || cmInt(bx && bx.len) || cmInt(m.공간 && m.공간.w) || (full ? full.w : 0);
+        const wallH = cmInt(m.커튼벽 && m.커튼벽.h) || cmInt(bx && bx.top) || cmInt(m.공간 && m.공간.h) || (full ? full.h : 0);
+        const rows = [];
+        ws.forEach((w, i) => {
+            const pad = blindOuterPads(m, ws, i, wallW);
+            if (w.blinds) {      // 한 창 2~4분할(300→150/150 · 베란다 3짝 등): 바깥쪽만 여유, 중간 창·만나는 자리는 0cm
+                const last = w.blinds.length - 1;
+                w.blinds.forEach((b, bi) => {
+                    const bw = Math.max(10, b.w + (bi === 0 ? pad.l : 0) + (bi === last ? pad.r : 0));
+                    rows.push({ w: bw, h: w.h, hand: hand(b.side || w.side), qty: 1 });
+                });
+            } else {
+                rows.push({ w: Math.max(10, w.w + pad.l + pad.r), h: w.h, hand: hand(w.side), qty: 1 });
+            }
+        });
+        const sum = rows.reduce((s, r) => s + r.w, 0), maxH = Math.max(...rows.map(r => r.h)), sameH = rows.every(r => r.h === rows[0].h);
+        if (rows.length > 1) {      // 여러 장(분할 포함) = 한 품목 여러 장(216번), 저절로 '부분'(234번)
+            d.panes = rows.map(r => ({ w: r.w, h: sameH ? null : r.h, hand: r.hand, qty: 1 }));
             d.sizeMode = 'part';
-            d.spaceWidth = full ? Math.max(full.w, sum) : sum; d.spaceHeight = (full && full.h) ? full.h : maxH;
+            d.spaceWidth = wallW ? Math.max(wallW, sum) : sum; d.spaceHeight = wallH ? Math.max(wallH, maxH) : maxH;
             d.partWidth = sum; d.partHeight = maxH; d.width = sum; d.height = maxH; d.paneBase = 0;
-        } else if (ws.length === 1 && full) {      // 창 하나 + 전체(괄호) = '부분'
-            const w = ws[0];
-            d.sizeMode = 'part';
-            d.spaceWidth = full.w; d.spaceHeight = full.h || w.h;
-            d.partWidth = w.w; d.partHeight = w.h; d.width = w.w; d.height = w.h;
-            if (hand(w.side) !== Pricing.PANE_HAND_DEFAULT) d.panes = [{ w: null, h: null, hand: hand(w.side), qty: 1 }];      // 나누기 전 한 장, 손잡이만
-        } else {      // 창 하나 · 전체만 = '전체'
-            const w = ws[0] || full;
-            d.sizeMode = 'full';
-            d.spaceWidth = w.w; d.spaceHeight = w.h; d.width = w.w; d.height = w.h;
-            if (ws[0] && hand(ws[0].side) !== Pricing.PANE_HAND_DEFAULT) d.panes = [{ w: null, h: null, hand: hand(ws[0].side), qty: 1 }];
+        } else {
+            const r0 = rows[0], isPart = !!(full || (wallW > r0.w));
+            d.sizeMode = isPart ? 'part' : 'full';
+            d.spaceWidth = isPart ? Math.max(wallW || (full ? full.w : 0), r0.w) : r0.w;
+            d.spaceHeight = isPart ? Math.max(wallH || (full ? full.h : 0), r0.h) : r0.h;
+            if (isPart) { d.partWidth = r0.w; d.partHeight = r0.h; }
+            d.width = r0.w; d.height = r0.h;
+            if (r0.hand !== Pricing.PANE_HAND_DEFAULT) d.panes = [{ w: null, h: null, hand: r0.hand, qty: 1 }];      // 나누기 전 한 장, 손잡이만
         }
         return d;
     }
@@ -1204,7 +1262,16 @@
         const sashHex = b.sash || (pm && pm.색 && pm.색.샷시) || null;
         const m = {
             이름: d.name, 종류: d.roomType, 구성: pm ? pm.구성 : null,
-            창: (b.wins || []).map((w, i) => ({ w: keep(w.w, Number(pw[i] && pw[i].w), 1470), h: keep(w.h, Number(pw[i] && pw[i].h), b.room.h - 3 - (w.sill || 0)), sill: w.sill, side: side(i) })),
+            창: (b.wins || []).map((w, i) => {      // 435번: 입체 방 창 자리(wall·x)와 폰 실측 3판 칸(mount·blinds·adjL·adjR) 보존
+                const p0 = pw[i] || null, nw = keep(w.w, Number(p0 && p0.w), 1470), nh = keep(w.h, Number(p0 && p0.h), b.room.h - 3 - (w.sill || 0));
+                const sameW = !!(p0 && Math.abs(nw - cmInt(p0.w)) <= 1);
+                const o = { w: nw, h: nh, sill: w.sill, side: side(i), wall: w.wall != null ? w.wall : 0, x: w.x != null ? w.x : null };
+                if (p0 && p0.mount) o.mount = p0.mount;
+                if (sameW && p0 && Array.isArray(p0.blinds) && p0.blinds.length >= 2) o.blinds = p0.blinds;
+                if (sameW && p0 && p0.adjL != null) o.adjL = p0.adjL;
+                if (sameW && p0 && p0.adjR != null) o.adjR = p0.adjR;
+                return o;
+            }),
             전체: pm && pm.전체 ? pm.전체 : null,      // 커튼 전체 크기는 입체 방이 모르는 값 — 폰 값 그대로
             공간: b.room, 박스: bx ? Object.assign({ top: bx.top, d: bx.d, len: bx.len }, (pm && pm.박스 && Array.isArray(pm.박스.tops)) ? { tops: pm.박스.tops, topCount: pm.박스.topCount } : {}) : false, 방향: b.dir || [],      // 401번(#242): 폰 3~5곳 높이 보존
             커튼벽: builtWall(b, pm),      // 265번: 커튼 기본 크기(벽에서 벽 × 다는 높이)는 이것으로

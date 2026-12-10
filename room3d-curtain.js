@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261463';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261464';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-curtain.js — 입체 방 커튼과 블라인드 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 커튼과 블라인드 함수 87개(겉커튼 주름 · 속커튼 비침 · 블라인드 살 · 콤비 · 레일 · 열고 닫기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -254,15 +254,15 @@
     if (j == null || !R3E.WINS[j]) j = R3E.WINS[R3E.S.wsel] ? R3E.S.wsel : 0;
     var w = R3E.WINS[j], z = R3E.C.bl[j] || R3E.NOSZ, L = wlen(w.wall), bw = R3E.bx(w.wall), K = R3E.BK[bkNow()], fits = bw.on && bw.d >= K.box - 0.0005, inBox = fits && R3E.C.bat !== 'win', pad = 0.1, gl = Infinity, gr = Infinity;      // 434번: 창에 맞춤(창틀·천장·커튼박스 모두) 블라인드 좌우 10cm 여유
     R3E.WINS.forEach(function (o) { if (o === w || o.wall !== w.wall) return; if (o.x < w.x) gl = Math.min(gl, (w.x - w.w / 2) - (o.x + o.w / 2)); else gr = Math.min(gr, (o.x - o.w / 2) - (w.x + w.w / 2)); });
-    var sgB = inBox ? boxSeg(w.wall) : { a: -L / 2, b: L / 2 }, mxL = Math.max(-0.005, Math.min(gl / 2 - 0.005, w.x - w.w / 2 - sgB.a)), mxR = Math.max(-0.005, Math.min(gr / 2 - 0.005, sgB.b - (w.x + w.w / 2)));      // 양옆으로 더 나갈 수 있는 만큼(옆 창 · 벽 끝까지)
-    var el = Math.min(pad, mxL), er = Math.min(pad, mxR), recW = w.w + el + er, minW = w.w + Math.min(0, mxL) + Math.min(0, mxR), maxW = w.w + mxL + mxR, ex;
+    var sgB = inBox ? boxSeg(w.wall) : { a: -L / 2, b: L / 2 }, mxL = Math.max(0, Math.min(gl / 2, w.x - w.w / 2 - sgB.a)), mxR = Math.max(0, Math.min(gr / 2, sgB.b - (w.x + w.w / 2)));      // 435번: 맞붙은 연창 만나는 자리는 여유 0cm(중간 창 숫자 1cm 손실 제거)
+    var el = Math.min(pad, mxL), er = Math.min(pad, mxR), recW = w.w + el + er, minW = w.w, maxW = w.w + mxL + mxR, ex, adjL = gl < 0.015, adjR = gr < 0.015;
     if (z.w != null) { ex = clamp(z.w, minW, maxW) - w.w; el = Math.min(ex / 2, mxL); er = Math.min(ex - el, mxR); el = Math.min(ex - er, mxL); }      // 손댄 가로 — 창 가운데에서 양옆으로, 막힌 쪽이 있으면 남는 만큼 반대쪽으로
     var a = w.x - w.w / 2 - el, b = w.x + w.w / 2 + er;
     var onCeil = !bw.on && R3E.C.bat === 'ceil';      // 417번: 커튼박스 없을 때 천장 직부 선택
     var hang = inBox ? R3E.R.H + bw.h * bw.k : onCeil ? R3E.R.H - 0.005 : Math.min(R3E.R.H - 0.01, w.top + 0.12), top = hang - K.cas[0] - (inBox ? 0.01 : 0), botMax = Math.max(w.sill, 0.1);      // hang: 다는 높이(박스 안 천장 · 천장 직부 · 창틀 위)
     var bot = z.bot == null ? Math.max(0.01, w.sill - 0.04) : clamp(z.bot, 0, botMax), full = top - bot, minH = 0.12;
     var h = minH + (full - minH) * (1 - R3E.C.open);
-    return { j: j, w: b - a, cx: (a + b) / 2, wx: w.x, top: top, bot: bot, hang: hang, len: hang - bot, full: full, minH: minH, h: h, y: top - h, zo: inBox ? bw.d / 2 : onCeil ? Math.max(R3E.ZB, K.cas[1] / 2 + 0.012) : Math.max(R3E.ZB, K.cas[1] / 2 + 0.004), ch: K.cas[0], cd: K.cas[1], inBox: inBox, onCeil: onCeil, fits: fits, wall: w.wall, minW: minW, maxW: maxW, recW: recW, botMax: botMax };
+    return { j: j, w: b - a, cx: (a + b) / 2, wx: w.x, top: top, bot: bot, hang: hang, len: hang - bot, full: full, minH: minH, h: h, y: top - h, zo: inBox ? bw.d / 2 : onCeil ? Math.max(R3E.ZB, K.cas[1] / 2 + 0.012) : Math.max(R3E.ZB, K.cas[1] / 2 + 0.004), ch: K.cas[0], cd: K.cas[1], inBox: inBox, onCeil: onCeil, fits: fits, wall: w.wall, minW: minW, maxW: maxW, recW: recW, botMax: botMax, adjL: adjL, adjR: adjR };
   }
   function blOf(j) { return R3E.C.bl[j] || (R3E.C.bl[j] = {}); }
   function sWaveOn() { try { return RedamStore.get('redam_sheer_wave_v1') === 'show'; } catch (e) { return false; } }      // 374번(결정 #594): 설정 칸 '마무리 속커튼 주름' — 기본은 나비주름만(줄 숨김)
@@ -1021,7 +1021,7 @@
     return [[0, 0.2, 1 - sh, 1 - sh], [0.2, 0.74, 1, 1], [0.74, 1, 1 + G, 1 + G]];      // 알루미늄 — 가늘고 또렷한 띠
   }
   function blindGeo(b, bb, L) {
-    var kn = bkNow(), K = R3E.BK[kn], SL = R3E.SLAT[kn], vbw = Math.min(bb.w, L - 0.006), hx = vbw / 2, by = bb.h / 2, e = 0.001, t = clamp(R3E.SLV, 0, R3E.SLAT[kn] ? 2 : 1), sl = [], ed, y;      // 294번: 날개는 0 아래로 닫힘 → 1 수평 → 2 위로 닫힘
+    var kn = bkNow(), K = R3E.BK[kn], SL = R3E.SLAT[kn], seamTrim = (bb.adjL ? 0.004 : 0) + (bb.adjR ? 0.004 : 0), vbw = Math.max(0.05, Math.min(bb.w - seamTrim, L - 0.006)), hx = vbw / 2, by = bb.h / 2, e = 0.001, t = clamp(R3E.SLV, 0, R3E.SLAT[kn] ? 2 : 1), sl = [], ed, y;      // 294·435번: 연창 만나는 자리 4mm 시각 틈만 분리(숫자 폭 유지)
     var bg = new R3E.THREE.PlaneGeometry(vbw, bb.h); b.id.geometry.dispose(); b.id.geometry = b.hit.geometry = bg;
     b.m.position.set(bb.cx, bb.top - by, bb.zo); b.p.size(bb.w, bb.h, 11); b.ps.W = bb.w; b.ps.H = bb.h; b.ps.fit(); /* 375번: 뒤 겹의 무늬도 실제 크기로 */ b.band = !!K.band; b.m2.visible = b.m4.visible = b.band; b.ov.visible = b.band && !(R3E.QUICK && !R3E.QLT); b.sm.visible = !!(K.band || SL); b.sm.position.z = b.m4.position.z = 0;
     b.m.castShadow = !b.band; b.sm.castShadow = !b.band; if (b.shM) { b.shM.visible = b.band; b.shM.position.z = 0; }      // 432번: 콤비는 단일 그림자 판만 투영(롤·우드·알루미늄은 기존 그대로)
