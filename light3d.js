@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -6,43 +6,27 @@
 (function (global) {
   'use strict';
 
-  var GTAO_STORE_KEY = 'redam_room3d_gtao_v2';      // 429번: 새 이름 — 예전에 켜 둔 기기도 모두 꺼짐에서 다시 시작
+  var GTAO_STORE_KEY = 'redam_room3d_gtao_v3';      // #275: 새 이름 — 손본 그늘은 모든 기기가 켜짐에서 다시 시작(429번 v2는 꺼짐 기억)
 
   function cl(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
   function readGtaoPref() {
-    try { var v = localStorage.getItem(GTAO_STORE_KEY); if (v === '1') return true; } catch (e) {}
-    return false;      // 429번: 기본 꺼짐(12-09 사장님 — 구석 그늘을 손볼 때까지, AI 할 일 #275)
+    try { var v = RedamStore.get(GTAO_STORE_KEY); if (v === '0') return false; } catch (e) {}
+    return true;      // #275: 기본 켜짐(12-09 사장님 결정 대기 #81 — 옅고 부드럽게로 손본 뒤 다시 켬, 단추로 끄면 기억)
+  }
+  // #284(12-09 사장님 "그림자가 움직일때 사라졌다 들어왔다 하는게 어색"): 움직이는 동안에도 구석 그늘을 매 장면 다시 구워 그대로 둠.
+  //  주소에 ?aolive=0 이면 옛 방식(움직이면 빼고 멈추면 0.2초 뒤 스르르) — 태블릿에서 둘을 견주려고. 기억하지 않음.
+  function readGtaoLive() {
+    try { var m = /[?&]aolive=([01])/.exec(location.search || ''); if (m) return m[1] === '1'; } catch (e) {}
+    return true;
   }
   function saveGtaoPref(on) {
-    try { localStorage.setItem(GTAO_STORE_KEY, on ? '1' : '0'); } catch (e) {}
+    try { RedamStore.set(GTAO_STORE_KEY, on ? '1' : '0'); } catch (e) {}
   }
 
-  function kelvinCol(THREE, k) {
-    if (k <= 2850) return new THREE.Color(0xffd7ad);
-    if (k <= 3500) return new THREE.Color(0xffe2be);
-    if (k <= 4500) return new THREE.Color(0xfff1de);
-    if (k <= 5300) return new THREE.Color(0xf9f7f2);
-    return new THREE.Color(0xf4f7ff);
-  }
-
-  // 단일 실내/창밖 노출 기준표 (426번: 문서 #1014 2-4절)
-  function computeExposure(st) {
-    if (st.quick) return { roomExp: 1.02, outExp: 1.00, envInt: 0.92 };
-    if (st.isNight) {
-      var lit = (st.onv > 0.02 || st.covev > 0.02);
-      var nl = cl(st.nlPow || 0, 0, 1.5);
-      return {
-        roomExp: lit ? 1.06 : 1.00,
-        outExp: lit ? 0.96 : 0.94,
-        envInt: lit ? 0.88 : cl(0.42 + nl * 0.14, 0.38, 0.62)
-      };
-    }
-    var isSunset = st.skyEl != null && st.skyEl < 14;
-    if (st.isCloudy) return { roomExp: 1.04, outExp: 0.98, envInt: 1.00 };
-    if (isSunset) return { roomExp: 1.04, outExp: 0.96, envInt: 0.98 };
-    return { roomExp: 1.04, outExp: 1.00, envInt: 1.18 };
-  }
+  // 빛 색 · 노출은 빛 핵심(light-core.js)에서 — 정리 2단계(AI 할 일 #274 · 문서 #1030). 여기 이름은 이 파일 안 부르는 곳을 그대로 두려는 짧은 다리
+  function kelvinCol(THREE, k) { return new THREE.Color(window.RedamLight.kelvinHex(k)); }
+  function computeExposure(st) { return window.RedamLight.computeExposure(st); }
 
   function create(THREE, renderer, scene, opts) {
     opts = opts || {};
@@ -114,13 +98,23 @@
       var hasCeil = p.onv > 0.02, hasCove = p.covev > 0.02, isNite = !!p.isNight;
       var pass = cl(p.pass != null ? p.pass : 0.8, 0.12, 1.0), br = p.brv != null ? p.brv : 1.0;
       var isCloudy = p.wxv >= 1.1;
+      // 조명 세기는 빛 핵심(light-core lampLevels)에서 — 밝기 기준 두 갈래(결정 #699): 켜면 낮 · 밤 같은 세기
+      var LV = window.RedamLight.lampLevels({ isNight: isNite, onv: p.onv, covev: p.covev, br: br, still: !!p.still, quick: !!p.quick });
+      var skyInt = 0;
 
       if (!isNite) {
         var outK = cl(p.out, 0.15, 1.0);
         var wf = p.wxv <= 1 ? 1 - 0.18 * p.wxv : 0.82 - 0.24 * (p.wxv - 1);
-        skyHemi.color.copy(wCol).lerp(new THREE.Color('#eef4fc'), isCloudy ? 0.55 : 0.48);
+        var SS = window.RedamLight.std; skyHemi.color.copy(wCol).lerp(new THREE.Color(SS.skyTint || '#eef4fc'), isCloudy ? SS.skyMixCloudy : SS.skyMix);      // 하늘빛 섞는 색 · 양은 빛 핵심 기준 값에서(색 단계, 문서 #1030)
         skyHemi.groundColor.copy(fCol).lerp(wCol, 0.65);
-        skyHemi.intensity = (0.34 + 0.36 * pass) * outK * wf;
+        skyInt = (0.34 + 0.36 * pass) * outK * wf;
+        skyHemi.intensity = skyInt;
+        if (LV.dayHemi > 0) {      // 낮에 켠 조명: 하늘빛에 조명 퍼짐을 더하고, 색도 그만큼 조명 쪽으로
+          var lw = LV.dayHemi / (skyInt + LV.dayHemi);
+          skyHemi.color.lerp(lCol, lw);
+          skyHemi.groundColor.lerp(LV.ground != null ? lCol.clone().multiplyScalar(LV.ground) : wCol.clone().multiply(lCol).multiplyScalar(0.86), lw);
+          skyHemi.intensity = skyInt + LV.dayHemi;
+        }
 
         var sC = p.sunCol || [1, 0.985, 0.955];
         sunLight.color.setRGB(sC[0], sC[1], sC[2], THREE.SRGBColorSpace);
@@ -132,8 +126,8 @@
         var nlColObj = new THREE.Color().setRGB(nlC[0], nlC[1], nlC[2], THREE.SRGBColorSpace);
 
         skyHemi.color.copy(hasCeil || hasCove ? lCol : new THREE.Color('#222e42'));
-        skyHemi.groundColor.copy(hasCeil ? wCol.clone().multiply(lCol).multiplyScalar(0.86) : hasCove ? wCol.clone().lerp(covCol, 0.25).multiplyScalar(0.48) : new THREE.Color('#161c28'));
-        skyHemi.intensity = Math.max(0.11, p.onv * 0.56 * br + p.covev * 0.22 * br + nl * 0.11);
+        skyHemi.groundColor.copy((hasCeil || hasCove) && LV.ground != null ? lCol.clone().multiplyScalar(LV.ground) : hasCeil ? wCol.clone().multiply(lCol).multiplyScalar(0.86) : hasCove ? wCol.clone().lerp(covCol, 0.25).multiplyScalar(0.48) : new THREE.Color('#161c28'));
+        skyHemi.intensity = Math.max(0.11, LV.nightHemi + nl * 0.11);
 
         sunLight.color.copy(nlColObj);
         sunLight.intensity = nl > 0.01 ? 0.78 * nl : 0.0;
@@ -142,9 +136,9 @@
       }
 
       ceilMainLight.color.copy(lCol);
-      ceilMainLight.intensity = p.onv * br * (isNite ? 1.65 : 0.68);
+      ceilMainLight.intensity = LV.dir;
 
-      var cCol = kelvinCol(THREE, Math.min(kVal, 3000)), cPow = p.covev * br * (isNite ? 1.22 : 0.55);
+      var cCol = kelvinCol(THREE, Math.min(kVal, 3000)), cPow = LV.cove;
       if (sharedU.uCoveLightCol) sharedU.uCoveLightCol.value.set(cCol.r * cPow, cCol.g * cPow, cCol.b * cPow);
 
       var W = p.W || 4.2, D = p.D || 3.6, H = p.H || 2.4, sd = p.sunDir;
@@ -166,8 +160,9 @@
       ceilMainLight.target.updateMatrixWorld();
 
       lastExp = computeExposure({
-        quick: !!p.quick, isNight: isNite, isCloudy: isCloudy,
-        skyEl: p.skyEl, onv: p.onv, covev: p.covev, nlPow: p.nlPow
+        quick: !!p.quick, still: !!p.still, isNight: isNite, isCloudy: isCloudy,
+        skyEl: p.skyEl, onv: p.onv, covev: p.covev, br: br, nlPow: p.nlPow,
+        winRatio: p.winA > 0 ? p.winA / Math.max(1, W * D) : 0, skyInt: skyInt, sunInt: isNite ? 0 : sunLight.intensity      // 눈의 적응(결정 #697 · #699): 유리 넓이 ÷ 바닥 넓이 · 하늘빛 · 햇빛
       });
       renderer.toneMappingExposure = lastExp.roomExp;
       if ('environmentIntensity' in scene) scene.environmentIntensity = lastExp.envInt;
@@ -274,7 +269,14 @@
       enabled: readGtaoPref(),
       delayMs: 200,
       fadeMs: 260,
-      strength: 0.82,
+      live: readGtaoLive(), liveMs: 0, liveT: 0, liveBakes: 0, liveBakeMs: 0,      // #284: 움직이는 동안 굽는 간격(0 = 매 장면) · 그때 번짐은 한 번만
+      // #275 '옅고 부드럽게'(12-09 사장님 결정 대기 #81) — 427번 처음 값: 0.82 · 0.68 · 0.36 · 1.2 · 1 · 1.35 · 0.018
+      strength: 0.5,
+      radius: 0.45,      // 그늘이 닿는 거리(m) · 가장 어두울 때 남는 밝기 · 평평한 면 스스로 가림을 막는 여유
+      minAo: 0.7,
+      blur: 2.4, blurPasses: 2, power: 1.0,      // 번짐 폭(화소) · 번짐 횟수 · 진하기 곡선(클수록 구석만 진하게)
+      bias: 0.03,
+      ceilY: 2.3, coveK: 0,      // #275: 천장 높이 · 간접등 세기(prepareGTAO가 방에서 받아 둠, 사진도 같이 씀)
       timer: 0,
       needBake: false,
       baked: false,
@@ -286,7 +288,7 @@
       w: 0, h: 0,
       depthRT: null, aoRT: null, blurRT: null, finalRT: null,
       quadScene: null, quadCam: null, quadMesh: null, quadGeo: null,
-      depthMat: null, aoMat: null, blurMat: null, compMat: null,
+      depthMats: null, depthAT: {}, aoMat: null, blurMat: null, compMat: null,      // #275: 깊이 재질은 앞면 · 뒷면 · 양면 셋(+ 구멍 난 재질은 따로)
       invProj: new THREE.Matrix4(),
       dbSize: new THREE.Vector2()
     };
@@ -301,7 +303,10 @@
         }
       });
       if (gtao.quadGeo) { gtao.quadGeo.dispose(); gtao.quadGeo = null; }
-      if (gtao.depthMat) { gtao.depthMat.dispose(); gtao.depthMat = null; }
+      if (gtao.depthMats) { gtao.depthMats.forEach(function (m) { m.dispose(); }); gtao.depthMats = null; }
+      if (gtao.depthSkip) { gtao.depthSkip.dispose(); gtao.depthSkip = null; }
+      for (var dk in gtao.depthAT) gtao.depthAT[dk].dispose();
+      gtao.depthAT = {};
       if (gtao.aoMat) { gtao.aoMat.dispose(); gtao.aoMat = null; }
       if (gtao.blurMat) { gtao.blurMat.dispose(); gtao.blurMat = null; }
       if (gtao.compMat) { gtao.compMat.dispose(); gtao.compMat = null; }
@@ -315,7 +320,10 @@
         gtao.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
         gtao.quadScene = new THREE.Scene();
         gtao.quadGeo = new THREE.PlaneGeometry(2, 2);
-        gtao.depthMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: true, side: THREE.DoubleSide });
+        gtao.depthMats = [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide].map(function (sd) {      // #275: 화면에서 안 그려지는 면(위에서 볼 때 아래만 칠한 천장 등)은 깊이에도 넣지 않음
+          return new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: true, side: sd });
+        });
+        gtao.depthSkip = new THREE.MeshBasicMaterial({ visible: false });      // 여러 재질 묶음 중 빼는 칸
 
         var quadVS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
@@ -327,7 +335,12 @@
             uInvRes: { value: new THREE.Vector2(1 / 512, 1 / 320) },
             uProjScale: { value: 300.0 },
             uRadius: { value: 0.68 },
-            uBias: { value: 0.018 }
+            uBias: { value: 0.018 },
+            uMinAo: { value: 0.36 },
+            uPow: { value: 1.35 },
+            uCamW: { value: new THREE.Matrix4() },      // #275: 카메라 → 방 자리(천장 높이를 알려고)
+            uCeilY: { value: 2.3 },
+            uCoveK: { value: 0.0 }
           },
           vertexShader: quadVS,
           fragmentShader: [
@@ -337,6 +350,11 @@
             'uniform float uProjScale;',
             'uniform float uRadius;',
             'uniform float uBias;',
+            'uniform float uMinAo;',
+            'uniform float uPow;',
+            'uniform mat4 uCamW;',
+            'uniform float uCeilY;',
+            'uniform float uCoveK;',
             'varying vec2 vUv;',
             'vec3 getVP(vec2 uv) {',
             '  float d = texture2D(uDepth, uv).r;',
@@ -380,7 +398,10 @@
             '    occ += maxH;',
             '  }',
             '  float ao = 1.0 - (occ / 8.0) * 1.45;',
-            '  ao = clamp(pow(clamp(ao, 0.0, 1.0), 1.35), 0.36, 1.0);',
+            '  ao = clamp(pow(clamp(ao, 0.0, 1.0), uPow), uMinAo, 1.0);',
+            // #275: 간접등이 켜지면 천장에서 60 cm 안 띠는 그 빛이 밝히는 곳 — 그늘을 걷음(전에는 간접등 번짐을 그늘이 도로 덮음)
+            '  float wy = (uCamW * vec4(P, 1.0)).y;',
+            '  ao = mix(ao, 1.0, uCoveK * smoothstep(uCeilY - 0.6, uCeilY - 0.15, wy));',
             '  gl_FragColor = vec4(ao, ao, ao, 1.0);',
             '}'
           ].join('\n'),
@@ -531,10 +552,20 @@
       }
     }
 
+    // #275: 그늘 세기 · 넓이 바꾸기(시험 · 사진 판정용) — 바꾸면 다음 멈춤에 다시 찍음
+    function tuneGtao(o) {
+      o = o || {};
+      ['strength', 'radius', 'minAo', 'bias', 'blur', 'blurPasses', 'power', 'liveMs'].forEach(function (k) { if (o[k] != null && isFinite(+o[k])) gtao[k] = +o[k]; });
+      if (o.live != null) gtao.live = !!o.live;      // #284 시험 · 후보용
+      gtao.lastSig = ''; gtao.baked = false; gtao.needBake = gtao.enabled;
+      onNeedRender();
+      return { strength: gtao.strength, radius: gtao.radius, minAo: gtao.minAo, bias: gtao.bias, blur: gtao.blur, blurPasses: gtao.blurPasses, power: gtao.power };
+    }
+
     function isGtaoEnabled() { return gtao.enabled; }
     function getGtaoAlpha() { return gtao.enabled && gtao.baked ? gtao.alpha : 0; }
 
-    function bakeGTAO(ctx, highQuality) {
+    function bakeGTAO(ctx, highQuality, fast) {      // #284 fast: 움직이는 중 — 번짐 한 번
       var t0 = performance.now();
       var cam = ctx.cam;
       renderer.getDrawingBufferSize(gtao.dbSize);
@@ -546,15 +577,32 @@
       ensureGTAO(aoW, aoH);
 
       // 1) 깊이 전용 패스: 방 불투명 면만(그림자 차단판 · 창 스텐실 판 · 투명/depthWrite=false 판 · UI 선 모두 제외)
-      var hid = [];
+      //  #275: 재질을 하나로 덮어쓰지 않고 면마다 원래 앞/뒤 면을 따름 — 전에는 모두 양면으로 그려, 위에서 볼 때 화면엔 없는 천장 판이
+      //  깊이에 끼어 소파 · 식탁 위가 잘린 듯 비고 그 경계에 허공 그늘이 생겼다(12-09 재현). 구멍 난 재질(alphaTest)은 구멍도 따름.
+      var hid = [], swapped = [];
+      function skipMat(m) { return !m || m.visible === false || m.depthWrite === false || m.colorWrite === false || (m.transparent && m.opacity < 0.85); }
+      function depthOf(m) {
+        if (skipMat(m)) return null;
+        if (m.alphaTest > 0 && m.map) {
+          var c = gtao.depthAT[m.uuid];
+          if (!c) c = gtao.depthAT[m.uuid] = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: true });
+          c.map = m.map; c.alphaTest = m.alphaTest; c.side = m.side;
+          return c;
+        }
+        return gtao.depthMats[m.side === THREE.BackSide ? 1 : m.side === THREE.DoubleSide ? 2 : 0];
+      }
       scene.traverse(function (o) {
         if (!o.visible) return;
         if (o.isLine || o.isPoints || o.isSprite) { o.visible = false; hid.push(o); return; }
         if (o.isMesh) {
-          var m = o.material;
-          if (!m || (!Array.isArray(m) && (m.visible === false || m.depthWrite === false || m.colorWrite === false || (m.transparent && m.opacity < 0.85)))) {
+          var m = o.material, dm;
+          if (Array.isArray(m)) {
+            var arr = m.map(function (x) { return depthOf(x) || gtao.depthSkip; });
+            if (arr.every(function (x) { return x === gtao.depthSkip; })) { o.visible = false; hid.push(o); return; }
+            swapped.push([o, m]); o.material = arr;
+          } else if (!(dm = depthOf(m))) {
             o.visible = false; hid.push(o);
-          }
+          } else { swapped.push([o, m]); o.material = dm; }
         }
       });
       if (ctx.hemDim && ctx.hemDim.visible) { ctx.hemDim.visible = false; hid.push(ctx.hemDim); }
@@ -569,13 +617,14 @@
       renderer.shadowMap.needsUpdate = false;
       renderer.toneMapping = THREE.NoToneMapping;
       renderer.autoClear = true;
-      scene.overrideMaterial = gtao.depthMat;
+      scene.overrideMaterial = null;
       cam.layers.set(0);
       renderer.setRenderTarget(gtao.depthRT);
       renderer.clear(true, true, false);
       renderer.render(scene, cam);
 
       scene.overrideMaterial = prevOvr;
+      for (var si = swapped.length - 1; si >= 0; si--) swapped[si][0].material = swapped[si][1];
       for (var i = hid.length - 1; i >= 0; i--) hid[i].visible = true;
 
       // 2) Horizon GTAO 계산
@@ -585,6 +634,13 @@
       gtao.aoMat.uniforms.uInvProj.value.copy(gtao.invProj);
       gtao.aoMat.uniforms.uInvRes.value.set(1 / aoW, 1 / aoH);
       gtao.aoMat.uniforms.uProjScale.value = projScale;
+      gtao.aoMat.uniforms.uRadius.value = gtao.radius;      // #275
+      gtao.aoMat.uniforms.uBias.value = gtao.bias;
+      gtao.aoMat.uniforms.uMinAo.value = gtao.minAo;
+      gtao.aoMat.uniforms.uPow.value = gtao.power;
+      gtao.aoMat.uniforms.uCamW.value.copy(cam.matrixWorld);
+      gtao.aoMat.uniforms.uCeilY.value = gtao.ceilY;
+      gtao.aoMat.uniforms.uCoveK.value = gtao.coveK;
       gtao.quadMesh.material = gtao.aoMat;
       renderer.setRenderTarget(gtao.aoRT);
       renderer.render(gtao.quadScene, gtao.quadCam);
@@ -592,16 +648,20 @@
       // 3) 깊이 인식 양방향 블러 (가로 + 세로)
       gtao.blurMat.uniforms.uDepth.value = gtao.depthRT.depthTexture;
       gtao.blurMat.uniforms.uInvProj.value.copy(gtao.invProj);
-      gtao.blurMat.uniforms.uTex.value = gtao.aoRT.texture;
-      gtao.blurMat.uniforms.uDir.value.set(1.2 / aoW, 0);
       gtao.quadMesh.material = gtao.blurMat;
-      renderer.setRenderTarget(gtao.blurRT);
-      renderer.render(gtao.quadScene, gtao.quadCam);
+      var bSrc = gtao.aoRT;      // #275: 번짐 폭(blur) · 번짐 횟수(blurPasses) — 부드러운 후보용
+      for (var bp = 0; bp < (fast ? 1 : Math.max(1, gtao.blurPasses | 0)); bp++) {
+        gtao.blurMat.uniforms.uTex.value = bSrc.texture;
+        gtao.blurMat.uniforms.uDir.value.set(gtao.blur / aoW, 0);
+        renderer.setRenderTarget(gtao.blurRT);
+        renderer.render(gtao.quadScene, gtao.quadCam);
 
-      gtao.blurMat.uniforms.uTex.value = gtao.blurRT.texture;
-      gtao.blurMat.uniforms.uDir.value.set(0, 1.2 / aoH);
-      renderer.setRenderTarget(gtao.finalRT);
-      renderer.render(gtao.quadScene, gtao.quadCam);
+        gtao.blurMat.uniforms.uTex.value = gtao.blurRT.texture;
+        gtao.blurMat.uniforms.uDir.value.set(0, gtao.blur / aoH);
+        renderer.setRenderTarget(gtao.finalRT);
+        renderer.render(gtao.quadScene, gtao.quadCam);
+        bSrc = gtao.finalRT;
+      }
 
       // 4) 복원
       renderer.setRenderTarget(null);
@@ -624,13 +684,30 @@
         return { active: false, fading: false, alpha: 0 };
       }
       var cam = ctx.cam;
+      if (ctx.ceilY != null) gtao.ceilY = +ctx.ceilY;      // #275
+      gtao.coveK = cl(+ctx.coveK || 0, 0, 1);
       var sig = [
+        gtao.ceilY.toFixed(2), gtao.coveK.toFixed(2),
         cam.position.x.toFixed(3), cam.position.y.toFixed(3), cam.position.z.toFixed(3),
         cam.quaternion.x.toFixed(4), cam.quaternion.y.toFixed(4), cam.quaternion.z.toFixed(4), cam.quaternion.w.toFixed(4),
         (cam.fov || 28).toFixed(2), ctx.w, ctx.h, bounceRebuilds, ctx.sceneSig || ''
       ].join('|');
 
       var moving = dragging || !!ctx.moving;
+      if (gtao.live && (moving || sig !== gtao.lastSig)) {      // #284: 움직이는 동안에도 그늘을 남김 — 이 장면 자리로 다시 굽고 바로 곱함
+        var nowL = ctx.now || performance.now();
+        gtao.lastSig = sig;
+        if (gtao.timer) { clearTimeout(gtao.timer); gtao.timer = 0; }
+        if (!gtao.baked || nowL - gtao.liveT >= gtao.liveMs) {
+          var tL = performance.now();
+          bakeGTAO(ctx, false, moving);
+          gtao.liveT = nowL; gtao.liveBakes++; gtao.liveBakeMs = +(performance.now() - tL).toFixed(1);
+        }
+        if (!moving) gtao.needBake = false;
+        if (moving) scheduleGTAO();      // 멈추고 0.2초 뒤 번짐 두 번으로 한 번 더(같은 자리라 바뀜 거의 없음)
+        gtao.alpha = 1.0;
+        return { active: true, fading: false, alpha: 1.0 };
+      }
       if (moving || sig !== gtao.lastSig) {
         gtao.lastSig = sig;
         cancelGTAO();
@@ -644,9 +721,10 @@
       }
 
       if (gtao.needBake) {
+        var keepA = gtao.live && gtao.baked;      // #284: 이미 그늘이 보이는 중이면 다시 구워도 스르르 없이 그대로
         bakeGTAO(ctx, false);
         gtao.fadeT0 = ctx.now || performance.now();
-        gtao.alpha = ctx.calm ? 1.0 : 0.02;
+        gtao.alpha = (ctx.calm || keepA) ? 1.0 : 0.02;
       }
 
       if (!gtao.baked) return { active: false, fading: false, alpha: 0 };
@@ -676,10 +754,33 @@
       renderer.toneMapping = prevTM;
     }
 
+    // #275: 더하는 빛 판(천장등 · 간접등 번짐)은 그늘을 곱한 뒤에 그림 — 간접등 빛이 천장 모서리 그늘에 먹히지 않게.
+    //  빛 판은 층 0과 6에 함께 있고, 그늘이 켜졌을 때만 1패스에서 감췄다가 곱한 뒤 층 6만 다시 그림(꺼져 있으면 예전과 같음)
+    var LATE_LAYER = 6;
+    function gtaoLateBegin(mats) {
+      var v = [];
+      (mats || []).forEach(function (m) { v.push(m ? m.visible : false); if (m) m.visible = false; });
+      return { mats: mats || [], v: v };
+    }
+    function gtaoLateEnd(tok, cam) {
+      if (!tok) return;
+      var any = false;
+      tok.mats.forEach(function (m, i) { if (m) { m.visible = tok.v[i]; if (tok.v[i] && m.opacity > 0.002) any = true; } });
+      if (!any) return;
+      var prevAC = renderer.autoClear;
+      renderer.autoClear = false;
+      cam.layers.set(LATE_LAYER);
+      renderer.render(scene, cam);
+      cam.layers.set(0);
+      renderer.autoClear = prevAC;
+    }
+    // 그늘이 바닥 가짜 그림자를 얼마나 대신하나 — 그늘이 좁으면(식탁 밑까지 못 닿으면) 가짜 그림자를 그만큼 남김
+    function gtaoShadowSwap() { return cl((gtao.radius - 0.45) / 0.23, 0, 1); }      // 0.68(옛 넓이)이면 예전처럼 1, 0.45 아래면 0
+
     function setDragging(flag, onRelease) {
       var was = dragging;
       dragging = !!flag;
-      if (dragging) cancelGTAO();
+      if (dragging && !gtao.live) cancelGTAO();      // #284: 살아 있는 그늘이면 끌기 시작해도 걷지 않음
       if (was && !dragging) {
         if (shadowDirty) { renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
         scheduleGTAO();
@@ -759,7 +860,7 @@
         if (ctx.renderSheerBackdrop) ctx.renderSheerBackdrop(outW, outH, true);
         if (photoGtao) {
           bakeGTAO({ cam: cam, width: outW, height: outH, hemDim: ctx.hemDim }, true);
-          if (ctx.onShadowAtten) ctx.onShadowAtten(1.0);
+          if (ctx.onShadowAtten) ctx.onShadowAtten(gtaoShadowSwap());      // #275: 그늘 넓이만큼만 가짜 그림자를 줄임
         }
 
         // 4) 4패스 정식 합성 (ACESFilmic 톤매핑 + sRGB + 하드웨어 MSAA + 스텐실 그대로 적용)
@@ -770,8 +871,9 @@
         renderer.setClearColor(0x000000, 0);
         renderer.clear(true, true, true);
         cam.layers.set(0);
+        var lateTok = photoGtao ? gtaoLateBegin(ctx.lateMats) : null;      // #275
         renderer.render(scene, cam);
-        if (photoGtao) compositeGTAO(1.0);
+        if (photoGtao) { compositeGTAO(1.0); gtaoLateEnd(lateTok, cam); }
         if (ctx.outside && ctx.hasGlass) ctx.outside.render(renderer, cam, expCfg.roomExp, false, expCfg.outExp);
         renderer.toneMappingExposure = expCfg.roomExp;
         cam.layers.set(5);
@@ -836,11 +938,15 @@
       setDragging: setDragging,
       getExposure: getExposure,
       setGtaoEnabled: setGtaoEnabled,
+      tuneGtao: tuneGtao,
       isGtaoEnabled: isGtaoEnabled,
       getGtaoAlpha: getGtaoAlpha,
       prepareGTAO: prepareGTAO,
       bakeGTAO: bakeGTAO,
       compositeGTAO: compositeGTAO,
+      gtaoLateBegin: gtaoLateBegin,
+      gtaoLateEnd: gtaoLateEnd,
+      gtaoShadowSwap: gtaoShadowSwap,
       captureHighResPhoto: captureHighResPhoto,
       disposeGTAOResources: disposeGTAOResources,
       disposeAll: disposeAll,
@@ -860,6 +966,7 @@
           gtaoAlpha: +gtao.alpha.toFixed(3),
           gtaoBakes: gtao.bakes,
           gtaoBakeMs: gtao.lastBakeMs,
+          gtaoLive: gtao.live, gtaoLiveBakes: gtao.liveBakes, gtaoLiveBakeMs: gtao.liveBakeMs,      // #284
           gtaoRes: [gtao.w, gtao.h],
           gtaoAllocated: !!gtao.depthRT,
           photoCount: photoCount

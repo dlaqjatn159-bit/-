@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,9 +22,9 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261459';
+const REDAM_BUILD = '20261460';
 function checkFileVersions() {
-    const expected = ['logo.js', 'pricing.js', 'costing.js', 'data.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'mat3d.js', 'light3d.js', 'furn3d.js', 'outside3d.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js'];      // 409·420번: 입체 방 3D 가구·창밖 무대 세트 모듈 버전 확인 목록
+    const expected = ['logo.js', 'pricing.js', 'costing.js', 'color-core.js', 'light-core.js', 'data.js', 'fabric-traits.js', 'fabric-db.js', 'recommend.js', 'fabric-photos.js', 'fabric-colors.js', 'color-plan.js', 'redam-no.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'weave-list.js', 'mat3d.js', 'light3d.js', 'furn3d.js', 'outside3d.js', 'room3d-light.js', 'room3d-curtain.js', 'room3d-build.js', 'room3d-furniture.js', 'room3d-panel.js', 'room3d-camera.js', 'room3d-input.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js', 'store.js'];      // 409·420번: 입체 방 3D 가구·창밖 무대 세트 모듈 버전 확인 목록
     const reg = window.REDAM_FILES || {};
     const old = expected.filter(f => reg[f] !== REDAM_BUILD);
     if (old.length === 0) return;
@@ -577,7 +577,7 @@ const RedamAuth = (function() {
         for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
         return 'f' + h.toString(16);
     }
-    function loadStored() { try { return JSON.parse(localStorage.getItem(STORE_KEYS.pin)); } catch (e) { return null; } }
+    function loadStored() { try { return JSON.parse(RedamStore.get(STORE_KEYS.pin)); } catch (e) { return null; } }
 
     function openModal(m) {
         mode = m;
@@ -677,7 +677,7 @@ const RedamAuth = (function() {
                 if (!/^\d{4,8}$/.test(pin)) { err.textContent = '숫자 4~8자리로 입력해 주세요.'; return; }
                 if (pin !== pin2) { err.textContent = '두 번 입력한 PIN이 다릅니다.'; return; }
                 const salt = Math.random().toString(36).slice(2) + Date.now().toString(36);
-                localStorage.setItem(STORE_KEYS.pin, JSON.stringify({ salt, hash: await hashPin(pin, salt) }));
+                RedamStore.set(STORE_KEYS.pin, JSON.stringify({ salt, hash: await hashPin(pin, salt) }));
                 const wasSetup = (mode === 'setup');
                 closeModal();
                 if (wasSetup) enterStaffMode(); else showToast('PIN을 변경했습니다.');
@@ -730,10 +730,10 @@ const LOCK_MIN_CHOICES = [5, 15, 30, 0];        // 0 = 끄기
 const LOCK_WARN_MS = 30 * 1000;
 let idleTimer = null, lastActivity = Date.now(), staffLocked = false;
 function loadLockMin() {
-    try { const v = localStorage.getItem(LOCK_MIN_KEY), n = (v === null) ? 15 : parseInt(v, 10); return LOCK_MIN_CHOICES.includes(n) ? n : 15; } catch (e) { return 15; }
+    try { const v = RedamStore.get(LOCK_MIN_KEY), n = (v === null) ? 15 : parseInt(v, 10); return LOCK_MIN_CHOICES.includes(n) ? n : 15; } catch (e) { return 15; }
 }
 function setLockMin(n) {
-    try { localStorage.setItem(LOCK_MIN_KEY, String(n)); } catch (e) {}
+    try { RedamStore.set(LOCK_MIN_KEY, String(n)); } catch (e) {}
     renderLockSetting();
 }
 function renderLockSetting() {
@@ -895,22 +895,22 @@ function saveDraftTick() {
         const json = JSON.stringify(snap);
         if (json === __lastDraftJson) return;
         __lastDraftJson = json;
-        localStorage.setItem(STORE_KEYS.draft, JSON.stringify(Object.assign({ updatedAt: Date.now() }, snap)));
+        RedamStore.set(STORE_KEYS.draft, JSON.stringify(Object.assign({ updatedAt: Date.now() }, snap)));
     } catch (e) { console.warn('자동 저장 실패', e); }
 }
 function clearDraft() {
     __lastDraftJson = '';
-    try { localStorage.removeItem(STORE_KEYS.draft); } catch (e) {}
+    try { RedamStore.remove(STORE_KEYS.draft); } catch (e) {}
 }
 
 function loadHistory() {
     if (__historyUnsaved) return __historyUnsaved.slice();
-    try { const h = JSON.parse(localStorage.getItem(STORE_KEYS.history)); return Array.isArray(h) ? h : []; } catch (e) { return []; }
+    try { const h = JSON.parse(RedamStore.get(STORE_KEYS.history)); return Array.isArray(h) ? h : []; } catch (e) { return []; }
 }
 function saveHistory(list) {
     const kept = list.slice(0, HISTORY_MAX);
     try {
-        localStorage.setItem(STORE_KEYS.history, JSON.stringify(kept));
+        RedamStore.set(STORE_KEYS.history, JSON.stringify(kept));
         __historyUnsaved = null;
         return true;
     } catch (e) {
@@ -982,7 +982,7 @@ function applySnapshot(snap) {
 
 function restoreDraftOnLoad() {
     let d = null;
-    try { d = JSON.parse(localStorage.getItem(STORE_KEYS.draft)); } catch (e) {}
+    try { d = JSON.parse(RedamStore.get(STORE_KEYS.draft)); } catch (e) {}
     if (!d || !Array.isArray(d.rooms) || d.rooms.length === 0) return false;
     if (Date.now() - d.updatedAt > DRAFT_FRESH_MS) {
         archiveConsultation(d, d.updatedAt);       // 오래된 상담은 이력으로 옮기고 새로 시작
@@ -1095,7 +1095,7 @@ const REDAM_SERVER_KEY = 'redam_server_v1', REDAM_SERVER_DEFAULT = 'https://srv.
 const REDAM_CONSULT_QUEUE_KEY = 'redam_consult_queue_v1', REDAM_CONSULT_QUEUE_MAX = 20;      // 못 보낸 상담(같은 상담은 마지막 것 하나)
 const NOTION_LEDGER_QUEUE_KEY = 'redam_notion_ledger_queue_v1';      // 옛 구글 중계(201번)로 못 보낸 금액 — 처음 열 때 서버 줄로 한 번 옮기고 더 안 씀(옛 주소·비밀 말 칸 redam_notion_ledger_v1은 그대로 둠)
 let __notionLedgerBusy = false;
-function redamServerRaw() { try { return JSON.parse(localStorage.getItem(REDAM_SERVER_KEY)) || {}; } catch (e) { return {}; } }
+function redamServerRaw() { try { return JSON.parse(RedamStore.get(REDAM_SERVER_KEY)) || {}; } catch (e) { return {}; } }
 function notionLedgerRelay() {      // 237번: 리담 서버 { url, key } 또는 null (booking.js도 부름)
     const v = redamServerRaw(), url = String(v.url || REDAM_SERVER_DEFAULT).trim().replace(/\/+$/, ''), key = String(v.key || '').trim();
     return (/^https?:\/\/[^\s/]+/.test(url) && /^rd_[A-Za-z0-9_-]{20,}$/.test(key)) ? { url, key } : null;
@@ -1174,7 +1174,7 @@ function redamAppResults() {
 function redamAppCopiesToRestore(st) {
     const known = {};
     loadHistory().forEach(h => { const cid = h.snapshot && h.snapshot.consultId; if (cid) known[cid] = true; if (/^c[\w-]{4,60}$/.test(h.id || '')) known[h.id.slice(1)] = true; });
-    try { const d = JSON.parse(localStorage.getItem(STORE_KEYS.draft)); if (d && d.consultId) known[d.consultId] = true; } catch (e) {}
+    try { const d = JSON.parse(RedamStore.get(STORE_KEYS.draft)); if (d && d.consultId) known[d.consultId] = true; } catch (e) {}
     let list = []; try { list = JSON.parse(st.copies()); } catch (e) { list = []; }
     return list.filter(c => /^consult-[\w-]{4,60}$/.test(c.이름) && !known[c.이름.slice(8)]);
 }
@@ -1333,14 +1333,14 @@ const redamPackSync = (() => {
 
     function loadRecord() {
         try {
-            const v = JSON.parse(localStorage.getItem(STORE_PACK_SYNC_KEY));
+            const v = JSON.parse(RedamStore.get(STORE_PACK_SYNC_KEY));
             return (v && typeof v === 'object') ? v : { 판: 0, 해시: null, 올린해시: null, 때: null };
         } catch (e) {
             return { 판: 0, 해시: null, 올린해시: null, 때: null };
         }
     }
     function saveRecord(rec) {
-        try { localStorage.setItem(STORE_PACK_SYNC_KEY, JSON.stringify(rec)); } catch (e) {}
+        try { RedamStore.set(STORE_PACK_SYNC_KEY, JSON.stringify(rec)); } catch (e) {}
         renderStatus();
     }
 
@@ -1462,9 +1462,9 @@ const redamPackSync = (() => {
                 applyPrivatePack(pack, { serverFirst: true });
             }
             if (Array.isArray(pack.sampleBooks)) {
-                try { localStorage.setItem('redam_sample_books_v1', JSON.stringify(pack.sampleBooks)); } catch (e) {}
+                try { RedamStore.set('redam_sample_books_v1', JSON.stringify(pack.sampleBooks)); } catch (e) {}
             } else {
-                try { localStorage.removeItem('redam_sample_books_v1'); } catch (e) {}
+                try { RedamStore.remove('redam_sample_books_v1'); } catch (e) {}
             }
 
             let priceReport = { priced: [], zero: [] };
@@ -1747,11 +1747,11 @@ const redamPackSync = (() => {
 })();
 window.redamPackSync = redamPackSync;
 
-function notionLedgerQueue() { try { const q = JSON.parse(localStorage.getItem(REDAM_CONSULT_QUEUE_KEY)); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
-function notionLedgerSaveQueue(q) { try { localStorage.setItem(REDAM_CONSULT_QUEUE_KEY, JSON.stringify(q.slice(-REDAM_CONSULT_QUEUE_MAX))); } catch (e) {} }
+function notionLedgerQueue() { try { const q = JSON.parse(RedamStore.get(REDAM_CONSULT_QUEUE_KEY)); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
+function notionLedgerSaveQueue(q) { try { RedamStore.set(REDAM_CONSULT_QUEUE_KEY, JSON.stringify(q.slice(-REDAM_CONSULT_QUEUE_MAX))); } catch (e) {} }
 function migrateOldLedgerQueue() {      // 237번: 옛 구글 중계로 못 보내고 남은 금액 → 서버 줄로 한 번
     let old = [];
-    try { old = JSON.parse(localStorage.getItem(NOTION_LEDGER_QUEUE_KEY)) || []; } catch (e) {}
+    try { old = JSON.parse(RedamStore.get(NOTION_LEDGER_QUEUE_KEY)) || []; } catch (e) {}
     if (!Array.isArray(old) || !old.length) return;
     const q = notionLedgerQueue();
     old.forEach(x => {
@@ -1760,7 +1760,7 @@ function migrateOldLedgerQueue() {      // 237번: 옛 구글 중계로 못 보�
         q.push({ id: 'old-' + phone, at: Number(x.at) || Date.now(), snapshot: { name: '', phone, rooms: [], quoteTotal: Number(x.quote) || null, marginTotal: (x.margin === null || x.margin === undefined) ? null : Number(x.margin), outcome: x.won ? { result: 'won' } : null } });
     });
     notionLedgerSaveQueue(q);
-    try { localStorage.removeItem(NOTION_LEDGER_QUEUE_KEY); } catch (e) {}
+    try { RedamStore.remove(NOTION_LEDGER_QUEUE_KEY); } catch (e) {}
 }
 function notionLedgerToast(msg, kind) { if (appMode === 'staff') showToast(msg, kind || 'info'); }
 function notionLedgerTotalNow() {
@@ -1832,7 +1832,7 @@ async function flushNotionLedger() {
 function saveNotionLedgerRelay() {
     const url = ((document.getElementById('notionLedgerUrlInput') || {}).value || '').trim();
     const key = ((document.getElementById('notionLedgerSecretInput') || {}).value || '').trim();
-    try { if (!key && (!url || url === REDAM_SERVER_DEFAULT)) localStorage.removeItem(REDAM_SERVER_KEY); else localStorage.setItem(REDAM_SERVER_KEY, JSON.stringify({ url: url || REDAM_SERVER_DEFAULT, key })); } catch (e) {}
+    try { if (!key && (!url || url === REDAM_SERVER_DEFAULT)) RedamStore.remove(REDAM_SERVER_KEY); else RedamStore.set(REDAM_SERVER_KEY, JSON.stringify({ url: url || REDAM_SERVER_DEFAULT, key })); } catch (e) {}
     renderNotionLedgerStatus();
     { const r = notionLedgerRelay(), st = redamAppStore(); if (r && st && r.url === REDAM_SERVER_DEFAULT) { __redamAppKeyTried = false; try { st.key(r.key); } catch (e) {} } }      // 330번: 열쇠가 틀려 멈춘 것도 다시
     if (notionLedgerRelay()) flushNotionLedger();
@@ -1867,7 +1867,7 @@ async function updateOfflineStatus() {
         if (!navigator.serviceWorker.controller) { el.textContent = '오프라인: 준비 중 — 인터넷이 연결된 상태에서 앱을 한 번 더 열어 주세요'; el.style.color = '#b45309'; return; }
         const keys = (await (await caches.open('redam-app-v1')).keys()).map(r => r.url);
         const has = s => keys.some(u => u.includes(s));
-        const ready = has('index.html') && has('tailwindcss.com') && has('font-awesome') && has('fonts.googleapis.com') && keys.some(u => /\.woff2?(\?|$)/.test(u));
+        const ready = has('index.html') && has('tailwind.css') && has('font-awesome') && has('fonts.googleapis.com') && keys.some(u => /\.woff2?(\?|$)/.test(u));
         el.textContent = ready ? '오프라인: 사용 준비 완료 ✓' : '오프라인: 저장 중 — 인터넷이 연결된 상태에서 앱을 한 번 더 열어 주세요';
         el.style.color = ready ? '#15803d' : '#b45309';
     } catch (e) { el.textContent = ''; }

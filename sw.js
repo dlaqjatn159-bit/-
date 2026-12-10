@@ -4,7 +4,7 @@
    - 외부 도구(Tailwind·아이콘·글꼴 등): 처음 한 번 받아 저장해 두고 이후엔 저장본 사용
    ========================================================================== */
 // 앱 버전: 바꾸면 탭이 새 서비스 워커를 받아 앱 파일을 다시 받아 둠 (CACHE 이름은 그대로 — 바꾸면 미리 받아 둔 사진까지 지워짐)
-const BUILD = '20261459';
+const BUILD = '20261460';
 const CACHE = 'redam-app-v1';
 const SCOPE = self.registration.scope;
 
@@ -58,6 +58,18 @@ async function precache() {
         urls.add(new URL('photos/texture/furn_' + k + '_n.webp', SCOPE).href);
         urls.add(new URL('photos/texture/furn_' + k + '_r.webp', SCOPE).href);
     });
+    ['leaf_zelkova', 'leaf_maple', 'leaf_street', 'leaf_pine', 'leaf_conifer', 'leaf_shrub', 'bark_hardwood', 'bark_hardwood_n', 'bark_pine', 'bark_pine_n', 'red_brick', 'red_brick_n', 'ocher_brick', 'ocher_brick_n', 'dark_brick', 'stone', 'stone_n', 'zinc', 'zinc_n', 'stucco', 'stucco_n', 'vert_tile', 'vert_tile_n', 'concrete', 'concrete_n', 'shopfront', 'shopfront_n', 'mnt_forest', 'mnt_forest_n', 'mnt_rock', 'mnt_rock_n', 'mnt_soil', 'mnt_soil_n', 'mnt_ridge', 'apt_wall', 'apt_wall_n', 'apt_panel', 'apt_panel_n', 'apt_base', 'apt_base_n']      // #274 · 문서 #1032: 입체 방 창밖 실사 그림 40장(잎 · 나무껍질 · 외벽 · 산 · 아파트, 약 1.7MB)
+        .forEach(n => urls.add(new URL('photos/outside/' + n + '.webp', SCOPE).href));
+    // #282 · 결정 #706: 창밖 나무 판 그림 16장(압축이 안 될 때) · 탭 전용 압축 그림 56장(약 10.9MB) · 해독기(three addons 5 · basis 2)
+    ['imp_cherry_a', 'imp_cherry_n', 'imp_conifer_a', 'imp_conifer_n', 'imp_ginkgo_a', 'imp_ginkgo_n', 'imp_maple_a', 'imp_maple_n', 'imp_pine_a', 'imp_pine_n', 'imp_plane_a', 'imp_plane_n', 'imp_shrub_a', 'imp_shrub_n', 'imp_zelkova_a', 'imp_zelkova_n']
+        .forEach(n => urls.add(new URL('photos/outside/' + n + '.webp', SCOPE).href));
+    ['apt_base', 'apt_base_n', 'apt_panel', 'apt_panel_n', 'apt_wall', 'apt_wall_n', 'bark_hardwood', 'bark_hardwood_n', 'bark_pine', 'bark_pine_n', 'concrete', 'concrete_n', 'dark_brick', 'imp_cherry_a', 'imp_cherry_n', 'imp_conifer_a', 'imp_conifer_n', 'imp_ginkgo_a', 'imp_ginkgo_n', 'imp_maple_a', 'imp_maple_n', 'imp_pine_a', 'imp_pine_n', 'imp_plane_a', 'imp_plane_n', 'imp_shrub_a', 'imp_shrub_n', 'imp_zelkova_a', 'imp_zelkova_n', 'leaf_conifer', 'leaf_maple', 'leaf_pine', 'leaf_shrub', 'leaf_street', 'leaf_zelkova', 'mnt_forest', 'mnt_forest_n', 'mnt_ridge', 'mnt_rock', 'mnt_rock_n', 'mnt_soil', 'mnt_soil_n', 'ocher_brick', 'ocher_brick_n', 'red_brick', 'red_brick_n', 'shopfront', 'shopfront_n', 'stone', 'stone_n', 'stucco', 'stucco_n', 'vert_tile', 'vert_tile_n', 'zinc', 'zinc_n']
+        .forEach(n => urls.add(new URL('photos/outside_ktx2/' + n + '.ktx2', SCOPE).href));
+    ['libs/three-addons/loaders/KTX2Loader.js', 'libs/three-addons/utils/WorkerPool.js', 'libs/three-addons/libs/ktx-parse.module.js', 'libs/three-addons/libs/zstddec.module.js', 'libs/three-addons/math/ColorSpaces.js', 'libs/basis/basis_transcoder.js', 'libs/basis/basis_transcoder.wasm']
+        .forEach(p => urls.add(new URL(p, SCOPE).href));
+    // #280 · 결정 #705: 커튼 사진 결 그림(원단 32종 × 결 · 실 색, 약 12MB)
+    ['데미안_A쉬폰_n.webp', '데미안_A쉬폰_c.webp', '데미안_B쉬폰_n.webp', '데미안_B쉬폰_c.webp', '데미안_넥스_n.webp', '데미안_넥스_c.webp', '데미안_라온암막__80%__n.webp', '데미안_라온암막__80%__c.webp', '데미안_리치암막__98%__n.webp', '데미안_리치암막__98%__c.webp', '데미안_릴리_n.webp', '데미안_릴리_c.webp', '데미안_마셀_n.webp', '데미안_마셀_c.webp', '데미안_몽크_n.webp', '데미안_몽크_c.webp', '데미안_보브_n.webp', '데미안_보브_c.webp', '데미안_부클_n.webp', '데미안_부클_c.webp', '데미안_블랑암막__70%__n.webp', '데미안_블랑암막__70%__c.webp', '데미안_샤인_n.webp', '데미안_샤인_c.webp', '데미안_샤프란_n.webp', '데미안_샤프란_c.webp', '데미안_쉬폰_n.webp', '데미안_쉬폰_c.webp', '데미안_시슬리_n.webp', '데미안_시슬리_c.webp', '데미안_시에나_n.webp', '데미안_시에나_c.webp', '데미안_에스더_n.webp', '데미안_에스더_c.webp', '데미안_오솔로_n.webp', '데미안_오솔로_c.webp', '데미안_크리미_n.webp', '데미안_크리미_c.webp', '데미안_햄지_n.webp', '데미안_햄지_c.webp', '로아_코지_n.webp', '로아_코지_c.webp', '로아_트리플_n.webp', '로아_트리플_c.webp', '로아_파스텔_n.webp', '로아_파스텔_c.webp', '코아_다크_n.webp', '코아_다크_c.webp', '코아_디올_n.webp', '코아_디올_c.webp', '코아_루피_n.webp', '코아_루피_c.webp', '코아_이글_n.webp', '코아_이글_c.webp', '코아_풀달_n.webp', '코아_풀달_c.webp', '코아_프리미엄_n.webp', '코아_프리미엄_c.webp', '포아_POA12_n.webp', '포아_POA12_c.webp', '포아_POA25_n.webp', '포아_POA25_c.webp', '포아_POA5_n.webp', '포아_POA5_c.webp']
+        .forEach(f => urls.add(new URL('photos/texture/weave/' + encodeURIComponent(f), SCOPE).href));
     urls.add('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js');      // 258번: 입체 방 그림 엔진(열 때 불러옴) · 367번: r187 모듈
     urls.add('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js');        // 367번: 위 모듈이 함께 부르는 것(index.html importmap이 min으로 바꿔 부름)
 
@@ -103,7 +115,7 @@ async function trimSceneCache(cache) {
         sceneTouch.delete(extra[i].req.url);
     }
 }
-function isPhoto(url) { return url.pathname.indexOf('/photos/') >= 0 && /\.(jpe?g|png|webp)$/i.test(url.pathname); }
+function isPhoto(url) { return url.pathname.indexOf('/photos/') >= 0 && /\.(jpe?g|png|webp|ktx2)$/i.test(url.pathname); }      // #282: 창밖 압축 그림도
 async function photoFirst(event, req) {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(req);

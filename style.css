@@ -2559,15 +2559,6 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .fg-rcap { display: flex; gap: 0.4rem; align-items: center; font-size: 0.75rem; margin-top: 0.3rem; line-height: 1.3; }
 .fg-rph { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; flex: none; }
 
-/* 방 그림 미니맵 (104번): 원단 고르는 장면 위 작은 그림 — 대비 세기만 봄, 정확한 색은 실물 샘플 */
-.room-mini-box { position: absolute; top: 0.9rem; right: 0.9rem;      /* 110번: 왼쪽 위 뒤로 가기와 겹쳐 오른쪽 위로 */
-     z-index: 5; width: 168px; line-height: 0; pointer-events: none; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); }
-.room-mini-box .room-mini { width: 100%; height: auto; display: block; }
-.room-mini-box.is-more { position: static; width: 100%; max-width: 220px; margin: 0 0 1rem; box-shadow: none; outline: 1px solid #dfdbd4; }
-
-/* 137번: 원단 카드마다 작은 창 그림 — 오른쪽 위, 가운데 질문 판 아래 */
-.room-mini-box.card-mini { top: calc(100px + 0.9rem); right: 0.9rem; width: 120px; z-index: 6; }      /* 164번: 155번 질문 띠(높이 100px) 아래로 */
-
 /* ===== 106번: 치수·사진 화면의 종이색 면을 빼고, 사진 불러오기 칸만 테두리 선. 1~4 단계 줄은 선·면 없이 ===== */
 .msr-stage .measure-box.msr-box, .msr-stage .measure-box.msr-box + .msr-box { background: none; border: 0; }
 .cm-steps, .cm-steps li, .cm-steps li.on { background: none; border: 0 !important; }

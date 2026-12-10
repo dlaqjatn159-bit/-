@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -395,7 +395,7 @@
     function prevStep() {
         if (state.pointPreview) { state.pointPreview = null; render(); return; }      // 146번: 포인트 설명에서 ← 는 방식 목록으로
         if (cz.colorPick && cz.colorPick.back()) return;      // 189번: 원단 열림에서 ← 는 한 장으로
-        if (state.step === "7-Final-Dossier" && finalPageNow() > 0) { setFinalPage(finalPageNow() - 1); return; }      // 견적서 쪽에서 ← 는 먼저 앞 쪽으로
+        if (state.step === "7-Final-Dossier" && cz.finalPageNow() > 0) { cz.setFinalPage(cz.finalPageNow() - 1); return; }      // 견적서 쪽에서 ← 는 먼저 앞 쪽으로
         hideKeypadDirectly();
         if (editLeaveAsk()) return;      // 343번: 수정하기에서 고친 것이 있으면 먼저 물음
         if (startBehind()) { window.concierge.resetAll(); return; }      // 337번: 첫 화면(아직 공간 없음)에서 뒤로 = 시작 화면('오늘 예정' 목록)으로. 고른 손님 · 넣은 성함 · 연락처는 비움
@@ -560,7 +560,7 @@
         const ed = state.editingRoom;
         if (!ed || !item || (item.presetType !== 'drape' && item.presetType !== 'blind') || !roomHasLab(ed)) return [];
         if (ed.colorFirst && ed.colorFirst.kind === item.presetType) return [];      // 228번: 색으로 고른 겹은 포인트 방식을 다시 묻지 않음
-        const eff = roomWithTaste(Object.assign({}, ed, { pointTech: null }));
+        const eff = cz.roomWithTaste(Object.assign({}, ed, { pointTech: null }));
         if (!eff || eff.colorStrength !== 'point' || eff.colorAccent !== 'point') return [];
         return (typeof pointTechOptions === 'function') ? pointTechOptions(ed.measuredColor, item.presetType === 'blind' ? '블라인드' : '겉지', ed) : [];      // 222번: 공간(창 방향)
     }
@@ -882,7 +882,7 @@
     // 고른 원단으로 칸을 채우는 스타일: 톤 색 위에 사진(있으면)을 덮음. 첫 화면 공간 칸·제안서 원단 칸이 함께 씀
     function fabricFillStyle(fabricId, colorName) {
         if (typeof sampleBlindFabric === 'function' && sampleBlindFabric(fabricId)) return `background: ${HATCH};`;      // 211번: 실물 견본(아직 안 고른 원단)은 톤 색 대신 "아직 모름" 빗금
-        const color = colorFillOf(fabricId, colorName);      // 잰 색(색상코드)이 있으면 그 색, 없으면 톤 색
+        const color = cz.colorFillOf(fabricId, colorName);      // 잰 색(색상코드)이 있으면 그 색, 없으면 톤 색
         const urls = (typeof fabricPhotoUrls === 'function') ? fabricPhotoUrls(fabricId, colorName) : [];
         const imgs = urls.map(u => `url('${u}')`).join(', ');
         return `background-color: ${color};${imgs ? ` background-image: ${imgs};` : ''} background-size: cover; background-position: center;`;
@@ -994,12 +994,7 @@
         h += `<button type="button" class="r-quiet dir-none${ed.dirUnknown && !cur.length ? ' on' : ''}" onclick="event.stopPropagation(); window.concierge.toggleDir('')">잘 모르겠어요</button></div>`;
         return h;
     }
-    // 중심 화면 그리기(왼쪽 기둥·공간 칸·한 톤 바꾸기·알림·수정하기 화면)는 space.js로 옮김 (130-4④). 여기서 부르는 것:
-    function shortFabName(...a) { return cz.shortFabName(...a); }
-    function swapCurtain(...a) { return cz.swapCurtain(...a); }
-    function spaceToast(...a) { return cz.spaceToast(...a); }
-    function spaceHtml(...a) { return cz.spaceHtml(...a); }
-    function spaceEditHtml(...a) { return cz.spaceEditHtml(...a); }
+    // 중심 화면 그리기(왼쪽 기둥·공간 칸·한 톤 바꾸기·알림·수정하기 화면)는 space.js로 옮김 (130-4④). 여기서는 cz.이름(…)으로 부름(전달만 하던 함수는 정리 때 걷음, AI 할 일 #274)
     const NUDGE_STEPS = [-100, -10, -1, 1, 10, 100];
     function msrBoxHtml(target, label, val) {
         return `<div id="measureBox_${target}" class="measure-box msr-box" onclick="window.concierge.openKeypad('${target}')">` +
@@ -1300,7 +1295,7 @@
         }
         if (hasSheer) {      // 372번(결정 #590): 속커튼 형상기억 — 겉커튼과 따로
             const sLocked = room.items.filter(i => i.presetType === 'sheer').every(i => window.Pricing.shapeAlways(window.Pricing.pickFabric(FABRIC_DB, i.fabricId)));      // 늘 형상인 원단이면 뺄 수 없음(248번과 같게)
-            if (room.sheerPleat === 'wave' || (() => { try { return localStorage.getItem('redam_sheer_wave_v1') === 'show'; } catch (e) { return false; } })())      // 374번(결정 #594): 속커튼 주름 줄은 설정에서 켤 때만(이미 일반 주름이면 보임)
+            if (room.sheerPleat === 'wave' || (() => { try { return RedamStore.get('redam_sheer_wave_v1') === 'show'; } catch (e) { return false; } })())      // 374번(결정 #594): 속커튼 주름 줄은 설정에서 켤 때만(이미 일반 주름이면 보임)
             h += pleatRow(room.sheerPleat === 'wave', 'sheer', hasDrape ? '속커튼 주름' : '주름');      // 373번(결정 #591): 속커튼 주름 · 형상기억 · 밑단(리담 핏 줄은 뺌 — 결정 #593)
             h += row('sheerShape', hasDrape ? '속커튼 형상기억' : '형상기억 가공', '주름을 열로 잡아 두어 더 가지런하게 떨어집니다', sLocked);
             h += hem('sheer', !!room.leadBand, hasDrape ? '속커튼 밑단' : '밑단');      // 139번 · 369번
@@ -1933,7 +1928,7 @@
                         .concat([{ label: '나중에 측정할게요 · 실물 샘플로', quiet: true, on: 'window.concierge.proceedSampleBlind(true)' }]));      // 161번 · 177번: 블라인드도 커튼도 실물 견본으로 견적까지
                     break;
                 }
-                const { queueItem, targetCategory, showcaseList } = fabricShowcase();
+                const { queueItem, targetCategory, showcaseList } = cz.fabricShowcase();
                 state.colorPick = state.colorPick || {};
                 if (!showcaseList.length) {      // 잰 색값이 있는 원단이 없으면 추천하지 않음 (92번)
                     html += askStage('추천할 원단을 준비하고 있습니다', '원단 샘플로 함께 보여 드리겠습니다.', []);
@@ -1943,20 +1938,20 @@
                 const anyColors = showcaseList.some(e => e.best.ranked.length > 1);
                 html += '<div class="bookmark-stage">';
                 // 160번: 포인트 자리인데 또렷한 색 후보가 하나도 없으면 사실대로 (무게감은 빼고). 155번 위 띠에 이 줄이 나옴
-                const effPt = roomWithTaste(state.editingRoom);
+                const effPt = cz.roomWithTaste(state.editingRoom);
                 const noPoint = targetCategory !== '속지' && typeof colorPlanMode === 'function' && colorPlanMode(effPt, targetCategory) === 'point'
                     && effPt.colorAccent !== 'value' && !showcaseList.some(e => e.fit);
                 html += stepHead(noPoint ? '이 공간에 맞는 또렷한 색 원단이 지금은 없어, 차분한 색 중에서 골라 주세요' : '마음에 드는 원단을 눌러 주세요', ''); // 42번: 사족 설명 제거
-                // 창 그림(104번)은 원단 카드마다 하나씩 (137번, fabric-pick.js fabricCardHtml)
+                // (104 · 137번 원단 카드마다의 작은 창 그림은 결정 #692로 걷음)
                 html += `<div class="bookmark-canvas" style="--items-count: ${Math.max(1, showcaseList.length)};">`;
                 state.fabPanelCount = showcaseList.length;      // 마지막 칸에 Re.dam 표시를 넣기 위해
                 // 138번: 원단 차이 한 줄은 세 원단을 나란히 보고 정함 (처음 색은 어울리는 색 첫째)
-                state.fabDiffSet = showcaseList.map(e => Object.assign(Object.create(e.f), { id: e.f.id, __pick: colorDeckOrder(e.best)[0] || '' }));
+                state.fabDiffSet = showcaseList.map(e => Object.assign(Object.create(e.f), { id: e.f.id, __pick: cz.colorDeckOrder(e.best)[0] || '' }));
                 showcaseList.forEach((entry, idx) => {
                     const f = entry.f, best = entry.best;
-                    const order = colorDeckOrder(best);
+                    const order = cz.colorDeckOrder(best);
                     const pick = state.colorPick[f.id] || order[0] || '';
-                    html += `<div class="fab-panel" data-fab="${f.id}" data-idx="${idx}">${fabricCardHtml(f, best, idx, pick, queueItem, targetCategory)}</div>`;
+                    html += `<div class="fab-panel" data-fab="${f.id}" data-idx="${idx}">${cz.fabricCardHtml(f, best, idx, pick, queueItem, targetCategory)}</div>`;
                 });
                 html += '</div>';
 
@@ -1999,12 +1994,12 @@
             // 평평한 바탕 · 가는 선 · 명조 글자 · 각진 색 칸 · 밑줄 글자 버튼 (둥근 카드·그림자·색 버튼 없음)
             case "1-Space":
                 if (window.redamVisit) window.redamVisit.ask();      // 245번: 불러온 상담 · 직원 화면에서 넣은 번호도 (같은 번호는 1분 안에 다시 안 물음)
-                html += spaceHtml(currentCust);
+                html += cz.spaceHtml(currentCust);
                 break;
 
             // [중심 화면 › 수정하기] 크기와 벽·바닥 색만 고침 (고른 원단은 그대로)
             case "1-Space-Edit":
-                html += spaceEditHtml();
+                html += cz.spaceEditHtml();
                 break;
 
             // [다음 공간] 268번(결정 #419): 짓기로 만든 공간을 마친 뒤 — 폰에서 잰 공간 중 남은 것을 고르면 다시 짓기부터, 다 마쳤으면 최종 제안. 뒤에는 방금 마친 방(buildBg)
@@ -2022,7 +2017,7 @@
             // [Step 7: 최종 제안 = 통합 에디토리얼 룩북 (76번)]
             // 가로·세로 모두 액자 비례 미니멀 조각보 표지(100dvh) → 공간의 색과 빛 → 공간별 완결형 쇼룸 시트 → 호텔 인보이스 견적서로 이어 읽음
             case "7-Final-Dossier": {
-                if (lastRenderedStep !== "7-Final-Dossier") resetFinalPage();
+                if (lastRenderedStep !== "7-Final-Dossier") cz.resetFinalPage();
                 html += '<div class="fin-stage"><div class="fin-ed" id="finEditorial"></div></div>';
                 break;
             }
@@ -2056,7 +2051,7 @@
             const label = cur.presetType === 'sheer' ? '속커튼' : (cur.presetType === 'drape' ? '겉커튼' : '블라인드');
             state.seeking = true;
             const open = () => seekToQueue();      // 161번
-            try { playFabricSeek(seekStage, label, state.currentItemIndex > 0, open, () => { state.seeking = false; }); }
+            try { cz.playFabricSeek(seekStage, label, state.currentItemIndex > 0, open, () => { state.seeking = false; }); }
             catch (e) { open(); }      // 문제가 생겨도 원단 화면은 열림
         } else state.seeking = false;
         // 스크롤 복원 (48번)
@@ -2075,44 +2070,23 @@
             if (msr) msr.scrollTop = prevMsrScroll;
         }
         if (state.step === "4-Fabric-Queue") {
-            bindColorDecks();     // 색상 카드 밀어 넘기기 연결
+            cz.bindColorDecks();     // 색상 카드 밀어 넘기기 연결
             // "찾는 중" 화면을 거치지 않고 열렸을 때(뒤로 가기 등): 사진 주소를 찾은 뒤 넣음
             main.querySelectorAll('.fabric-photo[data-pending]').forEach(img => {
                 const id = img.getAttribute('data-id'), color = img.getAttribute('data-color') || '';
-                findPhoto(id, color).then(url => { if (!img.hasAttribute("data-pending")) return; img.removeAttribute("data-pending"); if (url) img.src = url; });      // 그사이 색을 바꿨으면 그대로 둠
+                cz.findPhoto(id, color).then(url => { if (!img.hasAttribute("data-pending")) return; img.removeAttribute("data-pending"); if (url) img.src = url; });      // 그사이 색을 바꿨으면 그대로 둠
             });
         }
         if (state.step === "7-Final-Dossier") {
-            renderFinalEditorial();
+            cz.renderFinalEditorial();
             const st = document.querySelector('.fin-stage');
             if (st && lastRenderedStep !== "7-Final-Dossier") st.scrollTop = 0;
         }
     }
 
-    // 최종 제안(도록·조각보·쇼룸·종이 쪽 넘기기)은 final.js로 옮김 (130-4③). 여기서 부르는 것:
-    function buildJogakbo(...a) { return cz.buildJogakbo(...a); }
-    function showroomRowsOf(...a) { return cz.showroomRowsOf(...a); }
-    function renderFinalEditorial(...a) { return cz.renderFinalEditorial(...a); }
-    function setFinalPage(...a) { return cz.setFinalPage(...a); }
-    function finalPageNow(...a) { return cz.finalPageNow(...a); }
-    function resetFinalPage(...a) { return cz.resetFinalPage(...a); }
-    function queueFinalPaper(...a) { return cz.queueFinalPaper(...a); }
+    // 최종 제안(도록·조각보·쇼룸·종이 쪽 넘기기)은 final.js로 옮김 (130-4③). 여기서는 cz.이름(…)으로 부름(AI 할 일 #274)
 
-    // 원단 고르는 화면(색상 덱·원단 카드·사진 주소·"찾는 중")은 fabric-pick.js로 옮김 (130-4②). 여기서 부르는 것:
-    function colorDeckOrder(...a) { return cz.colorDeckOrder(...a); }
-    function fabricMiniSvg(...a) { return cz.fabricMiniSvg(...a); }
-    function refreshMini(...a) { return cz.refreshMini(...a); }
-    function colorFillOf(...a) { return cz.colorFillOf(...a); }
-    function splitNameColor(...a) { return cz.splitNameColor(...a); }
-    function fabricCardHtml(...a) { return cz.fabricCardHtml(...a); }
-    function closeAllColors(...a) { return cz.closeAllColors(...a); }
-    function bindColorDecks(...a) { return cz.bindColorDecks(...a); }
-    function roomWithTaste(...a) { return cz.roomWithTaste(...a); }
-    function fabricShowcase(...a) { return cz.fabricShowcase(...a); }
-    function findPhoto(...a) { return cz.findPhoto(...a); }
-    function forgetPhotos(...a) { return cz.forgetPhotos(...a); }
-    function swapFabricPanel(...a) { return cz.swapFabricPanel(...a); }
-    function playFabricSeek(...a) { return cz.playFabricSeek(...a); }
+    // 원단 고르는 화면(색상 덱·원단 카드·사진 주소·"찾는 중")은 fabric-pick.js로 옮김 (130-4②). 여기서는 cz.이름(…)으로 부름(AI 할 일 #274) — 오류를 삼키는 것만 남김:
     function seekChipsHtml(...a) { try { return cz.seekChipsHtml(...a); } catch (e) { return ''; } }
 
     function renderBookmarkCard(title, desc, tag, bgStyle, onClickFn, extraClass, note) {
@@ -2135,7 +2109,6 @@
     }
 
     // 로고 모션(INTRO_…·playIntro)은 intro.js로 옮김 (130-4①)
-    function playIntro(then) { return cz.playIntro(then); }
     // 311번(AI 할 일 #124): 시작 화면 '오늘 예정인 곳' — 줄에는 시간 · 상담/실측 · 단지만(손님과 같이 보는 화면). 서버 목록이 없으면 ''
     function todayPickHtml() {
         const t = window.redamToday && window.redamToday.now();
@@ -2160,8 +2133,8 @@
         // 직원 화면 "시험" 칸(fake-guest.js)이 고객 화면과 같은 원단 모음을 고르도록 꺼냄 (89번, 화면 변화 없음)
         cartCount: () => state.roomsCart.length,      // 301번: 원단 목록 잇기가 상담 중인지 봄
         categoryPool: cat => getLiveCategoryPool(cat),
-        jogakbo: data => buildJogakbo(data),      // 134번: 칸 목록 { cells: [{ x, y, w, h, hex }] } (16×10)
-        showroomRows: data => showroomRowsOf(data),
+        jogakbo: data => cz.buildJogakbo(data),      // 134번: 칸 목록 { cells: [{ x, y, w, h, hex }] } (16×10)
+        showroomRows: data => cz.showroomRowsOf(data),
         start: function() {
             goToStep(state.roomsCart.length ? "1-Space" : "0-Start", false);
         },
@@ -2172,8 +2145,8 @@
         closeTopLayer: function() {
             const pad = document.getElementById("v2VirtualKeypadSheet");
             if (pad && pad.classList.contains("active")) { hideKeypadDirectly(); return true; }
-            if (state.step === "7-Final-Dossier" && finalPageNow() > 0) { setFinalPage(finalPageNow() - 1); return true; }
-            return closeAllColors();
+            if (state.step === "7-Final-Dossier" && cz.finalPageNow() > 0) { cz.setFinalPage(cz.finalPageNow() - 1); return true; }
+            return cz.closeAllColors();
         },
         // "찾는 중" 화면이 떠 있으면 뒤로를 무시 (끝나면 원단 화면이 열림)
         isSeeking: function() { return !!state.seeking; },
@@ -2228,7 +2201,7 @@
             if (t) window.redamToday.load(t.day + step);
         },
         openWelcome: function() {
-            playIntro(() => goToStep("0-Welcome", false));
+            cz.playIntro(() => goToStep("0-Welcome", false));
         },
         // 앱을 다시 열어 진행 중이던 상담을 되살렸을 때: 시작 화면을 건너뛰고 첫 화면("상담 이어가기")으로
         resume: function() {
@@ -2492,7 +2465,7 @@
                 if (!r2) return;
                 r2.measuredColor = RoomColor.withFurniture(r2.measuredColor, list);
                 if (r2.isConfigured) syncToV1MasterRooms();
-                spaceToast(`${r2.name}: 가구를 담았습니다`);
+                cz.spaceToast(`${r2.name}: 가구를 담았습니다`);
                 render();
             });
         },
@@ -2577,7 +2550,7 @@
                 r.curtains = r.curtains.filter(c => c.presetType === 'sheer');
                 r.subtotal = r.curtains.reduce((s, c) => s + ((c.calc && c.calc.curtainSubtotal) || 0), 0);
                 syncToV1MasterRooms();
-                spaceToast(`${r.name}: 겉커튼을 빼고 속커튼만 남겼습니다`, () => cz.restoreCurtains(r.id, before));      // 165번
+                cz.spaceToast(`${r.name}: 겉커튼을 빼고 속커튼만 남겼습니다`, () => cz.restoreCurtains(r.id, before));      // 165번
                 render();
                 return;
             }
@@ -2588,7 +2561,7 @@
                 r.curtains = r.curtains.filter(c => c.presetType === 'drape');
                 r.subtotal = r.curtains.reduce((s, c) => s + ((c.calc && c.calc.curtainSubtotal) || 0), 0);
                 syncToV1MasterRooms();
-                spaceToast(`${r.name}: 속커튼을 빼고 겉커튼만 남겼습니다`, () => cz.restoreCurtains(r.id, before));      // 165번
+                cz.spaceToast(`${r.name}: 속커튼을 빼고 겉커튼만 남겼습니다`, () => cz.restoreCurtains(r.id, before));      // 165번
                 render();
                 return;
             }
@@ -2836,34 +2809,32 @@
             const item = state.pendingItemQueue[state.currentItemIndex];
             const fabric = getLiveDb().find(f => f.id === fabId) || {};
             const cat = item.presetType === 'blind' ? '블라인드' : (item.presetType === 'sheer' ? '속지' : '겉지');
-            const best = bestColorFor(fabric, roomWithTaste(state.editingRoom), cat);
-            const order = colorDeckOrder(best);
+            const best = bestColorFor(fabric, cz.roomWithTaste(state.editingRoom), cat);
+            const order = cz.colorDeckOrder(best);
             if (order.length < 2) return;
             state.colorPick = state.colorPick || {};
             const cur = Math.max(0, order.indexOf(state.colorPick[fabId] || order[0]));
             const next = order[(cur + dir + order.length) % order.length];
             state.colorPick[fabId] = next;
-            refreshMini(fabId, next);      // 104번
             const panel = Array.from(document.querySelectorAll('.fab-panel')).find(p => p.getAttribute('data-fab') === fabId);
             if (!panel) { render(); return; }
             const idx = parseInt(panel.getAttribute('data-idx') || '0', 10);
-            swapFabricPanel(panel, fabricCardHtml(fabric, best, idx, next, item, cat), fabric.id, next);
+            cz.swapFabricPanel(panel, cz.fabricCardHtml(fabric, best, idx, next, item, cat), fabric.id, next);
         },
         // 뒤 색 띠를 눌렀을 때: 그 색을 앞으로
         showColor: function(fabId, colorName) {
             const item = state.pendingItemQueue[state.currentItemIndex];
             const fabric = getLiveDb().find(f => f.id === fabId) || {};
             const cat = item.presetType === 'blind' ? '블라인드' : (item.presetType === 'sheer' ? '속지' : '겉지');
-            const best = bestColorFor(fabric, roomWithTaste(state.editingRoom), cat);
-            const order = colorDeckOrder(best);
+            const best = bestColorFor(fabric, cz.roomWithTaste(state.editingRoom), cat);
+            const order = cz.colorDeckOrder(best);
             if (!order.includes(colorName)) return;
             state.colorPick = state.colorPick || {};
             state.colorPick[fabId] = colorName;
-            refreshMini(fabId, colorName);      // 104번
             const panel = Array.from(document.querySelectorAll('.fab-panel')).find(p => p.getAttribute('data-fab') === fabId);
             if (!panel) { render(); return; }
             const idx = parseInt(panel.getAttribute('data-idx') || '0', 10);
-            swapFabricPanel(panel, fabricCardHtml(fabric, best, idx, colorName, item, cat), fabric.id, colorName);
+            cz.swapFabricPanel(panel, cz.fabricCardHtml(fabric, best, idx, colorName, item, cat), fabric.id, colorName);
             // 펼친 상태에서 색을 골라도 접지 않음 — "접기" 버튼(또는 칸 밖 누르기·뒤로)을 눌러야만 접힘 (10-15 사장님)
         },
         handleQueueFabricClick: function(fabId) {
@@ -2871,9 +2842,9 @@
             const fabric = getLiveDb().find(f => f.id === fabId) || {};
             const cat = item.presetType === 'blind' ? '블라인드' : (item.presetType === 'sheer' ? '속지' : '겉지');
             if (Date.now() - (state.swipedAt || 0) < 450) return;      // 카드를 밀고 난 직후의 클릭은 무시
-            const best = bestColorFor(fabric, roomWithTaste(state.editingRoom), cat);
+            const best = bestColorFor(fabric, cz.roomWithTaste(state.editingRoom), cat);
             state.colorPick = state.colorPick || {};
-            const order = colorDeckOrder(best);
+            const order = cz.colorDeckOrder(best);
             const chosen = state.colorPick[fabId] || order[0] || '';
             // 137번: 한 번 누르면 이름 위 점 + 다른 카드 옅게 → 0.25초 → 고름 (예전 110번 비춰 보기 → 한 번 더)
             const card = document.querySelector(`.fab-panel .bookmark-card[data-fab="${fabId}"]`);
@@ -3034,13 +3005,13 @@
             if (waitRoom) {
                 state.activeSpaceId = waitRoom.id; state.spaceViewAll = false;
                 if (state.step === "1-Space") render(); else goToStep("1-Space");
-                spaceToast(`${waitRoom.name}: 두 구성 중 하나를 골라 주세요`);
+                cz.spaceToast(`${waitRoom.name}: 두 구성 중 하나를 골라 주세요`);
                 return;
             }
             syncToV1MasterRooms();
             goToStep("7-Final-Dossier");
         },
-        forgetPhotos: forgetPhotos,
+        forgetPhotos: (...a) => cz.forgetPhotos(...a),      // 정리(AI 할 일 #274): 전달만 하던 함수를 걷고 여기서 바로 fabric-pick.js로
         // 원단 사진 불러오기 실패 시 다음 확장자(.jpg → .webp → .png)를 시도하고, 모두 없으면 사진 칸을 없앰
         imgFallback: function(el) {
             const i = parseInt(el.getAttribute('data-i') || '0', 10) + 1;
@@ -3057,7 +3028,7 @@
             return c ? { room: r, curtain: c, kind: c.presetType === 'sheer' ? 'sheer' : 'drape' } : null;
         },
         // 원단 바꾸기(swapCurtain) · 한 톤 밝게/진하게(toneSwap)는 space.js에 있음 (130-4④)
-        shortFabName: shortFabName,
+        shortFabName: (...a) => cz.shortFabName(...a),      // 정리(AI 할 일 #274): 전달만 하던 함수를 걷고 여기서 바로 space.js로
         // 색 잇기 방향의 말 ("원단을 고른 이유" 카드, app.js가 씀): linkSay = "벽과 이어지는 색", linkWhy = 이유 한 문장
         linkSay: function(dir) { return LINK_WORD[dir] || ''; },
         linkWhy: function(dir) { return LINK_WHY[dir] || ''; },
@@ -3065,7 +3036,7 @@
         linkWord: function(dir) { return { wall: '벽 색 기준', bridge: '벽·바닥 사이', floor: '바닥 색 기준' }[dir] || (/^fur\d$/.test(String(dir)) ? '가구 색 기준' : ''); },      // 98번: 가구      // 72번: 색 잇기 질문·더 보기 잇는 방향·지도 원 이름표
         cardNameParts: function(fabricId, colorTag) {
             const f = getLiveDb().find(x => x.id === fabricId);
-            return f ? splitNameColor(f, colorTag || '') : null;
+            return f ? cz.splitNameColor(f, colorTag || '') : null;
         },
         setClientName: function(v) {
             const el = document.getElementById('custName');
@@ -3150,7 +3121,7 @@
             if (waitRoom) {
                 state.activeSpaceId = waitRoom.id; state.spaceViewAll = false;
                 goToStep("1-Space", false);
-                spaceToast(`${waitRoom.name}: 두 구성 중 하나를 골라 주세요`);
+                cz.spaceToast(`${waitRoom.name}: 두 구성 중 하나를 골라 주세요`);
                 return;
             }
             goToStep("7-Final-Dossier", false);
@@ -3384,7 +3355,7 @@
             document.querySelectorAll('.fin-fee input, .fin-ed-fee-in').forEach(inp => {
                 if (inp !== document.activeElement) inp.value = state.installFee;
             });
-            queueFinalPaper();
+            cz.queueFinalPaper();
         },
         scrollFinalSec: function(secId) {
             const el = document.getElementById(secId);

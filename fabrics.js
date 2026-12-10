@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabrics.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabrics.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // fabrics.js — 직원 화면 › 원단: 원단 분류(톤·분위기) 편집·원단 색상 관리·되돌리기/중복 정리 버튼·원단 사진 확인·기기 사진 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -79,6 +79,15 @@ function renderTagEditor() {
             return `<button onclick="setFabricTag('${f.id}','blackout','${on ? '' : bv}')" class="${cls} border rounded-lg px-2.5 py-1.5 text-xs font-bold whitespace-nowrap">${BLACKOUT_LABELS[bv]}</button>`;
         }).join('');
         const blackBlock = f.categoryType === '겉지' ? `<span class="text-[10px] font-bold text-slate-500 ml-2 mr-0.5">암막</span>${bls}` : '';
+        // 블라인드 암막 (결정 #698): 겉지와 같은 꼴 — 직접 정하지 않으면 품명으로 짐작(B/O · 암막 → 암막, 썬스크린 → 투시, 점선 표시). 추천 · 원단 찾기 · 입체 방이 이 값을 씀
+        const isBlindRow = f.categoryType === '블라인드';
+        const blLGuess = isBlindRow ? blindLight(Object.assign({}, f, { blindLight: null })) : null;
+        const blindBlock = isBlindRow ? `<span class="text-[10px] font-bold text-slate-500 ml-2 mr-0.5">암막</span>` + BLIND_LIGHT_ORDER.map(lv => {
+            const on = m.blindLight && f.blindLight === lv;
+            const guess = !m.blindLight && blLGuess === lv;
+            const cls = on ? 'bg-amber-800 text-white border-amber-900' : (guess ? 'bg-white text-slate-500 border-dashed border-slate-400' : 'bg-white text-slate-600 border-slate-300');
+            return `<button onclick="setFabricTag('${f.id}','blindLight','${on ? '' : lv}')" class="${cls} border rounded-lg px-2.5 py-1.5 text-xs font-bold whitespace-nowrap">${BLIND_LIGHT_LABELS[lv]}</button>`;
+        }).join('') : '';
         const hidden = isCustomerHidden(f);
         const hideNext = hidden ? (f.fabricOnly ? 'no' : '') : (f.fabricOnly ? '' : 'yes');
         const hideBtn = `<button onclick="setFabricTag('${f.id}','hide','${hideNext}')" title="고객 화면 추천에 보일지 정합니다 (직원 견적에는 항상 보임)" class="${hidden ? 'bg-slate-700 text-white border-slate-800' : 'bg-white text-slate-500 border-slate-300'} border rounded-lg px-2 py-1 text-[10px] font-bold whitespace-nowrap">${hidden ? '고객 추천 숨김' : '고객 추천 보임'}</button>`;
@@ -88,7 +97,7 @@ function renderTagEditor() {
             <div class="flex items-center gap-2.5">
                 ${thumb}
                 <div class="min-w-0 flex-1">
-                    <div class="text-[10px] text-slate-400 truncate">[${f.book}] ${f.categoryType || ''}${f.categoryType === '블라인드' ? ` · 자동: ${blindKind(f) ? BLIND_KIND_LABELS[blindKind(f)] : '종류 모름(엑셀 다시 불러오기)'} · ${BLIND_LIGHT_LABELS[blindLight(f)]}` : ''}</div>
+                    <div class="text-[10px] text-slate-400 truncate">[${f.book}] ${f.categoryType || ''}${f.categoryType === '블라인드' ? ` · 자동: ${blindKind(f) ? BLIND_KIND_LABELS[blindKind(f)] : '종류 모름(엑셀 다시 불러오기)'} · ${BLIND_LIGHT_LABELS[blLGuess]}` : ''}</div>
                     <div class="text-xs font-bold text-slate-800 truncate">${f.name}</div>
                 </div>
                 ${hideBtn}
@@ -100,8 +109,8 @@ function renderTagEditor() {
                 ${f.categoryType === '블라인드' ? '' : `<span class="text-[10px] font-bold text-slate-500 ml-2 mr-0.5" title="질감(느낌)과 따로 정합니다">소재</span>${matBtns}`}
                 <span class="text-[10px] font-bold text-slate-500 ml-2 mr-0.5" title="질감·톤·비침으로 자동으로 정해져요. 자동 결과가 원단 느낌과 다를 때만 직접 고르세요">분위기(선택)</span>
                 <select onchange="setFabricTag('${f.id}','mood',this.value)" class="px-2 py-1.5 border rounded-lg text-xs font-semibold bg-white outline-none">${moodOpts}</select>
-                ${densBlock}${blackBlock}
-                ${(m.tone || m.mood || m.density || m.blackout || f.texture || f.material) ? `<button onclick="clearFabricTags('${f.id}')" class="text-[11px] text-rose-500 font-bold px-1.5">자동으로</button>` : ''}
+                ${densBlock}${blackBlock}${blindBlock}
+                ${(m.tone || m.mood || m.density || m.blackout || m.blindLight || f.texture || f.material) ? `<button onclick="clearFabricTags('${f.id}')" class="text-[11px] text-rose-500 font-bold px-1.5">자동으로</button>` : ''}
             </div>
             <div class="flex flex-wrap items-center gap-1.5 mt-2" data-trait-row>
                 <span class="text-[10px] font-bold text-slate-500 mr-0.5" title="손님 화면(고를 때·최종 제안)에 한 줄로 나갑니다. 비우면 안 나갑니다">원단의 성격</span>
@@ -269,14 +278,14 @@ let __photoFound = loadPhotoList();     // 원단ID(또는 원단ID__색상) →
 let __photoChecked = photoListFresh();  // 이번 실행에서 확인을 마쳤는지 — 358번: 저장된 목록이 이 앱 판에서 끝까지 확인한 것이면 다시 묻지 않음
 let __photoScan = null;                 // 확인 중이면 그 Promise (두 번 돌지 않게)
 function loadPhotoList() {
-    try { const s = JSON.parse(localStorage.getItem(STORE_KEYS.photoList)); return (s && s.found && typeof s.found === 'object') ? s.found : {}; } catch (e) { return {}; }
+    try { const s = JSON.parse(RedamStore.get(STORE_KEYS.photoList)); return (s && s.found && typeof s.found === 'object') ? s.found : {}; } catch (e) { return {}; }
 }
 // 358번: 저장된 사진 목록이 지금 앱 판(app.js 버전)에서 만든 것인가. 저장소 사진(photos/)은 커밋 때만 바뀌고 커밋마다 판이 오르므로, 같은 판이면 다시 물을 까닭이 없음
 function photoListFresh() {
-    try { const s = JSON.parse(localStorage.getItem(STORE_KEYS.photoList)); const v = (window.REDAM_FILES || {})['app.js'] || ''; return !!(s && s.found && typeof s.found === 'object' && v && s.ver === v); } catch (e) { return false; }
+    try { const s = JSON.parse(RedamStore.get(STORE_KEYS.photoList)); const v = (window.REDAM_FILES || {})['app.js'] || ''; return !!(s && s.found && typeof s.found === 'object' && v && s.ver === v); } catch (e) { return false; }
 }
 function savePhotoList() {
-    try { localStorage.setItem(STORE_KEYS.photoList, JSON.stringify({ ver: (window.REDAM_FILES || {})['app.js'] || '', date: new Date().toISOString().slice(0, 10), found: __photoFound })); } catch (e) {}
+    try { RedamStore.set(STORE_KEYS.photoList, JSON.stringify({ ver: (window.REDAM_FILES || {})['app.js'] || '', date: new Date().toISOString().slice(0, 10), found: __photoFound })); } catch (e) {}
 }
 // 그 원단·색의 사진 주소 (색 사진이 없으면 원단 대표 사진, 없으면 ''). 기기에 넣은 사진이 먼저 (34번)
 function photoFor(fabricId, color) {
@@ -425,10 +434,10 @@ DevicePhotos.ready.then(() => { renderDevicePhotos(); forgetPhotoLookups(); });
 const SERVER_PHOTO_KEY = 'redam_server_photos_v1';      // { 받음: { 사진 이름: 해시 } }
 let __serverPhotoBusy = null;
 function serverPhotoRecord() {
-    try { const r = JSON.parse(localStorage.getItem(SERVER_PHOTO_KEY)); if (r && r.받음 && typeof r.받음 === 'object') return r; } catch (e) {}
+    try { const r = JSON.parse(RedamStore.get(SERVER_PHOTO_KEY)); if (r && r.받음 && typeof r.받음 === 'object') return r; } catch (e) {}
     return { 받음: {} };
 }
-function saveServerPhotoRecord(r) { try { localStorage.setItem(SERVER_PHOTO_KEY, JSON.stringify(r)); } catch (e) {} }
+function saveServerPhotoRecord(r) { try { RedamStore.set(SERVER_PHOTO_KEY, JSON.stringify(r)); } catch (e) {} }
 function syncServerPhotos(opts) {
     if (__serverPhotoBusy) return __serverPhotoBusy;
     const loud = !!(opts && opts.loud);

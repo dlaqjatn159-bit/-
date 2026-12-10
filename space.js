@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // space.js — 고객 화면 중심 화면(1-Space): 왼쪽 기둥·공간 칸 그리기·한 톤 밝게/진하게·원단 바꾸기·알림·수정하기 화면 (130-4④에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -604,7 +604,7 @@
         const st = (f && typeof blindStripeMm === 'function') ? blindStripeMm(f) : null;      // 콤비 띠 폭 "85/60mm" (59번)
         const prev = (!noPrev && c.budgetPrev && c.budgetPrev.fabricId) ? room3dFabricOf({ fabricId: c.budgetPrev.fabricId, colorName: c.budgetPrev.colorName || '', presetType: c.presetType }, true) : null;      // 422번(결정 #679): 실속 원단 교체 전 원래 원단
         return { id: c.fabricId, colorName: c.colorName || '', name: shortFabName(c.fabricId, c.colorName) || '', shelf: (typeof redamShelfCode === 'function' ? redamShelfCode(c.fabricId, c.colorName) : ''), hex: colorFillOf(c.fabricId, c.colorName), weave: (typeof fabricColorOf === 'function' && (fabricColorOf(c.fabricId, c.colorName) || {}).weave) || null /* 375번: 실이 섞인 원단의 무늬 — 입체 방이 그림 */, pat: (typeof fabricColorOf === 'function' && (fabricColorOf(c.fabricId, c.colorName) || {}).pat) || null /* 385번: 무늬 모양(콤비 띠 · 알루미늄) */, density: (f && f.density) || null,
-            blackout: !f ? null : (typeof blindKind === 'function' && blindKind(f)) ? (/암막/.test(String(f.name || '')) ? 'full' : null) : (typeof blackoutLevel === 'function' ? blackoutLevel(f) : null),      // 293번: 입체 방의 빛 — 겉커튼은 빛 가림 네 단계, 블라인드는 암막 원단인지
+            blackout: !f ? null : (typeof blindKind === 'function' && blindKind(f)) ? (typeof blindLight === 'function' && blindLight(f) === 'full' ? 'full' : null) : (typeof blackoutLevel === 'function' ? blackoutLevel(f) : null),      // 293번: 입체 방의 빛 — 겉커튼은 빛 가림 네 단계, 블라인드는 암막 원단인지
             blindKind: (f && typeof blindKind === 'function') ? blindKind(f) : null, band: st ? [st.solid / 1000, st.sheer / 1000] : null,
             slat: (f && typeof blindSlatMm === 'function' && blindSlatMm(f)) ? blindSlatMm(f) / 1000 : null, wide: (f && f.specCm) ? f.specCm >= WIDE_SPEC_CM : null, prev };      /* 368·422번 */
     }

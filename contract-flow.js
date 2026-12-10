@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 333번(설계요청 문서 #741 · 결정 #528 · AI 할 일 #160): 계약 흐름 한 줄
 //  최종 제안 견적서 끝 [계약하기 →] → ① 계약 금액 → ② 견적과 계약 안내 · 동의(새 탭 없이 이 화면에서) → ③ 시공 가능일 → ④ 끝
@@ -253,8 +253,8 @@
         await finish('계약');
         S.busy = false; render();
     }
-    function cycleTravel() { const steps = [15, 30, 45, 60, 90]; let i = steps.indexOf(S.eng.travel); S.eng.travel = steps[(i < 0 ? 1 : i + 1) % steps.length]; S.pickTime = null; render(); }
-    function cycleInstall() { let m = S.eng.minutes + 30; if (m > 240) m = 30; S.eng.minutes = m; S.pickTime = null; render(); }
+    function cycleTravel() { S.eng.travel = window.redamBookingEngine.nextTravel(S.eng.travel); S.pickTime = null; render(); }      // 결정 #696: 규칙은 booking.js 한 곳
+    function cycleInstall() { S.eng.minutes = window.redamBookingEngine.nextInstall(S.eng.minutes); S.pickTime = null; render(); }      // 정리(AI 할 일 #274): 규칙은 booking.js 한 곳
     function toggleLock() { S.eng.unlocked = !S.eng.unlocked; render(); }
 
     // ── ④ 끝 ──

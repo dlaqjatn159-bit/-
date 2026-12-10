@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // mat3d.js — 입체 방 통합 실내 재질 공장 (425번 · 문서 #1014 1단계)
 //  천(겉지·속지·롤·콤비·우드·알루) · 벽/천장 · 바닥 · 가구/가전 · 건축 부자재 5종을 종류별 한 곳에서 생성한다.
 //  천 재질은 MeshPhysicalMaterial 표준 sheen(원단 실측 MEASURED / f.optics 연동) + ΔE≈0 선형 밉맵 타일 + 418번 속지 광학 투과를 통합한다.
@@ -7,23 +7,15 @@
 
   function cl(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function hxOk(h) { return typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h.trim()); }
-  function s2l(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
-  function l2s(c) { var v = cl(c, 0, 1); return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; }
+  // 색 바꾸기는 색 핵심(color-core.js)에서 — 정리 2단계(AI 할 일 #274). 여기 이름은 이 파일 안 부르는 곳(26곳)을 그대로 두려는 짧은 다리
+  var RC = global.RedamColor;
+  function s2l(c) { return RC.toLin(c); }
+  function l2s(c) { return RC.toSrgb(cl(c, 0, 1)); }
   function hx2srgb(h) { var s = hxOk(h) ? h.trim() : '#D8D2C8'; return [parseInt(s.slice(1, 3), 16) / 255, parseInt(s.slice(3, 5), 16) / 255, parseInt(s.slice(5, 7), 16) / 255]; }
   function hx2lin(h) { var s = hx2srgb(h); return [s2l(s[0]), s2l(s[1]), s2l(s[2])]; }
-  function lin2hx(r, g, b) {
-    function p2(v) { var n = Math.round(cl(l2s(v), 0, 1) * 255); return (n < 16 ? '0' : '') + n.toString(16); }
-    return '#' + p2(r) + p2(g) + p2(b);
-  }
-  function lin2lab(r, g, b) {
-    var x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
-    var y = (0.2126729 * r + 0.7151522 * g + 0.0721750 * b);
-    var z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883;
-    function f(t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; }
-    var fx = f(x), fy = f(y), fz = f(z);
-    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
-  }
-  function dE76(a, b) { return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2])); }
+  function lin2hx(r, g, b) { return RC.linToHex(r, g, b); }
+  function lin2lab(r, g, b) { var o = RC.linToLab(r, g, b); return [o.L, o.a, o.b]; }
+  function dE76(a, b) { return RC.de76({ L: a[0], a: a[1], b: a[2] }, { L: b[0], a: b[1], b: b[2] }); }
   function seedOfStr(str) {
     var h = 2166136261, s = String(str || 'redam'), i;
     for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -342,6 +334,26 @@
     var maxAniso = Math.min(IS_TABLET ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
     var maxAniso4 = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     var tileCache = new Map(), MAX_TILES = 16;
+    // ── AI 할 일 #280 · 결정 #705: 사진 결 그림 — 질감 사진(옆 빛)에서 뽑은 면 방향 · 실 색 섞임 · 두께를 커튼에 (사진이 없는 원단은 예전 계산 결) ──
+    //  WV.on: n 결(면 방향) · c 실 색 섞임 · t 두께(뒷빛 · 속지 비침) 켜고 끄기 · nStr 결 세기 · scale 결 크기(사진 폭 추정이 틀렸을 때 눈으로 맞춤)
+    var WV = global.REDAM_WEAVE = global.REDAM_WEAVE || { on: { n: 1, c: 1, t: 1 }, nStr: 1.0, scale: 1.0, list: null, tex: {}, wait: {} };
+    if (!WV.list) WV.list = global.REDAM_WEAVE_LIST || {};      // 원단별 결 크기(cm) · 결 대비 — weave-list.js
+    function weaveKey(rec) { var id = String(rec.id || ''), best = null, k; for (k in WV.list) if (id.indexOf(k + '_') === 0 && (!best || k.length > best.length)) best = k; return best; }
+    function weaveRep(key) { return 0.10 / (WV.list[key].cm / 100) / (WV.scale || 1); }      // 커튼 UV 1 = 천 10 cm
+    function weaveTex(key, kind, cb) {
+      var nm = key + '_' + kind, t = WV.tex[nm];
+      if (t && t.ready) { cb(t); return; }
+      (WV.wait[nm] = WV.wait[nm] || []).push(cb);
+      if (t) return;
+      t = WV.tex[nm] = new THREE.TextureLoader().load('photos/texture/weave/' + encodeURIComponent(nm) + '.webp', function () {
+        t.ready = true; var ws = WV.wait[nm] || []; WV.wait[nm] = []; ws.forEach(function (f) { f(t); });
+        if (global.__weaveInvalidate) global.__weaveInvalidate();
+      });
+      t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = maxAniso;
+      t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+      var rp = weaveRep(key); t.repeat.set(rp, rp); t.userData.weaveKey = key;
+    }
+    WV.rescale = function (s) { WV.scale = s || 1; for (var nm in WV.tex) { var t = WV.tex[nm], k = t.userData.weaveKey; if (k) { var rp = weaveRep(k); t.repeat.set(rp, rp); } } if (global.__weaveInvalidate) global.__weaveInvalidate(); };
     var wallCache = new Map();
     var tapeCache = null;
     var furnTexCache = {};
@@ -880,7 +892,7 @@
           'uniform vec3 uBackLightCol;\nuniform vec3 uCoveLightCol;\nuniform vec3 uCoveA;\nuniform vec3 uCoveB;',
           'uniform float uBacklit;\nuniform float uHemY;\nuniform float uSheerFold;\nuniform float uScatterEdge;\nuniform float uFoldAOStr;',
           'uniform float uVelvetCore;\nuniform float uSilkLuster;\nuniform float uSilkSharp;\nuniform float uSilkAniso;\nuniform float uIsGapSheer;',
-          'uniform float uMacroBreak;\nuniform float uPrivacyDiff;\nuniform float uSlatTilt;\nuniform float uSheerGather;',
+          'uniform float uMacroBreak;\nuniform float uPrivacyDiff;\nuniform float uSlatTilt;\nuniform float uSheerGather;\nuniform float uWeaveT;',
           'uniform sampler2D uBgSharp;\nuniform sampler2D uBgMed;\nuniform sampler2D uBgWide;\nuniform vec2 uSheerInvRes;\nuniform float uSheerOptOn;\nuniform float uSheerOptMode;\nuniform float uSheerBlurLvl;',
           'float fabWinMask(vec2 p, float e) {',
           '  float best = 0.0;',
@@ -921,6 +933,8 @@
         fs = fs.replace('#include <map_fragment>', mapPatch.join('\n'));
 
         var lPatch = [];
+        // #280 · 결정 #705: 사진 두께 — 결 그림 알파(실 마루 높음 · 실 사이 낮음). 얇은 자리일수록 뒷빛이 더 들고 속지는 더 비침(uWeaveT 0이면 그대로)
+        if (!isSlat) lPatch.push('float wvH = 0.5;', '#ifdef USE_NORMALMAP', 'wvH = texture2D(normalMap, vNormalMapUv).a;', '#endif', 'float wvThin = mix(1.0, mix(1.55, 0.58, wvH), uWeaveT);');
         if (isSlat) {
           lPatch.push(
             'float slDay = clamp(dot(uBackLightCol, vec3(0.333)) * 0.65, 0.0, 1.0);',
@@ -977,7 +991,7 @@
             '  float hPas = mix(1.0, 0.50, (1.0 - smoothstep(uHemY - 0.005, uHemY + 0.005, vFabWorldPos.y)) * step(-5.0, uHemY));',
             '  float fPas = mix(0.52, 1.12, pow(pNdv, 0.75)) * (0.65 + 0.35 * cavAO);',
             '  vec3 fTint = mix(vec3(1.0), diffuseColor.rgb / max(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), 0.08), 0.62);',
-            '  outgoingLight += diffuseColor.rgb * fTint * uBackLightCol * uBacklit * wMask * fPas * hPas;',
+            '  outgoingLight += diffuseColor.rgb * fTint * uBackLightCol * uBacklit * wMask * fPas * hPas * wvThin;',
             '}'
           );
         } else {
@@ -1009,7 +1023,7 @@
             '  vec3 fwdScatter = bg2 * fabTint * scLvl * flTrans * hemAtt * (0.45 + 0.55 * wMaskS) * clamp(uBacklit * 1.15, 0.25, 1.25);',
             '  float pleatDip = mix(1.0, mix(0.68, 1.06, flTrans), litGate * (0.35 + 0.45 * blAmt));',
             '  vec3 fabFront = outgoingLight * pleatDip;',
-            '  float effA = clamp(diffuseColor.a, 0.05, 0.985);',
+            '  float effA = clamp(diffuseColor.a * mix(1.0, mix(0.55, 1.22, wvH), uWeaveT), 0.05, 0.985);',
             '  outgoingLight = mix(bgVeiled, fabFront, effA) + fwdScatter * (0.35 + 0.65 * effA);',
             '  diffuseColor.a = 1.0;',
             '} else if (dayStr > 0.02) {',
@@ -1018,7 +1032,7 @@
             '  float yMsk = uIsGapSheer > 0.5 ? smoothstep(0.38, 0.78, shRawAlpha) : 0.35;',
             '  vec3 trCol = mix(vec3(1.0, 0.992, 0.978), diffuseColor.rgb, mix(0.28, 0.76, yMsk));',
             '  float silDip = mix(1.0, mix(0.62, 1.04, flTrans), wMaskS * dayStr * 0.78);',
-            '  outgoingLight = outgoingLight * silDip + trCol * uBackLightCol * uBacklit * wMaskS * flTrans * hemAtt * mix(0.92, 0.54, yMsk);',
+            '  outgoingLight = outgoingLight * silDip + trCol * uBackLightCol * uBacklit * wMaskS * flTrans * hemAtt * mix(0.92, 0.54, yMsk) * wvThin;',
             '}'
           );
         }
@@ -1095,6 +1109,22 @@
         uSheerOptMode: { value: rec.category === 'sheer' && isSh ? 1.0 : 0.0 },
         uSheerBlurLvl: { value: l.blurLevel }
       };
+      // #280 · 결정 #705: 이 원단의 질감 사진이 있으면 — 결은 사진 면 방향, 색은 측색기 바탕색 × 사진 실 색 섞임(평균 1), 두께는 사진 높낮이
+      lU.uWeaveT = { value: 0.0 };
+      var wk = (rec.category === 'drape' || rec.category === 'sheer') && !isWd && !isMet ? weaveKey(rec) : null;
+      if (wk) {
+        mat.userData.weaveKey = wk;
+        var wInfo = WV.list[wk], wRel = cl((wInfo.hSd || 0.25) / 0.25, 0.25, 1.6);      // 사진 결 대비(풀달 0.09 · 루피 0.38)로 원단마다 결 깊이가 다르게
+        if (WV.on.n) weaveTex(wk, 'n', function (t) {
+          var ns = cl(0.62 * wRel * (WV.nStr || 1), 0.0, 3.0);
+          mat.normalMap = t; mat.normalScale.set(ns, ns); mat.roughnessMap = null; mat.roughness = cl(s.roughness, 0.3, 1.0);
+          lU.uWeaveT.value = WV.on.t ? 1.0 : 0.0; mat.needsUpdate = true;
+        });
+        if (WV.on.c && rec.category === 'drape') weaveTex(wk, 'c', function (t) {
+          var tl = hx2lin(tiles.targetHex);
+          mat.map = t; mat.color.setRGB(tl[0] * 2, tl[1] * 2, tl[2] * 2, THREE.LinearSRGBColorSpace); lU.uMacroBreak.value = 0.0; mat.needsUpdate = true;
+        });
+      }
       attachHook(mat, lU, isSh, hasAO, isSlat);
       mat.userData.pbrTiles = tiles;
       mat.userData.pbrBaseBacklit = l.backlit;

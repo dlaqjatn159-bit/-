@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-color.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-color.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 방 벽·바닥 색 재기 (작업목록 15번, 직원 화면 전용)
 //  - 걸레받이에 회색·흰 카드를 기대어 놓고 찍은 사진 한 장(필요하면 벽 사진 한 장 더)
@@ -58,30 +58,11 @@
     let st = null;
 
     // ---- 색 계산 ----
-    const toLin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-    function rgbToLab(r, g, b) { return linToLab(toLin(r), toLin(g), toLin(b)); }
-    function linToLab(R, G, B) {
-        const X = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047;
-        const Y = (R * 0.2126 + G * 0.7152 + B * 0.0722);
-        const Z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
-        const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
-        const fx = f(X), fy = f(Y), fz = f(Z);
-        return { L: 116 * fy - 16, a: 500 * (fx - fy), b: 200 * (fy - fz) };
-    }
-    function labToHex(L, a, b) {
-        const fy = (L + 16) / 116, fx = a / 500 + fy, fz = fy - b / 200;
-        const inv = t => { const t3 = t * t * t; return t3 > 0.008856 ? t3 : (t - 16 / 116) / 7.787; };
-        const X = inv(fx) * 0.95047, Y = inv(fy), Z = inv(fz) * 1.08883;
-        const out = [
-            X * 3.2406 + Y * -1.5372 + Z * -0.4986,
-            X * -0.9689 + Y * 1.8758 + Z * 0.0415,
-            X * 0.0557 + Y * -0.2040 + Z * 1.0570
-        ].map(c => {
-            c = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
-            return Math.max(0, Math.min(255, Math.round(c * 255)));
-        });
-        return '#' + out.map(x => x.toString(16).padStart(2, '0')).join('');
-    }
+    // 색 바꾸기는 색 핵심(color-core.js)에서 — 정리 2단계(AI 할 일 #274). 4자리로 줄여 쓰던 공식을 표준 숫자로(33/1990색이 화면 색 한 단계, ΔE 0.03 이내)
+    const toLin = v => RedamColor.toLin(v / 255);
+    function rgbToLab(r, g, b) { return RedamColor.rgbToLab(r, g, b); }
+    function linToLab(R, G, B) { return RedamColor.linToLab(R, G, B); }
+    function labToHex(L, a, b) { return RedamColor.labToHex(L, a, b); }
     // 정해진 띠(고른 뒤) 색 (187번): 같은 기운 그대로 Lab 밝기 24, 색 기운(a·b)은 1.1배. 189번 새 화면에서 씀(지금은 부르는 곳 없음)
     //  c: '#rrggbb' 또는 { a, b }가 있는 색(원단 색 칸 { light, a, b, hex }도 됨). 모르면 null
     const DONE_BAND_L = 24, DONE_BAND_AB = 1.1;
@@ -883,36 +864,6 @@
     // 343번: 사진을 넣었거나 점을 하나라도 찍었으면 '넣은 것'이 있음 — ← · 닫기 · 탭의 뒤로 전에 한 번 물음(app.js leaveAsk). 사진도 점도 없으면 지금처럼 바로 닫힘
     function changed() { return !!(st && (st.photos.some(Boolean) || Object.keys(st.pins).some(k => (st.pins[k] || []).length))); }
 
-    // 방 그림 미니맵 (104번): 잰 벽·바닥·남는 가구 색에 커튼 자리를 칠한 작은 그림. 원단 고르는 장면 위에 둠(대비 세기만 보는 용도)
-    //  mc = { wall, floor, furniture? } (L a b) · o = { drape, sheer, blind: hex, count: 폭 수 }. 창 구성대로 그림 (겉지 없으면 속지가 창 전체)
-    function roomMiniSvg(mc, o) {
-        if (!mc || !mc.wall || !mc.floor) return '';
-        const hx = c => c.hex || labToHex(c.L, c.a, c.b);
-        o = o || {};
-        let s = `<svg class="room-mini" viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="112" fill="${hx(mc.wall)}"/><rect y="112" width="240" height="38" fill="${hx(mc.floor)}"/>
-            <rect x="70" y="24" width="100" height="74" fill="#cfe0ea"/>`;
-        if (o.blind) s += `<rect x="70" y="24" width="100" height="56" fill="${o.blind}"/><line x1="70" y1="80" x2="170" y2="80" stroke="#00000030" stroke-width=".8"/>`;
-        if (o.sheer || o.drape) s += '<rect x="44" y="16" width="152" height="3" fill="#9a9087"/>';
-        if (o.sheer) s += `<rect x="${o.drape ? 66 : 50}" y="19" width="${o.drape ? 108 : 140}" height="93" fill="${o.sheer}" opacity=".82"/>`;
-        if (o.drape) {
-            const half = Math.max(1, Math.ceil((o.count || 2) / 2)), PW = 40, sw = PW / half;
-            [46, 154].forEach(x => {
-                s += `<rect x="${x}" y="19" width="${PW}" height="93" fill="${o.drape}"/>`;
-                for (let i = 1; i < half; i++) s += `<line x1="${x + i * sw}" y1="19" x2="${x + i * sw}" y2="112" stroke="#00000018" stroke-width=".6"/>`;
-            });
-        }
-        (mc.furniture || []).filter(x => x && x.stay !== false && typeof x.L === 'number').slice(0, 3).forEach((fu, i) => {
-            const x = [8, 196, 104][i], wd = i === 2 ? 32 : 36;
-            s += `<rect x="${x}" y="${i === 2 ? 120 : 96}" width="${wd}" height="${i === 2 ? 14 : 22}" rx="3" fill="${hx(fu)}" stroke="#00000020" stroke-width=".6"/>`;
-        });
-        return s + '</svg>';
-    }
-    // 폭 수 (97번과 같은 셈): 넓이 × 2배 주름 ÷ 원단 폭(대폭 무이음은 90cm 단위). 넓이 없으면 340cm, 폭 없으면 150cm
-    function miniWidthCount(widthCm, fab) {
-        const spec = (fab && fab.specCm) || 150, unit = spec >= 200 ? 90 : spec;
-        return Math.max(2, Math.ceil(((widthCm || 340) * 2) / unit));
-    }
-
     // ---- 245번: 폰에서 보낸 사진 (리담 서버, app.js window.redamVisit) ----
     //  단추 이름 = "S25 엣지에서 보냄 3"(이 손님 사진) · "오늘 S25 엣지에서 보냄 3"(아직 안 붙은 오늘 사진). 0장이면 단추 없음
     //  누르면 작은 그림 줄(최신이 앞, 가로로 넘김) → 하나 누르면 원본을 받아 사진 불러오기와 같은 길(loadImage)로. 사진은 기기에 안 남김
@@ -1051,7 +1002,6 @@
     document.addEventListener('redam-visit', () => { if (!st) return; if (st.cust) renderCust(); else render(); });      // 늦게 온 사진 목록 · 손님이 바뀌면 단추를 다시
 
     window.RoomColor = {
-        roomMiniSvg, miniWidthCount,
         open(roomId) {
             st = { roomId, photos: [null, null], view: 0, active: 0, pins: {}, seq: 0 };
             if (window.redamVisit) window.redamVisit.ask();      // 245번: 폰에서 보낸 사진 목록을 한 번 더

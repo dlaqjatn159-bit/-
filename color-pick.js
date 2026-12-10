@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // color-pick.js — 4막 커튼 원단 고르기 새 화면 (189번): 속지 "빛 한 장" · 겉지 "색 한 장" → 열림(왼쪽 밝은 띠 + 사진) → 고름(띠가 오른쪽으로 건너가며 어두워짐)
 //  자리·원단은 data.js 세 자리 엔진(seatSheer · seatDrape, 188번). 블라인드와 벽·바닥 색을 못 잰 겉지는 옛 화면(고르고 있습니다 → 원단 카드) 그대로
 //  concierge.js가 부르는 것: wants(칸) · html() · after() · back() · finishHtml(공간) — "3.5-Bridge"·"6-Finish" 화면과 뒤로 가기에서. fabric-pick.js 다음에 읽힘
@@ -9,11 +9,11 @@
     const { state, getLiveDb, roomHasLab } = cz;
 
     // ---- 손님 화면 낱말 (189번) ----
-    const SHEER_NAME = { light: '많이 비침', medium: '은은한 비침', day: '낮에도 가림', heavy: '거의 안 비침' };
-    const SHEER_DENSITY = { light: '많이 비침', medium: '은은한 비침', day: '낮에도 가림', heavy: '거의 안 비침' };      // 원단 사실 한 줄 (data.js DENSITY_LABELS와 같음)
+    const SHEER_NAME = DENSITY_LABELS;      // 정리 2단계: 원단 성질 핵심(fabric-traits.js)의 같은 표
+    const SHEER_DENSITY = DENSITY_LABELS;      // 원단 사실 한 줄 (정리 2단계: fabric-traits.js)
     const SHEER_GRAIN = { linen: '린넨', natural: '짜임이 보이는 질감', smooth: '매끈한 질감' };
-    const DRAPE_TEX = { smooth: '매끈한 질감', natural: '짜임이 보이는 질감', cozy: '도톰하고 포근한 질감' };      // fabric-pick.js diffTexWord와 같음
-    const DRAPE_BLOCK = { none: '빛이 들어옴', mid: '반쯤 가림', life: '생활 암막', full: '완전 암막' };              // fabric-pick.js diffLightWord와 같음
+    const DRAPE_TEX = TEXTURE_SAY;      // 정리 2단계: fabric-traits.js (fabric-pick.js diffTexWord도 같은 표)
+    const DRAPE_BLOCK = BLACKOUT_SAY;      // 정리 2단계: fabric-traits.js (fabric-pick.js diffLightWord도 같은 표)
     // 이유 한 줄 (189번, 11-08 사장님 확인: 시안의 추천안)
     const WHY = {
         sheer: {
@@ -206,7 +206,7 @@
         }
         const furs = (mc.furniture || []).filter(fu => fu && fu.stay !== false && typeof fu.L === 'number' && typeof fu.a === 'number' && typeof fu.b === 'number');
         const linkFur = furs.find(fu => {
-            const de = typeof techDE2000 === 'function' ? techDE2000(fu, c) : Math.hypot(fu.L - c.L, fu.a - c.a, fu.b - c.b);
+            const de = RedamColor.de2000(fu, c);
             if (de <= 18) return true;
             const fC = Math.hypot(fu.a, fu.b), fH = (Math.atan2(fu.b, fu.a) * 180 / Math.PI + 360) % 360;
             const dh = Math.abs(cH - fH) % 360;
@@ -273,7 +273,7 @@
         const out = [];
         ((x && x.fabrics) || []).forEach((f, i) => {
             if (out.length >= 5 || !f.hex) return;
-            if (out.some(p => (typeof techDE2000 === 'function' ? techDE2000(p, f) : Math.hypot(p.L - f.L, p.a - f.a, p.b - f.b)) < 8)) return;
+            if (out.some(p => RedamColor.de2000(p, f) < 8)) return;
             out.push({ hex: f.hex, L: f.L, a: f.a, b: f.b, i });
         });
         return out;

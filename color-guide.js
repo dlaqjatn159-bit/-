@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-guide.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-guide.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 색 기법 교과서 (95번): 직원 화면 › 색 기법. 열 때만 불러옴. 손님 화면에는 없음
 //  기법 하나 = 카드 한 장: 방 그림 + Lab 색상환·밝기 막대 → 이름 · 앱 반영 → 효과 → 쓰는 법·조심 → 손님에게 하는 말
@@ -41,12 +41,9 @@ function room(t){
 // 색상환 (95번, 10-26 Lab으로): 앱이 벽·바닥·원단을 재는 잣대(Lab)와 같게. 오른쪽 = 붉은 기운(a+), 위 = 노란 기운(b+)
 //  고리 각도 = 색 계열(Lab 색상각), 가운데로 갈수록 흐린 색(채도 C). 네모 = 이 집(벽·바닥 사이 색), 동그라미 = 커튼·포인트. 오른쪽 막대 = 밝기 L
 const HOUSE='#D3BC9E';
-function lab(hex){const n=parseInt(hex.slice(1),16),f=v=>{v/=255;return v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4)},r=f(n>>16&255),g=f(n>>8&255),b=f(n&255);
-  const X=(0.4124*r+0.3576*g+0.1805*b)/0.95047,Y=0.2126*r+0.7152*g+0.0722*b,Z=(0.0193*r+0.1192*g+0.9505*b)/1.08883,q=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;
-  return{L:116*q(Y)-16,a:500*(q(X)-q(Y)),b:200*(q(Y)-q(Z))}}
-function labHex(L,a,b){const fy=(L+16)/116,fx=fy+a/500,fz=fy-b/200,i=t=>t**3>0.008856?t**3:(t-16/116)/7.787,X=i(fx)*0.95047,Y=i(fy),Z=i(fz)*1.08883;
-  const g=v=>{v=v<=0.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-0.055;return Math.round(Math.max(0,Math.min(1,v))*255)};
-  return`rgb(${g(3.2406*X-1.5372*Y-0.4986*Z)},${g(-0.9689*X+1.8758*Y+0.0415*Z)},${g(0.0557*X-0.2040*Y+1.0570*Z)})`}
+// 색 바꾸기는 색 핵심(color-core.js)에서 — 정리 2단계(AI 할 일 #274)
+function lab(hex){return RedamColor.hexToLab(hex)}
+function labHex(L,a,b){const c=RedamColor.labToRgb(L,a,b);return`rgb(${c[0]},${c[1]},${c[2]})`}
 function marks(t){const m=[];if(!t.rooms&&!t.trim&&!t.stripe)m.push(t.c);if(t.rooms)m.push(...t.rooms);if(t.trim)m.push(t.trim);if(t.stripe)m.push(...t.stripe);if(t.sofa)m.push(t.sofa);if(t.dot)m.push(t.dot);return m}
 function wheel(t){const cx=50,cy=60,R=40;let s='<svg viewBox="0 0 118 120">';
   for(let i=0;i<72;i++){const h0=i*5*Math.PI/180,h1=(i+1)*5*Math.PI/180,r0=R-7,hm=(i*5+2.5)*Math.PI/180,P=(r,h)=>`${cx+r*Math.cos(h)} ${cy-r*Math.sin(h)}`;

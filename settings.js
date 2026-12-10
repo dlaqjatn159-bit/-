@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['settings.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['settings.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // settings.js — 직원 화면 › 원단 목록 표(책자 고르기·단가 보기)·견적서 창·설정 칸(안내 문구·결제/제작/공급자 글·유효 기간·배수·판매가 곡선·가공·부자재 단가) (130-2에서 app.js에서 떼어 냄)
 
 // 원단 목록의 단가(원단원가·기본가공비·소비자판매단가)는 평소 가림. "단가 보기"를 누른 동안만 보이고,
@@ -135,18 +135,18 @@ function closeTicketModal() {
 
 // 견적서 하단 안내 문구 (예: 제작 약 7일 · 시공 약 2시간). 직원 화면에서 입력, 이 브라우저에 저장
 const TICKET_NOTE_KEY = 'redam_ticket_note_v1';
-function loadTicketNote() { try { return (localStorage.getItem(TICKET_NOTE_KEY) || '').trim(); } catch (e) { return ''; } }
-function saveTicketNote(v) { try { localStorage.setItem(TICKET_NOTE_KEY, String(v || '').trim()); } catch (e) {} if (window.redamPackSync) redamPackSync.touched(); }
+function loadTicketNote() { try { return (RedamStore.get(TICKET_NOTE_KEY) || '').trim(); } catch (e) { return ''; } }
+function saveTicketNote(v) { try { RedamStore.set(TICKET_NOTE_KEY, String(v || '').trim()); } catch (e) {} if (window.redamPackSync) redamPackSync.touched(); }
 // 견적서 아래쪽 글: 결제 조건 / 맞춤 제작 안내 / 공급자 정보 (여러 줄). 사업자 정보가 들어가므로 코드에 적지 않고 이 기기에만 저장 (비공개 팩으로 옮김)
 // 견적서 유효기간(일) — 설정에서 바꿈, 기본 14일, 0이면 표시 안 함 (85번)
 const QUOTE_VALID_KEY = 'redam_quote_valid_days_v1', QUOTE_VALID_DEFAULT = 14;
 function loadQuoteValidDays() {
-    try { const v = localStorage.getItem(QUOTE_VALID_KEY), n = Number(v); if (v !== null && v !== '' && Number.isFinite(n) && n >= 0) return Math.min(365, Math.round(n)); } catch (e) {}
+    try { const v = RedamStore.get(QUOTE_VALID_KEY), n = Number(v); if (v !== null && v !== '' && Number.isFinite(n) && n >= 0) return Math.min(365, Math.round(n)); } catch (e) {}
     return QUOTE_VALID_DEFAULT;
 }
 function saveQuoteValidDays(v) {
     const n = Number(v);
-    try { if (v === '' || !Number.isFinite(n) || n < 0) localStorage.removeItem(QUOTE_VALID_KEY); else localStorage.setItem(QUOTE_VALID_KEY, String(Math.min(365, Math.round(n)))); } catch (e) {}
+    try { if (v === '' || !Number.isFinite(n) || n < 0) RedamStore.remove(QUOTE_VALID_KEY); else RedamStore.set(QUOTE_VALID_KEY, String(Math.min(365, Math.round(n)))); } catch (e) {}
 }
 // 직원 화면 배수 표시 (86번): 기준 배수는 설정에 저장, 표시는 견적 요약 원가 "보기" 안에만
 // 227번: 기준 배수 숫자는 공개 코드에 두지 않음 — 이 기기 설정·비공개 팩(multiples)에만. 0 = 비어 있음
@@ -154,7 +154,7 @@ const MULTIPLES_KEY = 'redam_multiples_v1', MULTIPLES_DEFAULT = { cT: 0, cF: 0, 
 function loadMultiples() {
     const m = Object.assign({}, MULTIPLES_DEFAULT);
     try {
-        const o = JSON.parse(localStorage.getItem(MULTIPLES_KEY) || 'null') || {};
+        const o = JSON.parse(RedamStore.get(MULTIPLES_KEY) || 'null') || {};
         ['cT', 'cF', 'bF'].forEach(k => { if (Number.isFinite(o[k]) && o[k] > 0) m[k] = o[k]; });
         if (typeof o.vat === 'boolean') m.vat = o.vat;
     } catch (e) {}
@@ -164,7 +164,7 @@ function saveMultiples() {
     const num = (id, def) => { const el = document.getElementById(id), n = el ? Number(el.value) : NaN; return (el && el.value !== '' && Number.isFinite(n) && n > 0) ? n : def; };
     const vat = document.getElementById('mxVat');
     const o = { cT: num('mxCurtainTarget', MULTIPLES_DEFAULT.cT), cF: num('mxCurtainFloor', MULTIPLES_DEFAULT.cF), bF: num('mxBlindFloor', MULTIPLES_DEFAULT.bF), vat: vat ? vat.checked : MULTIPLES_DEFAULT.vat };
-    try { localStorage.setItem(MULTIPLES_KEY, JSON.stringify(o)); } catch (e) {}
+    try { RedamStore.set(MULTIPLES_KEY, JSON.stringify(o)); } catch (e) {}
     if (typeof calculateAll === 'function') calculateAll();
     if (window.redamPackSync) redamPackSync.touched();      // 301번
 }
@@ -228,26 +228,26 @@ function customFix318(t) {      // 줄마다 봐서 옛 문장과 같은 줄만 
 }
 function loadTicketText(k) {
     try {
-        const t = (localStorage.getItem(TICKET_TEXT_KEYS[k]) || '').trim();
+        const t = (RedamStore.get(TICKET_TEXT_KEYS[k]) || '').trim();
         if (k === 'custom' && t) { const n = customFix318(t); if (n !== t) { saveTicketText('custom', n); return n.trim(); } }      // 318번: 바꾸면 저장 + 서버에도 올림(saveTicketText)
         return t;
     } catch (e) { return ''; }
 }
-function saveTicketText(k, v) { if (!TICKET_TEXT_KEYS[k]) return; try { localStorage.setItem(TICKET_TEXT_KEYS[k], String(v || '').trim()); } catch (e) {} if (window.redamPackSync) redamPackSync.touched(); }
+function saveTicketText(k, v) { if (!TICKET_TEXT_KEYS[k]) return; try { RedamStore.set(TICKET_TEXT_KEYS[k], String(v || '').trim()); } catch (e) {} if (window.redamPackSync) redamPackSync.touched(); }
 // 230번: 계약금 없이 받는 작은 주문 기준(원). 가격 숫자라 코드에 적지 않고 이 기기에 저장 (비공개 팩으로 옮김). 비우면 0 = 제작 주문은 모두 계약금 50%
 const SMALL_ORDER_KEY = 'redam_small_order_limit_v1';
-function loadSmallOrderLimit() { try { const v = localStorage.getItem(SMALL_ORDER_KEY), n = Number(v); return (v !== null && v !== '' && Number.isFinite(n) && n > 0) ? Math.round(n) : 0; } catch (e) { return 0; } }
+function loadSmallOrderLimit() { try { const v = RedamStore.get(SMALL_ORDER_KEY), n = Number(v); return (v !== null && v !== '' && Number.isFinite(n) && n > 0) ? Math.round(n) : 0; } catch (e) { return 0; } }
 function saveSmallOrderLimit(v) {
     const n = Number(v);
-    try { if (v === '' || v === null || !Number.isFinite(n) || n <= 0) localStorage.removeItem(SMALL_ORDER_KEY); else localStorage.setItem(SMALL_ORDER_KEY, String(Math.round(n))); } catch (e) {}
+    try { if (v === '' || v === null || !Number.isFinite(n) || n <= 0) RedamStore.remove(SMALL_ORDER_KEY); else RedamStore.set(SMALL_ORDER_KEY, String(Math.round(n))); } catch (e) {}
 }
 // 빛 · 스탠드 금액 (131번): 이케아 가격과 구매·설치 대행비. 가격은 코드에 적지 않고 이 기기에 저장 (비공개 팩으로 옮김)
 const LIGHT_STAND_KEYS = { price: 'redam_light_stand_price_v1', fee: 'redam_light_stand_fee_v1' };
-function loadLightStand(k) { try { const v = localStorage.getItem(LIGHT_STAND_KEYS[k]), n = Number(v); return (v !== null && v !== '' && Number.isFinite(n) && n >= 0) ? Math.round(n) : 0; } catch (e) { return 0; } }
+function loadLightStand(k) { try { const v = RedamStore.get(LIGHT_STAND_KEYS[k]), n = Number(v); return (v !== null && v !== '' && Number.isFinite(n) && n >= 0) ? Math.round(n) : 0; } catch (e) { return 0; } }
 function saveLightStand(k, v) {
     if (!LIGHT_STAND_KEYS[k]) return;
     const n = Number(v);
-    try { if (v === '' || !Number.isFinite(n) || n < 0) localStorage.removeItem(LIGHT_STAND_KEYS[k]); else localStorage.setItem(LIGHT_STAND_KEYS[k], String(Math.round(n))); } catch (e) {}
+    try { if (v === '' || !Number.isFinite(n) || n < 0) RedamStore.remove(LIGHT_STAND_KEYS[k]); else RedamStore.set(LIGHT_STAND_KEYS[k], String(Math.round(n))); } catch (e) {}
     if (typeof calculateAll === 'function') calculateAll();
 }
 // 이 상담의 빛 줄: 켜져 있고 금액이 하나라도 있을 때만 (견적서·합계·원가가 같이 씀)
@@ -272,8 +272,8 @@ function initTicketNoteInput() {
     const vd = document.getElementById('quoteValidDaysInput'); if (vd) vd.value = loadQuoteValidDays();
     ['price', 'fee'].forEach(k => { const el = document.getElementById(k === 'price' ? 'lightStandPriceInput' : 'lightStandFeeInput'); if (el) el.value = loadLightStand(k) || ''; });      // 131번
     const so = document.getElementById('smallOrderLimitInput'); if (so) so.value = loadSmallOrderLimit() || '';      // 230번
-    const dr = document.getElementById('room3dDrapeSelect'); if (dr) { let v = null; try { v = localStorage.getItem('redam_room3d_drape_v2'); } catch (e) {} dr.value = v === 'baked' ? 'baked' : 'proc'; }      // 382번(결정 #621): 기본은 새 입체 주름(proc), 선택 시 구운 주름(baked)
-    const sw = document.getElementById('sheerWaveSelect'); if (sw) { let v = null; try { v = localStorage.getItem('redam_sheer_wave_v1'); } catch (e) {} sw.value = v === 'show' ? 'show' : 'nabi'; }      // 374번: 기본은 나비 주름만      // 368번: 기본은 사실적
+    const dr = document.getElementById('room3dDrapeSelect'); if (dr) { let v = null; try { v = RedamStore.get('redam_room3d_drape_v2'); } catch (e) {} dr.value = v === 'baked' ? 'baked' : 'proc'; }      // 382번(결정 #621): 기본은 새 입체 주름(proc), 선택 시 구운 주름(baked)
+    const sw = document.getElementById('sheerWaveSelect'); if (sw) { let v = null; try { v = RedamStore.get('redam_sheer_wave_v1'); } catch (e) {} sw.value = v === 'show' ? 'show' : 'nabi'; }      // 374번: 기본은 나비 주름만      // 368번: 기본은 사실적
     initMultiplesInputs();
     renderOptionPriceSettings();
     renderPriceCurveSettings();
@@ -363,7 +363,8 @@ function ticketTextsForPack() {
     const fee = storedDefaultInstallFee();          // 기본 시공비는 이 기기에서 정한 적이 있을 때만 팩에 담음
     return { note: loadTicketNote(), pay: loadTicketText('pay'), custom: loadTicketText('custom'), supplier: loadTicketText('supplier'), fee: fee === null ? undefined : fee, valid: loadQuoteValidDays(),
         standPrice: loadLightStand('price') || undefined, standFee: loadLightStand('fee') || undefined,      // 131번
-        smallOrder: loadSmallOrderLimit() || undefined };      // 230번: 작은 주문 기준 (정한 적 있을 때만)
+        smallOrder: loadSmallOrderLimit() || undefined,      // 230번: 작은 주문 기준 (정한 적 있을 때만)
+        booking: (window.redamBooking && window.redamBooking.forPack) ? window.redamBooking.forPack() : undefined };      // 결정 #708: 시공 날짜 잡기 설정 (정한 적 있을 때만)
 }
 function applyTicketTextsFromPack(t) {
     if (!t || typeof t !== 'object') return;
@@ -373,6 +374,7 @@ function applyTicketTextsFromPack(t) {
     if (typeof t.standPrice === 'number' && t.standPrice > 0) saveLightStand('price', t.standPrice);      // 131번
     if (typeof t.standFee === 'number' && t.standFee > 0) saveLightStand('fee', t.standFee);
     if (typeof t.smallOrder === 'number' && t.smallOrder > 0) saveSmallOrderLimit(t.smallOrder);      // 230번
+    if (t.booking && typeof t.booking === 'object' && window.redamBooking && window.redamBooking.fromPack) window.redamBooking.fromPack(t.booking);      // 결정 #708
     Object.keys(TICKET_TEXT_KEYS).forEach(k => { if (typeof t[k] === 'string' && t[k].trim()) saveTicketText(k, t[k]); });
     initTicketNoteInput();
 }

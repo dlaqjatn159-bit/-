@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fake-guest.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fake-guest.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 가짜 손님 시험 칸 (89번): 직원 화면 › 시험
 //  [추천 점검] 사진 단계를 건너뛰고 벽·바닥 색값과 답을 바로 넣은 "가짜 손님"(벽 × 바닥, 처음엔 8 × 7 = 56명)으로 앱 추천을 돌려 봄.
@@ -44,8 +44,8 @@
     // 이 칸 전용 저장 (앱 저장 값과 따로)
     const JKEY = 'redam_fake_guest_judge_v1';      // 원단별 [어울림][애매][아님] 판정
     const CKEY = 'redam_fake_guest_colors_v1';     // 사장님이 고친 벽·바닥 색값
-    function load(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v && typeof v === 'object' ? v : fallback; } catch (e) { return fallback; } }
-    function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+    function load(key, fallback) { try { const v = JSON.parse(RedamStore.get(key)); return v && typeof v === 'object' ? v : fallback; } catch (e) { return fallback; } }
+    function save(key, v) { try { RedamStore.set(key, JSON.stringify(v)); } catch (e) {} }
 
     let judge = load(JKEY, {});
     let colors = load(CKEY, null) || { walls: WALLS0.map(x => Object.assign({}, x)), floors: FLOORS0.map(x => Object.assign({}, x)) };
@@ -232,7 +232,7 @@
         if (p) { chosen[p.dataset.g + p.dataset.c] = +p.dataset.i; draw(); return; }
         if (ev.target.id === 'fgColorReset') {
             colors = { walls: WALLS0.map(x => Object.assign({}, x)), floors: FLOORS0.map(x => Object.assign({}, x)) };
-            try { localStorage.removeItem(CKEY); } catch (e) {}
+            try { RedamStore.remove(CKEY); } catch (e) {}
             run();
         }
     }

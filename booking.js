@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['booking.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['booking.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 시공 날짜 잡기 (작업목록 202번)
 //  - 견적서 다음 단계에서 고객이 편한 날짜와 도착 시간을 선택
@@ -18,6 +18,16 @@
         travel: 30
     };
 
+    // 정리(AI 할 일 #274 '예약 계산 하나로'): 이 화면과 계약 흐름(contract-flow.js)이 같이 쓰는 규칙은 여기 한 곳 — 아래 엔진(redamBookingEngine)으로도 내놓음
+    const TRAVEL_STEPS = [15, 30, 45, 60, 90];
+    function nextTravel(t) { for (const s of TRAVEL_STEPS) if (s > t) return s; return TRAVEL_STEPS[0]; }      // 결정 #696: 이동 시간 단추 = 지금 값보다 큰 다음 단계, 90 넘으면 15
+    function nextInstall(m) { m = m + 30; return m > 240 ? 30 : m; }      // 시공 시간 단추: 30분씩, 240 넘으면 30 — 짧은 시공(블라인드 한 장 등)도 잡게 30분부터 (214번)
+    function slotsPath(fromStr, days, settings) { return '/app/slots?from=' + fromStr + '&days=' + days + '&personal=' + (settings.blockPersonal ? '1' : '0'); }      // 237번: 리담 서버 빈 시간
+    function bookPayload(phone, pick, settings, replace) {      // 237번: 리담 서버 /app/booking에 보내는 것(칸 순서 그대로)
+        const p = { phone, start: pick.start, minutes: pick.minutes, travel: pick.travel, consult: settings.blockConsult, personal: settings.blockPersonal };
+        if (replace) p.replace = true;
+        return p;
+    }
     let cacheBusy = null;
     let cacheBusyTime = 0;
     let cachedPersonalStatus = true;
@@ -41,7 +51,7 @@
 
     function loadSettings() {
         try {
-            const raw = localStorage.getItem(STORE_KEY);
+            const raw = RedamStore.get(STORE_KEY);
             if (!raw) return Object.assign({}, DEFAULT_SETTINGS);
             const parsed = JSON.parse(raw);
             return Object.assign({}, DEFAULT_SETTINGS, parsed);
@@ -69,8 +79,38 @@
             if (consultEl) cur.blockConsult = !!consultEl.checked;
             if (personalEl) cur.blockPersonal = !!personalEl.checked;
 
-            localStorage.setItem(STORE_KEY, JSON.stringify(cur));
+            RedamStore.set(STORE_KEY, JSON.stringify(cur));
         } catch (e) {}
+        if (window.redamPackSync) redamPackSync.touched();      // 결정 #708: 서버 팩에도 올림
+    }
+
+    // 결정 #708: 날짜 잡기 설정도 백업 파일 · 서버 팩(ticket.booking)에 담음 — 탭을 새로 깔아도 돌아오게
+    //  담는 것은 이 기기에서 정한 적이 있을 때만(기본 시공비와 같음), 넣을 때는 팩에 적힌 맞는 값만 덮어씀
+    function cleanSettings(p) {
+        const out = {};
+        if (!p || typeof p !== 'object') return out;
+        const int = (v, lo, hi) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi);
+        const hhmm = v => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v));
+        if (int(p.lead, 0, 30)) out.lead = p.lead;
+        if (int(p.leadMin, 0, 30)) out.leadMin = p.leadMin;
+        if (hhmm(p.start)) out.start = p.start;
+        if (hhmm(p.end)) out.end = p.end;
+        if (Array.isArray(p.rest)) out.rest = p.rest.filter((d, i, a) => int(d, 0, 6) && a.indexOf(d) === i);
+        if (typeof p.blockConsult === 'boolean') out.blockConsult = p.blockConsult;
+        if (typeof p.blockPersonal === 'boolean') out.blockPersonal = p.blockPersonal;
+        if (int(p.travel, 0, 240)) out.travel = p.travel;
+        return out;
+    }
+    function settingsForPack() {
+        try { if (!RedamStore.get(STORE_KEY)) return undefined; } catch (e) { return undefined; }
+        return cleanSettings(loadSettings());
+    }
+    function applySettingsFromPack(p) {
+        const got = cleanSettings(p);
+        if (!Object.keys(got).length) return;
+        const cur = Object.assign(loadSettings(), got);
+        try { RedamStore.set(STORE_KEY, JSON.stringify(cur)); } catch (e) {}
+        initSettingsUI();
     }
 
     function initSettingsUI() {
@@ -99,8 +139,9 @@
             s.rest.push(dow);
         }
         try {
-            localStorage.setItem(STORE_KEY, JSON.stringify(s));
+            RedamStore.set(STORE_KEY, JSON.stringify(s));
         } catch (e) {}
+        if (window.redamPackSync) redamPackSync.touched();      // 결정 #708
         renderRestDowsUI();
     }
 
@@ -151,7 +192,7 @@
         const settings = loadSettings();
 
         try {
-            const res = await window.redamServerFetch('/app/slots?from=' + fromStr + '&days=22&personal=' + (settings.blockPersonal ? '1' : '0'));      // 237번: 리담 서버
+            const res = await window.redamServerFetch(slotsPath(fromStr, 22, settings));      // 237번: 리담 서버
             if (!res.ok) {
                 fetchErrorMsg = '서버 설정 확인 (설정 › 리담 서버 잇기)';
                 return null;
@@ -558,15 +599,7 @@
             btn.innerHTML = '<span class="bk-hold-label">확정하는 중…</span>';
         }
 
-        const payload = {      // 237번: 리담 서버 /app/booking (열쇠는 머리말로)
-            phone,
-            start: pick.start,
-            minutes: pick.minutes,
-            travel: pick.travel,
-            consult: settings.blockConsult,
-            personal: settings.blockPersonal
-        };
-        if (replace) payload.replace = true;
+        const payload = bookPayload(phone, pick, settings, replace);      // 237번: 리담 서버 /app/booking (열쇠는 머리말로)
 
         try {
             const res = await window.redamServerFetch('/app/booking', {
@@ -713,18 +746,12 @@
     }
 
     function cycleTravel() {
-        const steps = [15, 30, 45, 60, 90];
-        let idx = steps.indexOf(state.travel);
-        if (idx < 0) idx = 1; // default 30
-        idx = (idx + 1) % steps.length;
-        state.travel = steps[idx];
+        state.travel = nextTravel(state.travel);      // 결정 #696
         renderModal(cacheBusy);
     }
 
     function cycleInstall() {
-        let mins = state.installMinutes + 30;
-        if (mins > 240) mins = 30; // 짧은 시공(블라인드 한 장 등)도 잡게 30분부터 (214번)
-        state.installMinutes = mins;
+        state.installMinutes = nextInstall(state.installMinutes);
         renderModal(cacheBusy);
     }
 
@@ -756,10 +783,12 @@
     window.redamBookingEngine = {
         settings: loadSettings,
         installMinutes: computeInitialInstallMinutes,
+        nextTravel: nextTravel,      // 결정 #696: 계약 흐름도 이 규칙으로
+        nextInstall: nextInstall,      // 정리(AI 할 일 #274): 계약 흐름도 이 규칙으로
         slots: computeAvailableSlotsForDate,
         async busy(fromStr, days) {
             const settings = loadSettings();
-            const res = await window.redamServerFetch('/app/slots?from=' + fromStr + '&days=' + Math.max(1, Math.min(42, days | 0)) + '&personal=' + (settings.blockPersonal ? '1' : '0'));
+            const res = await window.redamServerFetch(slotsPath(fromStr, Math.max(1, Math.min(42, days | 0)), settings));
             const data = await res.json().catch(() => null);
             if (!res.ok || !data || !data.ok || !Array.isArray(data.busy)) throw new Error('slots');
             const gotStr = Number.isFinite(data.from) ? new Date(data.from + 9 * 3600e3).toISOString().slice(0, 10) : '';
@@ -768,8 +797,7 @@
         async book(pick, replace) {
             const settings = loadSettings();
             const snap = (typeof window.collectConsultation === 'function') ? window.collectConsultation() : {};
-            const payload = { phone: String(snap.phone || '').replace(/\D/g, ''), start: pick.start, minutes: pick.minutes, travel: pick.travel, consult: settings.blockConsult, personal: settings.blockPersonal };
-            if (replace) payload.replace = true;
+            const payload = bookPayload(String(snap.phone || '').replace(/\D/g, ''), pick, settings, replace);
             const res = await window.redamServerFetch('/app/booking', { method: 'POST', body: JSON.stringify(payload) });
             return (await res.json().catch(() => null)) || { ok: false, reason: 'error' };
         }
@@ -781,6 +809,8 @@
         ready,
         initSettings: initSettingsUI,
         saveSettings: saveSettingsFromUI,
+        forPack: settingsForPack,      // 결정 #708: 팩 ticket.booking
+        fromPack: applySettingsFromPack,
         toggleDow,
         selectDate,
         selectTime,

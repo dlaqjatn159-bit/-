@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -686,8 +686,8 @@ function whyLabOf(c) {
     const fam = C < 4 ? null : (h < 30 || h >= 330) ? 'pink' : h < 62 ? 'red' : h < 110 ? 'yellow' : h < 150 ? 'olive' : h < 215 ? 'mint' : h < 290 ? 'blue' : 'lavender';
     return { L: c.L, a: c.a, b: c.b, C, fam, hex: c.hex || null };
 }
-// 395번: 색 거리 계산을 CIEDE2000으로 통일 (미로드 시 유클리드 폴백)
-const whyDE = (p, q) => (typeof techDE2000 === 'function' ? techDE2000(p, q) : Math.hypot(p.L - q.L, p.a - q.a, p.b - q.b));
+// 395번: 색 거리 계산을 CIEDE2000으로 통일 — 정리 2단계(AI 할 일 #274): 색 핵심(color-core.js)이 늘 먼저 불려 단순 거리로 넘어가던 길을 없앰
+const whyDE = (p, q) => RedamColor.de2000(p, q);
 // 원단 색: 색상 입력표에서 잰 색(색상코드·밝기·붉은기·노란기)만. 코드만 있으면 코드에서 Lab을 셈. 없으면 null (칩·색 문장 없음)
 function whyFabricColor(fabricId, colorName) {
     const col = (fabricId && colorName) ? fabricColorOf(fabricId, colorName) : null;
@@ -2213,15 +2213,9 @@ const NIGHT_LAMP = { name: '상향식 플로어스탠드', socket: '일반 전�
     line: '커튼박스 안이나 천장 가장자리에 숨겨 달아, 끊김 없는 빛으로 커튼 전체를 고르게 비춥니다. 길이를 실측해 따로 견적을 드립니다.',      // 146번
     kSay: '빛의 색을 숫자로 나타낸 것입니다. 낮을수록 노랗고 따뜻하게, 높을수록 희고 푸르게 보입니다.',
     criSay: '조명 아래에서 색이 낮 햇빛과 얼마나 비슷하게 보이는지 나타내는 수치입니다. 90 이상이면 밤에도 커튼과 벽 색이 낮과 크게 달라 보이지 않습니다.' };      // 148·395번
-// 빛 아래 색 (그림용 어림): 지금의 방등 = 흔한 주광색 LED(푸르고 납작하게) · 권하는 빛 = 그 색온도의 빛 색을 절반만 섞음
+// 빛 아래 색 (그림용 어림): 지금의 방등 = 흔한 주광색 LED(푸르고 납작하게) · 권하는 빛 = 입체 방과 같은 그 색온도의 빛 색
 const NIGHT_CEIL = { tint: [0.93, 0.96, 1], sat: 0.75, gain: 0.9 };
-function nightKelvinRgb(K) {      // 색온도 → 빛 색 (0~1, 흑체 어림식)
-    const t = K / 100, c = v => Math.max(0, Math.min(255, v)) / 255;
-    const r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
-    const g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
-    const b = t >= 66 ? 255 : (t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307);
-    return [c(r), c(g), c(b)];
-}
+function nightKelvinRgb(K) { return window.RedamLight.kelvinRgb(K); }      // 색온도 → 빛 색 (0~1) — 빛 핵심(light-core.js)의 입체 방 표와 같은 색(결정 대기 #80, 12-09)
 function nightLitHex(hex, o) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
     if (!m) return hex;
@@ -2233,8 +2227,8 @@ function nightLitHex(hex, o) {
     }).join('');
 }
 function nightLampOpt(K) {
-    const t = nightKelvinRgb(K), mx = Math.max(...t), MIX = 0.5;
-    return { tint: t.map(v => 1 - MIX + MIX * v / mx), sat: 1, gain: 0.96 };
+    const t = nightKelvinRgb(K), mx = Math.max(...t);      // 입체 방 간접등과 같은 빛 색 그대로(옛 흑체식 절반 섞기는 걷음 — 결정 대기 #80)
+    return { tint: t.map(v => v / mx), sat: 1, gain: 0.96 };
 }
 // 이 집의 대표 창: 창이 가장 큰 공간 (원단을 담은 공간 중)
 function nightMainOf(sp) {

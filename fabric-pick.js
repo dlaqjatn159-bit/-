@@ -1,9 +1,9 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabric-pick.js']='20261459';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabric-pick.js']='20261460';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // fabric-pick.js — 고객 화면 원단 고르는 화면의 색상 덱·원단 카드·원단 사진 주소 기억·"찾는 중" 화면 (130-4②에서 concierge.js에서 떼어 냄). concierge.js 다음에 읽힘
 
 (function() {
     const cz = window.conciergeCore;      // concierge.js와 잇는 다리 (130-4)
-    const { state, getLiveDb, getLiveCategoryPool, roomHasLab } = cz;
+    const { state, getLiveDb, getLiveCategoryPool } = cz;
 
     // ---- 원단 카드 안의 색상 덱 ----
     // 색상 순서: 분류돼 있으면 어울리는 색부터(랭킹 순), 아니면 번호 순
@@ -11,28 +11,6 @@
         const numSort = (x, y) => (/^\d+$/.test(x.name) && /^\d+$/.test(y.name)) ? parseInt(x.name, 10) - parseInt(y.name, 10) : x.name.localeCompare(y.name, 'ko');
         const list = best.classified ? best.ranked.slice() : best.ranked.slice().sort(numSort);
         return list.map(r => r.name);
-    }
-    // 방 그림 미니맵 (104번): 지금 고르는 칸은 마지막으로 본 원단 색, 같은 공간의 다른 칸은 이미 고른 원단 색으로
-    //  137번: 원단 카드마다 하나씩 — 그 카드의 원단·색(fabId, color)으로 그림
-    function fabricMiniSvg(fabId, color) {
-        const ed = state.editingRoom, item = state.pendingItemQueue && state.pendingItemQueue[state.currentItemIndex];
-        if (!ed || !item || !window.RoomColor || !RoomColor.roomMiniSvg || !roomHasLab(ed)) return '';
-        const o = {}, mp = { fabId, color };
-        let curFab = null;
-        (ed.items || []).forEach(it => {
-            const k = it.presetType;
-            if (it === item) { if (mp.fabId) { o[k] = colorFillOf(mp.fabId, mp.color); curFab = getLiveDb().find(f => f.id === mp.fabId); } }
-            else if (it.fabricId) o[k] = colorFillOf(it.fabricId, it.colorName);
-        });
-        const drapeItem = (ed.items || []).find(it => it.presetType === 'drape');
-        const dFab = drapeItem === item ? curFab : (drapeItem && drapeItem.fabricId ? getLiveDb().find(f => f.id === drapeItem.fabricId) : null);
-        o.count = RoomColor.miniWidthCount(ed.width, dFab);
-        return RoomColor.roomMiniSvg(ed.measuredColor, o);
-    }
-    function refreshMini(fabId, color) {
-        // 137번: 색을 바꾸면 그 카드의 창 그림만 다시 그림
-        const box = document.querySelector(`.fab-panel[data-fab="${fabId}"] .card-mini`);
-        if (box) box.innerHTML = fabricMiniSvg(fabId, color);
     }
     // 색 하나의 바탕색: 색상 입력표에서 잰 색(색상코드)이 있으면 그 색, 없으면 톤으로 짐작한 색. 사진이 없을 때 칸 바탕과 견본 칩에 씀
     function colorFillOf(fabricId, colorName) {
@@ -93,8 +71,6 @@
         h += `<img class="fabric-photo is-front" alt="" data-id="${f.id}" data-color="${pick}"${known ? ` src="${known}"` : (known === undefined ? ' data-pending="1"' : '')}>`;
         h += '<img class="fabric-photo is-back" alt="">';
         h += '<div class="bookmark-gradient fab-gradient"></div>';
-        const mini = fabricMiniSvg(f.id, pick);      // 137번: 카드마다 작은 창 그림 (색을 잰 공간일 때만)
-        if (mini) h += `<div class="room-mini-box card-mini" aria-hidden="true">${mini}</div>`;
         if (targetCategory === '블라인드') h += hungPhotoHtml(f.id, pick);      // 217번: 블라인드 카드에만
         // 138번: 아래 띠 가로쓰기 — 1줄 이름 + 색 이름(같은 줄), 오른쪽 끝 견본 칩 / 2줄 원단 차이 한 줄
         h += `<div class="fab-band${isLast ? ' is-last' : ''}"><div class="fab-hrow">`;
@@ -118,12 +94,12 @@
         const m = typeof materialOf === 'function' ? materialOf(f) : null;
         if (m === 'linen') return '린넨';
         if (m === 'linenlook') return '린넨 느낌';
-        return ({ smooth: '매끈한 질감', natural: '짜임이 보이는 질감', cozy: '도톰하고 포근한 질감' })[f.texture] || '';      // 146번: '결' 대신 '질감' · 151번: 주석이 코드를 먹던 것 고침
+        return TEXTURE_SAY[f.texture] || '';      // 정리 2단계: fabric-traits.js      // 146번: '결' 대신 '질감' · 151번: 주석이 코드를 먹던 것 고침
     }
     function diffLightWord(f) {
-        if (f.categoryType === '속지') return ({ light: '많이 비침', medium: '은은한 비침', day: '낮에도 가림', heavy: '거의 안 비침' })[f.density] || '';
+        if (f.categoryType === '속지') return DENSITY_LABELS[f.density] || '';      // 정리 2단계: fabric-traits.js
         const bo = typeof blackoutLevel === 'function' ? blackoutLevel(f) : null;
-        return ({ none: '빛이 들어옴', mid: '반쯤 가림', life: '생활 암막', full: '완전 암막' })[bo] || '';
+        return BLACKOUT_SAY[bo] || '';
     }
     // 색: 잰 벽과 같은 계열(ticketToneWord와 같은 계산)이면 밝기로, 아니면 바닥에 더 가까울 때 "바닥 쪽"
     function diffColorWord(f, pick) {
@@ -383,5 +359,5 @@
             });
     }
 
-    Object.assign(cz, { colorDeckOrder, fabricMiniSvg, refreshMini, colorFillOf, splitNameColor, fabricCardHtml, closeAllColors, bindColorDecks, roomWithTaste, fabricShowcase, findPhoto, forgetPhotos, swapFabricPanel, playFabricSeek, seekChipsHtml });      // concierge.js가 부름
+    Object.assign(cz, { colorDeckOrder, colorFillOf, splitNameColor, fabricCardHtml, closeAllColors, bindColorDecks, roomWithTaste, fabricShowcase, findPhoto, forgetPhotos, swapFabricPanel, playFabricSeek, seekChipsHtml });      // concierge.js가 부름
 })();
