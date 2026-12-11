@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261476';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261477';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 333번(설계요청 문서 #741 · 결정 #528 · AI 할 일 #160): 계약 흐름 한 줄
 //  최종 제안 견적서 끝 [계약하기 →] → ① 계약 금액 → ② 견적과 계약 안내 · 동의(새 탭 없이 이 화면에서) → ③ 시공 가능일 → ④ 끝
@@ -514,7 +514,7 @@
         const leadDays = S.eng.unlocked ? st.leadMin : st.lead;
         const staff = h('div', { class: 'cf-staff' }, h('button', { type: 'button', onclick: cycleTravel }, `이동 ${S.eng.travel}분`), h('span', {}, '·'),
             h('button', { type: 'button', onclick: cycleInstall }, `시공 ${S.eng.minutes}분`), h('span', {}, '·'),
-            h('button', { type: 'button', onclick: toggleLock }, `${leadDays}일 뒤부터`));
+            h('button', { type: 'button', onclick: toggleLock }, `평일 ${leadDays}일 뒤부터`));
         const side = h('aside', { class: 'cf-side cf-times', 'data-scroll': 'times' }, staff);
         const dayX = days && S.pickDay ? days.find(x => ymd(x.d) === S.pickDay) : null;
         side.append(h('h2', { class: 'cf-day-ttl' }, dayX ? dateText(dayX.d.getTime()) : '날짜를 골라 주세요'));

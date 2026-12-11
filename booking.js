@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['booking.js']='20261476';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['booking.js']='20261477';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 시공 날짜 잡기 (작업목록 202번)
 //  - 견적서 다음 단계에서 고객이 편한 날짜와 도착 시간을 선택
@@ -11,7 +11,8 @@
         lead: 5,
         leadMin: 2,
         start: '09:00',
-        end: '18:00',
+        end: '21:00',
+        last: '19:00', // 마지막 도착 시각 (449번)
         rest: [],
         blockConsult: true,
         blockPersonal: true,
@@ -49,12 +50,20 @@
         paging: false       // 279번: 넘기는 중 (두 번 눌림 막기)
     };
 
+    // 옛 설정의 끝 18:00(옛 기본값)은 21:00으로 올림 — last가 있으면 그대로 (449번)
+    function upgradeOld(p) {
+        if (p && typeof p === 'object' && !p.last && p.end === '18:00') {
+            return Object.assign({}, p, { end: '21:00' });
+        }
+        return p;
+    }
+
     function loadSettings() {
         try {
             const raw = RedamStore.get(STORE_KEY);
             if (!raw) return Object.assign({}, DEFAULT_SETTINGS);
             const parsed = JSON.parse(raw);
-            return Object.assign({}, DEFAULT_SETTINGS, parsed);
+            return Object.assign({}, DEFAULT_SETTINGS, upgradeOld(parsed));
         } catch (e) {
             return Object.assign({}, DEFAULT_SETTINGS);
         }
@@ -75,6 +84,8 @@
             if (leadMinEl && leadMinEl.value !== '') cur.leadMin = Math.max(0, Math.min(30, parseInt(leadMinEl.value, 10) || 0));
             if (startEl && startEl.value) cur.start = startEl.value;
             if (endEl && endEl.value) cur.end = endEl.value;
+            const lastEl = document.getElementById('bookLastInput'); // 449번
+            if (lastEl && lastEl.value) cur.last = lastEl.value;
             if (travelEl && travelEl.value !== '') cur.travel = Math.max(0, Math.min(240, parseInt(travelEl.value, 10) || 0));
             if (consultEl) cur.blockConsult = !!consultEl.checked;
             if (personalEl) cur.blockPersonal = !!personalEl.checked;
@@ -95,6 +106,7 @@
         if (int(p.leadMin, 0, 30)) out.leadMin = p.leadMin;
         if (hhmm(p.start)) out.start = p.start;
         if (hhmm(p.end)) out.end = p.end;
+        if (hhmm(p.last)) out.last = p.last; // 449번
         if (Array.isArray(p.rest)) out.rest = p.rest.filter((d, i, a) => int(d, 0, 6) && a.indexOf(d) === i);
         if (typeof p.blockConsult === 'boolean') out.blockConsult = p.blockConsult;
         if (typeof p.blockPersonal === 'boolean') out.blockPersonal = p.blockPersonal;
@@ -106,7 +118,7 @@
         return cleanSettings(loadSettings());
     }
     function applySettingsFromPack(p) {
-        const got = cleanSettings(p);
+        const got = cleanSettings(upgradeOld(p));
         if (!Object.keys(got).length) return;
         const cur = Object.assign(loadSettings(), got);
         try { RedamStore.set(STORE_KEY, JSON.stringify(cur)); } catch (e) {}
@@ -122,6 +134,7 @@
         setVal('bookLeadMinInput', s.leadMin);
         setVal('bookStartInput', s.start);
         setVal('bookEndInput', s.end);
+        setVal('bookLastInput', s.last); // 449번
         setVal('bookTravelInput', s.travel);
         setChk('bookBlockConsultInput', s.blockConsult);
         setChk('bookBlockPersonalInput', s.blockPersonal);
@@ -238,6 +251,37 @@
         return { h: parts[0] || 0, m: parts[1] || 0 };
     }
 
+    // 제작 기간 셈에서 빼는 공휴일 · 대체공휴일 (2026-12-25 ~ 2027년 끝, 해마다 다음 해 추가 — 449번)
+    const HOLIDAYS = new Set([
+        '2026-12-25',                                                   // 성탄절
+        '2027-01-01',                                                   // 신정
+        '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09',         // 설날 연휴 · 대체공휴일
+        '2027-03-01',                                                   // 삼일절
+        '2027-05-01', '2027-05-03',                                     // 노동절 · 대체공휴일
+        '2027-05-05',                                                   // 어린이날
+        '2027-05-13',                                                   // 부처님오신날
+        '2027-06-06',                                                   // 현충일
+        '2027-07-17', '2027-07-19',                                     // 제헌절 · 대체공휴일
+        '2027-08-15', '2027-08-16',                                     // 광복절 · 대체공휴일
+        '2027-09-14', '2027-09-15', '2027-09-16',                       // 추석 연휴
+        '2027-10-03', '2027-10-04',                                     // 개천절 · 대체공휴일
+        '2027-10-09', '2027-10-11',                                     // 한글날 · 대체공휴일
+        '2027-12-25', '2027-12-27'                                      // 성탄절 · 대체공휴일
+    ]);
+
+    // 오늘(fromMs)부터 시공일 전날까지 토 · 일 · 공휴일 뺀 평일 수 (449번)
+    function workDaysBetween(fromMs, toMs) {
+        if (toMs <= fromMs) return toMs < fromMs ? -1 : 0;
+        let count = 0;
+        const d = new Date(fromMs);
+        while (d.getTime() < toMs) {
+            const dow = d.getDay();
+            if (dow !== 0 && dow !== 6 && !HOLIDAYS.has(toDateStr(d))) count++;
+            d.setDate(d.getDate() + 1);
+        }
+        return count;
+    }
+
     function computeAvailableSlotsForDate(targetDate, busyList, settings, unlocked, travel, installMinutes) {
         const dayOfWeek = targetDate.getDay(); // 0=일 ... 6=토
         if (settings.rest && settings.rest.includes(dayOfWeek)) {
@@ -247,7 +291,7 @@
         const now = new Date();
         const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
         const startOfTarget = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate()).getTime();
-        const diffDays = Math.round((startOfTarget - startOfToday) / (24 * 3600 * 1000));
+        const diffDays = workDaysBetween(startOfToday, startOfTarget); // 평일만 셈 (449번)
 
         if (unlocked) {
             if (diffDays < settings.leadMin) {
@@ -266,9 +310,11 @@
 
         const startParsed = parseTimeStr(settings.start);
         const endParsed = parseTimeStr(settings.end);
+        const lastParsed = parseTimeStr(settings.last || settings.end); // 449번
 
         const workStartMs = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), startParsed.h, startParsed.m).getTime();
         const workEndMs = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), endParsed.h, endParsed.m).getTime();
+        const lastArriveMs = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), lastParsed.h, lastParsed.m).getTime(); // 449번
 
         let curSlot = new Date(workStartMs);
         if (curSlot.getMinutes() !== 0 && curSlot.getMinutes() !== 30) {
@@ -292,7 +338,7 @@
                 curSlot.setTime(t + 30 * 60 * 1000);
                 continue;
             }
-            if (slotEnd > workEndMs) {
+            if (t + installMs > workEndMs || t > lastArriveMs) { // 시공 끝 21시·마지막 도착 19시 (449번)
                 break;
             }
 
