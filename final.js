@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261471';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261472';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // final.js — 고객 화면 최종 제안: 도록(76번)·조각보·쇼룸 시트·종이 쪽 넘기기·크게 보기 (130-4③에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -388,9 +388,10 @@
         if (night) {
             const cv = cells => '<div class="jg-cv">' + cells.map(c => `<span class="jg-c" style="left:calc(${c.x / 16 * 100}% + 1.5px);top:calc(${c.y / 10 * 100}% + 1.5px);width:calc(${c.w / 16 * 100}% - 3px);height:calc(${c.h / 10 * 100}% - 3px);background:${c.hex}"></span>`).join('') + '</div>';
             h += '<section class="fin-night" id="finSecNight">';
-            h += `<div class="jg-sec-head fin-night-top"><h2 class="jg-sec-ttl font-serif-kr">밤에는 이렇게 보입니다</h2><span class="fin-night-sub">${esc(night.room)} 기준 · 추천 색온도 <em>${esc(night.k)}K</em></span></div>`;
+            h += `<div class="jg-sec-head fin-night-top"><h2 class="jg-sec-ttl font-serif-kr">밤에는 이렇게 보입니다</h2><span class="fin-night-sub">${esc(night.room)} 기준 · 추천 조명 색온도 <em>${esc(night.k)}K</em></span></div>`;
             h += '<div class="fin-night-pair">' + [['ceil', night.before], ['cove', night.after]].map(([mode, cells], i) => `<figure><div class="fin-night-q" data-night-still="${mode}" data-night-room="${esc(night.room)}" data-night-k="${esc(night.k)}">${cv(cells)}</div><figcaption>${esc(night.caps[i])}</figcaption></figure>`).join('') + '</div>';
             h += '<div class="fin-night-times">' + night.times.map(t => `<div><h3 class="font-serif-kr">${esc(t.t)}</h3><p class="font-serif-kr">${esc(t.p)}</p></div>`).join('') + '</div>';
+            if (night.lamp) {      // 443번: 조명 안내 숨김일 때는 카드 · 설명 묶음을 안 그림
             const spec = night.lamp.spec.map(x => x === night.lamp.kTxt ? `<em>${esc(x)}</em>` : esc(x)).join(' · ');
             const lampSvg = '<svg viewBox="0 0 44 64" aria-hidden="true"><path d="M12 10 L32 10 L27 18 L17 18 Z" fill="none" stroke="currentColor" stroke-width="1.2"/><line x1="22" y1="18" x2="22" y2="60" stroke="currentColor" stroke-width="1.2"/><line x1="15" y1="60" x2="29" y2="60" stroke="currentColor" stroke-width="1.2"/><path d="M14 6 L22 1 L30 6" fill="none" stroke="#c7853a" stroke-width="1.2"/></svg>';      // 136·397번: 밝은 종이 위 금빛 선
             const A = night.lamp.alt;
@@ -400,6 +401,7 @@
             if (A) h += `<div class="fin-night-card">${lineSvg}<div><div class="font-serif-kr">${esc(A.title)}</div><div class="fin-night-spec">${aSpec}</div><p class="fin-night-say">${esc(A.say)}</p></div></div>`;
             h += '</div>';
             h += `<dl>${night.lamp.rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`;
+            }      // 443번: if (night.lamp) 끝
             h += '</section>';
         }
 

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261471';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261472';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -2214,6 +2214,7 @@ const NIGHT_LAMP = { name: '상향식 플로어스탠드', socket: '일반 전�
     kSay: '빛의 색을 숫자로 나타낸 것입니다. 낮을수록 노랗고 따뜻하게, 높을수록 희고 푸르게 보입니다.',
     criSay: '조명 아래에서 색이 낮 햇빛과 얼마나 비슷하게 보이는지 나타내는 수치입니다. 90 이상이면 밤에도 커튼과 벽 색이 낮과 크게 달라 보이지 않습니다.' };      // 148·395번
 // 빛 아래 색 (그림용 어림): 지금의 방등 = 흔한 주광색 LED(푸르고 납작하게) · 권하는 빛 = 입체 방과 같은 그 색온도의 빛 색
+const NIGHT_LAMP_SHOW = false;      // 443번(12-11 사장님): 밤 쪽 아래 조명 안내(스탠드 · 라인조명 · 색온도 · 연색성 · 직접 사실 때)를 일단 숨김 — true로 바꾸면 그대로 다시 보임. 견적서 빛 묶음은 그대로
 const NIGHT_CEIL = { tint: [0.93, 0.96, 1], sat: 0.75, gain: 0.9 };
 function nightKelvinRgb(K) { return window.RedamLight.kelvinRgb(K); }      // 색온도 → 빛 색 (0~1) — 빛 핵심(light-core.js)의 입체 방 표와 같은 색(결정 대기 #80, 12-09)
 function nightLitHex(hex, o) {
@@ -2272,7 +2273,7 @@ function houseNightOf(data, opts) {
             { t: '저녁', p: S.evening[comp === 'double' ? 'drape' : comp] },
             { t: '잠들기 전', p: S.sleep[comp] }
         ],
-        lamp: { title: NIGHT_LAMP.name, spec: [NIGHT_LAMP.socket, `${k}K`, NIGHT_LAMP.cri], kTxt: `${k}K`,
+        lamp: !NIGHT_LAMP_SHOW ? null : { title: NIGHT_LAMP.name, spec: [NIGHT_LAMP.socket, `${k}K`, NIGHT_LAMP.cri], kTxt: `${k}K`,
             rows: [['색온도', NIGHT_LAMP.kSay], ['연색성', NIGHT_LAMP.criSay],      // 318번(결정 #513 안 2): 견적서에 스탠드 금액 줄이 실제로 들어갔을 때(standOn)만 '리담이 준비', 아니면 '직접 사실 때' 한 줄
                 (typeof lightStandOf === 'function' && lightStandOf().standOn) ? ['리담이 준비', NIGHT_LAMP.entrust] : ['직접 사실 때', NIGHT_LAMP.buy]],
             alt: { title: '라인조명(COB)', spec: [`${k}K`, NIGHT_LAMP.cri], kTxt: `${k}K`, say: NIGHT_LAMP.line } }      // 146번: 스탠드 옆 한 자리      // 136번: 화면·저장 이미지·카톡 글이 같은 줄
@@ -2328,17 +2329,17 @@ function buildNightCanvas(data, pr, N, pageNo, total) {
     times.forEach(t => { t.lineY = y; t.tY = y + 26 + F2; t.pY = t.tY + 12 + F3; y = t.pY + (t.lines.length - 1) * LHP + 28; });
     const baseY = y + 6;
     const IS = PAPER_F3 / 17, IW = Math.round(58 * IS);
-    const titleLines = wrap(N.lamp.title, CW - IW, fP);
+    const titleLines = N.lamp ? wrap(N.lamp.title, CW - IW, fP) : [];
     const cardY = baseY + 30 + F3;
     const specY = cardY + (titleLines.length - 1) * LHP + 12 + F4;
-    const DLX = CX + 150, rows = N.lamp.rows.map(r => [r[0], wrap(r[1], RX - DLX, fS)]);
-    const A = N.lamp.alt, aTop = Math.max(specY + 28, baseY + 30 + 64 * IS + 20);
+    const DLX = CX + 150, rows = (N.lamp ? N.lamp.rows : []).map(r => [r[0], wrap(r[1], RX - DLX, fS)]);
+    const A = N.lamp && N.lamp.alt, aTop = Math.max(specY + 28, baseY + 30 + 64 * IS + 20);
     const aTitleY = aTop + F3, aSpecY = aTitleY + 12 + F4;
     const aSay = A ? wrap(A.say, CW - IW, fS) : [];
     const aEnd = A ? Math.max(aSpecY + 10 + aSay.length * LHS, aTop + 64 * IS) : specY;
     let ry = A ? aEnd + 28 + F4 : Math.max(specY + 28 + F4, baseY + 30 + 64 * IS + 24 + F4);
     rows.forEach(r => { r.y = ry; ry += r[1].length * LHS + 8; });
-    const H = Math.ceil(ry - 8 + 84);
+    const H = Math.ceil((N.lamp ? ry - 8 : y - 28) + 84);
     const { canvas, ctx } = paperCanvas(H, pr);
     const t = drawWhy(ctx, data, W, false, '밤에는 이렇게 보입니다');
     t.hdr();
@@ -2346,7 +2347,7 @@ function buildNightCanvas(data, pr, N, pageNo, total) {
     const hline = yy => { ctx.strokeStyle = LINE; ctx.lineWidth = PAPER_HL; ctx.beginPath(); ctx.moveTo(CX, yy); ctx.lineTo(RX, yy); ctx.stroke(); };
     // 대표 공간 · 추천 색온도 한 줄 (긴 공간명은 말줄임 처리해 우측 잘림 방지)
     ctx.font = fS; ctx.textAlign = 'left';
-    const sufTxt = ' 기준 · 추천 색온도 ', kTxt = `${N.k}K`;
+    const sufTxt = ' 기준 · 추천 조명 색온도 ', kTxt = `${N.k}K`;
     const maxRoomW = Math.max(60, CW - ctx.measureText(sufTxt + kTxt).width);
     let roomLbl = String(N.room || '');
     if (ctx.measureText(roomLbl).width > maxRoomW) {
@@ -2376,6 +2377,7 @@ function buildNightCanvas(data, pr, N, pageNo, total) {
         text(tm.t, CX, tm.tY, INK, fT);
         tm.lines.forEach((ln, k) => text(ln, CX, tm.pY + k * LHP, INK, fP));
     });
+    if (N.lamp) {      // 443번: 조명 안내 숨김일 때는 아래 선 · 카드 · 설명을 안 그림
     hline(baseY);
     ctx.save(); ctx.translate(CX, baseY + 30); ctx.scale(IS, IS); ctx.lineWidth = 1.2; ctx.strokeStyle = INK;
     ctx.beginPath(); ctx.moveTo(12, 10); ctx.lineTo(32, 10); ctx.lineTo(27, 18); ctx.lineTo(17, 18); ctx.closePath();
@@ -2410,6 +2412,7 @@ function buildNightCanvas(data, pr, N, pageNo, total) {
         text(r[0], CX, r.y, MUTE, fS);
         r[1].forEach((ln, k) => text(ln, DLX, r.y + k * LHS, INK, fS));
     });
+    }      // 443번: if (N.lamp) 끝
     if (typeof pageNo === 'number' && typeof total === 'number') t.pageLabel(pageNo, total, H);
     canvas._tag = '밤조명';
     return canvas;
