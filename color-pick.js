@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261480';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261481';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // color-pick.js — 4막 커튼 원단 고르기 새 화면 (189번): 속지 "빛 한 장" · 겉지 "색 한 장" → 열림(왼쪽 밝은 띠 + 사진) → 고름(띠가 오른쪽으로 건너가며 어두워짐)
 //  자리·원단은 data.js 세 자리 엔진(seatSheer · seatDrape, 188번). 블라인드와 벽·바닥 색을 못 잰 겉지는 옛 화면(고르고 있습니다 → 원단 카드) 그대로
 //  concierge.js가 부르는 것: wants(칸) · html() · after() · back() · finishHtml(공간) — "3.5-Bridge"·"6-Finish" 화면과 뒤로 가기에서. fabric-pick.js 다음에 읽힘
@@ -386,28 +386,43 @@
             <div class="cp-swipe"></div>
             ${many ? `<button type="button" class="cp-arrow is-prev" aria-label="앞 원단" onclick="concierge.cpStep(-1)">‹</button><button type="button" class="cp-arrow is-next" aria-label="다음 원단" onclick="concierge.cpStep(1)">›</button>` : ''}
             <div class="cp-door-at cp-on-photo">${door('이 원단으로', 'concierge.cpPick()')}</div>
-            <div class="cp-strip" style="background:${band};color:${inkOn(band)}">
-                <div class="cp-fabric">
-                    <span class="cp-name">${esc(fabName(f.id, f.color))}</span>
-                    ${(sh => sh ? `<span class="cp-shelf">${esc(sh)}</span>` : '')(shelfCode(f.id, f.color))}
-                    ${facts.filter(Boolean).map(t => `<span class="cp-fact">${esc(t)}</span>`).join('')}
-                    ${(typeof fabricTraitOf === 'function' && fabricTraitOf(f.id)) ? `<span class="cp-fact">${esc(fabricTraitOf(f.id))}</span>` : ''}
-                    ${r.feel === 'point' ? (tip => tip ? `<span class="cp-book">${esc(tip)}</span>` : '')(pointGuideOf(state.editingRoom, f, f.tech || x.tech || x.key, r.kind)) : ''}
-                    ${pair ? `<button type="button" class="cp-pair" onclick="concierge.cpAlt('${esc(pair.name)}')"><i class="cp-thumb" data-id="${esc(f.id)}" data-color="${esc(pair.name)}" style="background-color:${pair.hex || band}"></i><span>한 톤 짙게 · ${esc(fabName(f.id, pair.name))}</span></button>` : ''}
-                    ${base ? `<button type="button" class="cp-pair" onclick="concierge.cpAlt('')"><i class="cp-thumb" data-id="${esc(base.id)}" data-color="${esc(base.color)}" style="background-color:${base.hex || band}"></i><span>← ${esc(fabName(base.id, base.color))}</span></button>` : ''}
-                </div>
-                ${many ? `<div class="cp-thumbs">${groups.map(gr => `<div class="cp-row">${gr.map(i => { const y = x.fabrics[i];
-                    return `<button type="button" class="cp-thumb${i === s.fab && !s.alt ? ' is-on' : ''}" aria-label="${esc(fabName(y.id, y.color))}" data-id="${esc(y.id)}" data-color="${esc(y.color)}" style="background-color:${y.hex || band}" onclick="concierge.cpFab(${i})"></button>`; }).join('')}</div>`).join('')}</div>` : ''}
+            <div class="cp-strip cp-paper">      <!-- 452번(결정 #739 · #740): 왼쪽 띠 = 원단 목록(종이 바탕). 색 이름 · 코드 · 책자 자리 · 사실은 줄 안에, 아래 칸엔 특징 · 한 톤 짙게만 -->
+                ${listHtml(r, x, groups)}
+                <div class="cp-fabric cp-more">${[
+                    (typeof fabricTraitOf === 'function' && fabricTraitOf(f.id)) ? `<span class="cp-fact">${esc(fabricTraitOf(f.id))}</span>` : '',
+                    r.feel === 'point' ? (tip => tip ? `<span class="cp-book">${esc(tip)}</span>` : '')(pointGuideOf(state.editingRoom, f, f.tech || x.tech || x.key, r.kind)) : '',
+                    pair ? `<button type="button" class="cp-pair" onclick="concierge.cpAlt('${esc(pair.name)}')"><i class="cp-thumb" data-id="${esc(f.id)}" data-color="${esc(pair.name)}" style="background-color:${pair.hex || band}"></i><span>한 톤 짙게 · ${esc(fabName(f.id, pair.name))}</span></button>` : '',
+                    base ? `<button type="button" class="cp-pair" onclick="concierge.cpAlt('')"><i class="cp-thumb" data-id="${esc(base.id)}" data-color="${esc(base.color)}" style="background-color:${base.hex || band}"></i><span>← ${esc(fabName(base.id, base.color))}</span></button>` : ''
+                ].join('')}</div>
             </div></div>`;
     }
-    // 고름: 사진은 왼쪽, 띠는 오른쪽으로 건너가며 같은 기운 그대로 어두워짐(Lab 밝기 24). 띠 안: 자리 이름(고른 것에 밝은 점) · 책자 · 원단 · 사실 · 다른 원단 보기 · 다음 → · 220번: 맡길게요는 원단의 방식 이름
+    // 452번(결정 #739 · #740): 열림 왼쪽 원단 목록 — 줄마다 잰 색 칩 · 색 이름(색 사전, custColorName) / 리담 코드 · 책자 자리 · 사실
+    //  목록을 왼쪽으로 밀면 같은 줄의 책자 자리 · 사실 대신 잰 색 값 L a b(숫자 그대로 — 원단 고르기에만, 최종 제안 · 견적서 · 계약 링크엔 없음)
+    //  --p: 0 = 원단 정보, 1 = L a b. s.lab에 기억해 원단 · 자리를 바꿔도 그대로. 줄 차례는 ‹ › 와 같은 groupsOf 차례, 묶음 사이는 틈(is-gap)
+    function labNum(v) { return (typeof v === 'number' && isFinite(v)) ? (v < 0 ? '−' : '') + Math.abs(v).toFixed(1) : '–'; }
+    function listHtml(r, x, groups) {
+        const s = cp();
+        let n = 0;
+        const rows = groups.map((gr, gi) => gr.map((i, k) => {
+            const y = x.fabrics[i], on = i === s.fab && !s.alt, code = fabName(y.id, y.color);
+            const cn = typeof custColorName === 'function' ? custColorName(y.id, y.color) : '';
+            const tail = [shelfCode(y.id, y.color)].concat(factsOf(r, y, fabOf(y.id))).filter(Boolean).join(' · ');
+            const chip = y.hex || ((window.RoomColor && RoomColor.labToHex && typeof y.L === 'number') ? RoomColor.labToHex(y.L, y.a, y.b) : '');      // 칩은 잰 색만(지어낸 색 없음)
+            return `<button type="button" class="cp-frow${on ? ' is-on' : ''}${gi && !k ? ' is-gap' : ''}" style="--i:${n++}" aria-pressed="${on}" aria-label="${esc(cn ? cn + ' ' + code : code)}" onclick="concierge.cpFab(${i})">`
+                + `<i class="cp-fchip"${chip ? ` style="background:${chip}"` : ''}></i>`
+                + `<span class="cp-ftext"><span class="cp-fname">${esc(cn || code)}</span><span class="cp-fsub">${cn ? esc(code) : ''}<span class="cp-ftail">${tail ? (cn ? '\u00a0· ' : '') + esc(tail) : ''}</span></span></span>`
+                + `<span class="cp-flab"><span>${labNum(y.L)}</span><span>${labNum(y.a)}</span><span>${labNum(y.b)}</span></span></button>`;
+        }).join('')).join('');
+        return `<div class="cp-flist" style="--p:${s.lab ? 1 : 0}"><div class="cp-fhead" aria-hidden="true"><span class="cp-flab"><span>L</span><span>a</span><span>b</span></span></div>${rows}</div>`;
+    }
+    // 고름: 사진은 왼쪽, 띠는 오른쪽으로 건너가며 같은 기운 그대로 어두워짐(Lab 밝기 24)
     function pickedHtml(r) {
         const s = cp(), x = r.list[Math.min(s.seat, r.list.length - 1)], f = fabNow(), fab = fabOf(f.id), band = f.hex || '#efece6';
         const facts = factsOf(r, f, fab);      // 298번
         const moving = s.anim;      // 방금 "이 원단으로"를 누름 → 열림 자리에서 시작해 건너감
         return `<div class="cp-stage cp-picked${moving ? ' is-start' : ''}">
             <div class="cp-photo" style="background:${band}"><img class="cp-img" data-id="${esc(f.id)}" data-color="${esc(f.color)}" alt=""></div>
-            <div class="cp-strip cp-dark" style="background:${moving ? band : deepOf(band)};color:${moving ? inkOn(band) : 'var(--on-band)'}" data-deep="${deepOf(band)}">
+            <div class="cp-strip cp-dark" style="background:${moving ? 'var(--paper)' : deepOf(band)};color:${moving ? 'var(--ink)' : 'var(--on-band)'}" data-deep="${deepOf(band)}">      <!-- 452번: 건너가기 시작 = 열림 목록과 같은 종이 바탕 → 오른쪽으로 가며 어두워짐 -->
                 <div class="cp-list">${r.list.filter(y => !y.all).map(y => { const on = y === x || (!!x.all && y.key === f.tech); return `<span class="${on ? 'is-on' : ''}">${on ? '<i></i>' : ''}${esc(seatName(r, y))}</span>`; }).join('')}</div>
                 <div class="cp-fabric">
                     <span class="cp-book">${esc((x.all && typeof POINT_TECH_TERM !== 'undefined' && POINT_TECH_TERM[f.tech]) || pickedColorName(r, x, f.id, f.color))}</span>
@@ -474,6 +489,36 @@
             sw.addEventListener('pointerup', e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > SWIPE_PX) step(dx < 0 ? 1 : -1); });
             sw.addEventListener('pointercancel', () => { x0 = null; });
         }
+        // 452번(결정 #740): 원단 목록을 옆으로 밀면 원단 정보 ↔ L a b. 가로로 먼저 8px 움직일 때만(세로면 그냥 스크롤),
+        //  손가락을 1:1로 따라가고(160px = 한 번), 놓으면 빨리 튕긴 쪽 또는 절반을 넘은 쪽으로. 밀고 난 바로 뒤의 누름은 줄 고르기로 치지 않음
+        const fl = stage.querySelector('.cp-flist');
+        if (fl) {
+            const onRow = fl.querySelector('.cp-frow.is-on'); if (onRow) onRow.scrollIntoView({ block: 'nearest' });
+            const setP = p => fl.style.setProperty('--p', p.toFixed(3));
+            let g = null;
+            fl.addEventListener('pointerdown', e => { const p0 = s.lab ? 1 : 0; g = { x: e.clientX, y: e.clientY, p0, p: p0, on: false, t: performance.now(), lx: e.clientX, vx: 0, id: e.pointerId }; });
+            fl.addEventListener('pointermove', e => {
+                if (!g) return;
+                const dx = e.clientX - g.x, dy = e.clientY - g.y;
+                if (!g.on) {
+                    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+                    if (Math.abs(dy) >= Math.abs(dx)) { g = null; return; }
+                    g.on = true; fl.classList.add('is-drag'); try { fl.setPointerCapture(g.id); } catch (er) {}
+                }
+                const now = performance.now(); g.vx = (e.clientX - g.lx) / Math.max(1, now - g.t); g.t = now; g.lx = e.clientX;
+                g.p = Math.max(0, Math.min(1, g.p0 - dx / 160)); setP(g.p);
+            });
+            const end = () => {
+                if (!g) return;
+                const was = g.on, vx = g.vx, p = g.p; g = null;
+                if (!was) return;
+                fl.classList.remove('is-drag'); void fl.offsetWidth;      // 따라가기를 끈 것이 먼저 들어가야 남은 거리가 움직임으로 보임
+                s.lab = Math.abs(vx) > 0.35 ? vx < 0 : p > 0.5; setP(s.lab ? 1 : 0);
+                fl.dataset.dragged = '1'; setTimeout(() => { delete fl.dataset.dragged; }, 60);
+            };
+            fl.addEventListener('pointerup', end); fl.addEventListener('pointercancel', end);
+            fl.addEventListener('click', e => { if (fl.dataset.dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+        }
         // 고름: 다음 그림에서 건너감
         if (s.view === 'picked' && s.anim) {
             s.anim = false;
@@ -496,15 +541,14 @@
         const fresh = box.firstElementChild;
         const strip = stage.querySelector('.cp-strip'), photo = stage.querySelector('.cp-photo'), fabric = stage.querySelector('.cp-fabric');
         const nStrip = fresh.querySelector('.cp-strip'), nPhoto = fresh.querySelector('.cp-photo'), nu = fresh.querySelector('.cp-img'), nFabric = fresh.querySelector('.cp-fabric');
-        const thumbs = stage.querySelectorAll('.cp-thumbs .cp-thumb'), nThumbs = fresh.querySelectorAll('.cp-thumbs .cp-thumb');
+        const thumbs = stage.querySelectorAll('.cp-flist .cp-frow'), nThumbs = fresh.querySelectorAll('.cp-flist .cp-frow');      // 452번: 작은 사진 대신 목록 줄
         if (!strip || !photo || !fabric || thumbs.length !== nThumbs.length) return false;
-        const ink = nStrip.style.color;
-        stage.style.setProperty('--cp-ink', fresh.style.getPropertyValue('--cp-ink'));      // ‹ › · 이 원단으로 글자색(276번)
-        strip.style.background = nStrip.style.background; strip.style.color = ink;
+        const ink = fresh.style.getPropertyValue('--cp-ink');      // 452번: 띠는 종이 바탕 그대로 — 원단 밝기를 따르는 글자색은 사진 위(‹ › · 이 원단으로 · 사진 없음 한 줄)만
+        stage.style.setProperty('--cp-ink', ink);      // ‹ › · 이 원단으로 글자색(276번)
         photo.style.background = nPhoto.style.background;
-        fabric.innerHTML = nFabric.innerHTML;      // 이름 · 사실 줄 · 한 톤 짙게
-        thumbs.forEach((el, i) => el.classList.toggle('is-on', nThumbs[i].classList.contains('is-on')));
-        const btn = document.getElementById('v2FloatingPrevBtn'); if (btn) btn.style.color = ink;
+        fabric.innerHTML = nFabric.innerHTML;      // 특징 · 한 톤 짙게(452번)
+        thumbs.forEach((el, i) => { const on = nThumbs[i].classList.contains('is-on'); el.classList.toggle('is-on', on); el.setAttribute('aria-pressed', on); });
+        const onRow = stage.querySelector('.cp-flist .cp-frow.is-on'); if (onRow) onRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });      // 452번: ‹ › · 사진 밀기로 넘겨도 고른 줄이 목록 안에 보이게
         fabric.querySelectorAll('.cp-thumb[data-id]').forEach(el => {
             cz.findPhoto(el.dataset.id, el.dataset.color).then(url => { if (url && el.isConnected) el.style.backgroundImage = `url("${url}")`; });
         });

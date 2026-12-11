@@ -3237,6 +3237,31 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .cp-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .cp-thumb { display: block; aspect-ratio: 1; background-size: cover; background-position: center; }
 .cp-thumb.is-on { box-shadow: 0 0 0 2px var(--ink); }
+/* 452번(결정 #739 · #740): 열림 왼쪽 띠 = 원단 목록. 종이 바탕 · 줄 높이 72 · 잰 색 칩 44 · 이름 18 · 작은 줄 14
+   띠 폭 400(L a b 세 칸과 긴 색 이름이 같이 들어가게) — 고름(cp-picked) · 마무리 띠도 같은 폭이라 '이 원단으로' 뒤 건너가고 마무리로 갈 때 폭이 튀지 않음 */
+.cp-open, .cp-picked, .msr-finish.cp-has-band, .cp-fin-band { --strip-w: 400px; }
+.cp-strip.cp-paper { padding: 112px 0 0; background: var(--paper); color: var(--ink); border-right: 1px solid var(--line); }
+.cp-flist { --p: 0; flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; user-select: none; -webkit-user-select: none; padding-bottom: 16px; }
+.cp-fhead { position: relative; height: 32px; }
+.cp-stage .cp-frow { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; align-items: center; width: 100%; min-height: 72px; padding: 0 32px; text-align: left; border-top: 1px solid var(--line); }
+.cp-frow.is-gap { margin-top: 12px; }
+.cp-frow.is-on { background: rgba(42, 39, 35, 0.06); }
+.cp-fchip { display: block; width: 44px; height: 44px; box-shadow: inset 0 0 0 1px var(--line-ink); }
+.cp-frow.is-on .cp-fchip { box-shadow: 0 0 0 2px var(--ink); }
+.cp-ftext { min-width: 0; }
+.cp-fname { display: block; font-family: var(--serif); font-size: var(--t-why); line-height: var(--lh-title); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - var(--p, 0) * 150px); }      /* L a b가 들어오면 이름은 숫자 칸 앞에서 … 로 줄어듦(겹치지 않게) */
+.cp-fsub { display: block; margin-top: 2px; font-size: var(--t-small); line-height: var(--lh-title); color: var(--muted); white-space: nowrap; overflow: hidden; }      /* 넘치면 띠 끝에서 잘림(꼬리가 통째로 '…'가 되지 않게 말줄임표는 안 씀) */
+/* 옆으로 밀기: 책자 자리 · 사실(꼬리)은 왼쪽으로 빠지며 흐려지고 L a b는 오른쪽에서 들어옴. 줄마다 14ms씩 늦게(목록이 한 번에 넘어가는 느낌, 열 줄째부터는 같이 — 긴 목록 아래에서 멈칫하지 않게), 두 글이 겹쳐 흐려지는 구간 없음 */
+.cp-ftail, .cp-flab { transition: opacity var(--m-pick) var(--page-transition-ease), transform var(--m-pick) var(--page-transition-ease); transition-delay: calc(min(var(--i, 0), 10) * 14ms); }
+.cp-ftail { display: inline-block; opacity: calc(1 - var(--p) * 2.2); transform: translateX(calc(var(--p) * -18px)); }
+.cp-flab { position: absolute; right: 32px; top: 50%; margin-top: -12px; display: grid; grid-template-columns: 52px 44px 44px; font-size: var(--t-base); line-height: 24px; font-variant-numeric: tabular-nums; opacity: calc(var(--p) * 2.2 - 1.2); transform: translateX(calc((1 - var(--p)) * 28px)); pointer-events: none; }
+.cp-flab span { text-align: right; white-space: nowrap; }
+.cp-fhead .cp-flab { font-weight: 500; }
+.cp-flist.is-drag .cp-ftail, .cp-flist.is-drag .cp-flab { transition: none; }
+.cp-strip.cp-paper .cp-more { flex: none; gap: 8px; padding: 16px 32px 28px; border-top: 1px solid var(--line); }
+.cp-strip.cp-paper .cp-more:empty { display: none; }
+.cp-strip.cp-paper .cp-more .cp-pair { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .cp-ftail, .cp-flab { transition: none; } }
 /* 고름: 띠가 오른쪽으로 건너가며 같은 기운 그대로 어두워짐 */
 .cp-picked .cp-photo { left: 0; right: var(--strip-w); }
 .cp-picked .cp-strip { left: calc(100% - var(--strip-w)); padding-bottom: 96px; }
