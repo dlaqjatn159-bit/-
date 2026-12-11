@@ -2,6 +2,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500;600;700&display=swap');
 
 :root {
+    color-scheme: only light; /* 447번: 폰 어두운 모드 색 뒤집힘 방지 */
     --brand-bg: #f7f5f1;
     --brand-panel: #efece6;
     --brand-card: #ffffff;

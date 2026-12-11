@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261475';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261476';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // final.js — 고객 화면 최종 제안: 도록(76번)·조각보·쇼룸 시트·종이 쪽 넘기기·크게 보기 (130-4③에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -492,7 +492,7 @@
         const poVal = effPo === 'open' ? 0.88 : (effPo === 'closed' ? 0.2 : null);
         const key = JSON.stringify([r.id, cs.map(c => [c.presetType, c.fabricId, c.colorName, !!c.leadBand, c.width, c.height, Number(c.shapeFee) > 0, c.pleatType || '', c.openDir || '', c.pok || 0 /* 372·396번: 형상기억 · 주름 · 여는 방식 · 폭수 */]), r.width, r.height, fit, effPo, mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, r.room3d || 0, measure || 0, ht.view || null, ht.floor || null, ht.mainDir || null, peers]);
         if (!ROOM_STILL.has(key)) {
-            const p = R3.still({ room: r, items: cs, measure, fabricOf: cz.room3dFabricOf, fit, open: poVal })
+            const p = R3.still({ room: r, items: cs, measure, fabricOf: cz.room3dFabricOf, fit, open: poVal, lt: { on: true, k: 3, br: 1 } })      // 447번: 낮 공간 그림도 천장 방등(5000K 주백색)을 켠 밝은 방으로
                 .catch(() => { if (ROOM_STILL.get(key) === p) ROOM_STILL.delete(key); return null; });      // 못 그렸으면 다음에 다시
             ROOM_STILL.set(key, p); if (ROOM_STILL.size > 12) ROOM_STILL.delete(ROOM_STILL.keys().next().value);
         }

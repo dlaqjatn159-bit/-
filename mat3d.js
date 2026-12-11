@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261475';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261476';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // mat3d.js — 입체 방 통합 실내 재질 공장 (425번 · 문서 #1014 1단계)
 //  천(겉지·속지·롤·콤비·우드·알루) · 벽/천장 · 바닥 · 가구/가전 · 건축 부자재 5종을 종류별 한 곳에서 생성한다.
 //  천 재질은 MeshPhysicalMaterial 표준 sheen(원단 실측 MEASURED / f.optics 연동) + ΔE≈0 선형 밉맵 타일 + 418번 속지 광학 투과를 통합한다.
@@ -795,22 +795,64 @@
       return m;
     }
 
-    // 가구 공용 5종 PBR 텍스처 캐시 (409·425번 통합)
+    // 가구 공용 5종 PBR 텍스처 캐시 (409·425·447번: 두 장 다 받은 뒤에만 재질에 붙여 미로드 시 금속 반사 차단)
     function getFurnTex(kind, onLoad) {
       if (!kind) return null;
-      if (furnTexCache[kind]) return furnTexCache[kind];
+      if (furnTexCache[kind]) {
+        if (onLoad && !furnTexCache[kind].onLoad) furnTexCache[kind].onLoad = onLoad;
+        return furnTexCache[kind];
+      }
       if (!furnTexLoader) furnTexLoader = new THREE.TextureLoader();
-      var mk = function (u) {
-        var tx = furnTexLoader.load(u, function () { if (onLoad) onLoad(); });
-        tx.colorSpace = THREE.NoColorSpace;
-        tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
-        tx.anisotropy = maxAniso4;
+      var entry = { n: null, r: null, ready: false, pending: true, wait: [], onLoad: onLoad || null };
+      furnTexCache[kind] = entry;
+      var left = 2, failed = false;
+      function done(ok) {
+        if (furnTexCache[kind] !== entry) return;
+        if (!ok) {
+          failed = true;
+          entry.pending = false;
+          entry.wait.length = 0;
+          return;
+        }
+        if (failed) return;
+        if (--left > 0) return;
+        entry.pending = false;
+        entry.ready = true;
+        var w = entry.wait.splice(0);
+        for (var i = 0; i < w.length; i++) {
+          var it = w[i];
+          it.m.normalMap = entry.n;
+          it.m.normalScale = new THREE.Vector2(it.ns, it.ns);
+          it.m.roughnessMap = entry.r;
+          it.m.needsUpdate = true;
+        }
+        if (entry.onLoad) entry.onLoad();
+      }
+      var mk = function (key, u) {
+        var tx = furnTexLoader.load(u, function (t) {
+          if (!entry[key] && t) entry[key] = t;
+          done(true);
+        }, undefined, function () {
+          done(false);
+        });
+        if (tx) {
+          tx.colorSpace = THREE.NoColorSpace;
+          tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+          tx.anisotropy = maxAniso4;
+          entry[key] = tx;
+        }
         return tx;
       };
-      return (furnTexCache[kind] = {
-        n: mk('photos/texture/furn_' + kind + '_n.webp'),
-        r: mk('photos/texture/furn_' + kind + '_r.webp')
-      });
+      mk('n', 'photos/texture/furn_' + kind + '_n.webp');
+      mk('r', 'photos/texture/furn_' + kind + '_r.webp');
+      return entry;
+    }
+    function furnTexPending() {      // 447번: 아직 받는 중인 가구 결 사진 묶음 수
+      var n = 0;
+      for (var fk in furnTexCache) {
+        if (furnTexCache[fk] && furnTexCache[fk].pending) n++;
+      }
+      return n;
     }
 
     // 가구 · 가전 단일 재질 공장 (425번: room3d buildFurs + furn3d clone 덮어쓰기 통합)
@@ -858,10 +900,14 @@
       if (tk && fOpts.applyTex && (hex || fOpts.fixedSlot)) {
         var tx = getFurnTex(tk, fOpts.onTexLoad);
         if (tx) {
-          m.normalMap = tx.n;
           var ns = isApp ? 0.18 : (tk === 'fabric' ? 0.52 : tk === 'wood' ? 0.42 : 0.30);
-          m.normalScale = new THREE.Vector2(ns, ns);
-          m.roughnessMap = tx.r;
+          if (tx.ready) {
+            m.normalMap = tx.n;
+            m.normalScale = new THREE.Vector2(ns, ns);
+            m.roughnessMap = tx.r;
+          } else if (tx.pending) {
+            tx.wait.push({ m: m, ns: ns });      // 447번: 두 장 다 받은 뒤 붙임
+          }
         }
       }
       if (slot === 'shade' || fOpts.doubleSide) m.side = THREE.DoubleSide;
@@ -1187,6 +1233,7 @@
       createFabricMat: createFabricMat,
       createCombiSheerBandMat: createCombiSheerBandMat,
       furnTexturesLoaded: function () { return Object.keys(furnTexCache); },
+      furnTexPending: furnTexPending,
       disposeAll: disposeAll,
       stats: function () {
         return {
