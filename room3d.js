@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261472';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261473';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -133,7 +133,7 @@
 @media (prefers-reduced-motion: reduce) { .r3d .grip.hg::after, .r3d .grip.hg.gp::before { transition: none; } }
 .r3d .none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 40px; color: var(--muted); text-align: center; }
 .r3d .board { position: absolute; right: 40px; top: 24px; width: 168px; height: 168px; background: var(--bg); box-shadow: 0 0 0 8px var(--bg), 0 0 0 8.5px var(--ink14); opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
-.r3d .board.show { opacity: 1; }
+.r3d .board, .r3d .board.show { display: none; }      /* 444번(12-11 사장님): 입체 방 오른쪽 위 조각보(공간 색 비율 판)를 숨김 — 그리는 코드(paintBoard)는 그대로, 이 줄을 '.r3d .board.show { opacity: 1; }'로 되돌리면 다시 보임 */
 .r3d .app[data-step="cur"] .board { width: 136px; height: 136px; }
 .r3d .piece { position: absolute; box-shadow: inset 0 0 0 1px var(--bg); transition: left 0.5s ease, top 0.5s ease, width 0.5s ease, height 0.5s ease, background-color 0.6s ease; }
 .r3d .piece.dot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--point); box-shadow: 0 0 0 3px var(--bg); }
