@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261486';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261487';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -1037,7 +1037,7 @@
         const numOrNull = v => (v === '' || v == null || !Number.isFinite(Number(v))) ? null : Number(v);
         return (Array.isArray(m && m.창) ? m.창 : []).map(w => {
             const bs = Array.isArray(w && w.blinds) && w.blinds.length >= 2 ? w.blinds.map(b => ({ w: cmInt(b && b.w), side: (b && b.side) || '' })).filter(b => b.w > 0) : null;
-            return { w: cmInt(w && w.w), h: cmInt(w && w.h), side: (w && w.side) || '', mount: (w && w.mount) === 'in' ? 'in' : 'out', blinds: bs && bs.length >= 2 ? bs : null, adjL: numOrNull(w && w.adjL), adjR: numOrNull(w && w.adjR), wall: (w && w.wall != null) ? Number(w.wall) : null, x: numOrNull(w && w.x) };
+            return { w: cmInt(w && w.w), h: cmInt(w && w.h), side: (w && w.side) || '', mount: (w && w.mount) === 'in' ? 'in' : 'out', blinds: bs && bs.length >= 2 ? bs : null, adjL: numOrNull(w && w.adjL), adjR: numOrNull(w && w.adjR), wall: (w && w.wall != null) ? Number(w.wall) : null, x: numOrNull(w && w.x), sill: numOrNull(w && w.sill) /* 458번: 바닥에서(cm) · 모르면 null */ };
         }).filter(w => w.w > 0 && w.h > 0);
     }
     function phoneSizeText(m) {      // 칩 글: 창 하나 "240 × 230" · 여럿(또는 한 창 분할) "420 × 230 · 3장"(가로 합 × 가장 큰 세로) · 전체만 그 크기
@@ -1102,6 +1102,9 @@
         }
         return { l: w.adjL != null ? Math.round(w.adjL) : defL, r: w.adjR != null ? Math.round(w.adjR) : defR };
     }
+    // 458번(결정 #751 · AI 할 일 #328): 창이 벽 중간에 있으면(바닥에서 높이 > 0) 블라인드 · 커튼을 창 아래로 10cm 더 — 바닥 위 1cm까지만. 바닥까지 오는 창 · 바닥에서 높이를 모르는 창은 0
+    const HEM_BELOW = 10;
+    function hemBelow(w) { const s = w ? w.sill : null; return s != null && Number.isFinite(Number(s)) && Number(s) > 0 ? Math.min(HEM_BELOW, Math.max(0, Math.round(Number(s)) - 1)) : 0; }
     // 265·435번: 폰 실측 한 공간 → 공간 추가 그림의 크기 칸. 커튼이면 벽에서 벽 · 블라인드면 창 맞춤 좌우 10cm 여유(분할·연창 만나는 자리는 0cm)
     function phoneSizeOf(m, comp) {
         const d = {};
@@ -1125,10 +1128,10 @@
                 const last = w.blinds.length - 1;
                 w.blinds.forEach((b, bi) => {
                     const bw = Math.max(10, b.w + (bi === 0 ? pad.l : 0) + (bi === last ? pad.r : 0));
-                    rows.push({ w: bw, h: w.h, hand: hand(b.side || w.side), qty: 1 });
+                    rows.push({ w: bw, h: w.h + hemBelow(w), hand: hand(b.side || w.side), qty: 1 });      // 458번: 창 아래 10cm
                 });
             } else {
-                rows.push({ w: Math.max(10, w.w + pad.l + pad.r), h: w.h, hand: hand(w.side), qty: 1 });
+                rows.push({ w: Math.max(10, w.w + pad.l + pad.r), h: w.h + hemBelow(w), hand: hand(w.side), qty: 1 });      // 458번: 창 아래 10cm
             }
         });
         const sum = rows.reduce((s, r) => s + r.w, 0), maxH = Math.max(...rows.map(r => r.h)), sameH = rows.every(r => r.h === rows[0].h);
