@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-build.js']='20261478';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-build.js']='20261479';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-build.js — 입체 방 방 짓기 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 방 짓기 함수 25개(벽 · 천장 · 바닥 짓기(layout) · 창 유리 · 샤시 · 몰딩 · 창 너머 통로 · 창밖 잇기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -443,7 +443,8 @@
       g.add(b.m, b.cas, b.zone); b.hit.userData.hit = { bl: j };
       R3E.blindGeo(b, bb, L);
     });
-    if (kd !== 'blind') groups().forEach(function (gr, gi) { R3E.curSet(gr, gi, true); });      // 창 묶음마다: 커튼 한 벌(레일 · 속커튼 · 겉커튼 둘) — 381번: 짓는 일은 curSet으로 꺼냄(여닫을 때는 이것만)
+    if (kd !== 'blind' && !roomReady()) groups().forEach(function (gr, gi) { var st0 = R3E.POOL['c' + gi]; if (st0) st0.live = true; });      // (450번 · 12-11 사장님 "창문 · 박스 생길 때 렉"): 벽 · 바닥 색 전에는 커튼이 숨어 있으니(아래에서 숨김) 창 · 박스가 움직이는 장면마다 다시 짓지 않고 있던 것만 둠 — 색이 들어오면 구성이 바뀌어 layout이 다시 지음
+    else if (kd !== 'blind') groups().forEach(function (gr, gi) { R3E.curSet(gr, gi, true); });      // 창 묶음마다: 커튼 한 벌(레일 · 속커튼 · 겉커튼 둘) — 381번: 짓는 일은 curSet으로 꺼냄(여닫을 때는 이것만)
     for (key in R3E.POOL) if (!R3E.POOL[key].live || (!roomReady() && (R3E.POOL[key].kind === 'set' || R3E.POOL[key].kind === 'blind'))) hideP(R3E.POOL[key]);      // 391번: 커튼 걸리기 전(!roomReady) 신규 풀 1프레임 노출 차단
     var zo = D / 2 + T + 0.42, xo = W / 2 + T + 0.42, k = 0.07;
     setLines(R3E.dimW, [-W / 2, 0, zo, W / 2, 0, zo, -W / 2, 0, zo - k, -W / 2, 0, zo + k, W / 2, 0, zo - k, W / 2, 0, zo + k]);

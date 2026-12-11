@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261478';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261479';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -183,8 +183,11 @@
       }
     }
 
+    var bounceT = 0, bounceMs = 0;      // 450번 마지막으로 6면을 찍은 때 · 그때 걸린 시간(ms)
     function updateBounceEnv(ctx, force) {
       if (!force && (!bounceDirty || dragging)) return false;
+      var bt0 = performance.now();
+      if (!force && ctx && ctx.moving && bt0 - bounceT < Math.max(ctx.hasGlass ? 90 : 0, bounceMs * 4)) return false;      // (450번 · 12-11 사장님 "창문 · 박스 생길 때 렉"): 짓는 움직임 중에는 창이 있으면 0.09초(또는 걸린 시간의 4배)에 한 번만 다시 찍음 — 움직임이 끝나는 장면에서 꼭 한 번 더 찍으니 멈춘 그림은 그대로
       ensureCube();
       bounceDirty = false;
       bounceRebuilds++;
@@ -261,6 +264,7 @@
       renderer.autoClear = prevAC;
       renderer.shadowMap.needsUpdate = prevSm;
       for (var vi = visBak.length - 1; vi >= 0; vi--) visBak[vi][0].visible = visBak[vi][1];
+      bounceT = performance.now(); bounceMs = bounceT - bt0;      // 450번
       return true;
     }
 
@@ -702,7 +706,7 @@
         if (gtao.timer) { clearTimeout(gtao.timer); gtao.timer = 0; }
         if (!gtao.baked || nowL - gtao.liveT >= gtao.liveMs) {
           var tL = performance.now();
-          bakeGTAO(ctx, false, moving);
+          bakeGTAO(ctx, false, false);      // (450번 · 12-11 사장님 "묘한 깜빡임"): 움직일 때 번짐 한 번 → 멈춘 뒤 0.2초에 번짐 두 번으로 다시 구우며 구석 그늘이 살짝 바뀌던 것을 없앰(번짐 한 번 더는 0.3ms 안쪽)
           gtao.liveT = nowL; gtao.liveBakes++; gtao.liveBakeMs = +(performance.now() - tL).toFixed(1);
         }
         if (!moving) gtao.needBake = false;

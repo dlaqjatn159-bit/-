@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261478';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261479';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -2118,6 +2118,7 @@
   // HG.sig: 손잡이가 놓인 장면(바뀌면 잠깐 보여 준다) · t / nt: 사라지는 때를 재는 시계 · HGK: 가장자리 잡기를 따르는 손잡이
   var HG = { sig: '', t: 0, nt: 0 }, HGK = ['ct', 'cb', 'cs', 'cr', 'co', 'cl', 'bx'];
   var v3 = new THREE.Vector3();
+  var OUTWARM = false;      // 450번 창밖 무대 세트를 미리 한 번 그렸나
   function frame(now) {
     if (OPDUE) { OPDUE = false; if (ALIVE) { openGeo(); syncOpen(); paintUI(); } }
     raf = 0; if (tweens.length) SUN.dirty = true;
@@ -2129,7 +2130,12 @@
     updateCam(); updateOver(); sunSync();
     if (SUN.dirty) { var smGap = LT.flow || QUICK ? 0 : (PBR_OPT.IS_TABLET ? 32 : 16); if (SUN.mv && smGap > 0 && now - (SUN.t || 0) < smGap) { if (!SUN.later) SUN.later = setTimeout(function () { SUN.later = 0; invalidate(); }, smGap + 2); } else { SUN.mv = false; SUN.t = now; SUN.dirty = false; WALLS.forEach(function (w, i) { SUN.lit[i] = w.n.dot(SUN.d) > 0.05; }); PBR_OPT.markShadowDirty(); } }
     var outReady = ensureOutside(), hasGl = GLS.k > 0.001 && WINS.length > 0;
-    PBR_OPT.updateBounceEnv({ H: R.H, WALLS: WALLS, WG: WG, ceil: ceil, furRoot: furRoot, hemDim: hemDim, dimW: dimW, dimD: dimD, outside: outReady, hasGlass: hasGl }, !!QUICK);      // 426번: 실제 방 6면 CubeCamera→PMREM 반사광
+    if (outReady && !hasGl && !OUTWARM && !tweens.length && !QUICK) {      // (450번 · 12-11 사장님 "창문 만들 때 렉"): 창이 뚫리기 전 멈춘 때에 창밖 무대 세트를 작은 판과 화면에 한 번씩 그려 둠 — 처음 그릴 때의 0.25~0.45초 멈춤이 창이 올라오는 움직임에 끼지 않게. 화면에 그린 것은 바로 아래 clear가 지움
+      OUTWARM = true; var wrt = new THREE.WebGLRenderTarget(64, 64, { stencilBuffer: true });
+      renderer.setRenderTarget(wrt); outReady.render(renderer, cam, renderer.toneMappingExposure, true, 1);
+      renderer.setRenderTarget(null); outReady.render(renderer, cam, renderer.toneMappingExposure, false, 1); wrt.dispose();
+    }
+    PBR_OPT.updateBounceEnv({ H: R.H, WALLS: WALLS, WG: WG, ceil: ceil, furRoot: furRoot, hemDim: hemDim, dimW: dimW, dimD: dimD, outside: outReady, hasGlass: hasGl, moving: tweens.length > 0 }, !!QUICK);      // 450번 moving — 짓는 움직임 중이면 6면 다시 찍기에 간격      // 426번: 실제 방 6면 CubeCamera→PMREM 반사광
     PBR_OPT.renderSheerBackdrop({ POOL: POOL, furRoot: furRoot, hemDim: hemDim, scene: scene, cam: cam, outside: outReady, hasGlass: hasGl });      // 418·420번: 속지 뒤 3D 샷시·난간·창밖 무대 세트 통째 흐림 패스
     var gtaoSceneSig = [C.open.toFixed(3), C.sopen.toFixed(3), C.slit.toFixed(3), S.items.length, S.hideFur, kindNow(), V.t.toFixed(2), RISE.k.toFixed(2), S.items.map(function (o) { return o.x.toFixed(2) + ',' + o.z.toFixed(2) + ',' + (+o.rot || 0).toFixed(2) + ',' + o.w + ',' + o.d + ',' + o.h + (o.grow != null ? 'g' : ''); }).join(';')].join('|');      // #275: 가구 자리 · 돌림 · 크기가 바뀌어도 다시 찍음
     var gtaoSt = PBR_OPT.prepareGTAO({ cam: cam, now: now, w: SW, h: SH, quick: !!QUICK, calm: !!CALM, moving: tweens.length > 0 || !!LT.flow || !!(drag && drag.type === 'look'), hemDim: hemDim, sceneSig: gtaoSceneSig, ceilY: R.H, coveK: LMP.coveK || 0 });      // 427번: 정지 200ms 뒤 1장 베이크 · 260ms 페이드인
