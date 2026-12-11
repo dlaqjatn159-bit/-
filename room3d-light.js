@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261489';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261490';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-light.js — 입체 방 빛 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 빛 함수 89개(해 · 하늘 · 날씨 · 천장등 · 간접등 · 가로등 · 블라인드 빛 · 빛 조절 줄)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -174,26 +174,26 @@
   function ltLay(o) { o.traverse(function (x) { if (x.layers.mask === 16) x.layers.set(0); }); }
   function ltAll() {
     if (!R3E.ALIVE) return;
-    var key, o, k = roomReady() ? kindNow() : null, tp = ltPassT(k), qf = R3E.QUICK && !R3E.QLT;
+    var key, o, k = roomReady() ? kindNow() : null, tp = ltPassT(k);      // 빛 장부 H: 멈춘 그림만 따로 고정하던 값(qf — 바깥 1.0 · 통과 0.9 · 해 높이 42° · 맑음 · 건물 가림 없음 · 속지 퍼짐 0 · 천 뒷빛 0 · 방 곱 색 1)을 걷음 — 멈춘 그림도 실시간과 같은 값을 장부에 넘김
     if (R3E.LT.pt == null || R3E.QUICK || R3E.CALM || R3E.LT.snap) R3E.LT.pv = R3E.LT.pt = tp; else if (Math.abs(tp - R3E.LT.pt) > 0.0005) { R3E.LT.pt = tp; ltKick(); }
-    var sq = sunPlan(), sd = skyDayK(sunSky()[1]), tn = sunTone(), sCol = tn[0], nlPow = qf ? 0 : nlK() * nlS() * R3E.GLS.k * R3E.SUNK.k;
-    var outInfo = R3E.syncOutside(!!R3E.QUICK || !!R3E.LT.snap), outOcc = qf ? 1.0 : (outInfo && outInfo.sunOcc != null ? outInfo.sunOcc : 1.0);      // 420번: 맞은편 동 해 가림 연동
-    var isNight = !qf && (sd <= R3E.NIGHT || R3E.LT.out <= 0.10);
+    var sq = sunPlan(), sd = skyDayK(sunSky()[1]), tn = sunTone(), sCol = tn[0], nlPow = nlK() * nlS() * R3E.GLS.k * R3E.SUNK.k;
+    var outInfo = R3E.syncOutside(!!R3E.QUICK || !!R3E.LT.snap), outOcc = (outInfo && outInfo.sunOcc != null ? outInfo.sunOcc : 1.0);      // 420번: 맞은편 동 해 가림 연동
+    var isNight = sd <= R3E.NIGHT || R3E.LT.out <= 0.10;
     var liveL = (!R3E.QUICK || R3E.QLT) && R3E.LIVE >= 0 && R3E.STEPS.indexOf(R3E.S.step) >= 0 && R3E.RISE.k > 0.999;
     var onvL = liveL ? R3E.LT.onv : 0 /* 456번: 멈춘 그림에 늘 켜 두던 방 불 25%(등기구 없는 위쪽 빛)를 뺌 */, covevL = liveL ? R3E.LT.covev : 0, brvL = liveL ? R3E.LT.brv : 1.0;
     var kv = R3E.LTK[clamp(Math.round(R3E.LT.kv), 0, 5)] || 6500;
-    var shDiffTab = [0.16, 0.22, 0.24, 0.06], shCovP = (!qf && (k === 'double' || k === 'sheer')) ? R3E.shCov().p : 0;      // 434번: 속지가 직사광선을 퍼뜨려 실내를 부드럽게 밝힘
-    var sheerDiff = shCovP * (shDiffTab[lvNow()] || 0) * (qf ? 0 : wxSunF(R3E.LT.wxv) * R3E.GLS.k * R3E.SUNK.k * sq.p * outOcc);      /* 456번: 속지가 퍼뜨리는 햇빛도 해가 드는 만큼만 */
+    var shDiffTab = [0.16, 0.22, 0.24, 0.06], shCovP = (k === 'double' || k === 'sheer') ? R3E.shCov().p : 0;      // 434번: 속지가 직사광선을 퍼뜨려 실내를 부드럽게 밝힘
+    var sheerDiff = shCovP * (shDiffTab[lvNow()] || 0) * (wxSunF(R3E.LT.wxv) * R3E.GLS.k * R3E.SUNK.k * sq.p * outOcc);      /* 456번: 속지가 퍼뜨리는 햇빛도 해가 드는 만큼만 */
     R3E.PBR_OPT.syncLights({
-      wallHex: surfHex('wall'), floorHex: surfHex('floor'), isNight: isNight, wxv: qf ? 0 : R3E.LT.wxv, sheerDiff: sheerDiff,
-      out: qf ? 1.0 : R3E.LT.out, pass: qf ? 0.9 : (R3E.LT.pv != null ? R3E.LT.pv : 0.8), onv: onvL, covev: covevL, brv: brvL, kelvin: kv,
-      sunCol: sCol, skyEl: qf ? 42 : sunSky()[1], wxSun: qf ? 1.0 : wxSunF(R3E.LT.wxv), sunMul: /* 456번(결정 #746): 멈춘 그림(qf)도 창 방향을 따름 — 전에는 늘 100%라 북향 그림에도 정면 햇빛 */ R3E.GLS.k * R3E.SUNK.k * sq.p * outOcc /* 455번: 해가 창에 안 들면(북 · 서향 오전 등) 그림자 드리우는 햇빛 등도 0 — 전에는 35%가 남아 바닥 · 벽에 햇빛 자국 */,
+      wallHex: surfHex('wall'), floorHex: surfHex('floor'), isNight: isNight, wxv: R3E.LT.wxv, sheerDiff: sheerDiff,
+      out: R3E.LT.out, pass: (R3E.LT.pv != null ? R3E.LT.pv : 0.8), onv: onvL, covev: covevL, brv: brvL, kelvin: kv,
+      sunCol: sCol, skyEl: sunSky()[1], wxSun: wxSunF(R3E.LT.wxv), sunMul: /* 456번(결정 #746): 멈춘 그림(qf)도 창 방향을 따름 — 전에는 늘 100%라 북향 그림에도 정면 햇빛 */ R3E.GLS.k * R3E.SUNK.k * sq.p * outOcc /* 455번: 해가 창에 안 들면(북 · 서향 오전 등) 그림자 드리우는 햇빛 등도 0 — 전에는 35%가 남아 바닥 · 벽에 햇빛 자국 */,
       sunDir: R3E.SUN.d, winNormal: R3E.WALLS[sq.wall] ? R3E.WALLS[sq.wall].n : null, nlPow: nlPow, nlCol: R3E.NLC, sunIn: sq.p, sunOcc: outOcc, cloth: ltCloth(k) /* 빛 장부 A: 장부에 담을 해 드는 몫 · 건물 가림 · 천 성질 '지금 값'(그림에는 안 쓰임) */,
-      W: R3E.R.W, D: R3E.R.D, H: R3E.R.H, quick: qf, forceEnv: !!R3E.LT.snap || !!R3E.QUICK,
+      W: R3E.R.W, D: R3E.R.D, H: R3E.R.H, forceEnv: !!R3E.LT.snap || !!R3E.QUICK,
       winA: R3E.WINS.reduce(function (t, w) { return t + w.w * Math.max(0, w.top - w.sill); }, 0),      // 눈의 적응(결정 #697 · 정리 빛 핵심): 유리 넓이(m²)
-      still: !!R3E.QUICK      // 멈춘 그림(최종 제안) 표시 — 빛 조건이 있는 '밤에는' 두 장도 새 밝기 기준(결정 #699 · 12-09 사장님), 빛 조건 없는 멈춘 그림은 quick이라 옛 고정 노출
+      still: !!R3E.QUICK      // 멈춘 그림(최종 제안 · 상담 마무리) 표시만 — 빛 장부 H부터 멈춘 그림도 모두 실시간과 같은 장부 · 눈 식(옛 고정 노출 걷음)
     });
-    var B = qf ? 0 : ltBack() * R3E.GLS.k * R3E.SUNK.k, sc = ltSunCol(), M = qf ? [1, 1, 1] : ltMul(); var nlb = qf ? 0 : nlK() * R3E.NLB * nlS() * R3E.GLS.k * R3E.SUNK.k; if (nlb > B) { B = nlb; sc = R3E.NLC; }
+    var B = ltBack() * R3E.GLS.k * R3E.SUNK.k, sc = ltSunCol(), M = ltMul(); var nlb = nlK() * R3E.NLB * nlS() * R3E.GLS.k * R3E.SUNK.k; if (nlb > B) { B = nlb; sc = R3E.NLC; }
     for (key in R3E.POOL) { o = R3E.POOL[key]; if (o.kind === 'glass') { ltLay(o.m); ltLay(o.t); } else if (o.kind === 'set') { ltLay(o.l.m); ltLay(o.r.m); ltLay(o.sh); } else if (o.kind === 'blind') ltLay(o.m); }
     if (R3E.hemDim.layers.mask === 16) R3E.hemDim.layers.set(0);
     for (key in R3E.POOL) { o = R3E.POOL[key]; if (o.sp) o.sp.forEach(function (m) { m.visible = false; }); }
@@ -298,14 +298,14 @@
   }
   function ltBlind(w, j, B, sc, M) {      // 블라인드 한 장에 받은 빛 · PBR 유니폼 동기화 (403번)
     var b = R3E.POOL['b' + j]; if (!b || !b.live) return;
-    var qf = R3E.QUICK && !R3E.QLT, bb = R3E.BB(j), fb = ltFaceB(), hx = fb.hx, list = ltWins(w.wall), ox = bb.cx, oy = bb.top - bb.h / 2;
+    var bb = R3E.BB(j), fb = ltFaceB(), hx = fb.hx, list = ltWins(w.wall), ox = bb.cx, oy = bb.top - bb.h / 2;
     var coveSeg = pbrCoveSeg(w.wall), ph = R3E.SLAT[bkNow()] ? R3E.SLCLOSE * (1 - clamp(R3E.SLV, 0, 2)) : 0, tiltNorm = clamp(ph / (80 * Math.PI / 180), -1.0, 1.0);
     pbrSyncMat(b.m.material, w.wall, ox, oy, -10.0, coveSeg, list, 1.0, null, tiltNorm);
     pbrSyncMat(b.sm.material, w.wall, ox, oy, -10.0, coveSeg, list, 1.0, null, tiltNorm);
     pbrSyncMat(b.m2.material, w.wall, ox, oy, -10.0, coveSeg, list, 1.0, null, tiltNorm);
     pbrSyncMat(b.m4.material, w.wall, ox, oy, -10.0, coveSeg, list, 1.0, null, tiltNorm);
     // 425번: 옛 2패스 블라인드 ltU/SU 제거 (단일 PBR 셰이더 pbrSyncMat으로 통합)
-    if (b.ov) b.ov.material.opacity = fb.band && hx && !qf ? clamp(R3E.LTOV * fb.t1 * B * 0.45, 0, 0.14) : 0;
+    if (b.ov) b.ov.material.opacity = fb.band && hx ? clamp(R3E.LTOV * fb.t1 * B * 0.45, 0, 0.14) : 0;
     if (b.pc) { b.pc.tex.repeat.copy(b.p.tex.repeat); b.pc.set(b.p.hex, false); }
     ltSpillB(b, w, bb, B, sc, 0.35 + 0.65 * (1 - Math.min(1, fb.low * 1.5)));
   }

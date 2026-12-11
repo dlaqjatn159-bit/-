@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261489';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261490';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -109,7 +109,7 @@
         var SS = window.RedamLight.std; skyHemi.color.copy(wCol).lerp(new THREE.Color(SS.skyTint || '#f5f8fd'), isCloudy ? SS.skyMixCloudy : SS.skyMix);      // 434번: 낮 자연광 그대로
         skyHemi.groundColor.set('#f4f5f6').lerp(fCol, 0.16);      // 434번: 낮 천장·벽 반사광 과다 노란기 완화(마루 온기 16%만 은은히)
         skyEye = LB.room.skyEye;      // 빛 장부 C: 다 걷었을 때 하늘빛(440번) + 속지가 퍼뜨린 햇빛(식은 light-core.js ledger)
-        skyInt = LB.room.sky;      /* 빛 장부 A: 식은 light-core.js ledger로 옮김(숫자 그대로) */      // 440번: 방에 드는 하늘빛은 커튼 · 블라인드를 지난 빛(pass)에 비례(옛 0.34는 늘 남았음). 멈춘 그림(quick)은 옛 식 그대로      // 434번: 속지 닫힘 시 차단된 직사광선을 부드러운 확산광으로 전환
+        skyInt = LB.room.sky;      /* 빛 장부 A: 식은 light-core.js ledger로 옮김(숫자 그대로) */      // 440번: 방에 드는 하늘빛은 커튼 · 블라인드를 지난 빛(pass)에 비례(옛 0.34는 늘 남았음). 멈춘 그림도 같은 식(빛 장부 H)      // 434번: 속지 닫힘 시 차단된 직사광선을 부드러운 확산광으로 전환
         skyHemi.intensity = skyInt;
         if (LV.dayHemi > 0) {      // 낮에 켠 조명: 하늘빛에 조명 퍼짐을 더하고, 색도 그만큼 조명 쪽으로
           var lw = LV.dayHemi / (skyInt + LV.dayHemi);

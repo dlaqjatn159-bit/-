@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261489';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261490';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -2609,7 +2609,7 @@
       if (zI.pok > 0) { POKQ = zI.pok; POKQK = gkey(gpI[0]); }      // 451번: 견적 폭수를 기억(그 묶음만)
     }
     ['wall', 'floor'].forEach(function (k) { if (I.build) { S[k] = null; P[k] = I[k] ? 0 : null; return; } S[k] = I[k] ? 0 : p ? hexIdx(k, p[k + 'Hex']) : null; });      // 263번: 짓기에서는 잰 색도 확인 전(두 박자로 칠해진다)
-    GUEST = null; QUICK = !!(I.guest && I.guest.still); QLT = !!(QUICK && I.guest && I.guest.lt);      // 397번
+    GUEST = null; QUICK = !!(I.guest && I.guest.still); QLT = QUICK;      // 397번 · 빛 장부 H(문서 #1113 한계 7): 빛 조건(lt) 없는 멈춘 그림(상담 마무리 공간 그림)도 빛 조건 있는 멈춘 그림과 같은 길 — 조건은 전과 같이 기본값(상담하는 달 · 창 방향별 대표 낮 시간 · 맑음 · 불 끔), 빛의 양 · 눈 맞춤은 실시간 화면과 같은 장부 · 눈 식
     SASH_MEAS = I.sash || null;
     if (restored) {
       if (A.view == null && (S.step === 'cur' || A.fur || S.items.length || (p && p.step === 'cur'))) A.view = true;      // 384번: 383번 이전 구 저장본 호환
