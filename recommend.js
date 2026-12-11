@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['recommend.js']='20261470';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['recommend.js']='20261471';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // recommend.js — 원단 추천 — 분류 이름표 · 블라인드 분류 · 질감 · 추천 점수와 이유 · 창 방향 · 가격대 · 예산 바꾸기 · 원단 찾기 목록 · 벽·바닥 잇기 점수
 //  정리 4단계(12-09): data.js에서 줄을 그대로 옮겨 옴(내용은 안 바뀜). 자료 · 상담 상태(FABRIC_DB · rooms …)는 data.js.

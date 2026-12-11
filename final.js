@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261470';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261471';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // final.js — 고객 화면 최종 제안: 도록(76번)·조각보·쇼룸 시트·종이 쪽 넘기기·크게 보기 (130-4③에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -448,7 +448,7 @@
             h += '<dl class="fin-est-dl">' + infoRows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(String(v).trim()).replace(/\r?\n/g, '<br>')}</dd>`).join('') + '</dl>';
         }
         // 333번(문서 #741): 견적서 끝 — 계약 흐름 한 줄(금액 → 안내 · 동의 → 시공 가능일 → 끝) · 견적만 보내기(금액 → 끝). 서버를 이은 탭에서만
-        if (window.redamFlow && window.redamFlow.ready() && estRooms.length) h += '<div class="fin-est-book"><button type="button" class="cf-link" onclick="window.redamFlow.open(\'quote\')">견적만 보내기</button><button type="button" class="cf-link is-main" onclick="window.redamFlow.open(\'contract\')">계약하기 →</button></div>';
+        if (window.redamFlow && window.redamFlow.ready() && estRooms.length) h += finBookHtml();      // 442번: 계약이 끝났으면 '계약됨 · 시공 날짜' 한 줄
         h += '</div></section>';
 
         // 397번(결정 #647): 밤 제안은 견적서 앞으로 옮기고, 어두운 바탕 맺음 장(.fin-ed-closing)은 제거
@@ -459,6 +459,20 @@
         bindFinalNavSpy(box);      // 144번
         roomStills(box);      // 269번
     }
+    // 442번(AI 할 일 #302 · 결정 #728): 견적서 끝 단추 — 계약이 끝났으면(상담 결과 '계약') [견적만 보내기] · [계약하기 →] 대신
+    //  '계약됨 · 시공 ○월 ○일 …' 한 줄 + 작은 [계약 고치기](금액을 고쳐 계약서를 다시 쓸 때 — 계약 흐름 그대로). 시공 날짜를 아직 안 잡았으면 '계약됨'만
+    function finBookHtml() {
+        const o = typeof consultOutcome !== 'undefined' ? consultOutcome : null;
+        if (!(o && o.result === 'won')) return '<div class="fin-est-book" id="finEdBook"><button type="button" class="cf-link" onclick="window.redamFlow.open(\'quote\')">견적만 보내기</button><button type="button" class="cf-link is-main" onclick="window.redamFlow.open(\'contract\')">계약하기 →</button></div>';
+        const p = typeof window.getBookingPick === 'function' ? window.getBookingPick() : null;
+        let when = '';
+        if (p && p.confirmed && Number.isFinite(p.start)) {
+            const d = new Date(p.start), hh = d.getHours(), mm = d.getMinutes();
+            when = ` · 시공 ${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일 ${hh < 12 ? '오전' : '오후'} ${hh % 12 || 12}시${mm ? ` ${mm}분` : ''}`;
+        }
+        return `<div class="fin-est-book is-done" id="finEdBook"><span class="fin-est-done">계약됨${when}</span><button type="button" class="cf-link" onclick="window.redamFlow.open('contract')">계약 고치기</button></div>`;
+    }
+    window.redamFinBookRefresh = () => { const el = document.getElementById('finEdBook'); if (el) el.outerHTML = finBookHtml(); };      // 442번: 계약 흐름을 닫을 때 부름
     // 269번(결정 #419): '공간의 색과 빛'의 창가 그림 자리에 그 방 그림(고른 원단이 걸린 눈높이 — 입체 방의 멈춘 한 장 520 × 350). 그리는 동안 · 못 그리면 창가 그림 그대로
     //  roomStillUrl(공간 이름, 견적서 품목 '원단__색' 목록) → 그림 주소(못 그리면 null). 견적서 이미지(ticket.js loadTicketStills)도 이것을 불러 같은 그림 · 같은 기억(이 창에서만, 저장 안 함)
     //  견적서 품목과 고객 화면 공간의 원단이 다르면(직원 화면에서 바꾸고 아직 고객 화면에 안 돌아옴) 옛 그림을 쓰지 않고 null

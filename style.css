@@ -3296,6 +3296,7 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
    202번 시공 날짜 잡기
    ============================================================== */
 .fin-est-book { margin-top: 28px; display: flex; justify-content: flex-end; }
+.fin-est-done { font-family: var(--serif); font-size: 17px; font-weight: 600; color: var(--ink); }      /* 442번: 계약됨 · 시공 날짜 한 줄 */
 .bk-panel { position: fixed; inset: 0; z-index: 60; background: var(--paper); display: flex; flex-direction: column; box-sizing: border-box; }
 .bk-bar { display: flex; justify-content: space-between; align-items: center; height: 48px; padding: 0 2.6rem; background: rgba(247, 245, 241, 0.94); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 0.5px solid var(--line); box-sizing: border-box; flex: none; }
 .bk-back { background: none; border: none; cursor: pointer; padding: 0.25rem 0; font-family: var(--sans); font-size: 15px; font-weight: 400; color: var(--muted); }
