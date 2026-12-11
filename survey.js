@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261481';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['survey.js']='20261482';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // survey.js — 직원 화면 상담란(설문, 115~116번): 우리 집 취향·공간별 생활 답·견적란 자동 채움·세 방향 바꾸기 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -267,7 +267,7 @@ function curtainPickBarHtml(room, c, curFab) {
     const hasF = !!(mc && mc.floor && typeof mc.floor.L === 'number');
     const availDirs = [];
     if (hasW) availDirs.push(['wall', '벽 쪽']);
-    if (hasW && hasF) availDirs.push(['bridge', '사이']);
+    if (hasW && hasF) availDirs.push(['bridge', '벽·바닥 사이']);      // 453번(결정 #742): 손님 화면 더 보기('벽·바닥 사이')와 같은 말
     if (hasF) availDirs.push(['floor', '바닥 쪽']);
     const curDir = c.pickDir || (c.aiPick && c.aiPick.dir) || defaultSurveyDir(room);
     const dirsHtml = availDirs.length ? `<div class="q-dirs">${availDirs.map(([d, lbl]) => {
