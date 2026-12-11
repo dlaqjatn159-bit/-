@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261473';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261474';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // mat3d.js — 입체 방 통합 실내 재질 공장 (425번 · 문서 #1014 1단계)
 //  천(겉지·속지·롤·콤비·우드·알루) · 벽/천장 · 바닥 · 가구/가전 · 건축 부자재 5종을 종류별 한 곳에서 생성한다.
 //  천 재질은 MeshPhysicalMaterial 표준 sheen(원단 실측 MEASURED / f.optics 연동) + ΔE≈0 선형 밉맵 타일 + 418번 속지 광학 투과를 통합한다.
@@ -196,14 +196,14 @@
       var sm = isGap ? (gpM[density] || gpM.medium) : (evM[density] || evM.medium);
       lm = isGap ? 'sheerGap' : 'sheerEven'; op = sm.op; blv = sm.bl; bk = sm.bk; gapR = sm.gr || 0;
     } else if (cat === 'drape') {
-      if (blackout === 'full') { lm = 'blackout'; bk = 0.01; }
+      if (blackout === 'full') { lm = 'blackout'; bk = 0.0; }      // 445번: 완전암막 겉커튼은 천으로 빛 투과·뒷빛 0
       else if (blackout === 'life' || blackout === 'semi') bk = 0.14;
       else if (blackout === 'mid') bk = 0.21;
       else bk = 0.27;
     } else if (cat === 'combi') { lm = 'combiBand'; bk = blackout === 'full' || blindLight === 'full' ? 0.02 : 0.16; }
     else if (cat === 'roll') {
       if (blindLight === 'see') { lm = 'sheerGap'; op = 0.72; bk = 0.62; blv = 0; gapR = 0.24; }
-      else if (blackout === 'full' || blindLight === 'full') { lm = 'blackout'; bk = 0.01; }
+      else if (blackout === 'full' || blindLight === 'full') { lm = 'blackout'; bk = 0.0; }      // 445번: 완전암막 롤스크린도 천으로 빛 투과·뒷빛 0
       else bk = 0.18;
     } else if (cat === 'wood' || cat === 'alu') { lm = 'slat'; bk = 0.0; }
 
