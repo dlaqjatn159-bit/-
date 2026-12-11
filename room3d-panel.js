@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261479';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261480';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-panel.js — 입체 방 화면 글 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 화면 글 함수 65개(오른쪽 판 · 아래 띠 · 물음 칸 · 숫자 칸 · 마감 칸 · 창밖 · 층 · 샤시 고르기 · 달 · 시간 바퀴 · 손님 화면 글)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -509,7 +509,7 @@
       old = R3E.WINS.slice(); list = [];
       var reqs = [];
       for (r = 0; r < e.length / 3; r++) {
-        src = R3E.A.win && R3E.NUM.map[r] != null ? old[R3E.NUM.map[r]] : null;
+        src = R3E.A.win && R3E.NUM.map[r] != null ? old[R3E.NUM.map[r]] : (R3E.NUM.hx && e.length / 3 === old.length ? old[r] : null);      // 451번: 손으로 옮긴 창(NUM.hx)은 창 수가 같으면 그 자리 그대로
         reqs.push({ w: Math.round(e[r * 3] * 100), h: Math.round(e[r * 3 + 1] * 100) });
         var o = { w: Math.max(R3E.WMIN, e[r * 3]), sill: clamp(e[r * 3 + 2], 0, R3E.R.H - 0.5), x: src ? src.x : null, wall: src ? src.wall : null, n: R3E.NUM.ns ? R3E.NUM.ns[r] || null : null, pi: R3E.NUM.pi ? R3E.NUM.pi[r] : (src ? src.pi : undefined) };      // 299번
         o.top = clamp(o.sill + e[r * 3 + 1], o.sill + R3E.WMIN, R3E.R.H - 0.03); list.push(o);
@@ -551,7 +551,8 @@
       if (R3E.NUM.key === 'win' && rows > 1 && R3E.NUM.i < 0) h += '<button type="button" class="act" data-winrm="' + r + '"><span>빼기</span></button>';
       h += '</div>';
     }
-    if (R3E.NUM.key === 'win' && R3E.NUM.i < 0) h += '<div class="frow"><button type="button" class="act" id="r3d-winadd"><span>+ 창</span></button></div>';
+    if (R3E.NUM.key === 'win' && R3E.NUM.i < 0) h += '<div class="frow"><button type="button" class="act" id="r3d-winadd"><span>+ 창</span></button></div>'
+      + '<div class="frow"><button type="button" class="act" data-wpos="l"><span>왼쪽 끝에</span></button><button type="button" class="act" data-wpos="c"><span>가운데</span></button><button type="button" class="act" data-wpos="r"><span>오른쪽 끝에</span></button></div>';      // 451번(AI 할 일 #312 3번 · 12-11 덕소 주방): 고른 창을 그 벽 왼쪽 끝 · 가운데 · 오른쪽 끝으로 — 끌기를 못 찾아도 한 번에
     return h;
   }
   function optsHtml(k, list, cur) {

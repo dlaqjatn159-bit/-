@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261479';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261480';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-curtain.js — 입체 방 커튼과 블라인드 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 커튼과 블라인드 함수 87개(겉커튼 주름 · 속커튼 비침 · 블라인드 살 · 콤비 · 레일 · 열고 닫기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -191,7 +191,7 @@
   function pokAuto(cw, len) {
     var PR = window.Pricing, w = Math.round(cw * 1000) / 10;      // 가로를 0.1 cm로 — 3.0 m가 300.0000001 cm로 한 폭 더 세지 않게
     if (!PR || !PR.autoPok) return Math.max(2, Math.ceil(cw / 0.75 - 0.001));
-    var n = PR.autoPok({ width: w, height: R3E.POKH || Math.round(len * 100), pleat: '2.0', installType: 'rail', floorGap: 0, leadBand: !!R3E.C.dlead }, R3E.POKFAB || { calcType: 'yard', specCm: 150 });
+    var n = PR.autoPok({ width: w, height: R3E.POKH || Math.round(len * 100), pleat: R3E.POKPLEAT || '2.0', installType: 'rail', floorGap: 0, leadBand: !!R3E.C.dlead }      /* 451번: 견적 품목의 주름 배수(없으면 2배) */, R3E.POKFAB || { calcType: 'yard', specCm: 150 });
     return Math.max(2, n || 0);
   }
   function CB(g) {      // 커튼 한 벌의 자리 — g: 묶음(없으면 고른 묶음)
@@ -218,7 +218,7 @@
     if (mode !== 'win') { ml = Math.max(0, u.a - (cx - cw / 2)); mr = Math.max(0, cx + cw / 2 - u.b); }
     var full = cw >= maxW - 0.0005;
     var nabi = R3E.C.pleat === 'nabi', need = pokAuto(cw, hang - botY);      // 결정 #694: 견적 셈(창이 여럿 · 원단 없을 때도). 전에는 '가로 75 cm마다 한 폭'                    // 나비 주름은 2배 주름 — 소폭(1.5 m)으로 가로의 2배가 안 되면 못 만든다: 3.0 m 4폭, 3.6 m 5폭
-    var base = z.pok != null ? z.pok : need;      // 370번: 손대기 전 폭 수는 주름과 상관없이 가로 × 2 ÷ 1.5 m 올림 — 견적 앱 2.0배와 같다(결정 #398 · 글 #596, 전에는 일반 주름만 반올림이라 한 폭 적은 가로가 있었음)                              // 손대기 전: 가로 75 cm마다 한 폭 (3.0 m 4폭 · 3.6 m 5폭 · 4.5 m 6폭)
+    var base = z.pok != null ? z.pok : (R3E.POKQ > 0 && key === R3E.POKQK ? R3E.POKQ : need);      // 451번: 크기 칸이 비었어도(처음 자리로 등) 견적 폭수가 있으면 그것      // 370번: 손대기 전 폭 수는 주름과 상관없이 가로 × 2 ÷ 1.5 m 올림 — 견적 앱 2.0배와 같다(결정 #398 · 글 #596, 전에는 일반 주름만 반올림이라 한 폭 적은 가로가 있었음)                              // 손대기 전: 가로 75 cm마다 한 폭 (3.0 m 4폭 · 3.6 m 5폭 · 4.5 m 6폭)
     var cover = Math.max(2, Math.ceil(cw * 1.5 / 1.5 - 0.001));                                        // 일반 주름으로 만들어 주는 가장 적은 배수는 1.5배(결정 #398 — 바람은 2배, 가격 때문에 1.5배를 고르는 손님이 꽤 있고 작은 방은 1.5배도 많이 한다): 3.0 m 3폭, 3.6 m · 4.0 m 4폭, 4.5 m 5폭부터 (결정 #146과 같다)
     var od = R3E.C.openDir === 'left' || R3E.C.openDir === 'right' ? R3E.C.openDir : 'both', one = od !== 'both';      // 396번: 한 장 커튼(왼쪽 · 오른쪽으로 모음)
     var minPok = 1 + (R3E.FIN && R3E.FIN.fit ? 1 : 0), pok = Math.max(base, minPok), n = pok * (one ? 6 : 3);      // 370·396번: 폭수는 최저 배수보다 적게도 직접 조절 가능(최소 1폭), 주름은 폭당 6개(한 장 2폭 = 12개 · 양쪽 한 자락 = 3개×폭)

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-input.js']='20261479';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-input.js']='20261480';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-input.js — 입체 방 손 조작 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 손 조작 함수 36개(누르기 · 끌기 · 손잡이 옮기기 · 1 cm 단추 · 두 손가락 · 글쇠 · 고르기 · 다음 차례 · 되돌리기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -54,7 +54,7 @@
         if (!R3E.WINS.some(function (o) { return o !== w && o.wall === wl; })) { var bs = R3E.BOXES[w.wall], bt = R3E.BOXES[wl]; bt.tk++; bt.on = bs.on; bt.k = bs.on ? 1 : 0; bt.h = bs.h; bt.d = bs.d; bt.len = null; bt.at = null; }      // 창이 없던 벽으로 넘어가면 떠난 벽의 커튼박스를 물려받는다(ㄱ자 박스는 이어져 있다) — 다르면 커튼박스 물음에서 벽마다 고친다
         w.wall = wl; R3E.drag.ox = 0; w.w = Math.min(w.w, L - 0.3);
       }
-      w.x = snap(h.x - R3E.drag.ox, 0.01); break;
+      var wpe = Math.max(0, (L - w.w) / 2 - 0.02); w.x = magnet(snap(h.x - R3E.drag.ox, 0.01), [-wpe, 0, wpe]); break;      // 451번: 벽 끝 · 가운데에 붙음
     }
     R3E.layout(); render(false);
   }

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261479';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261480';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 333번(설계요청 문서 #741 · 결정 #528 · AI 할 일 #160): 계약 흐름 한 줄
 //  최종 제안 견적서 끝 [계약하기 →] → ① 계약 금액 → ② 견적과 계약 안내 · 동의(새 탭 없이 이 화면에서) → ③ 시공 가능일 → ④ 끝
@@ -553,9 +553,11 @@
             note = `${f.오류 || '서버에 닿지 않아요.'} 리담 관리에서 이어서 보내 주세요.`;
         }
         const rows = [[quote ? '견적 금액' : '계약 금액', `${won(S.amt)}원`]];
-        if (S.kind === 'deposit') rows.push(['계약금 · 제작 전', `${won(m.dep)}원`]);
+        const got = !quote && f.받은 ? f.받은 : null, gotN = got && Number(got.금액) > 0 ? Number(got.금액) : 0;      // 451번(AI 할 일 #317 1번): 계약금을 이미 받은 손님 — 서버(/app/contract/finish)가 받은 돈을 줌
+        if (gotN) { rows.push([S.amt > gotN ? '받은 계약금' : '받은 금액', `${won(gotN)}원`]); if (S.amt > gotN) rows.push(['남은 잔금 · 시공하는 날', `${won(S.amt - gotN)}원`]); }
+        else if (S.kind === 'deposit') rows.push(['계약금 · 제작 전', got ? `${won(m.dep)}원 · 입금 확인` : `${won(m.dep)}원`]);
         else rows.push(['받는 날', '시공하는 날 한 번에']);
-        if (!quote && S.kind === 'deposit') rows.push(['계약금 보내실 곳', f.계좌 ? `${[f.계좌.은행, f.계좌.번호].filter(Boolean).join(' ')} · ${f.계좌.예금주 || '리담'}` : '리담이 따로 알려 드립니다']);
+        if (!quote && S.kind === 'deposit' && !got) rows.push(['계약금 보내실 곳', f.계좌 ? `${[f.계좌.은행, f.계좌.번호].filter(Boolean).join(' ')} · ${f.계좌.예금주 || '리담'}` : '리담이 따로 알려 드립니다']);
         if (!quote) rows.push(['시공 날짜', S.booked ? dateText(S.booked.start, true) : '정해지면 문자로 알려 드립니다']);
         return [
             h('main', { class: 'cf-main cf-done' }, h('div', { class: 'cf-done-box' }, h('h1', { class: 'cf-done-ttl' }, title),

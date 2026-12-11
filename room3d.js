@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261479';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261480';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -700,6 +700,7 @@
     get PINS() { return PINS; },
     get PINV() { return PINV; },
     get POKFAB() { return POKFAB; },
+    get POKPLEAT() { return POKPLEAT; }, get POKQ() { return POKQ; }, get POKQK() { return POKQK; },      // 451번
     get POKH() { return POKH; },
     get POKMAX() { return POKMAX; },
     get POOL() { return POOL; },
@@ -1455,7 +1456,7 @@
   // ───── 크기가 바뀔 때 — 뚝 바뀌지 않고 부드럽게 옮겨 간다 ─────
   var GT = null, glideId = 0;      // GT: 옮겨 가는 중이면 닿을 크기
   var WMIN = 0.2;      // 창은 가로 · 세로 20 cm부터 — 주방 창(90 × 60)처럼 작은 창도 있다 (11-24 사장님)
-  var POKFAB = null, POKH = null;      // 결정 #694: 폭 수를 셀 원단(견적 셈 갈래 · 폭)과 품목 높이(cm) — 앱이 열 때마다 넘김
+  var POKFAB = null, POKH = null, POKPLEAT = null, POKQ = 0, POKQK = null;      // 451번(AI 할 일 #312 4번): 견적 주름 배수('1.5' · '2.0' …) · 견적 폭수와 그 묶음 열쇠 — 크기 칸이 비어도(처음 자리로 · 창 수 바뀜) 견적 폭수로 그림      // 결정 #694: 폭 수를 셀 원단(견적 셈 갈래 · 폭)과 품목 높이(cm) — 앱이 열 때마다 넘김
   var RMAX = [15, 12, 6], POKMAX = 30;      // 큰 거실은 가로 6 ~ 10 m를 넘기도 한다 (11-24 사장님) · 272번: 셋째는 천장 높이 — 층고 높은 공간 4 · 6 m도 그대로(결정 #416, 전엔 3.0 m에서 잘림)
   var D0 = 11;      // [가로, 세로, 높이, 벽 넷의 커튼박스(깊이 · 앞뒤 폭), 창마다 넷…]
   function dims() { var a = [R.W, R.D, R.H]; BOXES.forEach(function (b) { a.push(b.h, b.d); }); WINS.forEach(function (w) { a.push(w.w, w.sill, w.top, w.x); }); return a; }
@@ -2200,7 +2201,7 @@
       canvas.style.cursor = 'grabbing'; try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     } else if (e.target === canvas) {
       e.preventDefault();
-      var th = thingAt(e), it = th && th.fur != null ? itemOf(th.fur) : null, p = it && floorAt(e), wj = th && th.win != null ? th.win : -1, wh = wj >= 0 && S.step === 'measure' ? wallHit(e, WINS[wj].wall, 0) : null;
+      var th = thingAt(e), it = th && th.fur != null ? itemOf(th.fur) : null, p = it && floorAt(e), wj = th && th.win != null ? th.win : (th && S.step === 'measure' && S.q === 'win' && canEdit('win') ? (th.bl != null ? th.bl : (th.cur != null && groups()[th.cur] && groups()[th.cur].js.length === 1 ? groups()[th.cur].js[0] : -1)) : -1), wh = wj >= 0 && S.step === 'measure' ? wallHit(e, WINS[wj].wall, 0) : null;
       if (it && p && canEdit('fur')) drag = { type: 'fur', it: it, sx: e.clientX, sy: e.clientY, moved: false, ox: it.x - p.x, oz: it.z - p.z, pid: e.pointerId };      // 307·391·417번: 단계 외·ENDV·잠금 중이면 둘러보기로 넘김
       else if (wh && canEdit('win')) drag = { type: 'win', j: wj, sx: e.clientX, sy: e.clientY, moved: false, ox: wh.x - WINS[wj].x, pid: e.pointerId };      // 창을 집었다
       else drag = { type: 'look', hit: th, sx: e.clientX, sy: e.clientY, moved: false, az0: V.az, el0: V.el, yaw0: V.yaw, hy0: V.hy, cy0: V.cy, ed0: V.ed, axis: '', pid: e.pointerId };
@@ -2228,7 +2229,7 @@
         ghost = document.createElement('i'); ghost.className = 'ghost'; ghost.style.background = drag.hex;
         root.appendChild(ghost); drag.chip.classList.add('lifted'); stage.classList.add('aim');
       } else if (drag.type === 'fur') { keep(); if (S.step === 'measure' && (!S.sel || S.sel.fur !== drag.it.id)) { S.sel = { fur: drag.it.id }; paintUI(); } }
-      else if (drag.type === 'win') { glideStop(); keep(); S.wsel = drag.j; }
+      else if (drag.type === 'win') { glideStop(); keep(); S.wsel = drag.j; if (NUM.key === 'win') NUM.hx = true; }      // 451번: 끌어 옮긴 자리도 '다음'에서 지킴
     }
     if (drag.type === 'chip') { if (ghost) ghost.style.transform = 'translate(' + (e.clientX - 28) + 'px,' + (e.clientY - 28) + 'px)'; }
     else if (drag.type === 'look') {
@@ -2384,6 +2385,7 @@
     if (ky) { keyPress(ky.dataset.key); return; }
     if (fl) { commitNumBuf(); NUM.i = +fl.dataset.fld; NUM.buf = ''; if (NUM.key === 'win') { S.wsel = Math.min(WINS.length - 1, Math.floor(NUM.i / 3)); invalidate(); } else if (NUM.key === 'box') { for (var wi = 0; wi < WINS.length; wi++) if (WINS[wi].wall === NUM.walls[Math.floor(NUM.i / 3)]) { S.wsel = wi; invalidate(); break; } } paintPanel(); return; }      // 407번
     if (t.closest('#r3d-winadd')) { commitNumBuf(); var en = NUM.ent, nn = en.length; en.push(Math.min(en[nn - 3], 1.2), en[nn - 2], en[nn - 1]); NUM.map.push(null); NUM.ns.push(null); if (NUM.pi) NUM.pi.push(null); paintPanel(); return; }      // 407번      // 창 한 장 더 — 앞 창의 세로 · 바닥에서를 물려받는다
+    var wps = t.closest('[data-wpos]'); if (wps) { if (!canEdit('win')) { lockHint(); return; } keep(); var wpw = WINS[S.wsel] || WINS[0], wpe = Math.max(0, (wlen(wpw.wall) - wpw.w) / 2 - 0.02); wpw.x = wps.dataset.wpos === 'l' ? -wpe : wps.dataset.wpos === 'r' ? wpe : 0; if (NUM.key === 'win') NUM.hx = true; layout(); sharesDirty = true; render(); return; }      // 451번: 창을 벽 끝에 붙이기(끝에서 2 cm — 끌 때와 같은 한계)
     var wrm = t.closest('[data-winrm]'); if (wrm) { NUM.ent.splice(+wrm.dataset.winrm * 3, 3); NUM.map.splice(+wrm.dataset.winrm, 1); NUM.ns.splice(+wrm.dataset.winrm, 1); if (NUM.pi) NUM.pi.splice(+wrm.dataset.winrm, 1); paintPanel(); return; }
     if (rc) { var k = rc.dataset.rec; if (stepOf(k) !== S.step) goStep(stepOf(k), true, k); else { S.q = k; render(); } return; }      // 들은 말을 누르면 그 물음이 다시 열린다
     if (t.closest('#r3d-pnext')) { panelNext(); return; }
@@ -2596,7 +2598,7 @@
     A.asked = true; A.type = I.type || A.type; A.gaze = I.gaze || null; A.light = I.light || null;
     if (I.kind && (FIXED || !restored)) A.kind = I.kind;
     if (I.bkind && (BKFIX || !A.bkind)) A.bkind = I.bkind;
-    POKFAB = I.pokFab || null; POKH = I.pokH || null;      // 결정 #694
+    POKFAB = I.pokFab || null; POKH = I.pokH || null; POKPLEAT = I.pokPleat || null; POKQ = 0; POKQK = null;      // 결정 #694 · 451번
     C.sl = I.lv; C.lead = !!I.lead; C.dlead = !!I.dlead; if (I.pleat === 'nabi' || I.pleat === 'wave') C.pleat = I.pleat; C.spleat = I.spleat === 'wave' ? 'wave' : 'nabi' /* 373번: 속지 주름은 품목대로 */; C.openDir = (I.openDir === 'left' || I.openDir === 'right') ? I.openDir : 'both'; if (I.fixed) { C.tape = !!I.woodRibbon; C.slat35 = !!I.wood35; C.wround = !!I.woodRound; } S.pokHand = false;      // 369·370·396·415번
     var gpI = groups();
     if (I.fixed && gpI.length === 1) {      // 396번: 품목의 지정 폭수 또는 자동 폭수(1.5배·소폭 포함) 반영, 폭수 해제 시 r.room3d 잔존값 정리
@@ -2604,6 +2606,7 @@
       if (I.pok > 0) zI.pok = Math.min(POKMAX, Math.round(I.pok));
       else if (I.autoPok > 0) zI.pok = Math.min(POKMAX, Math.round(I.autoPok));
       else delete zI.pok;
+      if (zI.pok > 0) { POKQ = zI.pok; POKQK = gkey(gpI[0]); }      // 451번: 견적 폭수를 기억(그 묶음만)
     }
     ['wall', 'floor'].forEach(function (k) { if (I.build) { S[k] = null; P[k] = I[k] ? 0 : null; return; } S[k] = I[k] ? 0 : p ? hexIdx(k, p[k + 'Hex']) : null; });      // 263번: 짓기에서는 잰 색도 확인 전(두 박자로 칠해진다)
     GUEST = null; QUICK = !!(I.guest && I.guest.still); QLT = !!(QUICK && I.guest && I.guest.lt);      // 397번
@@ -3200,6 +3203,7 @@
       bkind: bk || BKM[r.blindWant] || null, bkFixed: !!bk,
       lv: layers.sheer && LVD[layers.sheer.density] != null ? LVD[layers.sheer.density] : null,
       lead: !!(sh && sh.leadBand), dlead: !!(dr && dr.leadBand), pleat: dr && /나비/.test(String(dr.pleatType || '')) ? 'nabi' : dr && dr.pleatType === '평주름' ? 'wave' : null, spleat: sh && sh.pleatType === '평주름' ? 'wave' : 'nabi' /* 373번 */, openDir: (dr && (dr.openDir === 'left' || dr.openDir === 'right')) ? dr.openDir : ((sh && (sh.openDir === 'left' || sh.openDir === 'right')) ? sh.openDir : 'both'), pok: dr && PR && PR.handPok ? PR.handPok(dr) : 0, autoPok: (function () { if (!dr || !PR || !PR.autoPok || (PR.handPok && PR.handPok(dr))) return 0; var df = SDB && PR.pickFabric ? PR.pickFabric(SDB, dr.fabricId) : null; return df ? PR.autoPok(dr, df) : 0; })(),
+      pokPleat: dr && parseFloat(dr.pleat) > 0 ? String(dr.pleat) : null,      // 451번: 견적 품목의 주름 배수(1.5배로 견적한 방이 입체 방에서 2배로 세어 한 폭 더 나오던 것)
       pokFab: (function () { var c = dr || sh, f = c && SDB && PR && PR.pickFabric ? PR.pickFabric(SDB, c.fabricId) : null; return f ? { calcType: f.calcType, specCm: f.specCm } : null; })(), pokH: cw && num(cw.height) ? cw.height : null,      // 결정 #694: 창이 여럿일 때도 견적 셈으로 폭 수      // 370·396번
       woodRibbon: !!(by.blind && by.blind.woodRibbon), wood35: !!(by.blind && by.blind.wood35), woodRound: !!(by.blind && by.blind.woodRound),      // 415번: 견적 품목 우드 옵션 3종
       curW: cw && num(cw.width) ? cw.width / 100 : null, curH: cw && num(cw.height) ? cw.height / 100 : null,      // 266번: 높이도 처음 크기
