@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261482';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['data.js']='20261483';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // data.js — 자료 · 설정 (저장 이름표 · 기본 원단 · 상담 상태 · 가공 단가와 판매가 곡선 · 기본 공간)
 //  정리 4단계(12-09)에서 계산은 하는 일별 파일로 나눔 — 원단 목록 읽고 쓰기 fabric-db.js · 추천 recommend.js ·

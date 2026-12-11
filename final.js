@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261482';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261483';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // final.js — 고객 화면 최종 제안: 도록(76번)·조각보·쇼룸 시트·종이 쪽 넘기기·크게 보기 (130-4③에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -413,7 +413,7 @@
         const oneRoom = estRooms.filter(r => r.items && r.items.length).length === 1;      // 143번: 공간 하나면 공간 이름 머리줄 뺌 (이름이 너무 되풀이됨, 합계는 아래에)
         estRooms.forEach(room => {      // 131번: 빛 묶음은 맨 뒤
             h += '<div class="fin-est-space">';
-            if (!oneRoom) h += `<div class="fin-est-hd"><span class="fin-est-rname font-serif-kr">${esc(room.name)}</span>${room.sampleOnly ? '' : `<span class="fin-est-rsum font-serif-kr">${room.total.toLocaleString()}원</span>`}</div>`;
+            if (!oneRoom) h += `<div class="fin-est-hd"><span class="fin-est-rname font-serif-kr">${esc(room.name)}</span>${room.sampleOnly || (room.items || []).filter(i => !i.sampleOnly).length === 1 /* 454번: 금액 붙은 품목이 하나뿐이면 소계 안 그림 */ ? '' : `<span class="fin-est-rsum font-serif-kr">${room.total.toLocaleString()}원</span>`}</div>`;
             (room.items || []).forEach(it => {
                 h += '<div class="fin-est-line">';
                 h += `<div class="fin-est-chip" style="${room.isLight ? `background:${it.fill}` : fabricFillStyle(it.fabricId, it.colorName)}"></div>`;
