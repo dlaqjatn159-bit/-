@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261467';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261468';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -1263,9 +1263,9 @@
         const m = {
             이름: d.name, 종류: d.roomType, 구성: pm ? pm.구성 : null,
             창: (b.wins || []).map((w, i) => {      // 435번: 입체 방 창 자리(wall·x)와 폰 실측 3판 칸(mount·blinds·adjL·adjR) 보존
-                const p0 = pw[i] || null, nw = keep(w.w, Number(p0 && p0.w), 1470), nh = keep(w.h, Number(p0 && p0.h), b.room.h - 3 - (w.sill || 0));
+                const pk = w.pi !== undefined ? w.pi : i /* 299번: 입체 방이 알려 준 폰 창 번호(창을 지워도 제 창) · 모르면 차례대로 */, p0 = pw[pk] || null, nw = keep(w.w, Number(p0 && p0.w), 1470), nh = keep(w.h, Number(p0 && p0.h), b.room.h - 3 - (w.sill || 0));
                 const sameW = !!(p0 && Math.abs(nw - cmInt(p0.w)) <= 1);
-                const o = { w: nw, h: nh, sill: w.sill, side: side(i), wall: w.wall != null ? w.wall : 0, x: w.x != null ? w.x : null };
+                const o = { w: nw, h: nh, sill: w.sill, side: side(pk), wall: w.wall != null ? w.wall : 0, x: w.x != null ? w.x : null };
                 if (p0 && p0.mount) o.mount = p0.mount;
                 if (sameW && p0 && Array.isArray(p0.blinds) && p0.blinds.length >= 2) o.blinds = p0.blinds;
                 if (sameW && p0 && p0.adjL != null) o.adjL = p0.adjL;

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261467';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261468';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-curtain.js — 입체 방 커튼과 블라인드 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 커튼과 블라인드 함수 87개(겉커튼 주름 · 속커튼 비침 · 블라인드 살 · 콤비 · 레일 · 열고 닫기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -262,7 +262,7 @@
     var hang = inBox ? R3E.R.H + bw.h * bw.k : onCeil ? R3E.R.H - 0.005 : Math.min(R3E.R.H - 0.01, w.top + 0.12), top = hang - K.cas[0] - (inBox ? 0.01 : 0), botMax = Math.max(w.sill, 0.1);      // hang: 다는 높이(박스 안 천장 · 천장 직부 · 창틀 위)
     var bot = z.bot == null ? Math.max(0.01, w.sill - 0.04) : clamp(z.bot, 0, botMax), full = top - bot, minH = 0.12;
     var h = minH + (full - minH) * (1 - R3E.C.open);
-    var blc0 = R3E.BLC[j], wcu = null, cu = null, bsum = 0;      // 438번: 폰에서 나눈 창 — 이음매(샷시 중앙) 자리. wcu: 창 가운데에서 · cu: 블라인드 가운데에서(m)
+    var pj = w.pi !== undefined ? w.pi : j, blc0 = pj != null ? R3E.BLC[pj] : null, wcu = null, cu = null, bsum = 0; /* 299번: 창에 달린 폰 창 번호로 찾음(창을 지워도 제 창) · 번호를 모르는 옛 방은 차례대로 */      // 438번: 폰에서 나눈 창 — 이음매(샷시 중앙) 자리. wcu: 창 가운데에서 · cu: 블라인드 가운데에서(m)
     if (blc0 && Array.isArray(blc0.w) && blc0.w.length >= 2) { blc0.w.forEach(function (q) { bsum += q; }); if (Math.abs(bsum - w.w) <= 0.011) { wcu = []; bsum = -w.w / 2; for (var bi = 0; bi < blc0.w.length - 1; bi++) { bsum += blc0.w[bi]; wcu.push(bsum); } cu = wcu.map(function (c) { return c + w.x - (a + b) / 2; }); } }      // 창 가로를 고쳐 합이 안 맞으면 한 장(견적도 한 장으로 돌아감 — 435번)
     var zo = Math.max(R3E.ZB, K.cas[1] / 2 + (onCeil ? 0.012 : 0.004));      // 437번(AI 할 일 #297): 커튼박스 안 · 창틀 · 천장 모두 위 상자 뒷면을 벽에서 4 mm(천장 직부는 몰딩 1.2 cm 앞) — 박스 한가운데에 띄우지 않음(실제 시공, 사장님 12-11)
     if (w.sill >= 0.3 && bot < w.sill - 0.001) zo = Math.max(zo, 0.026 + 0.004 + (R3E.SLAT[bkNow()] ? slatMm(bkNow()) / 2000 : K.band ? R3E.CGAP : 0.008));      // 437번: 창대석(벽에서 2.6 cm 돌출) 앞을 지나 내려오면 날개 · 뒷장 · 하단 바가 4 mm 띄워 지나가게

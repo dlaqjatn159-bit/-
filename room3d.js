@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261467';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261468';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -6,7 +6,7 @@
 //  열기: RedamRoom3D.open({ room, items, measure, fabricOf, onClose }) — onClose({ done, pack, sizes, layers, view, goFabric })
 //  263번: open({ …, build: true }) = 공간 추가에서 공간을 짓는다(결정 #410 · 시안 2판, 화면 확인 #34) — 폰에서 잰 값도 '확인 전'으로 깔아 측정에서 하나씩 확인하며 짓고
 //   (점 → 선 → 바닥 → 벽 → 창 → 박스 → 방향(빛이 처음 듦) → 색 → 가구), 측정이 끝나면 선택으로 가지 않고 닫으며 onClose({ done: false, pack, built })
-//   built = { room: { w, d, h }, wins: [{ w, h, sill, wall, x, n }], box: [...], dir: ['남'], wall: '#hex'|null, floor: '#hex'|null } (cm, sizesOut과 같은 꼴 · 색은 폰에서 잰 색을 확인한 것만)
+//   built = { room: { w, d, h }, wins: [{ w, h, sill, wall, x, n, pi }], box: [...], dir: ['남'], wall: '#hex'|null, floor: '#hex'|null } (cm, sizesOut과 같은 꼴 · 색은 폰에서 잰 색을 확인한 것만)
 //   색 질문은 폰에서 벽 · 바닥 색을 둘 다 잰 공간만 — 아니면 건너뛰고 앱의 색 단계가 잰다. 창밖은 언제나 납작한 그림 층(결정 #409)
 (function () {
   'use strict';
@@ -1460,7 +1460,7 @@
   var D0 = 11;      // [가로, 세로, 높이, 벽 넷의 커튼박스(깊이 · 앞뒤 폭), 창마다 넷…]
   function dims() { var a = [R.W, R.D, R.H]; BOXES.forEach(function (b) { a.push(b.h, b.d); }); WINS.forEach(function (w) { a.push(w.w, w.sill, w.top, w.x); }); return a; }
   function setDims(a) { R.W = a[0]; R.D = a[1]; R.H = a[2]; BOXES.forEach(function (b, i) { b.h = a[3 + i * 2]; b.d = a[4 + i * 2]; }); WINS.forEach(function (w, i) { var o = D0 + i * 4; if (a.length < o + 4) return; w.w = a[o]; w.sill = a[o + 1]; w.top = a[o + 2]; w.x = a[o + 3]; }); }
-  function winsNow() { var g = GT; return WINS.map(function (w, i) { var o = D0 + i * 4; return g && g.length >= o + 4 ? { w: g[o], sill: g[o + 1], top: g[o + 2], x: g[o + 3], wall: w.wall, n: w.n || null } : { w: w.w, sill: w.sill, top: w.top, x: w.x, wall: w.wall, n: w.n || null }; }); }
+  function winsNow() { var g = GT; return WINS.map(function (w, i) { var o = D0 + i * 4; return g && g.length >= o + 4 ? { w: g[o], sill: g[o + 1], top: g[o + 2], x: g[o + 3], wall: w.wall, n: w.n || null, pi: w.pi } : { w: w.w, sill: w.sill, top: w.top, x: w.x, wall: w.wall, n: w.n || null, pi: w.pi }; }); }      // 299번: pi = 폰 실측의 몇째 창(0부터 · 여기서 더한 창은 null · 모르는 옛 방은 없음) — 저장 · 되돌리기에도 따라감
 
   function surf(k) { return S[k] != null ? SURFS[k][S[k]] : null; }
   function surfHex(k) { var s = surf(k); return s ? s.hex : null; }
@@ -2377,8 +2377,8 @@
     if (op) { pickOpt(op.dataset.opt, op.dataset.val); return; }
     if (ky) { keyPress(ky.dataset.key); return; }
     if (fl) { commitNumBuf(); NUM.i = +fl.dataset.fld; NUM.buf = ''; if (NUM.key === 'win') { S.wsel = Math.min(WINS.length - 1, Math.floor(NUM.i / 3)); invalidate(); } else if (NUM.key === 'box') { for (var wi = 0; wi < WINS.length; wi++) if (WINS[wi].wall === NUM.walls[Math.floor(NUM.i / 3)]) { S.wsel = wi; invalidate(); break; } } paintPanel(); return; }      // 407번
-    if (t.closest('#r3d-winadd')) { commitNumBuf(); var en = NUM.ent, nn = en.length; en.push(Math.min(en[nn - 3], 1.2), en[nn - 2], en[nn - 1]); NUM.map.push(null); NUM.ns.push(null); paintPanel(); return; }      // 407번      // 창 한 장 더 — 앞 창의 세로 · 바닥에서를 물려받는다
-    var wrm = t.closest('[data-winrm]'); if (wrm) { NUM.ent.splice(+wrm.dataset.winrm * 3, 3); NUM.map.splice(+wrm.dataset.winrm, 1); NUM.ns.splice(+wrm.dataset.winrm, 1); paintPanel(); return; }
+    if (t.closest('#r3d-winadd')) { commitNumBuf(); var en = NUM.ent, nn = en.length; en.push(Math.min(en[nn - 3], 1.2), en[nn - 2], en[nn - 1]); NUM.map.push(null); NUM.ns.push(null); if (NUM.pi) NUM.pi.push(null); paintPanel(); return; }      // 407번      // 창 한 장 더 — 앞 창의 세로 · 바닥에서를 물려받는다
+    var wrm = t.closest('[data-winrm]'); if (wrm) { NUM.ent.splice(+wrm.dataset.winrm * 3, 3); NUM.map.splice(+wrm.dataset.winrm, 1); NUM.ns.splice(+wrm.dataset.winrm, 1); if (NUM.pi) NUM.pi.splice(+wrm.dataset.winrm, 1); paintPanel(); return; }
     if (rc) { var k = rc.dataset.rec; if (stepOf(k) !== S.step) goStep(stepOf(k), true, k); else { S.q = k; render(); } return; }      // 들은 말을 누르면 그 물음이 다시 열린다
     if (t.closest('#r3d-pnext')) { panelNext(); return; }
     if (t.closest('#r3d-back')) { goBack(); return; }      // 258번: 뒤로 — 측정에서 누르면 닫힌다(고친 것은 남는다)
@@ -2420,7 +2420,7 @@
   }
   function sizesOut() {      // 돌려주는 크기(cm) — 공간 · 창 · 커튼박스. 앱 품목에는 쓰지 않는다(room3d에만)
     return { room: { w: cm(R.W), d: cm(R.D), h: cm(R.H) },
-      wins: WINS.map(function (w) { return { w: cm(w.w), h: cm(w.top - w.sill), sill: cm(w.sill), wall: w.wall, x: cm(w.x), n: sashN(w) }; }),
+      wins: WINS.map(function (w) { return { w: cm(w.w), h: cm(w.top - w.sill), sill: cm(w.sill), wall: w.wall, x: cm(w.x), n: sashN(w), pi: w.pi }; }),      // 299번: 견적이 이 번호로 폰 창을 찾음(창을 지워도 제 창)
       box: wallsUsed().map(function (i) { var b = BOXES[i]; return b.on ? { wall: i, top: cm(R.H + b.h), d: cm(b.d), len: b.len == null ? null : cm(b.len) } : { wall: i, on: false }; }) };
   }
   function layersOut() {      // 앱 품목에 쓸 것 — dw · dh: 손으로 바꾼 가로 · 세로(cm 차이). 커튼은 한 벌(창 묶음 하나)일 때만, 블라인드는 창 하나일 때만 — 여럿이면 어느 품목의 크기인지 정할 수 없어 0
@@ -2533,7 +2533,7 @@
     R.W = I.room[0]; R.D = I.room[1]; R.H = I.room[2];
     var B2 = !!I.build;      // 263번: 공간 추가에서 짓기 — 폰 값도 P(확인 전)로, 측정에서 하나씩 확인하며 짓는다 · 폰 실측이 없는 공간은 깔지 않고 칸마다 적는다(결정 #410-3)
     if (I.roomOk && !B2) A.room = true; else if (!I.blank) P.room = I.room.slice();
-    list = I.wins.map(function (r) { return { w: Math.max(WMIN, r[0]), sill: r[2], top: Math.min(R.H - 0.03, r[2] + r[1]), x: null, wall: null, n: r[3] || null }; });
+    list = I.wins.map(function (r) { return { w: Math.max(WMIN, r[0]), sill: r[2], top: Math.min(R.H - 0.03, r[2] + r[1]), x: null, wall: null, n: r[3] || null, pi: typeof r[4] === 'number' ? r[4] : null }; });      // 299번: 다섯째 칸 = 폰 실측의 몇째 창
     placeWins(list); WINS.length = 0; list.forEach(function (q) { WINS.push(q); });
     if (I.winsOk && !B2) A.win = true; else if (!I.blank) P.win = I.wins.map(function (r) { return r.slice(); });      // 263번
     if (I.box === 'n') { if (I.roomOk && !B2) A.box = 'n'; else P.box = 'n'; }      // 263번
@@ -3146,14 +3146,14 @@
     }
     W = lim(W, 1.5, 15); D = lim(D, 1.0, 12); H = lim(H, 2.1, 6);      // 272번: 천장 6 m까지(입체 방 RMAX와 같게 — 여기는 엔진 밖이라 숫자로)
     // 창(m) — [가로, 세로, 바닥에서, 짝]. 폰 실측 → 앱의 블라인드 나눔(장마다) → 앱의 크기 한 장
-    var ws = (m && Array.isArray(m.창) ? m.창 : []).filter(function (w) { return w && num(w.w) && num(w.h); }), wins = [], winsOk = false, c0 = items[0] || {};
-    var blc = ws.map(function (w) {      // 438번: 폰 실측 3판의 블라인드 나눔(2~4장) — 장 폭 합이 창 가로와 1 cm 안으로 같을 때만(견적 435번과 같은 값)
+    var mw = m && Array.isArray(m.창) ? m.창 : [], ws = mw.filter(function (w) { return w && num(w.w) && num(w.h); }), wins = [], winsOk = false, c0 = items[0] || {};      // 299번: mw = 폰 창 차례 그대로(번호는 이 차례)
+    var blc = mw.map(function (w) { if (!w || !num(w.w) || !num(w.h)) return null; /* 299번: 폰 창 차례 그대로 — 입체 방 창의 pi로 찾음 */      // 438번: 폰 실측 3판의 블라인드 나눔(2~4장) — 장 폭 합이 창 가로와 1 cm 안으로 같을 때만(견적 435번과 같은 값)
       var bs = Array.isArray(w.blinds) ? w.blinds : null, sum = 0;
       if (!bs || bs.length < 2 || bs.length > 4 || !bs.every(function (q) { return q && num(q.w); })) return null;
       bs.forEach(function (q) { sum += Number(q.w); });
       return Math.abs(sum - Number(w.w)) <= 1 ? { w: bs.map(function (q) { return Number(q.w) / 100; }), side: bs.map(function (q) { return q.side === '좌' ? '좌' : '우'; }) } : null;
     });
-    if (ws.length) { wins = ws.map(function (w) { return [w.w / 100, w.h / 100, zero(w.sill) != null ? w.sill / 100 : null, w.n || null]; }); winsOk = ws.every(function (w) { return zero(w.sill) != null; }); }
+    if (ws.length) { wins = ws.map(function (w) { return [w.w / 100, w.h / 100, zero(w.sill) != null ? w.sill / 100 : null, w.n || null, mw.indexOf(w)]; }); /* 299번: 다섯째 칸 = 폰 실측의 몇째 창 */ winsOk = ws.every(function (w) { return zero(w.sill) != null; }); }
     else if (Array.isArray(r.panes) && r.panes.some(function (p) { return p && num(p.w); })) r.panes.forEach(function (p) { var q = Math.max(1, parseInt(p.qty, 10) || 1), w = num(p.w) || num(r.width), h = num(p.h) || num(r.height); if (!w || !h) return; while (q-- > 0) wins.push([w / 100, h / 100, null, null]); });
     if (!wins.length) { var w0 = num(r.width) || num(c0.width), h0 = num(r.height) || num(c0.height); wins = [[w0 ? w0 / 100 : 2.4, h0 ? h0 / 100 : 2.1, null, null]]; }
     wins.forEach(function (w) {      // 바닥에서 — 모르면 천장 가까이 닿는 창은 바닥부터, 아니면 창 위가 2.2 m쯤

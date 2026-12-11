@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261467';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261468';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-panel.js — 입체 방 화면 글 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 화면 글 함수 65개(오른쪽 판 · 아래 띠 · 물음 칸 · 숫자 칸 · 마감 칸 · 창밖 · 층 · 샤시 고르기 · 달 · 시간 바퀴 · 손님 화면 글)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -459,6 +459,7 @@
     R3E.NUM.i = R3E.NUM.seq ? 0 : -1;
     R3E.NUM.sub = k === 'room' && R3E.BUILD && !answered(k) && !R3E.NUM.seq ? 0 : null;      // 263번: 짓기에서 폰 값을 확인할 때도 가로 · 세로 · 높이를 하나씩(다음 한 번에 한 칸)
     if (k === 'win') R3E.NUM.ns = pv ? R3E.P.win.map(function (r) { return r[3] || null; }) : ws.map(function (w) { return w.n || null; });      // 창짝 수 — 폰에서 고른 값(넷째 칸)이 있으면 따라온다
+    if (k === 'win') R3E.NUM.pi = pv ? R3E.P.win.map(function (r, i) { return typeof r[4] === 'number' ? r[4] : i; }) : R3E.WINS.map(function (w, i) { return w.pi !== undefined ? w.pi : i; });      // 299번: 줄마다 폰 실측의 몇째 창(새 줄은 null) — 줄을 빼도 블라인드 나눔 · 견적이 제 창을 따라감. 번호를 모르는 옛 방은 지금 차례로
   }
   function placeWins(list) {      // 자리를 모르는 창은 창 벽에 놓아 둔다 — 자리는 방에서 끌어 맞춘다(옆 벽으로도)
     var fresh = list.filter(function (o) { return o.x == null; }), kept = list.filter(function (o) { return o.x != null; }), tot = 0, at, wall = 0, Lw = R3E.R.W;
@@ -510,7 +511,7 @@
       for (r = 0; r < e.length / 3; r++) {
         src = R3E.A.win && R3E.NUM.map[r] != null ? old[R3E.NUM.map[r]] : null;
         reqs.push({ w: Math.round(e[r * 3] * 100), h: Math.round(e[r * 3 + 1] * 100) });
-        var o = { w: Math.max(R3E.WMIN, e[r * 3]), sill: clamp(e[r * 3 + 2], 0, R3E.R.H - 0.5), x: src ? src.x : null, wall: src ? src.wall : null, n: R3E.NUM.ns ? R3E.NUM.ns[r] || null : null };
+        var o = { w: Math.max(R3E.WMIN, e[r * 3]), sill: clamp(e[r * 3 + 2], 0, R3E.R.H - 0.5), x: src ? src.x : null, wall: src ? src.wall : null, n: R3E.NUM.ns ? R3E.NUM.ns[r] || null : null, pi: R3E.NUM.pi ? R3E.NUM.pi[r] : (src ? src.pi : undefined) };      // 299번
         o.top = clamp(o.sill + e[r * 3 + 1], o.sill + R3E.WMIN, R3E.R.H - 0.03); list.push(o);
       }
       if (!(R3E.A.win && list.length === old.length && R3E.NUM.map.every(function (m, rr) { return m === rr; }))) { R3E.C.sz = {}; R3E.C.bl = {}; }      // 창이 늘거나 줄면 커튼 · 블라인드 크기는 권하는 값부터 다시
