@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-furniture.js']='20261474';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-furniture.js']='20261475';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-furniture.js — 입체 방 가구 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 가구 함수 80개(소파 · 침대 · 식탁 · 의자 · 책상 · 수납장 · 에어컨 · TV · 냉장고 · 스탠드 모양 만들기 · 놓기 · 돌리기 · 부딪힘)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -605,6 +605,24 @@
     else if (it.wall === 1) it.x = R3E.R.W / 2 - it.d / 2 - g; else it.x = -R3E.R.W / 2 + it.d / 2 + g;
     it.x = clamp(it.x, -R3E.R.W / 2 + hx + e, R3E.R.W / 2 - hx - e); it.z = clamp(it.z, -R3E.R.D / 2 + hz + e, R3E.R.D / 2 - hz - e);      // 307번: 방이 줄어 벽 거리를 다 못 지키면 방 안에서 멈춤
     if (R3E.curClear(it)) { it.x = clamp(it.x, -R3E.R.W / 2 + hx + e, R3E.R.W / 2 - hx - e); it.z = clamp(it.z, -R3E.R.D / 2 + hz + e, R3E.R.D / 2 - hz - e); }      // 340번: 커튼 · 블라인드 앞은 비워 둠(밀려난 뒤에도 방 안)
+    acCornerTilt(it);      // 446번: 구석 타워형 에어컨은 방 안쪽으로 비스듬히
+  }
+  // 446번(결정 #729): 타워형 에어컨이 두 벽에 다 붙은 구석(등 쪽 벽 5 cm 안 · 옆 벽 30 cm 안)에 있을 때만, 앞면이 창 벽 안쪽 방향에서 30° 방 가운데로 기울게(= 옆을 보던 방향에서 60°).
+  //  창이 두 벽 다 있거나 둘 다 없으면 등을 댄 벽의 옆 벽을 창 벽처럼. 돌린 모서리가 벽을 뚫지 않게 방 안으로만 조금 밂(각도는 a 한 곳만 바꾸면 됨).
+  function acCornerTilt(it) {
+    if (it.type !== 'aircon' || shIdx(it) !== 0 || it.face != null) return;
+    var w = it.wall;
+    if (w == null || (it.gap || 0) > 0.05) return;
+    var b = furBox(it), W2 = R3E.R.W / 2, D2 = R3E.R.D / 2, e = 0.02;
+    var g = [b[2] + D2, W2 - b[1], D2 - b[3], b[0] + W2];
+    var s1 = (w + 1) % 4, s2 = (w + 3) % 4, s = g[s1] < g[s2] ? s1 : s2;
+    if (g[s] > 0.30) return;
+    var hasW = function (k) { return (R3E.WINS || []).some(function (o) { return o.wall === k; }); };
+    var ref = hasW(w) && !hasW(s) ? w : s, oth = ref === w ? s : w;
+    var rots = [0, -Math.PI / 2, Math.PI, Math.PI / 2], a = Math.PI / 6;
+    it.rot = rots[ref] + (oth === (ref + 1) % 4 ? -a : a);
+    var c = Math.abs(Math.cos(it.rot)), sn = Math.abs(Math.sin(it.rot)), rx = (it.w * c + it.d * sn) / 2, rz = (it.w * sn + it.d * c) / 2;
+    it.x = clamp(it.x, -W2 + rx + e, W2 - rx - e); it.z = clamp(it.z, -D2 + rz + e, D2 - rz - e);
   }
   // 342번: 의자는 놓은(끈) 자리 그대로 — 1.2 m 안의 가장 가까운 식탁 · 책상을 마주 보도록 돌고, 그 밑으로 밀어 넣을 수 있음(가구끼리 겹침 셈에서는 전부터 빠짐, 307번).
   //  마주 보는 변은 의자가 놓인 쪽(밑에 들어가 있으면 가장 얕게 들어간 변). 근처에 식탁 · 책상이 없으면 방 가운데를 봄. it.wall은 '등이 향한 쪽'(0 앞 · 1 오른쪽 · 2 뒤 · 3 왼쪽)으로만 씀
