@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabric-db.js']='20261488';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabric-db.js']='20261489';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // fabric-db.js — 원단 목록 읽고 쓰기 — 엑셀 칸 읽기 · 자동 분류 · 사장님 분류 덮어쓰기 · 저장 · 되돌리기 · 중복 정리 · 합치기 · 단가표 가져오기 · 비공개 팩
 //  정리 4단계(12-09): data.js에서 줄을 그대로 옮겨 옴(내용은 안 바뀜). 자료 · 상담 상태(FABRIC_DB · rooms …)는 data.js.
