@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261484';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261485';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -120,7 +120,7 @@
 
         var sC = p.sunCol || [1, 0.985, 0.955];
         sunLight.color.setRGB(sC[0], sC[1], sC[2], THREE.SRGBColorSpace);
-        sunLight.intensity = (isCloudy ? 0.48 : 2.35 * (p.wxSun != null ? p.wxSun : 1.0)) * outK * cl(p.sunMul != null ? p.sunMul : 1.0, 0.0, 1.2);
+        sunLight.intensity = 2.35 * (p.wxSun != null ? p.wxSun : 1.0) * outK /* 456번(결정 #746): 흐린 날엔 해가 안 보이니 햇빛 등도 0(전에는 0.48로 남아 흐린 날에도 햇빛 자국 · 또렷한 그림자) */ * cl(p.sunMul != null ? p.sunMul : 1.0, 0.0, 1.2);
 
         if (sharedU.uBackLightCol) sharedU.uBackLightCol.value.set(sC[0] * 1.60 * outK, sC[1] * 1.60 * outK, sC[2] * 1.60 * outK);      // 434번: 낮 역광 중립 자연광
       } else {
