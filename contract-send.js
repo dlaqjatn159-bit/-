@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-send.js']='20261485';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-send.js']='20261486';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // 319번(결정 #519 · #520 · AI 할 일 #152): 계약서 판 → 리담 서버(/app/contract) — 손님 동의 화면(서버 /c/열쇠)이 이 판으로 그려짐
 //  판 = { v:1, 날, 방:[{ 이름, 사진:null, 그림:그림들 차례|null, 품목:[{ 이름, 번호, 크기, 색, 덧 }] }], 금액:{ 갈래:'deposit'|'small', 합계, 계약금, 잔금 }, 시공:null }
 //  금액은 ticketData().contract 그대로(계약 장과 같은 숫자). 공간 그림은 final.js roomStillUrl(입체 방의 멈춘 한 장, jpeg)
@@ -55,6 +55,33 @@
         if (!j || !j.ok) { say((j && j.오류) || '계약서를 보내지 못했어요.'); return null; }
         return j;
     }
+    // 457번(결정 #750 · AI 할 일 #327 ④): 손님 링크 '공간 제안' — 계약서 판이 서버에 닿은 뒤 따로 보냄(그림이 많아도 동의 링크 · 문자는 먼저 나감)
+    //  POST /app/contract/proposal { consultId, phone, sheetId, 제안, 그림들 } → { ok } — 꼴은 작업/457번.md '서버가 받을 자료'
+    //  돌려줌 { ok, 맡김? } | { ok:false, 오류, 없음?(서버가 아직 이 문을 모름 — 끝 화면에 아무것도 안 띄움) }
+    async function sendProposal(sheetId) {
+        if (!sheetId || typeof window.redamProposalPack !== 'function') return { ok: false, 오류: '공간 제안을 만들 수 없어요.' };
+        const phone = ((document.getElementById('custPhone') || {}).value || '').trim();
+        const cid = typeof ensureConsultId === 'function' ? ensureConsultId() : null;
+        let pk = null;
+        try { pk = await window.redamProposalPack(); } catch (e) { console.error(e); pk = null; }
+        if (!pk) return { ok: false, 오류: '공간 제안을 만들지 못했어요.' };
+        if (typeof consultId !== 'undefined' && consultId !== cid) return { ok: false, 오류: '그 사이 상담이 바뀌어 공간 제안을 보내지 않았어요.' };      // 그리는 사이 새 상담으로 넘어감
+        const body = { consultId: cid, phone, sheetId, 제안: pk.제안, 그림들: pk.그림들 };
+        for (let i = 0; i < 2; i++) {
+            if (i) await new Promise(res => setTimeout(res, 3000));
+            let r, j = null;
+            try { r = await redamServerFetch('/app/contract/proposal', { method: 'POST', body: JSON.stringify(body) }); j = await r.json().catch(() => null); }
+            catch (e) { if (e && e.message === 'setup') return { ok: false, 오류: '리담 서버 열쇠를 확인해 주세요 (설정 › 리담 서버 잇기).' }; continue; }
+            if (r.status === 404) return { ok: false, 없음: true, 오류: '서버가 아직 공간 제안을 못 받아요.' };
+            if (r.status === 401 || r.status === 403) return { ok: false, 오류: '리담 서버 열쇠를 확인해 주세요 (설정 › 리담 서버 잇기).' };
+            if (j && j.ok) return j;
+            if (r.status < 500) return { ok: false, 오류: (j && j.오류) || '공간 제안을 보내지 못했어요.' };
+        }
+        const h = window.redamAppHand ? window.redamAppHand('/app/contract/proposal', body, { 같은것: 'proposal:' + sheetId, 이름: '공간 제안' }) : null;      // 330번과 같은 길: 서버에 닿지 않으면 안드로이드 앱에 맡김
+        if (h && h.보낼) return { ok: true, 맡김: true };
+        return { ok: false, 오류: '서버에 닿지 않아 공간 제안을 보내지 못했어요.' };
+    }
+    window.redamProposalSend = sendProposal;
     window.redamContractSend = send;
     window.redamContractBuild = build;      // 333번: 계약 흐름(contract-flow.js)이 판을 만들어 직접 보냄(판 id · 보일것을 받으려고)
 })();

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabric-traits.js']='20261485';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabric-traits.js']='20261486';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // fabric-traits.js — 원단 성질 핵심 (정리 2단계, 12-09): 비침 · 질감 · 소재 · 암막 · 블라인드 종류 · 블라인드 빛 · 줄 폭 · 살 폭
 //  원단 하나의 성질을 읽는 곳은 여기 한 곳. 다른 파일은 이 함수 · 표만 부르고 같은 표를 따로 적지 않는다.

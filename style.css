@@ -1599,7 +1599,7 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 /* 132번: 표지 아래 한 줄 정의 + 로고 (시안 v2 1장) */
 .jg-cover-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; padding-top: 2rem; flex: none; }
 .jg-cover-poem { font-size: 40px; font-weight: 400; line-height: var(--lh-title); color: #2a2723; }
-.jg-cover-cap { margin: 14px 0 0; text-align: right; font-size: 15px; color: #66615b; }      /* 142번(B-5) */
+/* 142번(B-5) .jg-cover-cap — 457번에서 뺌 */
 .fin-ed-logo { font-size: 22px; font-weight: 400; line-height: 1; letter-spacing: 0.035em; color: var(--ink); cursor: pointer; }
 .fin-ed-logo i, .fin-closing-mark i, .fin-ed-logo .logo-dot { font-style: normal; color: #d6a466; }
 .jg-canvas-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; width: 100%; }
@@ -3501,6 +3501,7 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .cf-done-ttl { margin: 0; font-family: var(--serif); font-size: 28px; font-weight: 400; }
 .cf-done-dl { margin: 0; display: flex; flex-direction: column; gap: 12px; padding-top: 18px; border-top: 0.5px solid var(--cf-strong); }
 .cf-done-note { margin: 4px 0 0; padding-top: 14px; border-top: 0.5px solid var(--line); font-size: 15px; line-height: 1.8; color: var(--muted); }
+.cf-done-prop { margin: 10px 0 0; font-size: 14px; line-height: 1.7; color: var(--muted); }      /* 457번: 공간 제안 보냄 한 줄 */
 
 /* 최종 제안 견적서 끝의 두 단추(옛 시공 날짜 잡기 자리) */
 .fin-est-book { gap: 40px; align-items: center; }

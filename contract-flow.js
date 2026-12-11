@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261485';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261486';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 333번(설계요청 문서 #741 · 결정 #528 · AI 할 일 #160): 계약 흐름 한 줄
 //  최종 제안 견적서 끝 [계약하기 →] → ① 계약 금액 → ② 견적과 계약 안내 · 동의(새 탭 없이 이 화면에서) → ③ 시공 가능일 → ④ 끝
@@ -10,6 +10,7 @@
 (function () {
     const MONTHS = 3;      // 시공 가능일: 이번 달부터 세 달
     const S = { open: false };
+    let PROP = null;      // 457번: 공간 제안 보내기 { id: 계약서 id, run: 보내는 중이면 그 약속 } — 흐름을 닫았다 열어도 이어짐
     const won = n => Number(n || 0).toLocaleString('ko-KR');
     const digits = v => String(v == null ? '' : v).replace(/\D/g, '');
     const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -70,10 +71,12 @@
             moveShare: d.move ? Math.round(d.move.total * (globalVatOption === 'business' ? 1.1 : 1)) : 0,
             amt: keep ? Math.round(Number(prev.agreed)) : list, prev, sheet: null, shown: null, rooms: [], agreed: null,
             who: 'self', name: '', contractor: nameNow(), proxyOk: false, cancelOk: false, sigStrokes: [], sigData: '', sigLen: 0, busy: false, msg: '',
-            month: 0, busyList: null, busyKey: '', calErr: '', pickDay: null, pickTime: null, booked: null, eng: null, fin: null, copied: false
+            month: 0, busyList: null, busyKey: '', calErr: '', pickDay: null, pickTime: null, booked: null, eng: null, fin: null, copied: false,
+            prop: null, closing: false      // 457번: 공간 제안 보냄 한 줄 · 마치기 기다림
         });
         S.amt0 = S.amt;      // 343번: 처음 금액 — 첫 단계에서 나갈 때 바꿨는지 봄
         render();
+        if (S.mode === 'quote' && typeof window.redamProposalWarm === 'function') setTimeout(() => window.redamProposalWarm(), 300);      // 457번: 금액을 넣는 동안 공간 제안 그림을 미리 그림(계약하기는 서명 뒤 ③에서 — 서명 패드가 끊기지 않게)
     }
     function close(keepOutcome) {
         if (!S.open) return;
@@ -98,7 +101,9 @@
         close(true);
         if (o && typeof outcomeText === 'function') showToast('상담 결과를 남겼습니다: ' + outcomeText(o), 'info');
     }
-    function doneClose() {      // 402번(#243 · 결정 #666): [상담 마치고 첫 화면으로] — 서버 저장 · 상담 기록 보관 · 화면 비우고 시작 화면으로
+    async function doneClose() {      // 402번(#243 · 결정 #666): [상담 마치고 첫 화면으로] — 서버 저장 · 상담 기록 보관 · 화면 비우고 시작 화면으로
+        if (S.closing) return;
+        if (PROP && PROP.run) { S.closing = true; render(); await Promise.race([PROP.run, wait(90000)]); S.closing = false; }      // 457번: 공간 제안 그림을 다 보낸 뒤 상담을 비움(먼저 비우면 남은 그림을 못 그림) — 길어도 90초
         const o = consultOutcome;
         saveDraftTick(); refreshDeposit();
         close(true);
@@ -133,6 +138,22 @@
             await wait(2000);      // 새 손님이면 방금 남긴 상담이 서버 장부에 닿기를 기다림
         }
     }
+    // 457번(결정 #750): 공간 제안(글 · 여닫기 그림 · 밤 그림)은 판 · 문자 뒤에 따로 — 보내는 중이면 또 안 보냄, 실패해도 계약 흐름은 그대로
+    function propGo() {
+        const id = S.sheet;
+        if (!id || typeof window.redamProposalSend !== 'function') return;
+        if (PROP && PROP.id === id && PROP.run) return;
+        const me = PROP = { id, run: null };
+        S.prop = '보내는 중';
+        if (S.step === 4) render();
+        me.run = window.redamProposalSend(id).catch(e => ({ ok: false, 오류: (e && e.message) || '' })).then(j => {
+            me.run = null;
+            if (S.open && S.sheet === id) { S.prop = j && j.ok ? '보냄' : (j && j.없음 ? null : '못 보냄'); if (S.step === 4 && !S.closing) render(); }
+            return j;
+        });
+    }
+    const propSay = () => S.prop === '보내는 중' ? '공간 제안 그림을 보내는 중입니다.'
+        : (S.prop === '보냄' ? '공간 제안도 링크에 담았습니다.' : (S.prop === '못 보냄' ? '공간 제안은 보내지 못했습니다 — 링크에는 견적과 금액만 보입니다.' : ''));
     async function finish(kind) {
         const j = await post('/app/contract/finish', Object.assign(base(), { sheetId: S.sheet, kind }));
         S.fin = j; S.copied = false; S.step = 4;
@@ -159,6 +180,7 @@
                 S.busy = false; S.msg = '이 견적은 이미 동의하셨습니다 — [계약하기 →]로 이어 주세요.'; return render();
             }
             await finish('견적');
+            propGo();      // 457번
         } else S.step = 2;
         S.busy = false; render();
     }
@@ -187,6 +209,7 @@
 
     // ── ③ 시공 가능일 ──
     async function calOpen() {
+        propGo();      // 457번: 서명이 끝난 뒤 — 시공 날짜를 고르는 동안 뒤에서 그리고 보냄
         const E = window.redamBookingEngine;
         const st = E ? E.settings() : { travel: 30, lead: 5, leadMin: 2 };
         const pick = typeof window.getBookingPick === 'function' ? window.getBookingPick() : null;
@@ -562,8 +585,11 @@
         return [
             h('main', { class: 'cf-main cf-done' }, h('div', { class: 'cf-done-box' }, h('h1', { class: 'cf-done-ttl' }, title),
                 h('dl', { class: 'cf-done-dl' }, rows.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))),
-                h('p', { class: 'cf-done-note' }, note))),
-            h('footer', { class: 'cf-foot' }, f.주소 ? link(S.copied ? '링크를 복사했습니다' : '카톡으로도 보내기', copyLink) : null, link('제안서 다시 보기', doneKeep), link('상담 마치고 첫 화면으로', doneClose, { main: true }))
+                h('p', { class: 'cf-done-note' }, note),
+                propSay() ? h('p', { class: 'cf-done-prop' }, propSay()) : null)),      // 457번
+            h('footer', { class: 'cf-foot' }, S.prop === '못 보냄' ? link('공간 제안 다시 보내기', propGo) : null,      // 457번
+                f.주소 ? link(S.copied ? '링크를 복사했습니다' : '카톡으로도 보내기', copyLink) : null, link('제안서 다시 보기', doneKeep),
+                link(S.closing ? '공간 제안을 마저 보내는 중…' : '상담 마치고 첫 화면으로', doneClose, { main: true, disabled: S.closing }))
         ];
     }
 

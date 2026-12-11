@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261485';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['final.js']='20261486';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // final.js — 고객 화면 최종 제안: 도록(76번)·조각보·쇼룸 시트·종이 쪽 넘기기·크게 보기 (130-4③에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -333,7 +333,7 @@
         //  로고는 S펜으로 톡(PC는 마우스로 1초) 누르면 직원 화면 PIN 창(data-staff-hold)이라 자리만 아래로 옮김
         h += '<section class="jg-cover-sec">';
         h += `<div class="jg-canvas-wrap"><div class="jg-canvas">${buildJogakboHtml(data)}</div></div>`;
-        if (typeof coverCaptionOf === 'function') h += `<p class="jg-cover-cap">${esc(coverCaptionOf(data))}</p>`;      // 142번(B-5)
+        // 457번(결정 #750): 그림 아래 설명 줄(142번 B-5)은 뺌
         h += '<footer class="jg-cover-foot"><div><div class="jg-cover-poem font-serif-kr">빛을,<br>다시 담습니다</div></div>';
         h += '<div class="fin-ed-logo font-serif-kr" data-staff-hold>' + redamLogoSVG() + '</div></footer>';
         h += '</section>';
@@ -526,6 +526,110 @@
         return NIGHT_STILL.get(key);
     }
     window.roomNightStillUrls = roomNightStillUrls;
+    // 457번(결정 #750 · AI 할 일 #327 ④): 손님 링크 '공간 제안 보기' — 공간마다 겉커튼 열림 정도 다섯 장(0 = 완전히 닫힘 · 0.3 · 0.5 · 0.7 · 0.9, 블라인드는 위로 말림)
+    //  불 · 조건은 roomStillUrl과 같음(천장 방등 켬). 손님 폰에 맞게 긴 변 960. 다섯 장이 다 그려져야 씀(하나라도 못 그리면 null — 손님 화면 여닫기가 끊기지 않게). 이 창에서만 기억
+    const PROP_OPENS = [0, 0.3, 0.5, 0.7, 0.9];
+    const PROP_STILL = new Map();
+    const propPicOk = u => typeof u === 'string' && /^data:image\/(jpeg|webp);base64,/.test(u) && u.length < 1.5e6;      // 서버는 한 장 2MB까지
+    function roomOpenStillUrls(name) {
+        const R3 = window.RedamRoom3D, r = (state.roomsCart || []).find(x => x.name === name && x.isConfigured);
+        if (!r || !R3 || !R3.still || !cz.room3dFabricOf) return Promise.resolve(null);
+        const cs = r.curtains || [];
+        const fit = cs.some(c => c.hotelFit), measure = cz.room3dMeasure ? cz.room3dMeasure(r) : null, mc = r.measuredColor || {};
+        const ht = (typeof getHouseTaste === 'function' ? getHouseTaste() : null) || {}, peers = (state.roomsCart || []).map(x => [x.id, x.name || '', x.windowDir || null, x.room3d && x.room3d.A && x.room3d.A.dir || null, x.room3d && x.room3d.C && x.room3d.C.scn || null, x.room3d && x.room3d.C && x.room3d.C.side || null]);
+        const key = JSON.stringify(['open5', r.id, cs.map(c => [c.presetType, c.fabricId, c.colorName, !!c.leadBand, c.width, c.height, Number(c.shapeFee) > 0, c.pleatType || '', c.openDir || '', c.pok || 0]), r.width, r.height, fit, mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, r.room3d || 0, measure || 0, ht.view || null, ht.floor || null, ht.mainDir || null, peers]);      // roomStillUrl 열쇠와 같은 뜻(열림은 다섯 장 고정이라 뺌)
+        if (!PROP_STILL.has(key)) {
+            const one = o => R3.still({ room: r, items: cs, measure, fabricOf: cz.room3dFabricOf, fit, open: o, lt: { on: true, k: 3, br: 1 }, hq: true, longEdge: 960 }).then(u => propPicOk(u) ? u : null, () => null);
+            const p = (async () => {
+                const out = [];
+                for (const o of PROP_OPENS) out.push((await one(o)) || (await one(o)));      // 입체 방은 한 장씩 차례로(still 차례) · 못 그린 장은 한 번 더
+                if (out.some(u => !u)) { if (PROP_STILL.get(key) === p) PROP_STILL.delete(key); return null; }
+                return out;
+            })();
+            PROP_STILL.set(key, p); if (PROP_STILL.size > 12) PROP_STILL.delete(PROP_STILL.keys().next().value);
+        }
+        return PROP_STILL.get(key);
+    }
+    // 457번: 손님 링크 '공간 제안' 글 — 태블릿 최종 제안(renderFinalEditorial)과 같은 함수에서 같은 문장을 꺼냄(서버는 문장을 새로 짓지 않음)
+    //  돌려줌 { 제안, names, nightRoom } · names = 공간마다 이 앱의 공간 이름(그림 찾기용, 제안.공간과 같은 차례) · 꼴은 작업/457번.md '서버가 받을 자료'
+    function proposalOf() {
+        if (typeof ticketData !== 'function') return null;
+        syncToV1MasterRooms();
+        const data = ticketData();
+        const clip = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
+        const hex = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v : null;
+        const cellsOf = cells => (cells || []).slice(0, 40).map(c => ({ x: Number(c.x) || 0, y: Number(c.y) || 0, w: Number(c.w) || 0, h: Number(c.h) || 0, 색: hex(c.hex) }));
+        const showHouse = (typeof houseShows === 'function') && houseShows(data);
+        const sp = (showHouse && typeof houseSpacesOf === 'function') ? houseSpacesOf(data) : [];
+        const brief = (showHouse && typeof houseBrief === 'function') ? houseBrief(sp) : [];
+        const ht = (typeof getHouseTaste === 'function' ? getHouseTaste() : null) || {};
+        const rows = showroomRowsOf(data).slice(0, 11);      // 계약서 판(contract-send.js build)의 방과 같은 차례 · 같은 수
+        const 공간 = rows.map(row => {
+            const para = k => (row.paraParts.find(p => p.k === k) || {}).t || '';
+            const r = (state.roomsCart || []).find(x => x.name === row.name && x.isConfigured) || {};
+            const hasDrape = (r.curtains || []).some(c => c.presetType === 'drape');
+            const effPres = (r.ownTaste && r.ownPres) ? r.ownPres : ht.pres;
+            const po = hasDrape && effPres === 'point' ? r.pointOpen : null;      // roomStillUrl과 같은 뜻(395번 · 결정 #645)
+            return {
+                이름: clip(row.name, 20) || '공간', 메타: clip(row.metaLine, 80),
+                창: clip(para('seen'), 400), 말: clip(para('heard'), 400), 왜: clip(para('chose'), 400),
+                원단: row.fabs.slice(0, 6).map(f => ({
+                    칸: clip(finKindSay(f.it.kind), 12), 이름: clip(f.it.name, 60), 색: hex(f.it.fill),
+                    글: clip((f.lines || []).join(' '), 400),
+                    주의: String(f.note || '').split('\n').map(x => clip(x, 200)).filter(Boolean).slice(0, 2)
+                })),
+                밤주의: row.night && typeof SHEER_NIGHT_NOTE === 'string' ? SHEER_NIGHT_NOTE : '',
+                열림: PROP_OPENS.slice(), 처음: po === 'open' ? 4 : (po === 'closed' ? 1 : 3), 그림: null
+            };
+        });
+        const N = typeof houseNightOf === 'function' ? houseNightOf(data) : null;
+        const 밤 = N ? {
+            공간: clip(N.room, 20), 켈빈: Number(N.k) || 3000,
+            그림말: (N.caps || []).map(c => clip(c, 40)),
+            때: (N.times || []).map(t => ({ 때: clip(t.t, 20), 글: clip(t.p, 300) })),
+            칸: { 천장등: cellsOf(N.before), 간접등: cellsOf(N.after) },
+            그림: null
+        } : null;
+        const jg = buildJogakbo(data);
+        const 제안 = {
+            v: 1,
+            표지: jg && jg.cells && jg.cells.length ? { 칸: cellsOf(jg.cells) } : null,
+            총평: clip(brief.join(' '), 600),
+            잰값: (showHouse && sp.some(s => s.wall && s.floor) && typeof HOUSE_MEASURED_NOTE === 'string') ? HOUSE_MEASURED_NOTE : '',
+            공간, 밤
+        };
+        return { 제안, names: rows.map(row => row.name), nightRoom: N ? N.room : null };
+    }
+    // 457번: 글 + 그림 — { 제안, 그림들 }. 그림들 = dataURL 목록, 제안 안의 '그림'은 그 목록의 차례 번호. 못 그린 것은 그림 null(글은 그대로 감)
+    //  그리기를 먼저 모두 걸어 둔 뒤 기다림 — 기다리는 사이 화면이 바뀌어도 이미 건 그림은 그 공간 그대로
+    async function proposalPack() {
+        const P = proposalOf();
+        if (!P) return null;
+        const { 제안, names, nightRoom } = P;
+        const roomP = names.map(n => roomOpenStillUrls(n).catch(() => null));
+        const nightP = (제안.밤 && nightRoom) ? roomNightStillUrls(nightRoom, 제안.밤.켈빈).catch(() => null) : Promise.resolve(null);
+        const 그림들 = [];
+        const add = u => { 그림들.push(u); return 그림들.length - 1; };
+        for (let i = 0; i < 제안.공간.length; i++) {
+            const urls = await roomP[i];
+            if (urls && urls.length === PROP_OPENS.length && urls.every(propPicOk)) 제안.공간[i].그림 = urls.map(add);
+        }
+        const n = await nightP;
+        if (제안.밤 && n && propPicOk(n.ceil) && propPicOk(n.cove)) 제안.밤.그림 = { 천장등: add(n.ceil), 간접등: add(n.cove) };
+        return { 제안, 그림들 };
+    }
+    // 457번: 계약 흐름을 열 때 미리 그려 둠 — 계약서 판의 공간 그림(roomStillUrl)을 먼저 걸어 판 보내기가 여닫기 그림 뒤에 밀리지 않게
+    function proposalWarm() {
+        try {
+            const P = proposalOf();
+            if (!P) return;
+            P.names.forEach(n => { roomStillUrl(n); });
+            P.names.forEach(n => { roomOpenStillUrls(n); });
+            if (P.nightRoom && P.제안.밤) roomNightStillUrls(P.nightRoom, P.제안.밤.켈빈);
+        } catch (e) { console.error(e); }
+    }
+    window.redamProposalPack = proposalPack;
+    window.redamProposalWarm = proposalWarm;
     function roomStills(box) {
         const gen = String(++stillGen);
         box.dataset.stillGen = gen;

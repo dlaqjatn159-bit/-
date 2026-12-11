@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261485';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261486';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -1940,27 +1940,17 @@ function paperSwatch(ctx, it, photos, x, y, w, h) {
     }
     ctx.strokeStyle = 'rgba(42,39,35,0.14)'; ctx.lineWidth = PAPER_HL; ctx.strokeRect(x + PAPER_HL / 2, y + PAPER_HL / 2, w - PAPER_HL, h - PAPER_HL);
 }
-// 142번(B-5): 표지 그림 아래 한 줄 — 품목 낱말은 그 집에 있는 것만
-function coverCaptionOf(data) {
-    const its = (data && data.rooms || []).flatMap(r => r.items || []);
-    const curtain = its.some(it => it.kind !== '블라인드' && !String(it.kind || '').includes('블라인드'));
-    const blind = its.some(it => String(it.kind || '').includes('블라인드'));
-    const kinds = ['벽', '바닥'].concat(curtain || !blind ? ['커튼'] : [], blind ? ['블라인드'] : []);
-    return '공간의 색으로 그린 그림입니다';      // 146번: 실제 면적 비율은 잴 수 없어 '비율' 말을 뺌
-}
+// 142번(B-5) 표지 그림 아래 한 줄('공간의 색으로 그린 그림입니다')은 457번(결정 #750)에서 뺌 — 화면 · 저장 이미지 둘 다
 // [표지] Re.dam 로고 + 16:10 조각보 (화면 .jg-canvas와 같은 나눔, 조각 사이 틈)
 function buildCoverCanvas(data, pr) {
     const C = window.concierge;
     if (!C || typeof C.jogakbo !== 'function') return null;
     const jg = C.jogakbo(data);      // 134번: 무작위 칸 + 비율대로 칠한 색 (화면과 같은 칸)
-    // 132번 → 142번(B-5): 조각보 → 바로 아래 오른쪽 한 줄(옅게) → "빛을, / 다시 담습니다"(명조) + 오른쪽 아래 로고. 소개 문구는 뺌
+    // 132번 → 142번(B-5) → 457번(결정 #750): 조각보 → "빛을, / 다시 담습니다"(명조) + 오른쪽 아래 로고. 소개 문구 · 그림 아래 설명 줄은 뺌
     const CX = TICKET_PAD, RX = PAPER_W - TICKET_PAD, CW = RX - CX, TOP = TICKET_PAD, CH = Math.round(CW * 10 / 16), GAP = 4;
-    const CAP = TOP + CH + 28 + PAPER_F4;
-    const L1 = CAP + 46 + PAPER_F2, L2 = L1 + Math.round(PAPER_F2 * 1.4);
+    const L1 = TOP + CH + 56 + PAPER_F2, L2 = L1 + Math.round(PAPER_F2 * 1.4);      // 457번: 설명 줄 자리(28 + 글자 높이)를 빼고 그림 밑 56에서 시작
     const H = L2 + TICKET_PAD;
     const { canvas, ctx } = paperCanvas(H, pr);
-    ctx.font = `400 ${PAPER_F4}px ${PAPER_SANS}`; ctx.fillStyle = '#66615b'; ctx.textAlign = 'right';
-    ctx.fillText(coverCaptionOf(data), RX, CAP);
     ctx.textAlign = 'left'; ctx.fillStyle = '#2a2723';
     ctx.font = `400 ${PAPER_F2}px ${PAPER_SERIF}`;
     ctx.fillText('빛을,', CX, L1); ctx.fillText('다시 담습니다', CX, L2);
