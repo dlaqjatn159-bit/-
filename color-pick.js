@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261477';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-pick.js']='20261478';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // color-pick.js — 4막 커튼 원단 고르기 새 화면 (189번): 속지 "빛 한 장" · 겉지 "색 한 장" → 열림(왼쪽 밝은 띠 + 사진) → 고름(띠가 오른쪽으로 건너가며 어두워짐)
 //  자리·원단은 data.js 세 자리 엔진(seatSheer · seatDrape, 188번). 블라인드와 벽·바닥 색을 못 잰 겉지는 옛 화면(고르고 있습니다 → 원단 카드) 그대로
 //  concierge.js가 부르는 것: wants(칸) · html() · after() · back() · finishHtml(공간) — "3.5-Bridge"·"6-Finish" 화면과 뒤로 가기에서. fabric-pick.js 다음에 읽힘
@@ -278,6 +278,29 @@
         });
         return out;
     }
+    // 448번(12-11 사장님 '질문 결과를 바꾸기가 어렵네'): 결과 한 장 왼쪽 위에 이 칸에 닿는 답만 한 줄씩 — 다른 답을 누르면 그 답을 이 공간에 적고 결과를 바로 다시 계산(질문을 다시 거치지 않음)
+    //  고른 원단이 있는 칸은 이 화면이 아니라 '고른 모습'이라 안 보임 · 색으로 고른 공간(r.pinned)도 안 보임 · 이미 고른 다른 칸의 원단은 그대로
+    const RETRY = {
+        pres: ['느낌', [['calm', '넓어 보이게'], ['weight', '차분하게'], ['point', '포인트 있게']]],
+        tex: ['겉커튼 결', [['smooth', '매끈한'], ['texture', '짜임이 보이는'], ['fluffy', '도톰한']]],
+        lightBlock: ['빛', [['light', '들어와도 괜찮게'], ['soft', '적당히 가림'], ['dark', '완전히 어둡게']]],
+        privacy: ['바깥 시선', [['open', '괜찮음'], ['some', '조금 가림'], ['high', '많이 가림']]],
+        sheer: ['속커튼 결', [['smooth', '매끈한'], ['textured', '짜임이 보이는'], ['linen', '린넨']]]
+    };
+    const RETRY_KEYS = { drape: ['pres', 'tex', 'lightBlock'], blind: ['pres', 'lightBlock'], sheer: ['privacy', 'sheer'] };
+    function retryNow(ed, key) {      // 지금 이 공간에 걸린 답(공간 값이 먼저, 없으면 집 값 — survey.js roomWithSurveyTaste와 같은 차례)
+        if (key === 'pres') return presOf(ed);
+        const ht = (typeof getHouseTaste === 'function' ? getHouseTaste() : null) || {};
+        if (key === 'tex') return (ed.ownTaste && ed.ownTex) || ht.tex || null;
+        if (key === 'sheer') return ed.sheerFeel || ({ smooth: 'smooth', texture: 'textured', thick: 'cozy', linen: 'linen', unknown: 'any' })[ht.sheer] || null;
+        return ed[key] || null;
+    }
+    function retryHtml(r) {
+        const ed = state.editingRoom, keys = r && !r.pinned && RETRY_KEYS[r.kind];
+        if (!ed || !keys) return '';
+        const rows = keys.map(k => `<div class="cp-retry-row"><span class="k">${RETRY[k][0]}</span>${RETRY[k][1].map(o => `<button type="button" class="${retryNow(ed, k) === o[0] ? 'is-on' : ''}" onclick="concierge.cpRetry('${k}', '${o[0]}')">${o[1]}</button>`).join('')}</div>`).join('');
+        return `<div class="cp-retry${r.kind === 'sheer' ? ' on-paper' : ''}"><span class="cp-retry-ttl">답 바꿔 보기</span>${rows}</div>`;
+    }
     // 한 장: 속지 = 창밖이 비침만큼 흐려지고 원단 색이 덮음 / 겉지 = 화면 전체가 그 색(포인트만 벽·바닥 테두리)
     function sheetHtml(r) {
         const s = cp(), x = r.list[Math.min(s.seat, r.list.length - 1)];
@@ -292,7 +315,7 @@
             if (r.kind === 'blind') desc = desc.replace(/커튼 하나로/g, '블라인드 하나로');      // 395번(결정 #644)
             return `<div class="cp-stage cp-sheet cp-framed" style="background:${(mcT.wall && mcT.wall.hex) || '#eee9e0'};color:${ink}">
             <i class="cp-frame-in" style="background:${face}"></i><i class="cp-frame-floor" style="background:${(mcT.floor && mcT.floor.hex) || '#b98a5e'}"></i>
-            <div class="cp-say"><h1 class="cp-hero">${esc(x.name)}</h1><p class="cp-why">${esc(desc)}</p>${tipHtml}${chipRow}${other}</div>
+            <div class="cp-say"><h1 class="cp-hero">${esc(x.name)}</h1><p class="cp-why">${esc(desc)}</p>${tipHtml}${chipRow}${other}</div>${retryHtml(r)}
             <div class="cp-door-at">${door('이 색으로 할게요', 'concierge.cpOpen()')}</div></div>`;
         }
         const names = r.list.length > 1 ? `<div class="cp-names">${r.list.map((y, i) =>
@@ -310,14 +333,14 @@
                 <div class="cp-win">${panes}</div>
                 <div class="cp-band"><div class="cp-win-names">${tabs}</div>
                     <div class="cp-say"><p class="cp-why">${esc(whyOf(r, x))}</p></div><div class="cp-door-at">${door(doorTxt, 'concierge.cpOpen()')}</div>
-                    <span class="cp-honest">${HONEST_SCENE}</span></div></div>`;
+                    <span class="cp-honest">${HONEST_SCENE}</span></div>${retryHtml(r)}</div>`;
         }
         const col = inkOn(x.hex);
-        if (r.feel !== 'point') return `<div class="cp-stage cp-sheet" style="background:${x.hex};color:${col}">${names}${say}<div class="cp-door-at">${door(doorTxt, 'concierge.cpOpen()')}</div></div>`;
+        if (r.feel !== 'point') return `<div class="cp-stage cp-sheet" style="background:${x.hex};color:${col}">${names}${say}${retryHtml(r)}<div class="cp-door-at">${door(doorTxt, 'concierge.cpOpen()')}</div></div>`;
         const mc = state.editingRoom.measuredColor || {};
         return `<div class="cp-stage cp-sheet cp-framed" style="background:${(mc.wall && mc.wall.hex) || '#eee9e0'};color:${col}">
             <i class="cp-frame-in" style="background:${x.hex}"></i><i class="cp-frame-floor" style="background:${(mc.floor && mc.floor.hex) || '#b98a5e'}"></i>
-            ${names}${say}<div class="cp-door-at">${door(doorTxt, 'concierge.cpOpen()')}</div></div>`;
+            ${names}${say}${retryHtml(r)}<div class="cp-door-at">${door(doorTxt, 'concierge.cpOpen()')}</div></div>`;
     }
     // "왜 이 셋인가요" (190번): 종이 위에 최종 제안 "공간의 색과 빛"과 같은 지도(ticket.js drawHouseMap) — 이 공간의 벽·바닥과 선, 세 자리 조각만 진하게, 나머지 원단 색은 흐린 점
     //  조각을 누르면 그 색 한 장으로, ← 는 보던 색 한 장으로
@@ -560,6 +583,15 @@
         },
         cpOpen: () => { const s = cp(); s.view = 'open'; s.alt = null; rerender(); },
         cpMap: () => { const s = cp(); s.view = 'map'; rerender(); },      // 190번: 왜 이 셋인가요
+        cpRetry: (key, val) => {      // 448번: 답 하나를 바꾸고 이 칸 결과를 다시 계산 — 공간(roomsCart)에도 같이 적어 공간 화면 · 최종 제안 · 입체 방이 새 답을 따름(fixDone과 같은 칸)
+            const ed = state.editingRoom; if (!ed || !RETRY[key]) return;
+            const t = state.roomsCart.find(r => r.id === state.editingRoomId);
+            const put = (k, v) => { ed[k] = v; if (t) t[k] = v; };
+            if (key === 'pres' || key === 'tex') { put('ownTaste', true); put(key === 'pres' ? 'ownPres' : 'ownTex', val); if (key === 'pres' && val !== 'point') put('pointOpen', null); }      // 395번 정리와 같음
+            else if (key === 'sheer') put('sheerFeel', val);
+            else put(key, val);
+            state.cp = null; rerender();      // 화면 상태를 비워 새 결과의 첫 장부터(포인트로 바꾸면 '평소 어떻게 쓰시나요'부터)
+        },
         cpMapClose: () => { const s = cp(); if (s.view === 'map') { s.view = 'sheet'; rerender(); } },      // 407번: 왜 이 셋인가요 지도 닫기
         cpFab: i => { const s = cp(); s.fab = i; s.alt = null; swapOpen() || rerender(); },      // 347번
         cpStep: d => step(d),
