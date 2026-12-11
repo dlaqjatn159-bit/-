@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261468';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261469';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -97,18 +97,19 @@
       var wCol = new THREE.Color(wHex), fCol = new THREE.Color(fHex);
       var kVal = p.kelvin || 6500, lCol = kelvinCol(THREE, kVal);
       var hasCeil = p.onv > 0.02, hasCove = p.covev > 0.02, isNite = !!p.isNight;
-      var pass = cl(p.pass != null ? p.pass : 0.8, 0.12, 1.0), br = p.brv != null ? p.brv : 1.0;
+      var pass = cl(p.pass != null ? p.pass : 0.8, 0.0, 1.0), br = p.brv != null ? p.brv : 1.0;      // 440번: 바닥값 0.12 없앰 — 완전 암막을 다 치면 새는 빛만큼만
       var isCloudy = p.wxv >= 1.1;
       // 조명 세기는 빛 핵심(light-core lampLevels)에서 — 밝기 기준 두 갈래(결정 #699): 켜면 낮 · 밤 같은 세기
       var LV = window.RedamLight.lampLevels({ isNight: isNite, onv: p.onv, covev: p.covev, br: br, still: !!p.still, quick: !!p.quick });
-      var skyInt = 0;
+      var skyInt = 0, skyEye = 0;      // 440번: skyEye = 커튼을 다 걷었을 때의 하늘빛(눈은 창 밝기에 맞추고, 커튼을 쳐도 다시 열리지 않음)
 
       if (!isNite) {
         var outK = cl(p.out, 0.15, 1.0);
         var wf = p.wxv <= 1 ? 1 - 0.18 * p.wxv : 0.82 - 0.24 * (p.wxv - 1);
         var SS = window.RedamLight.std; skyHemi.color.copy(wCol).lerp(new THREE.Color(SS.skyTint || '#f5f8fd'), isCloudy ? SS.skyMixCloudy : SS.skyMix);      // 434번: 낮 자연광 그대로
         skyHemi.groundColor.set('#f4f5f6').lerp(fCol, 0.16);      // 434번: 낮 천장·벽 반사광 과다 노란기 완화(마루 온기 16%만 은은히)
-        skyInt = (0.34 + 0.36 * pass + (p.sheerDiff || 0)) * outK * wf;      // 434번: 속지 닫힘 시 차단된 직사광선을 부드러운 확산광으로 전환
+        skyEye = 0.70 * outK * wf;      // 440번: 다 걷었을 때(0.34 + 0.36) 그대로
+        skyInt = ((p.quick ? 0.34 + 0.36 * pass : 0.70 * pass) + (p.sheerDiff || 0)) * outK * wf;      // 440번: 방에 드는 하늘빛은 커튼 · 블라인드를 지난 빛(pass)에 비례(옛 0.34는 늘 남았음). 멈춘 그림(quick)은 옛 식 그대로      // 434번: 속지 닫힘 시 차단된 직사광선을 부드러운 확산광으로 전환
         skyHemi.intensity = skyInt;
         if (LV.dayHemi > 0) {      // 낮에 켠 조명: 하늘빛에 조명 퍼짐을 더하고, 색도 그만큼 조명 쪽으로
           var lw = LV.dayHemi / (skyInt + LV.dayHemi);
@@ -163,7 +164,7 @@
       lastExp = computeExposure({
         quick: !!p.quick, still: !!p.still, isNight: isNite, isCloudy: isCloudy,
         skyEl: p.skyEl, onv: p.onv, covev: p.covev, br: br, nlPow: p.nlPow,
-        winRatio: p.winA > 0 ? p.winA / Math.max(1, W * D) : 0, skyInt: skyInt, sunInt: isNite ? 0 : sunLight.intensity      // 눈의 적응(결정 #697 · #699): 유리 넓이 ÷ 바닥 넓이 · 하늘빛 · 햇빛
+        winRatio: p.winA > 0 ? p.winA / Math.max(1, W * D) : 0, skyInt: skyEye, sunInt: isNite ? 0 : sunLight.intensity      // 눈의 적응(결정 #697 · #699): 유리 넓이 ÷ 바닥 넓이 · 하늘빛 · 햇빛
       });
       renderer.toneMappingExposure = lastExp.roomExp;
       if ('environmentIntensity' in scene) scene.environmentIntensity = lastExp.envInt;
