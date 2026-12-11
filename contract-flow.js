@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261469';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['contract-flow.js']='20261470';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // 333번(설계요청 문서 #741 · 결정 #528 · AI 할 일 #160): 계약 흐름 한 줄
 //  최종 제안 견적서 끝 [계약하기 →] → ① 계약 금액 → ② 견적과 계약 안내 · 동의(새 탭 없이 이 화면에서) → ③ 시공 가능일 → ④ 끝
@@ -142,6 +142,7 @@
         const n = S.amt;
         if (!n || n > S.list) { S.msg = `금액을 견적 합계(${won(S.list)}원) 안에서 넣어 주세요.`; return render(); }
         S.busy = true; S.msg = ''; render();
+        const before = consultOutcome ? JSON.parse(JSON.stringify(consultOutcome)) : null;      // 441번(AI 할 일 #302): 누르기 전 상담 결과 — 이미 동의한 판이면 되돌림
         consultOutcome = S.mode === 'contract'
             ? { result: 'won', reasons: [], note: '', at: Date.now(), agreed: n, listAt: S.list }
             : { result: 'hold', quote: true, reasons: [], note: '', at: Date.now(), agreed: n, listAt: S.list };      // 견적만: 보류 + 보낸 금액
@@ -151,7 +152,11 @@
         if (S.sheet !== j.id) { S.agreed = j.상태 === '동의' ? { name: '', at: null, already: true } : null; S.sigStrokes = []; S.sigData = ''; S.sigLen = 0; }      // 금액을 바꿔 새 판이면 앞의 동의·서명은 초기화(419번)
         S.sheet = j.id; S.shown = j.보일것 || S.shown;
         if (S.mode === 'quote') {
-            if (j.상태 === '동의') { S.busy = false; S.msg = '이 견적은 이미 동의하셨습니다 — [계약하기 →]로 이어 주세요.'; return render(); }
+            if (j.상태 === '동의') {      // 441번(AI 할 일 #302): 이미 동의한 판이면 견적만 보내기는 멈추고, 방금 '보류'로 바꾼 상담 결과를 누르기 전으로 되돌림
+                consultOutcome = before ? JSON.parse(JSON.stringify(before)) : null;
+                saveDraftTick(); queueNotionLedger(); refreshDeposit();
+                S.busy = false; S.msg = '이 견적은 이미 동의하셨습니다 — [계약하기 →]로 이어 주세요.'; return render();
+            }
             await finish('견적');
         } else S.step = 2;
         S.busy = false; render();
