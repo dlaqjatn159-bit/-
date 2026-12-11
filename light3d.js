@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261487';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261488';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -63,7 +63,7 @@
     var CUBE_RES = 128;
     var pmrem = null, cubeRT = null, cubeCam = null, envRT = null;
     var bounceDirty = true, bounceRebuilds = 0, lastLightSig = '', lastExp = { roomExp: 1.02, outExp: 1.00, envInt: 1.0 };
-    var dragging = false, shadowDirty = false, lastSyncArgs = null;
+    var dragging = false, shadowDirty = false, lastSyncArgs = null, lastLedger = null;      // 빛 장부 A: 마지막 빛 장부(getLedger로 읽음)
     var tmpClr = new THREE.Color();
 
     function ensureCube() {
@@ -92,7 +92,7 @@
     }
 
     function syncLights(p) {
-      lastSyncArgs = p;
+      lastSyncArgs = p; var LB = lastLedger = window.RedamLight.ledger(p);      // 빛 장부 A(결정 #747 ①): 햇빛 등 · 하늘빛 등 · 눈 맞춤이 읽는 빛의 양은 이 장부 하나에서(식은 light-core.js ledger)
       var wHex = p.wallHex || '#EEEAE4', fHex = p.floorHex || '#C4A47C';
       var wCol = new THREE.Color(wHex), fCol = new THREE.Color(fHex);
       var kVal = p.kelvin || 6500, lCol = kelvinCol(THREE, kVal);
@@ -105,11 +105,11 @@
 
       if (!isNite) {
         var outK = cl(p.out, 0.15, 1.0);
-        var wf = p.wxv <= 1 ? 1 - 0.18 * p.wxv : 0.82 - 0.24 * (p.wxv - 1);
+        // 하늘 날씨 배수(wf)는 빛 장부(light-core.js ledger의 wxSky)로 옮김 — 빛 장부 A
         var SS = window.RedamLight.std; skyHemi.color.copy(wCol).lerp(new THREE.Color(SS.skyTint || '#f5f8fd'), isCloudy ? SS.skyMixCloudy : SS.skyMix);      // 434번: 낮 자연광 그대로
         skyHemi.groundColor.set('#f4f5f6').lerp(fCol, 0.16);      // 434번: 낮 천장·벽 반사광 과다 노란기 완화(마루 온기 16%만 은은히)
-        skyEye = 0.70 * outK * wf;      // 440번: 다 걷었을 때(0.34 + 0.36) 그대로
-        skyInt = ((p.quick ? 0.34 + 0.36 * pass : 0.70 * pass) + (p.sheerDiff || 0)) * outK * wf;      // 440번: 방에 드는 하늘빛은 커튼 · 블라인드를 지난 빛(pass)에 비례(옛 0.34는 늘 남았음). 멈춘 그림(quick)은 옛 식 그대로      // 434번: 속지 닫힘 시 차단된 직사광선을 부드러운 확산광으로 전환
+        skyEye = LB.room.skyEye;      // 440번: 다 걷었을 때(0.34 + 0.36) 그대로
+        skyInt = LB.room.sky;      /* 빛 장부 A: 식은 light-core.js ledger로 옮김(숫자 그대로) */      // 440번: 방에 드는 하늘빛은 커튼 · 블라인드를 지난 빛(pass)에 비례(옛 0.34는 늘 남았음). 멈춘 그림(quick)은 옛 식 그대로      // 434번: 속지 닫힘 시 차단된 직사광선을 부드러운 확산광으로 전환
         skyHemi.intensity = skyInt;
         if (LV.dayHemi > 0) {      // 낮에 켠 조명: 하늘빛에 조명 퍼짐을 더하고, 색도 그만큼 조명 쪽으로
           var lw = LV.dayHemi / (skyInt + LV.dayHemi);
@@ -120,7 +120,7 @@
 
         var sC = p.sunCol || [1, 0.985, 0.955];
         sunLight.color.setRGB(sC[0], sC[1], sC[2], THREE.SRGBColorSpace);
-        sunLight.intensity = 2.35 * (p.wxSun != null ? p.wxSun : 1.0) * outK /* 456번(결정 #746): 흐린 날엔 해가 안 보이니 햇빛 등도 0(전에는 0.48로 남아 흐린 날에도 햇빛 자국 · 또렷한 그림자) */ * cl(p.sunMul != null ? p.sunMul : 1.0, 0.0, 1.2);
+        sunLight.intensity = LB.room.sun;      // 빛 장부 A: 햇빛 등 = 장부의 방에 든 곧은 햇빛(식은 light-core.js ledger로 옮김 — 456번: 흐린 날엔 0)
 
         if (sharedU.uBackLightCol) sharedU.uBackLightCol.value.set(sC[0] * 1.60 * outK, sC[1] * 1.60 * outK, sC[2] * 1.60 * outK);      // 434번: 낮 역광 중립 자연광
       } else {
@@ -129,10 +129,10 @@
 
         skyHemi.color.copy(hasCeil || hasCove ? lCol : new THREE.Color('#222e42'));
         skyHemi.groundColor.copy((hasCeil || hasCove) && LV.ground != null ? lCol.clone().multiplyScalar(LV.ground) : hasCeil ? wCol.clone().multiply(lCol).multiplyScalar(0.86) : hasCove ? wCol.clone().lerp(covCol, 0.25).multiplyScalar(0.48) : new THREE.Color('#161c28'));
-        skyHemi.intensity = Math.max(0.11, LV.nightHemi + nl * 0.11);
+        skyHemi.intensity = Math.max(0.11, LV.nightHemi + LB.room.streetSky);
 
         sunLight.color.copy(nlColObj);
-        sunLight.intensity = nl > 0.01 ? 0.78 * nl : 0.0;
+        sunLight.intensity = LB.room.street;
 
         if (sharedU.uBackLightCol) sharedU.uBackLightCol.value.set(0.014 + nlC[0] * nl * 0.45, 0.018 + nlC[1] * nl * 0.45, 0.025 + nlC[2] * nl * 0.45);
       }
@@ -164,7 +164,7 @@
       lastExp = computeExposure({
         quick: !!p.quick, still: !!p.still, isNight: isNite, isCloudy: isCloudy,
         skyEl: p.skyEl, onv: p.onv, covev: p.covev, br: br, nlPow: p.nlPow,
-        winRatio: p.winA > 0 ? p.winA / Math.max(1, W * D) : 0, skyInt: skyEye, sunInt: isNite ? 0 : sunLight.intensity      // 눈의 적응(결정 #697 · #699): 유리 넓이 ÷ 바닥 넓이 · 하늘빛 · 햇빛
+        winRatio: p.winA > 0 ? p.winA / Math.max(1, W * D) : 0, skyInt: skyEye, sunInt: LB.room.sun      // 눈의 적응(결정 #697 · #699): 유리 넓이 ÷ 바닥 넓이 · 하늘빛 · 햇빛
       });
       renderer.toneMappingExposure = lastExp.roomExp;
       if ('environmentIntensity' in scene) scene.environmentIntensity = lastExp.envInt;
@@ -937,7 +937,7 @@
 
     return {
       shadowRes: shadowRes,
-      syncLights: syncLights,
+      syncLights: syncLights, getLedger: function () { return lastLedger; },      // 빛 장부 A: 마지막 빛 장부(시험 도구 · 눈 맞춤 확인용)
       markBounceDirty: markBounceDirty,
       markShadowDirty: markShadowDirty,
       updateBounceEnv: updateBounceEnv,

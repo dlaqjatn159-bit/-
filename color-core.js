@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-core.js']='20261487';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['color-core.js']='20261488';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // color-core.js — 색 핵심 (문서 #1021 코드 정리 2단계 · AI 할 일 #274)
 //  색 바꾸기(화면 색 #hex · sRGB ↔ Lab, D65)와 색 거리(CIEDE2000 · 단순 거리)를 이 한 곳에서만 셈합니다.
 //  다른 파일은 공식을 따로 갖지 않고 window.RedamColor를 부릅니다(새 공식 금지 — 문서 #1021 '다시 누더기가 안 되게').

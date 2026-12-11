@@ -1,6 +1,6 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261487';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261488';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light-core.js — 빛 핵심 (문서 #1021 코드 정리 2단계 · 문서 #1030 · AI 할 일 #274)
-//  빛 색(색온도 → 색)과 밝기 맞춤(노출)을 이 한 곳에서만 정합니다.
+//  빛 색(색온도 → 색)과 밝기 맞춤(노출), 창으로 든 빛의 양(빛 장부 — 빛 장부 A · 결정 #747 ①)을 이 한 곳에서만 정합니다.
 //  입체 방(light3d.js)과 최종 제안 '밤에는' 그림(ticket.js)은 공식을 따로 갖지 않고 window.RedamLight를 부릅니다(새 공식 금지 — 문서 #1021 '다시 누더기가 안 되게').
 //  자리 모으기 때 숫자는 옮기기 전과 한 자리도 다르지 않음을 확인(동작 고정 · 빛핵심_시험.cjs).
 //  밝기 기준 두 갈래(결정 #699)는 아래 STD — on: false로 두면 옮기기 전(426번)과 같음.
@@ -96,12 +96,38 @@
     return { roomExp: 1.04, outExp: 1.00, envInt: 1.18 };
   }
 
+  // 빛 장부(빛 장부 A · 결정 #747 ① · 문서 #1108 '세울 틀'): 창으로 든 빛의 양을 한 벌로 셈 — 입체 방의 햇빛 등 · 하늘빛 등 · 눈 맞춤은 이 장부만 읽음(light3d.js syncLights).
+  //  세 칸: 유리에 닿은 빛(glass) → 천 성질(cloth) → 방에 든 빛(room). 멈춘 그림(최종 제안, quick)도 이 함수를 지나고 still로 표시(같은 식으로 맞추는 것은 H).
+  //  이번(A)은 light3d.js에 있던 식을 숫자 하나 다르지 않게 옮겨 담기만 함(화면 그대로) — 값을 바로잡는 것은 뒤 번호(C 눈 맞춤 · D 천 · F 천 밝기 · G 날씨).
+  //  단위: 칸은 조도(lx — 해 · 하늘 · 방에 든 빛) · 휘도(cd/m² — 천 · 창 면) 자리지만 값은 아직 앱 단위(햇빛 등 · 하늘빛 등 세기).
+  //   toLx · toCd = 앱 단위 → lx · cd/m² 환산 칸(지금 1 — 값 출처 표가 오면 채움). 날씨는 아직 해(wxSun) · 하늘(wxSky) 두 곳 — 한 표로 묶는 것은 G.
+  //  p: syncLights 값 그대로 { isNight, out, wxv, wxSun, sunMul, sunIn, sunOcc, pass, sheerDiff, quick, nlPow, cloth }
+  function ledger(p) {
+    var night = !!p.isNight, quick = !!p.quick, outK = cl(p.out, 0.15, 1.0), nl = p.nlPow || 0;
+    var wxSun = p.wxSun != null ? p.wxSun : 1.0, wxSky = p.wxv <= 1 ? 1 - 0.18 * p.wxv : 0.82 - 0.24 * (p.wxv - 1);      // 날씨 배수: 해(맑음 1 → 흐림 0, room3d-light.js wxSunF) · 하늘(맑음 1 → 흐림 0.58)
+    var pass = cl(p.pass != null ? p.pass : 0.8, 0.0, 1.0), sd = p.sheerDiff || 0, sunMul = cl(p.sunMul != null ? p.sunMul : 1.0, 0.0, 1.2);
+    var sunG = 2.35 * wxSun * outK, skyG = 0.70 * outK * wxSky;      // 유리 바깥 해 · 하늘(앱 단위, 456번 · 440번 식) — outK: 바깥 밝기(해 높이 · 날씨, 받침 0.15)
+    return {
+      toLx: 1, toCd: 1, still: quick, night: night,
+      glass: { sun: night ? 0 : sunG, sky: night ? 0 : skyG, outK: outK, wxSun: wxSun, wxSky: wxSky, sunIn: p.sunIn != null ? p.sunIn : null, sunOcc: p.sunOcc != null ? p.sunOcc : null, street: night ? nl : 0 },      // 유리에 닿은 빛: 해 조도 · 하늘 조도(lx 자리) · 해가 창에 드는 몫(sunIn) · 맞은편 건물 가림(sunOcc) · 밤 창밖 불빛
+      cloth: { pass: pass, sheerDiff: sd, now: p.cloth || null },      // 천 성질: 하늘빛이 천을 지나는 몫(pass) · 속지가 퍼뜨린 햇빛(sheerDiff) · 천 표 '지금 값'(room3d-light.js ltCloth — 두 곳 값을 합치지 않고 나란히)
+      room: {      // 방에 든 빛(lx 자리)
+        sun: night ? 0 : sunG * sunMul,      // 곧은 햇빛(햇빛 등) — sunMul = 짓기 움직임 × 해가 창에 드는 몫 × 건물 가림(room3d-light.js)
+        sky: night ? 0 : ((quick ? 0.34 + 0.36 * pass : 0.70 * pass) + sd) * outK * wxSky,      // 퍼진 빛(하늘빛 등) = 천을 지난 하늘빛 + 속지가 퍼뜨린 햇빛 — 멈춘 그림은 옛 식(0.34 늘 남음)
+        skyEye: night ? 0 : skyG,      // 눈 맞춤이 보는 하늘빛 = 커튼을 다 걷었을 때(440번 — 커튼을 쳐도 눈이 다시 열리지 않게)
+        street: night && nl > 0.01 ? 0.78 * nl : 0,      // 밤: 창밖 불빛이 햇빛 등 자리로
+        streetSky: night ? nl * 0.11 : 0      // 밤: 같은 불빛이 하늘빛 등에 보태는 몫
+      }
+    };
+  }
+
   global.RedamLight = {
     kelvinHex: kelvinHex,
     kelvinRgb: kelvinRgb,
     computeExposure: computeExposure,
     lampLevels: lampLevels,
     eyeExposure: eyeExposure,
+    ledger: ledger,      // 빛 장부(빛 장부 A)
     std: STD      // 밝기 기준 값(시험 도구가 후보를 바꿔 끼워 잼)
   };
 })(typeof window !== 'undefined' ? window : globalThis);

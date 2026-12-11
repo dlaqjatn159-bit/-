@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261487';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261488';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1698,7 +1698,7 @@
     var b = w.bx = { back: mesh(modelMat), backE: lines(), face: mesh(w.p.mat), lip: mesh(modelMat), lipE: lines(), cap: mesh(w.p.mat), end: [mesh(WALLS[(i + 3) % 4].p.mat), mesh(WALLS[(i + 1) % 4].p.mat)], faceId: mesh(idMat(1), 1), capId: mesh(idMat(1), 1), fill: [mesh(ceilP.mat), mesh(ceilP.mat)], fillE: [lines(), lines()] };      // fill: 박스가 벽 끝까지 안 가면 그 바깥의 천장
     b.fill.forEach(function (f, j) { f.rotation.x = Math.PI / 2; f.add(b.fillE[j]); w.vis.add(f); });
     b.back.add(b.backE); b.lip.add(b.lipE); b.cap.rotation.x = b.capId.rotation.x = Math.PI / 2; b.end[0].rotation.y = Math.PI / 2; b.end[1].rotation.y = -Math.PI / 2;
-    w.vis.add(b.back, b.face, b.lip, b.cap, b.end[0], b.end[1]);
+    w.vis.add(b.back, b.face, b.lip, b.cap, b.end[0], b.end[1]); [b.back, b.face, b.lip, b.cap, b.end[0], b.end[1]].forEach(function (m) { m.castShadow = m.receiveShadow = true; });      // 빛 장부 A(문서 #1109): 커튼박스도 햇빛 그림자를 드리우고 받음 — 전에는 깃발이 없어 박스 안(레일 · 커튼 윗단)에 햇빛이 그대로 닿았음
     w.idg = new THREE.Group(); w.idg.add(b.faceId, b.capId); scene.add(w.idg);
   });
 

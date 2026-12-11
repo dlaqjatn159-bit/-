@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261487';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261488';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-curtain.js — 입체 방 커튼과 블라인드 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 커튼과 블라인드 함수 87개(겉커튼 주름 · 속커튼 비침 · 블라인드 살 · 콤비 · 레일 · 열고 닫기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -138,7 +138,7 @@
     var acv = document.createElement('canvas'); acv.width = 512; acv.height = 2;
     var atex = new R3E.THREE.CanvasTexture(acv); atex.minFilter = atex.magFilter = R3E.THREE.LinearFilter; atex.generateMipmaps = false;
     var shMat = new R3E.THREE.MeshStandardMaterial({ color: new R3E.THREE.Color(R3E.SHEER0), roughness: 0.85, metalness: 0.0, transparent: true, opacity: 0.55, depthWrite: false, side: R3E.THREE.DoubleSide }); R3E.SHMATS.push(shMat);
-    var o = { kind: 'set', l: mkDrape(), r: mkDrape(), sh: mesh(shMat), shBase: shMat, shPbrSig: '', shF: lines(R3E.foldMat), shE: lines(R3E.foldMat), shH: mesh(shMat), shHL: lines(R3E.stitchMat), shId: mesh(idMat(3, true), 3), rail: mesh(R3E.railMat), railE: lines(), rail2: mesh(R3E.railMat), rail2E: lines(), zone: mesh(idMat(3), 2), actx: acv.getContext('2d'), atex: atex, asig: '' };
+    var o = { kind: 'set', l: mkDrape(), r: mkDrape(), sh: mesh(shMat), shBase: shMat, shPbrSig: '', shF: lines(R3E.foldMat), shE: lines(R3E.foldMat), shH: mesh(shMat), shHL: lines(R3E.stitchMat), shId: mesh(idMat(3, true), 3), rail: mesh(R3E.railMat), railE: lines(), rail2: mesh(R3E.railMat), rail2E: lines(), zone: mesh(idMat(3), 2), actx: acv.getContext('2d'), atex: atex, asig: '' }; o.rail.castShadow = o.rail.receiveShadow = o.rail2.castShadow = o.rail2.receiveShadow = true;      // 빛 장부 A(문서 #1109): 커튼 레일도 햇빛 그림자를 드리우고 받음(블라인드 위 상자 b.cas는 전부터 켜짐)
     o.sh.layers.set(5); o.shF.layers.set(5); o.shE.layers.set(5); o.shH.layers.set(5); o.shHL.layers.set(5);      // 420번: 바깥 무대 세트 다음 Layer 5 광학 합성
     o.sh.receiveShadow = false; o.sh.castShadow = true; o.sh.renderOrder = 6; o.shH.visible = false;      // 418·434번: 속지가 바닥 직사광선을 비침 단계대로 약화·차단(자체 그림자 얼룩 방지)
     var shDep = new R3E.THREE.MeshDepthMaterial({ depthPacking: R3E.THREE.RGBADepthPacking, side: R3E.THREE.DoubleSide });
