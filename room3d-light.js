@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261498';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261499';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-light.js — 입체 방 빛 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 빛 함수 89개(해 · 하늘 · 날씨 · 천장등 · 간접등 · 가로등 · 블라인드 빛 · 빛 조절 줄)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -18,9 +18,9 @@
   }
   function ltRate(k, hex) { var q = R3E.LTD[k] || R3E.LTD.mid, L = hex ? R3E.lab(hex).L : 60, f = clamp((85 - L) / 55, 0, 1); return q[0] + (q[1] - q[0]) * f; }
   function ltDark() { var t = sm(R3E.NIGHT, 0.5, R3E.LT.out); return [0, 1, 2].map(function (i) { return R3E.LTNITE[i] + (R3E.LTDARK[i] - R3E.LTNITE[i]) * t; }); }
-  function wxOutF(w) { w = clamp(w, 0, 2); return w <= 1 ? 1 - 0.22 * w : 0.78 - 0.28 * (w - 1); }      // 390번: 날씨 바깥 밝기 배수(0 맑음 1.00 · 1 구름 조금 0.78 · 2 흐림 0.50)
-  function wxInF(w) { w = clamp(w, 0, 2); return w <= 1 ? 1 - 0.16 * w : 0.84 - 0.22 * (w - 1); }      // 393번: 날씨별 실내 자연광 배수(0 맑음 1.00 · 1 구름 0.84 · 2 흐림 0.62)
-  function wxSunF(w) { w = clamp(w, 0, 2); return w <= 1 ? 1 - 0.56 * w : 0.44 * (2 - w); }      // 390번 · 393번: 날씨 직사광선 배수(0 맑음 1.00 · 1 구름 조금 0.44 · 2 흐림 0.00)
+  function wxOutF(w) { return window.RedamLight.wx(w, 'out'); }      /* 빛 장부 G: 날씨 표 하나(light-core.js WX) */      // 390번: 날씨 바깥 밝기 배수(0 맑음 1.00 · 1 구름 조금 0.78 · 2 흐림 0.50)
+  function wxInF(w) { return window.RedamLight.wx(w, 'inn'); }      /* 빛 장부 G: 날씨 표 하나 */      // 393번: 날씨별 실내 자연광 배수(0 맑음 1.00 · 1 구름 0.84 · 2 흐림 0.62)
+  function wxSunF(w) { return window.RedamLight.wx(w, 'sunK'); }      /* 빛 장부 G: 날씨 표 하나 — 해 세기는 장부 하늘 모형, 이 칸은 해 그림자 켜짐 · 날개 셈만 */      // 390번 · 393번: 날씨 직사광선 배수(0 맑음 1.00 · 1 구름 조금 0.44 · 2 흐림 0.00)
   function skyDayK(el) { return sm(-6, 10, el); }      // 390번: 서울 태양 고도(°) → 자연 하늘 밝기(−6° 밤 0 → 0° 어스름 0.32 → +10° 완전 낮 1)
   function ltOutAt(m, h, w) { return skyDayK(sunSkyAt(m, h)[1]) * wxOutF(w); }      // 390번: 달 · 시간 · 날씨 → 바깥 밝기(0 ~ 1)
   function ltSun() { var e = sunSky()[1]; return skyDayK(e) <= R3E.NIGHT ? 0 : sm(0, 8, e) * wxSunF(R3E.LT.wxv); }      // 390번: 해가 곧바로 드는 정도 — 해 높이 + 날씨 3단계
@@ -37,7 +37,7 @@
   }
   function ltOnW() { var sd = R3E.LT.flow ? skyDayK(sunSky()[1]) : skyDayK(sunSkyAt(moNow(), tmNow())[1]); return R3E.LT.touched ? (R3E.LT.on ? 1 : 0) : 1 - sm(R3E.NIGHT, 0.34, sd); }      // 390번 · 393번: 태양 고도 기준으로 해 질 녘 방등 자동 점등(흐린 낮 오점등 방지)
   function ltIsOn() { return ltOnW() > 0.5; }
-  function ltGlass() { var sd = skyDayK(sunSky()[1]), wxB = R3E.LT.wxv <= 1 ? 1 - 0.11 * R3E.LT.wxv : 0.89 - 0.15 * (R3E.LT.wxv - 1), v = (0.17 + 0.83 * sm(0, 0.65, sd)) * (1 - (1 - wxB) * sm(0.05, 0.4, sd)), d = ltSun(), e = sunSky()[1], tw = sm(-4, 2, e) * (1 - sm(4, 16, e)) * wxSunF(R3E.LT.wxv), wc = clamp(R3E.LT.wxv / 2, 0, 1) * sm(0.1, 0.5, sd); return [Math.min(1, v * (0.95 + 0.05 * d + 0.05 * tw - 0.04 * wc)), Math.min(1, v * (0.97 + 0.03 * d - 0.02 * tw - 0.01 * wc)), Math.min(1, v * (1 - 0.1 * tw + 0.03 * wc))]; }      // 390번 · 393번: 창밖 밝기(맑음 1.00 · 구름 0.89 · 흐림 0.74) + 노을 + 흐린 날 톤
+  function ltGlass() { var sd = skyDayK(sunSky()[1]), wxB = window.RedamLight.wx(R3E.LT.wxv, 'glass'), v = (0.17 + 0.83 * sm(0, 0.65, sd)) * (1 - (1 - wxB) * sm(0.05, 0.4, sd)), d = ltSun(), e = sunSky()[1], tw = sm(-4, 2, e) * (1 - sm(4, 16, e)) * wxSunF(R3E.LT.wxv), wc = clamp(R3E.LT.wxv / 2, 0, 1) * sm(0.1, 0.5, sd); return [Math.min(1, v * (0.95 + 0.05 * d + 0.05 * tw - 0.04 * wc)), Math.min(1, v * (0.97 + 0.03 * d - 0.02 * tw - 0.01 * wc)), Math.min(1, v * (1 - 0.1 * tw + 0.03 * wc))]; }      // 390번 · 393번: 창밖 밝기(맑음 1.00 · 구름 0.89 · 흐림 0.74) + 노을 + 흐린 날 톤
   function ltAlpha(a) { return a + Math.max(0, 0.92 - a) * (1 - sm(0, 0.5, R3E.LT.out)); }      // 바깥이 어두워질수록 속커튼이 더 막아 보인다(밤 = 예전 값 0.92)
   function ltDefHr() { return R3E.SUNT0[(R3E.A.dir && R3E.A.dir[0]) || '남'] || 16; }      // 390번: 창 향별 대표 낮 시간(동향 오전 9시 · 나머지 오후 4시)
   function ltDayHr() { var h = R3E.LT.dayHr != null ? R3E.LT.dayHr : ltDefHr(); return isNightAt(moNow(), h) ? ltDefHr() : h; }      // 390번: 밤에서 낮으로 돌아올 시간(직전 낮 시간 기억 · 해당 달에 밤이면 대표 낮 시간)
@@ -219,10 +219,11 @@
     if (k === 'blind') { var fb = ltFaceB(); return clamp(R3E.C.open + (1 - R3E.C.open) * (fb.slat ? ltSlat(ltSlatPh(), fb.kn).dir : 0), 0, 1); }
     return ltPassC(k, true);
   }
+  function ltRz() { var s = sunSky()[0], d = R3E.A.dir && R3E.A.dir.length ? R3E.A.dir : ['남'], o = []; d.forEach(function (x) { if (R3E.WAZ[x] != null) o.push(((s - R3E.WAZ[x]) % 360 + 540) % 360 - 180); }); return o.length ? o : [0]; }      // 빛 장부 G: 창 방향마다 해가 비낀 각(°, sunWin과 같은 식) — 장부 하늘 모형(창 면 하늘빛 · 곧은 햇빛)
   function ltBounce(k, sq) {      // { A 방 겉넓이 · Ag 유리 넓이 · rf 바닥 반사율 · rm 평균 반사율(천장 = 벽 색 · 유리 0.1) · cosI 해가 창에 닿는 각 · dirT 곧게 지나는 몫 }
     var W = R3E.R.W, D = R3E.R.D, H = R3E.R.H, Ag = R3E.WINS.reduce(function (t, w) { return t + w.w * Math.max(0, w.top - w.sill); }, 0), A = 2 * (W * D + W * H + D * H);
     var rW = ltY(surfHex('wall'), 0.8), rF = ltY(surfHex('floor'), 0.4), Aw = Math.max(0, 2 * (W + D) * H - Ag);
-    return { A: A, Ag: Ag, rf: rF, rm: (rF * W * D + rW * W * D + rW * Aw + 0.1 * Ag) / A, cosI: Math.max(0, Math.cos(sq.el) * Math.cos(sq.yaw)), dirT: ltDirT(k), dif: WM.tex ? (WM.dif || 0) : 0 };      // 빛 장부 E: dif 속지가 퍼뜨리는 몫(창 투과 지도 — 위 ltWinMap)
+    return { A: A, Ag: Ag, rf: rF, rm: (rF * W * D + rW * W * D + rW * Aw + 0.1 * Ag) / A, cosI: Math.max(0, Math.cos(sq.el) * Math.cos(sq.yaw)), dirT: ltDirT(k), dif: WM.tex ? (WM.dif || 0) : 0, rz: ltRz() };      // 빛 장부 E: dif 속지가 퍼뜨리는 몫(창 투과 지도 — 위 ltWinMap)
   }
   function ltLay(o) { o.traverse(function (x) { if (x.layers.mask === 16) x.layers.set(0); }); }
   function ltAll() {
@@ -291,8 +292,9 @@
   function ltSlatPh() { return R3E.SLCLOSE * (1 - clamp(R3E.SLV, 0, 2)); }      // 날개의 기울기 — + 방 쪽 끝이 아래로(0 닫힘) · 0 수평(1) · − 방 쪽 끝이 위로(2 닫힘)
   // 날개 사이로 드는 빛 — 날개와 해를 옆에서 본 그림으로만 센다. dir: 해가 날개 사이를 곧바로 지나는 몫(날개가 햇살과 나란할수록 1) · lit: 날개 윗면에서 해를 바로 받는 폭(창 쪽 끝에서부터)
   //  dif: 하늘빛(흐린 날의 빛 — 여러 높이에서 고루 온다)이 지나는 몫 · op: 열린 정도 · up: 위로 돌린 정도 · d: 해의 높이 − 날개 기울기
+  function ltProf() { var q = sunPlan(); return q.p > 0.001 ? Math.atan(Math.tan(q.el) / Math.max(0.2, Math.cos(q.yaw))) : R3E.LT.el * Math.PI / 180; }      // 빛 장부 G(문서 #1108 사): 옆에서 본 해 각 tan φ = tan(해 높이) ÷ cos(창에서 비낀 각)(값 조사 1-5) — 해가 창에 안 들면 옛 45°(곧바로 지나는 햇빛이 없어 dir은 그림 띠에만)
   function ltSlat(ph, kn) {
-    var wr = R3E.SLAT[kn].w, el = R3E.LT.el * Math.PI / 180, ce = Math.cos(el), d = el - ph, dif = 0, tw = 0, i, a, w;
+    var wr = R3E.SLAT[kn].w, el = ltProf(), ce = Math.cos(el), d = el - ph, dif = 0, tw = 0, i, a, w;
     for (i = -1; i <= 5; i++) { a = i * 15 * Math.PI / 180; w = Math.cos(a) * (i <= 0 ? 0.5 : 1); dif += w * Math.max(0, 1 - wr * Math.abs(Math.sin(a - ph)) / Math.cos(a)); tw += w; }
     return { d: d, dir: Math.max(0, 1 - wr * Math.abs(Math.sin(d)) / ce), lit: d > 0.001 ? Math.min(1, ce / (wr * Math.sin(d))) : 1, dif: dif / tw, op: 1 - Math.min(1, Math.abs(ph) / R3E.SLCLOSE), up: sm(0, 1, -ph / R3E.SLCLOSE) };
   }
@@ -312,7 +314,7 @@
     return [gA - R3E.LTSL.shade * (1 - f), gB];      // 빛이 닿지 않는 자리는 역광이라 고르게 조금 가라앉는다
   }
   function ltSlatPass(kn, hex) {      // 내린 날개를 지나 방에 드는 빛의 몫 — 곧바로 지나는 빛(맑은 날은 햇살, 흐린 날은 하늘빛) + 날개에 닿아 되비친 빛(밝은 색일수록 · 아래로 돌렸을수록 많다)
-    var q = ltSlat(ltSlatPh(), kn), ws = 0.6 * ltSun(), thr = (ws * q.dir * 0.8 + (1 - ws) * q.dif) * (0.5 + 0.5 * q.op), bnc = ltRho(hex) * 0.3 * (1 - 0.75 * q.up) * (0.35 + 0.65 * q.op);
+    var q = ltSlat(ltSlatPh(), kn), ws = 0.6 * ltSun() * clamp(sunPlan().p, 0, 1), thr = (ws * q.dir * 0.8 + (1 - ws) * q.dif) * (0.5 + 0.5 * q.op), bnc = ltRho(hex) * 0.3 * (1 - 0.75 * q.up) * (0.35 + 0.65 * q.op);
     return clamp(thr + (1 - thr) * bnc, 0, 1);
   }
   function ltPad(A, P) { var m = P.length / 3 * 2; while (A.length < m) A.push(0); }      // 빛이 번지지 않는 면(테두리 · 줄 · 쌓인 날개)은 0
