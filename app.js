@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261495';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261496';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261495';
+const REDAM_BUILD = '20261496';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'color-core.js', 'light-core.js', 'data.js', 'fabric-traits.js', 'fabric-db.js', 'recommend.js', 'fabric-photos.js', 'fabric-colors.js', 'color-plan.js', 'redam-no.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'weave-list.js', 'mat3d.js', 'light3d.js', 'furn3d.js', 'outside3d.js', 'room3d-light.js', 'room3d-curtain.js', 'room3d-build.js', 'room3d-furniture.js', 'room3d-panel.js', 'room3d-camera.js', 'room3d-input.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js', 'store.js'];      // 409·420번: 입체 방 3D 가구·창밖 무대 세트 모듈 버전 확인 목록
     const reg = window.REDAM_FILES || {};

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261495';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261496';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -71,15 +71,27 @@
     //  고리는 방 장면의 불투명 MeshStandard/Physical 재질 모두(벽 · 바닥 · 가구 · 천 전용 재질 mat3d.js 겉지 · 롤 · 날개 포함) — 깊이 그림(bakeGTAO)과 같은 기준으로 비치는 재질(속지 · 유리 · 빛 판)은 뺌.
     //  진하기: 전에는 화면 곡선 · sRGB 뒤에 곱했음 → 빛 단계(선형)에서 같은 진하기로 보이게 2.2제곱(#275 '옅고 부드럽게' 사장님 판정 그대로). uRedamAOK = 0이면 곱하지 않음(반사 지도 · 속지 뒤 그림 · 멈춘 그림).
     var aoU = { uRedamAO: { value: null }, uRedamAOInv: { value: new THREE.Vector2(1, 1) }, uRedamAOK: { value: 0 } };
+    // 빛 장부 D3(문서 #1113 3b): 창 투과 지도 — 곧은 햇빛(밤엔 창밖 불빛 = 그림자 드리우는 등 하나)이 커튼 면을 '곧게 지나는 몫'만큼만 듦. 점점이 뚫던 속지 그림자(434번) 대신.
+    //  창마다 작은 그림 한 장(room3d-light.js ltWinMap — 32 × 16, 창 넷까지 세로로 쌓음). 재질이 각 점에서 빛 쪽으로 커튼 면(창마다 평면 하나)을 짚어 그 자리 값을 곱함(사진기 앞 무늬판과 같은 원리).
+    //  uRedamWinM: 방 자리 → 그 창 커튼 면 자리(가로 · 세로 0~1, 면에서 방 쪽 거리) · uRedamWinD: 같은 자리에서 본 빛 쪽 방향. 겉지 · 속지 · 롤 · 콤비는 해 그림자 지도에서 빠짐(두 번 깎기 막기).
+    var winU = { uRedamWinN: { value: 0 }, uRedamWinM: { value: [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()] }, uRedamWinD: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uRedamWinTex: { value: null } };
+    function setWinMap(o) { winU.uRedamWinN.value = Math.min(4, o.n | 0); winU.uRedamWinTex.value = o.tex || null; for (var i = 0; i < 4; i++) { if (o.mats[i]) winU.uRedamWinM.value[i].copy(o.mats[i]); if (o.dirs[i]) winU.uRedamWinD.value[i].copy(o.dirs[i]); } }
+    var WIN_GLSL = ['uniform float uRedamWinN;', 'uniform mat4 uRedamWinM[4];', 'uniform vec3 uRedamWinD[4];', 'uniform sampler2D uRedamWinTex;', 'varying vec3 vRedamWP;',
+      'float redamWinT() {', '  float T = 1.0;', '  for (int j = 0; j < 4; j++) {', '    if (float(j) >= uRedamWinN) break;',
+      '    vec3 p = (uRedamWinM[j] * vec4(vRedamWP, 1.0)).xyz, d = uRedamWinD[j];', '    if (d.z > -1e-4 || p.z <= 0.0) continue;',
+      '    vec2 q = p.xy - (p.z / d.z) * d.xy;', '    if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) continue;',
+      '    T *= texture2D(uRedamWinTex, vec2(q.x, (clamp(q.y, 0.03125, 0.96875) + float(j)) * 0.25)).r;', '  }', '  return T;', '}', ''].join('\n');
     function aoHook(m) {
       if (!m || !m.isMeshStandardMaterial || m.userData.rAO === m.onBeforeCompile || m.depthWrite === false || m.colorWrite === false || (m.transparent && m.opacity < 0.85)) return;
-      var f0 = m.onBeforeCompile, key0 = m.customProgramCacheKey();
+      var f0 = m.onBeforeCompile, key0 = m.customProgramCacheKey(), win = m.userData.matKind !== 'fabric' && !m.userData.redamCloth;      // 빛 장부 D3: 천 · 블라인드 자신(mat3d.js 천 재질 · room3d-curtain.js redamCloth 표시)은 창 투과 지도를 안 곱함 — 지도는 천을 지나간 빛이 닿는 곳에, 천 자신의 밝기는 장부 천 밝기 숫자로 묶을 F 몫
       m.onBeforeCompile = function (sh, r) {
         if (f0) f0.call(this, sh, r);
-        sh.uniforms.uRedamAO = aoU.uRedamAO; sh.uniforms.uRedamAOInv = aoU.uRedamAOInv; sh.uniforms.uRedamAOK = aoU.uRedamAOK;
+        sh.uniforms.uRedamAO = aoU.uRedamAO; sh.uniforms.uRedamAOInv = aoU.uRedamAOInv; sh.uniforms.uRedamAOK = aoU.uRedamAOK; if (win) { sh.uniforms.uRedamWinN = winU.uRedamWinN; sh.uniforms.uRedamWinM = winU.uRedamWinM; sh.uniforms.uRedamWinD = winU.uRedamWinD; sh.uniforms.uRedamWinTex = winU.uRedamWinTex; }      // 빛 장부 D3(천 재질은 빼고 — 아래 win)
         sh.fragmentShader = 'uniform sampler2D uRedamAO;\nuniform vec2 uRedamAOInv;\nuniform float uRedamAOK;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\tif (uRedamAOK > 0.002) reflectedLight.indirectDiffuse *= pow(mix(1.0, texture2D(uRedamAO, gl_FragCoord.xy * uRedamAOInv).r, uRedamAOK), 2.2);');
+        if (win) sh.vertexShader = 'varying vec3 vRedamWP;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\n\tvRedamWP = worldPosition.xyz;\n#else\n\tvRedamWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif');      // 빛 장부 D3: 방 자리(창 투과 지도용)
+        if (win) sh.fragmentShader = WIN_GLSL + sh.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('directionalLightShadow = directionalLightShadows[ i ];', 'directionalLightShadow = directionalLightShadows[ i ];\n\t\t#if UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= redamWinT();\n\t\t#endif'));      // 빛 장부 D3: 그림자 드리우는 등은 햇빛 등 하나(0번) — 커튼 면을 곧게 지나는 몫만큼
       };
-      m.customProgramCacheKey = function () { return key0 + '|redamAO'; };
+      m.customProgramCacheKey = function () { return key0 + '|redamAO' + (win ? '|W' : ''); };
       m.userData.rAO = m.onBeforeCompile; m.needsUpdate = true;
     }
     function aoHookObj(o) { if (!o.isMesh) return; if (Array.isArray(o.material)) o.material.forEach(aoHook); else aoHook(o.material); }
@@ -110,6 +122,7 @@
     }
 
     function syncLights(p) {
+      if (p.winMap) setWinMap(p.winMap);      // 빛 장부 D3: 창 투과 지도(room3d-light.js ltWinMap)
       lastSyncArgs = p; var LB = lastLedger = window.RedamLight.ledger(p);      // 빛 장부 A(결정 #747 ①): 햇빛 등 · 하늘빛 등 · 눈 맞춤이 읽는 빛의 양은 이 장부 하나에서(식은 light-core.js ledger)
       var wHex = p.wallHex || '#EEEAE4', fHex = p.floorHex || '#C4A47C';
       var wCol = new THREE.Color(wHex), fCol = new THREE.Color(fHex);

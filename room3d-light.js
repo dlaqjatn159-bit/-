@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261495';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261496';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-light.js — 입체 방 빛 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 빛 함수 89개(해 · 하늘 · 날씨 · 천장등 · 간접등 · 가로등 · 블라인드 빛 · 빛 조절 줄)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -172,8 +172,49 @@
     } catch (e) { return null; }
   }
   // 빛 장부 D1(문서 #1113 새로 찾은 2): 여러 번 튄 햇빛을 장부가 셀 재료 — 식은 light-core.js bounceSun
+  // 빛 장부 D3(문서 #1113 3b): 창 투과 지도 — 창마다 커튼 면 위 자리별 '곧게 지나는 몫'(열림 1 · 겉지 ① · 속지 ① · 롤 ① · 콤비는 띠 평균 · 우드 · 알루미늄은 날개 그림자가 그대로라 1)을 32 × 16 그림에 적음.
+  //  재질이 각 점에서 해 쪽으로 커튼 면을 짚어 곱함(light3d.js redamWinT). ① = 원단표 d(light-core.js FAB — 임시) × 비스듬함(Kotey 2009) × 주름(배수 − 1 = 깊이 ÷ 폭), 걷혀 겹친 천은 겹친 만큼 거듭제곱(ltPassC와 같은 꼴).
+  var WM = { N: 4, U: 32, V: 16, tex: null, data: null, avg: 1 };
+  function ltD1(d0, ct, roll) {      // ①(입사각) — 값 조사 1-4: 천은 ①0 × cos^b θ(b = max(−0.5 ln ①0, 0.35)), 롤 · 스크린은 끊기는 각 θc = 65° + 25° × (1 − cos(①0 × 90°))
+    if (!(d0 > 0)) return 0; ct = clamp(ct, 0, 1);
+    if (roll) { var th = Math.acos(ct), tc = (65 + 25 * (1 - Math.cos(d0 * Math.PI / 2))) * Math.PI / 180; return th >= tc ? 0 : d0 * Math.pow(Math.cos(th / tc * Math.PI / 2), 0.6 * Math.pow(Math.cos(d0 * Math.PI / 2), 0.3)); }
+    return d0 * Math.pow(ct, Math.max(-0.5 * Math.log(d0), 0.35));
+  }
+  function ltFold(d, th) { var f2 = Math.min(1, Math.max(0, (+R3E.POKPLEAT || 2) - 1) * Math.abs(Math.tan(Math.min(1.5, th)))); return d * (1 - f2 * (1 - d)); }      // 주름: 평면에서 비스듬한 빛이 두 겹을 지나는 몫(값 조사 1-4 — AI 근사, 확신 낮음)
+  function ltWinMap(k) {
+    var T = R3E.THREE, FT = window.RedamLight.fabric.tab, sd = R3E.SUN.d, n = Math.min(WM.N, R3E.WINS.length), U = WM.U, V = WM.V, mats = [], dirs = [], sA = 0, sT = 0;
+    if (!WM.tex) { WM.data = new Uint8Array(U * V * WM.N); WM.tex = new T.DataTexture(WM.data, U, V * WM.N, T.RedFormat, T.UnsignedByteType); WM.tex.minFilter = WM.tex.magFilter = T.LinearFilter; WM.tex.generateMipmaps = false; }
+    WM.data.fill(255);
+    var hasS = k === 'double' || k === 'sheer', hasD = k === 'double' || k === 'drape', gs = hasS || hasD ? groups() : [], dk = (R3E.LAYER.drape && R3E.LAYER.drape.blackout) || 'mid', fb = k === 'blind' ? ltFaceB() : null, part = R3E.C.sopen > 0.001;
+    if (dk === 'semi') dk = 'life';
+    for (var j = 0; j < n; j++) {
+      var w = R3E.WINS[j], g = R3E.WG[w.wall], nw = R3E.WALLS[w.wall] && R3E.WALLS[w.wall].n; if (!g || !nw) continue;
+      var ct = Math.abs(sd.dot(nw)), hz = Math.sqrt(sd.x * sd.x + sd.z * sd.z), th = hz > 1e-4 ? Math.acos(clamp(Math.abs(sd.x * nw.x + sd.z * nw.z) / hz, 0, 1)) : 0;      // 커튼 면에 닿는 각 · 평면에서 비낀 각(주름)
+      var ga = w.x - w.w / 2, gb = w.x + w.w / 2, gy0 = w.sill, gy1 = w.sill + (w.top - w.sill) * R3E.GLS.k, xL = ga - 0.45, xR = gb + 0.45, yB = gy0 - 0.25, yT = gy1 + 0.1, zc = 0.1, cv = null, bb = fb ? R3E.BB(j) : null, Ts = 1, Td = 1, Tb = 1;
+      gs.forEach(function (gr, gi) { if (gr.js.indexOf(j) < 0) return; var c = R3E.CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), sref = c.one ? vw : vw / 2; cv = { c: c, gi: gi, x0: c.cx - vw / 2, x1: c.cx + vw / 2, sd: Math.min(c.sdw, sref), dw: Math.min(c.dw, sref), sref: sref }; zc = hasS && hasD ? (c.zs + c.zd) / 2 : hasD ? c.zd : c.zs; });
+      if (cv) { Ts = Math.pow(ltFold(ltD1(FT.sheer[lvOf(cv.gi)].d, ct), th), Math.min(3, cv.sref / Math.max(0.01, cv.sd))); Td = Math.pow(ltFold(ltD1((FT.drape[dk] || FT.drape.mid).d, ct), th), Math.min(3, cv.sref / Math.max(0.01, cv.dw))); }
+      if (bb) { zc = bb.zo; if (!fb.slat) { var bd = fb.band ? R3E.bandNow() : null, sx = bd ? bd[1] / (bd[0] + bd[1]) * R3E.combiOpenT() : 0; Tb = fb.dark ? 0 : ltD1(fb.band ? FT.blind.solid.d * (1 - sx) + FT.blind.sheer.d * sx : FT.blind.roll.d, ct, true); } }
+      for (var vv = 0; vv < V; vv++) for (var u = 0; u < U; u++) {
+        var x = xL + (u + 0.5) / U * (xR - xL), y = yB + (vv + 0.5) / V * (yT - yB), t = 1;
+        if (cv && y >= cv.c.botY) {
+          var c1 = cv.c, inS = c1.one ? (c1.openDir === 'left' ? x < cv.x0 + cv.sd : x > cv.x1 - cv.sd) : (x < cv.x0 + cv.sd || x > cv.x1 - cv.sd);
+          var inD = c1.one ? (c1.openDir === 'left' ? (x > cv.x0 && x < cv.x0 + cv.dw) : (x < cv.x1 && x > cv.x1 - cv.dw)) : ((x > cv.x0 && x < cv.x0 + cv.dw) || (x < cv.x1 && x > cv.x1 - cv.dw));
+          if (hasS && x > cv.x0 && x < cv.x1 && (!part || inS)) t *= Ts;
+          if (hasD && inD) t *= Td;
+        }
+        if (bb && x > bb.cx - bb.w / 2 && x < bb.cx + bb.w / 2 && y >= bb.y && y <= bb.top) t *= Tb;
+        WM.data[(j * V + vv) * U + u] = Math.round(clamp(t, 0, 1) * 255);
+        if (x > ga && x < gb && y > gy0 && y < gy1) { sA++; sT += t; }
+      }
+      g.updateMatrixWorld(true);
+      var M = new T.Matrix4().set(1 / (xR - xL), 0, 0, -xL / (xR - xL), 0, 1 / (yT - yB), 0, -yB / (yT - yB), 0, 0, 1, -zc, 0, 0, 0, 1).multiply(new T.Matrix4().copy(g.matrixWorld).invert());
+      mats.push(M); dirs.push(new T.Vector3(-sd.x, -sd.y, -sd.z).applyMatrix3(new T.Matrix3().setFromMatrix4(M)));
+    }
+    WM.tex.needsUpdate = true; WM.avg = sA ? sT / sA : 1;      // 유리 자리 평균 = 여러 번 튄 햇빛이 쓰는 '곧게 지나는 몫'(ltDirT — 그림과 같은 빛)
+    return { n: n, tex: WM.tex, mats: mats, dirs: dirs };
+  }
   function ltY(hex, d) { if (!hex) return d; var L = R3E.lab(hex).L; return L > 8 ? Math.pow((L + 16) / 116, 3) : L / 903.3; }      // 측색 L → 반사율(CIE 15 — 값 조사 4절)
-  function ltDirT(k) {      // 창으로 든 햇빛이 천 · 블라인드를 곧게 지나는 몫 — 해 그림자 지도가 지금 지나게 하는 것과 같게(겉지 · 롤 · 콤비 판은 막음, 속지는 1 − blk, 날개는 날개 사이)
+  function ltDirT(k) { if (WM.tex) return WM.avg;      // 빛 장부 D3: 창 투과 지도의 유리 자리 평균(그림과 같은 빛). 아래는 지도가 생기기 전(D1 꼴)      // 창으로 든 햇빛이 천 · 블라인드를 곧게 지나는 몫 — 해 그림자 지도가 지금 지나게 하는 것과 같게(겉지 · 롤 · 콤비 판은 막음, 속지는 1 − blk, 날개는 날개 사이)
     if (!k) return 1;
     if (k === 'blind') { var fb = ltFaceB(); return clamp(R3E.C.open + (1 - R3E.C.open) * (fb.slat ? ltSlat(ltSlatPh(), fb.kn).dir : 0), 0, 1); }
     return ltPassC(k, true);
@@ -200,7 +241,7 @@
       wallHex: surfHex('wall'), floorHex: surfHex('floor'), isNight: isNight, wxv: R3E.LT.wxv, sheerDiff: sheerDiff,
       out: R3E.LT.out, pass: (R3E.LT.pv != null ? R3E.LT.pv : 0.8), onv: onvL, covev: covevL, brv: brvL, kelvin: kv,
       sunCol: sCol, skyEl: sunSky()[1], wxSun: wxSunF(R3E.LT.wxv), sunMul: /* 456번(결정 #746): 멈춘 그림(qf)도 창 방향을 따름 — 전에는 늘 100%라 북향 그림에도 정면 햇빛 */ R3E.GLS.k * R3E.SUNK.k * sq.p * outOcc /* 455번: 해가 창에 안 들면(북 · 서향 오전 등) 그림자 드리우는 햇빛 등도 0 — 전에는 35%가 남아 바닥 · 벽에 햇빛 자국 */,
-      sunDir: R3E.SUN.d, winNormal: R3E.WALLS[sq.wall] ? R3E.WALLS[sq.wall].n : null, nlPow: nlPow, nlCol: R3E.NLC, sunIn: sq.p, sunOcc: outOcc, bounce: ltBounce(k, sq) /* 빛 장부 D1: 여러 번 튄 햇빛 재료 */, cloth: ltCloth(k) /* 빛 장부 A: 장부에 담을 해 드는 몫 · 건물 가림 · 천 성질 '지금 값'(그림에는 안 쓰임) */,
+      sunDir: R3E.SUN.d, winNormal: R3E.WALLS[sq.wall] ? R3E.WALLS[sq.wall].n : null, nlPow: nlPow, nlCol: R3E.NLC, sunIn: sq.p, sunOcc: outOcc, winMap: ltWinMap(k) /* 빛 장부 D3: 창 투과 지도 */, bounce: ltBounce(k, sq) /* 빛 장부 D1: 여러 번 튄 햇빛 재료 */, cloth: ltCloth(k) /* 빛 장부 A: 장부에 담을 해 드는 몫 · 건물 가림 · 천 성질 '지금 값'(그림에는 안 쓰임) */,
       W: R3E.R.W, D: R3E.R.D, H: R3E.R.H, forceEnv: !!R3E.LT.snap || !!R3E.QUICK,
       winA: R3E.WINS.reduce(function (t, w) { return t + w.w * Math.max(0, w.top - w.sill); }, 0),      // 눈의 적응(결정 #697 · 정리 빛 핵심): 유리 넓이(m²)
       still: !!R3E.QUICK      // 멈춘 그림(최종 제안 · 상담 마무리) 표시만 — 빛 장부 H부터 멈춘 그림도 모두 실시간과 같은 장부 · 눈 식(옛 고정 노출 걷음)

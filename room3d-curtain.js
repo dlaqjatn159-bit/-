@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261495';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261496';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-curtain.js — 입체 방 커튼과 블라인드 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 커튼과 블라인드 함수 87개(겉커튼 주름 · 속커튼 비침 · 블라인드 살 · 콤비 · 레일 · 열고 닫기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -129,7 +129,7 @@
   function mkDrape() {
     var d = { p: new Paint(false), pbrSig: '' };
     d.p.mat.polygonOffset = false;
-    d.m = mesh(d.p.mat); d.m.castShadow = true; d.m.receiveShadow = true;
+    d.m = mesh(d.p.mat); d.m.castShadow = false; d.m.receiveShadow = true; d.p.mat.userData.redamCloth = 1;      // 빛 장부 D3: 겉지는 해 그림자 지도에서 빠짐 — 천을 지나는 곧은 빛은 창 투과 지도(room3d-light.js ltWinMap)가
     d.f = lines(R3E.foldMat); d.e = lines(R3E.hemMat); d.pn = lines(R3E.pinMat); d.h = lines(R3E.stitchMat); d.id = mesh(idMat(3, true), 3);
     d.f.visible = true;
     d.m.add(d.f, d.e, d.pn, d.h, d.id); d.m.userData.hit = 'curtain'; return d;
@@ -140,7 +140,7 @@
     var shMat = new R3E.THREE.MeshStandardMaterial({ color: new R3E.THREE.Color(R3E.SHEER0), roughness: 0.85, metalness: 0.0, transparent: true, opacity: 0.55, depthWrite: false, side: R3E.THREE.DoubleSide }); R3E.SHMATS.push(shMat);
     var o = { kind: 'set', l: mkDrape(), r: mkDrape(), sh: mesh(shMat), shBase: shMat, shPbrSig: '', shF: lines(R3E.foldMat), shE: lines(R3E.foldMat), shH: mesh(shMat), shHL: lines(R3E.stitchMat), shId: mesh(idMat(3, true), 3), rail: mesh(R3E.railMat), railE: lines(), rail2: mesh(R3E.railMat), rail2E: lines(), zone: mesh(idMat(3), 2), actx: acv.getContext('2d'), atex: atex, asig: '' }; o.rail.castShadow = o.rail.receiveShadow = o.rail2.castShadow = o.rail2.receiveShadow = true;      // 빛 장부 A(문서 #1109): 커튼 레일도 햇빛 그림자를 드리우고 받음(블라인드 위 상자 b.cas는 전부터 켜짐)
     o.sh.layers.set(5); o.shF.layers.set(5); o.shE.layers.set(5); o.shH.layers.set(5); o.shHL.layers.set(5);      // 420번: 바깥 무대 세트 다음 Layer 5 광학 합성
-    o.sh.receiveShadow = false; o.sh.castShadow = true; o.sh.renderOrder = 6; o.shH.visible = false;      // 418·434번: 속지가 바닥 직사광선을 비침 단계대로 약화·차단(자체 그림자 얼룩 방지)
+    o.sh.receiveShadow = false; o.sh.castShadow = false; /* 빛 장부 D3: 속지도 해 그림자 지도에서 빠짐 — 점점이 뚫던 그림자(아래 shDep · 434번) 대신 창 투과 지도 */ o.sh.renderOrder = 6; o.shH.visible = false;      // 418·434번: 속지가 바닥 직사광선을 비침 단계대로 약화·차단(자체 그림자 얼룩 방지)
     var shDep = new R3E.THREE.MeshDepthMaterial({ depthPacking: R3E.THREE.RGBADepthPacking, side: R3E.THREE.DoubleSide });
     shDep.userData.uShBlock = { value: 0.85 };
     shDep.customProgramCacheKey = function () { return 'redam_sheer_depth_434'; };
@@ -1069,7 +1069,7 @@
     var kn = bkNow(), K = R3E.BK[kn], SL = R3E.SLAT[kn], seamTrim = (bb.adjL ? 0.004 : 0) + (bb.adjR ? 0.004 : 0), vbw = Math.max(0.05, Math.min(bb.w - seamTrim, L - 0.006)), hx = vbw / 2, by = bb.h / 2, e = 0.001, t = clamp(R3E.SLV, 0, R3E.SLAT[kn] ? 2 : 1), sl = [], ed, y;      // 294·435번: 연창 만나는 자리 4mm 시각 틈만 분리(숫자 폭 유지)
     var bg = new R3E.THREE.PlaneGeometry(vbw, bb.h); b.id.geometry.dispose(); b.id.geometry = b.hit.geometry = bg;
     b.m.position.set(bb.cx, bb.top - by, bb.zo); b.p.size(bb.w, bb.h, 11); b.ps.W = bb.w; b.ps.H = bb.h; b.ps.fit(); /* 375번: 뒤 겹의 무늬도 실제 크기로 */ b.band = !!K.band; b.m2.visible = b.m4.visible = b.band; b.ov.visible = b.band && !(R3E.QUICK && !R3E.QLT); b.sm.visible = !!(K.band || SL); b.sm.position.z = b.m4.position.z = 0;
-    b.m.castShadow = !b.band; b.sm.castShadow = !b.band; if (b.shM) { b.shM.visible = b.band; b.shM.position.z = 0; }      // 432번: 콤비는 단일 그림자 판만 투영(롤·우드·알루미늄은 기존 그대로)
+    b.m.castShadow = !!SL; b.sm.castShadow = !!SL; b.m.material.userData.redamCloth = b.sm.material.userData.redamCloth = 1; if (b.shM) { b.shM.visible = false; b.shM.position.z = 0; }      // 빛 장부 D3: 롤 · 콤비 판(432번 그림자 판 포함)은 해 그림자 지도에서 빠짐 — 창 투과 지도가 대신. 우드 · 알루미늄 날개는 날개 그림자 그대로      // 432번: 콤비는 단일 그림자 판만 투영(롤·우드·알루미늄은 기존 그대로)
     if (b.tp) b.tp.visible = false;
     if (K.band) {      // 424번(결정 #683): 콤비 한 장 감김 — 뒷장(창 쪽)은 위 상자에 고정, 앞장(방 쪽)이 하단 바를 돌아 2배 속도로 위로 감겨 올라감
       var cp = combiPhase(bb), b0 = cp.b0, per = cp.per, opq = [], thin = [], opq2 = [], thin2 = [], a0, a1, ki;
