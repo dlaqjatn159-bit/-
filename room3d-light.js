@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261506';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261507';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-light.js — 입체 방 빛 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 빛 함수 89개(해 · 하늘 · 날씨 · 천장등 · 간접등 · 가로등 · 블라인드 빛 · 빛 조절 줄)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -279,7 +279,7 @@
       moon: isNight ? { el: moonSky()[1] } : null, scn: R3E.scnNow(), lampCos: Math.cos(nlA() * Math.PI / 180) * Math.cos((R3E.C.nly != null ? nlY() : R3E.NLD[0]) * Math.PI / 180),      /* 빛 장부 밤: 보름달 높이 · 창밖 풍경(밤하늘 도시 불빛) · 가로등이 창에 닿는 각 cos */
       still: !!R3E.QUICK      // 멈춘 그림(최종 제안 · 상담 마무리) 표시만 — 빛 장부 H부터 멈춘 그림도 모두 실시간과 같은 장부 · 눈 식(옛 고정 노출 걷음)
     });
-    var LB = window.RedamLight.ledger(LQ), LV = window.RedamLight.lampLevels({ isNight: isNight, onv: onvL, covev: covevL, br: brvL }), Ed = (LB.room.diffAll != null ? LB.room.diffAll : LB.room.sky) + LV.dayHemi /* 빛 장부 9b-2: 면광원도 퍼진 빛 */, Es = LB.room.sun * Math.max(0, -R3E.SUN.d.y) * (LQ.bounce ? LQ.bounce.dirT : 1); R3E.GSHF = isNight ? 1 : Ed / Math.max(1e-4, Ed + Es); var B = Math.pow(Math.max(0, LB.cloth.back), 0.8) * R3E.GLS.k * R3E.SUNK.k, sc = ltSunCol(), M = ltMul();      /* 빛 장부 F: 새는 빛 판 · 블라인드 빛 세기 = 장부 cloth.back(옛 ltBack — 바깥 밝기만, 해가 드는지와 무관)의 0.8제곱(판은 눈 맞춤을 안 타 옛 곡선 그대로) · GSHF = 바닥에 닿는 빛 가운데 퍼진 빛 몫(가구 밑 판 — room3d.js syncGtaoShadowAtten) */ var nlb = nlK() * R3E.NLB * nlS() * R3E.GLS.k * R3E.SUNK.k; if (nlb > B) { B = nlb; sc = R3E.NLC; }
+    var LB = window.RedamLight.ledger(LQ), LV = window.RedamLight.lampLevels({ isNight: isNight, onv: onvL, covev: covevL, br: brvL }), Ed = (LB.room.diffAll != null ? LB.room.diffAll : LB.room.sky) + LV.dayHemi /* 빛 장부 9b-2: 면광원도 퍼진 빛 */, Es = LB.room.sun * Math.max(0, -R3E.SUN.d.y) * (LQ.bounce ? LQ.bounce.dirT : 1); R3E.GSHF = isNight ? 1 : Ed / Math.max(1e-4, Ed + Es); var B = Math.pow(Math.max(0, LB.cloth.backV != null ? LB.cloth.backV : LB.cloth.back /* 빛 장부 G2: 눈 맞춤을 안 타는 판이라 G2 전 크기(backV) */), 0.8) * R3E.GLS.k * R3E.SUNK.k, sc = ltSunCol(), M = ltMul();      /* 빛 장부 F: 새는 빛 판 · 블라인드 빛 세기 = 장부 cloth.back(옛 ltBack — 바깥 밝기만, 해가 드는지와 무관)의 0.8제곱(판은 눈 맞춤을 안 타 옛 곡선 그대로) · GSHF = 바닥에 닿는 빛 가운데 퍼진 빛 몫(가구 밑 판 — room3d.js syncGtaoShadowAtten) */ var nlb = nlK() * R3E.NLB * nlS() * R3E.GLS.k * R3E.SUNK.k; if (nlb > B) { B = nlb; sc = R3E.NLC; }
     for (key in R3E.POOL) { o = R3E.POOL[key]; if (o.kind === 'glass') { ltLay(o.m); ltLay(o.t); } else if (o.kind === 'set') { ltLay(o.l.m); ltLay(o.r.m); ltLay(o.sh); } else if (o.kind === 'blind') ltLay(o.m); }
     if (R3E.hemDim.layers.mask === 16) R3E.hemDim.layers.set(0);
     for (key in R3E.POOL) { o = R3E.POOL[key]; if (o.sp) o.sp.forEach(function (m) { m.visible = false; }); }
