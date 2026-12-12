@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261493';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261494';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -189,6 +189,10 @@
       var bt0 = performance.now();
       if (!force && ctx && ctx.moving && bt0 - bounceT < Math.max(ctx.hasGlass ? 90 : 0, bounceMs * 4)) return false;      // (450번 · 12-11 사장님 "창문 · 박스 생길 때 렉"): 짓는 움직임 중에는 창이 있으면 0.09초(또는 걸린 시간의 4배)에 한 번만 다시 찍음 — 움직임이 끝나는 장면에서 꼭 한 번 더 찍으니 멈춘 그림은 그대로
       ensureCube();
+      if (renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate) {      // 빛 장부 D1 보완: 해 그림자 지도를 먼저 새로 찍음 — 전에는 같은 틀의 본그림이 그림자를 새로 찍기 전에 6면을 찍어, 반사 지도에 바로 앞 장면(커튼 · 해 자리)의 햇빛 자국이 남았음(다음에 빛이 바뀔 때까지)
+        var pRT0 = renderer.getRenderTarget(), pAF0 = renderer.getActiveCubeFace(), pML0 = renderer.getActiveMipmapLevel(), fc0 = cubeCam.children[0];
+        fc0.layers.set(0); renderer.setRenderTarget(cubeRT, 0); renderer.render(scene, fc0); renderer.setRenderTarget(pRT0, pAF0, pML0);      // 보이는 것 그대로(벽 · 천장을 켜기 전) 한 번 그려 그림자만 새로 — 그린 면은 아래 6면 찍기가 지우고 다시 그림. 그림자를 찍으면 needsUpdate가 저절로 꺼져 본그림이 또 찍지 않음
+      }
       bounceDirty = false;
       bounceRebuilds++;
 

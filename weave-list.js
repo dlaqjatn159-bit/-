@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['weave-list.js']='20261493';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['weave-list.js']='20261494';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // 입체 방 커튼 사진 결 그림 목록 (AI 할 일 #280 · 결정 #705) — 원단 id 앞부분 → 결 그림 photos/texture/weave/<이름>_n.webp(결 · 두께) · _c.webp(실 색 섞임)
 //  cm: 사진 한 장 폭이 실물로 몇 cm인지(결 크기) — 지금은 짐작(사진 1200px 폭 = 약 5 cm 기준). 사장님 1 cm 눈금 사진(내 할 일 #174)으로 실을 세어 이 숫자만 고침
 //  hSd: 사진 결 대비(높을수록 결이 깊게) — 결그림_만들기.py가 잰 값

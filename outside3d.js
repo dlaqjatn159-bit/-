@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['outside3d.js']='20261493';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['outside3d.js']='20261494';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // outside3d.js — 입체 방 창밖 3D 무대 세트 4종: 아파트 · 주택가(가까운 집 입체 빌라 블록) · 산 · 도시(420·423·430번 · 문서 #1009 · #1029)
 //  원칙: 바깥 재료에 빛을 그려 넣지 않고 방과 같은 해·하늘이 빛을 준다.
 //  구조: 세트 묶음(고른 세트만 지연 생성 · 안 보이는 세트는 그림자 제외) / 공통 도구 / 아파트 / 주택가 / 산 / 도시.
@@ -1620,6 +1620,7 @@
           var list = ent.cbs.slice(); ent.cbs.length = 0;
           for (var i = 0; i < list.length; i++) list[i](ct);
           if (typeof global.__PRO_ON_TEX === 'function') global.__PRO_ON_TEX(url);
+          if (!OUTSIDE_PENDING_KTX2 && onEnvReady) onEnvReady();      // 빛 장부 D1 보완: 창밖 그림을 다 받으면 입체 방이 반사 지도를 다시 찍게(전에는 방을 처음 열 때 받기 전 자리표시 창밖으로 찍은 반사 지도가 다음에 빛이 바뀔 때까지 남음)
         }, undefined, function (err) {
           OUTSIDE_PENDING_KTX2 = Math.max(0, OUTSIDE_PENDING_KTX2 - 1);
           console.warn('[KTX2 fallback]', url, err);
