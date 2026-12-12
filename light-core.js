@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261504';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261505';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light-core.js — 빛 핵심 (문서 #1021 코드 정리 2단계 · 문서 #1030 · AI 할 일 #274)
 //  빛 색(색온도 → 색)과 밝기 맞춤(노출), 창으로 든 빛의 양(빛 장부 — 빛 장부 A · 결정 #747 ①)을 이 한 곳에서만 정합니다.
 //  입체 방(light3d.js)과 최종 제안 '밤에는' 그림(ticket.js)은 공식을 따로 갖지 않고 window.RedamLight를 부릅니다(새 공식 금지 — 문서 #1021 '다시 누더기가 안 되게').
@@ -55,6 +55,12 @@
       return { dayHemi: 0, nightHemi: onv * 0.56 * br + cov * 0.22 * br, dir: onv * br * (n ? 1.65 : 0.68), cove: cov * br * (n ? 1.22 : 0.55), ground: null };
     }
     var m = STD.lampMul * br, h = (onv * STD.lampHemi + cov * STD.coveHemi) * m;
+    if (st.spot) {      /* 빛 장부 9b-3(문서 #1113 한계 4 · 결정 #752): 방등(구성 ① 둥근 사각 · ② 엣지등)은 실제 자리에서 아래로 비추는 빛 판 + 그림자(light3d.js ceilSpot). 등빛 양(lampHemi + ceilDir — #699 판정 값)은 그대로, 놓이는 자리만 나눔:
+       방 전체 등빛 = 등빛 × (1 + e·ρ̄)(지금 그림 — 하늘빛 등 + 방향 빛을 반사 지도가 e·ρ̄ 만큼 다시 찍음, e = 반사 지도 세기 envInt). 처음 닿는 빛 D = 그 × (1 − ρ̄)(분할 광속 — 처음 닿은 빛 ÷ 여러 번 튄 빛).
+       반사 지도는 방등 빛 판을 빼고 찍음(light3d.js updateBounceEnv — 방 가운데 한 점에서 본 등 밑 바닥이 천장을 지나치게 밝힘, 9b 설계 시험) → 남는 고른 빛 X(하늘빛 등) = 방 전체 ÷ (1 + e·ρ̄) − D ÷ (1 + e·ρ̄) = ρ̄ × 등빛. 간접등 몫은 그대로 */
+      var Tm = onv * (STD.lampHemi + STD.ceilDir) * m, rs = cl(+st.spot.rm || 0, 0, 0.9), e = exposureTable({ isNight: !!st.isNight, isCloudy: !!st.isCloudy, skyEl: st.skyEl, onv: onv, covev: cov }).envInt, D = Tm * (1 + e * rs) * (1 - rs), hc = cov * STD.coveHemi * m + rs * Tm;
+      return { dayHemi: hc, nightHemi: hc, dir: 0, spot: D, cove: cov * STD.coveGlow * m, ground: STD.lampGround };
+    }
     return { dayHemi: h, nightHemi: h, dir: onv * STD.ceilDir * m, cove: cov * STD.coveGlow * m, ground: STD.lampGround };
   }
 

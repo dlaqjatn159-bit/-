@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261504';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261505';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-light.js — 입체 방 빛 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 빛 함수 89개(해 · 하늘 · 날씨 · 천장등 · 간접등 · 가로등 · 블라인드 빛 · 빛 조절 줄)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -252,6 +252,11 @@
     }
     return { list: out, sinE: se };
   }
+  function ltLampMain() {      // 빛 장부 9b-3(문서 #1113 한계 4): 방등 자리 { x, y, z, s 등 크기 m } — 여럿(큰 방 2 · 3등)이면 가운데 하나로(그림자 지도 한 장). 매입등 · 간접등 · 레일등만인 구성(③ ④ ⑤)은 null — 그림자 없이 지금처럼
+    var P = R3E.LMP && R3E.LMP.mainPos; if (!P || !P.length || lmCf() > 1) return null;
+    var o = { x: 0, y: 0, z: 0, s: 0 }; P.forEach(function (q) { o.x += q[0] / P.length; o.y += q[1] / P.length; o.z += q[2] / P.length; o.s = Math.max(o.s, q[3]); });
+    return o;
+  }
   function ltLay(o) { o.traverse(function (x) { if (x.layers.mask === 16) x.layers.set(0); }); }
   function ltAll() {
     if (!R3E.ALIVE) return;
@@ -268,7 +273,7 @@
       wallHex: surfHex('wall'), floorHex: surfHex('floor'), isNight: isNight, wxv: R3E.LT.wxv, sheerDiff: sheerDiff,
       out: R3E.LT.out, pass: (R3E.LT.pv != null ? R3E.LT.pv : 0.8), onv: onvL, covev: covevL, brv: brvL, kelvin: kv,
       sunCol: sCol, skyEl: sunSky()[1], wxSun: wxSunF(R3E.LT.wxv), sunMul: /* 456번(결정 #746): 멈춘 그림(qf)도 창 방향을 따름 — 전에는 늘 100%라 북향 그림에도 정면 햇빛 */ R3E.GLS.k * R3E.SUNK.k * sq.p * outOcc /* 455번: 해가 창에 안 들면(북 · 서향 오전 등) 그림자 드리우는 햇빛 등도 0 — 전에는 35%가 남아 바닥 · 벽에 햇빛 자국 */,
-      sunDir: R3E.SUN.d, winNormal: R3E.WALLS[sq.wall] ? R3E.WALLS[sq.wall].n : null, nlPow: nlPow, nlCol: R3E.NLC, sunIn: sq.p, sunOcc: outOcc, winMap: ltWinMap(k) /* 빛 장부 D3: 창 투과 지도 */, bounce: ltBounce(k, sq) /* 빛 장부 D1: 여러 번 튄 햇빛 재료 */, areaGeo: ltAreas() /* 빛 장부 9b-2: 면광원 자리 */, cloth: ltCloth(k) /* 빛 장부 A: 장부에 담을 해 드는 몫 · 건물 가림 · 천 성질 '지금 값'(그림에는 안 쓰임) */,
+      sunDir: R3E.SUN.d, winNormal: R3E.WALLS[sq.wall] ? R3E.WALLS[sq.wall].n : null, nlPow: nlPow, nlCol: R3E.NLC, sunIn: sq.p, sunOcc: outOcc, winMap: ltWinMap(k) /* 빛 장부 D3: 창 투과 지도 */, bounce: ltBounce(k, sq) /* 빛 장부 D1: 여러 번 튄 햇빛 재료 */, areaGeo: ltAreas() /* 빛 장부 9b-2: 면광원 자리 */, lampMain: ltLampMain() /* 빛 장부 9b-3: 방등 자리 */, cloth: ltCloth(k) /* 빛 장부 A: 장부에 담을 해 드는 몫 · 건물 가림 · 천 성질 '지금 값'(그림에는 안 쓰임) */,
       W: R3E.R.W, D: R3E.R.D, H: R3E.R.H, forceEnv: !!R3E.LT.snap || !!R3E.QUICK,
       winA: R3E.WINS.reduce(function (t, w) { return t + w.w * Math.max(0, w.top - w.sill); }, 0),      // 눈의 적응(결정 #697 · 정리 빛 핵심): 유리 넓이(m²)
       moon: isNight ? { el: moonSky()[1] } : null, scn: R3E.scnNow(), lampCos: Math.cos(nlA() * Math.PI / 180) * Math.cos((R3E.C.nly != null ? nlY() : R3E.NLD[0]) * Math.PI / 180),      /* 빛 장부 밤: 보름달 높이 · 창밖 풍경(밤하늘 도시 불빛) · 가로등이 창에 닿는 각 cos */
@@ -531,7 +536,7 @@
   function lmBuild(cf) {      // 389번(결정 #631): 천장 조명 5종(메인등)과 커튼박스 간접등을 분리 생성 — 방 크기 · 커튼박스 · 구성이 바뀔 때만
     var W = R3E.R.W, D = R3E.R.D, H = R3E.R.H, q = R3E.LMCF[cf] || R3E.LMCF[0], E = [], CE = [], g = R3E.LMP.root, i;
     while (g.children.length) { var o = g.children.pop(); o.traverse(function (x) { if (x.geometry) x.geometry.dispose(); }); }
-    R3E.LMP.glows.length = 0; R3E.LMP.mainE = E; R3E.LMP.coveE = CE; R3E.LMP.wellG = null;
+    R3E.LMP.glows.length = 0; R3E.LMP.mainE = E; R3E.LMP.coveE = CE; R3E.LMP.wellG = null; R3E.LMP.mainPos = [];      // 빛 장부 9b-3: 방등(① ②) 자리 [x, y, z, 크기 m] — 그림자 드리우는 등 빛 판(light3d.js ceilSpot)
     if (!R3E.LMP.body) {
       R3E.LMP.body = R3E.PBR_OPT.arch('lampBody', '#F3F0EB'); R3E.LMP.trim = R3E.PBR_OPT.arch('lampTrim', '#DDD9D2'); R3E.LMP.fan = R3E.PBR_OPT.arch('lampFan', '#EAE6DF');      // 416·425번: 통합 재질 공장(mat3d.js)
       R3E.LMP.dark = R3E.PBR_OPT.arch('lampDark', '#2A2826'); R3E.LMP.darkE = new R3E.THREE.LineBasicMaterial({ color: 0x161513, transparent: true, opacity: 0.28 });
@@ -615,7 +620,7 @@
         var covG = new R3E.THREE.ExtrudeGeometry(rrShape(mw, md, mr), { depth: mh, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: 12 });
         var covM = solid(covG, R3E.LMP.glow, mx0, H - 0.006, mz0, 38); covM.rotation.x = Math.PI / 2;
         var mh0 = glow(new R3E.THREE.PlaneGeometry(mw * 1.75, md * 1.75), mx0, H - 0.003, mz0, R3E.LMP.mainHaloMat, mhG); mh0.renderOrder = 1; mh0.layers.enable(6);      // 412번
-        em(mx0, H - 0.06, mz0, pm0, DN, 1); em(mx0, H - 0.09, mz0, pm0 * 0.11, UP0, 1);
+        em(mx0, H - 0.06, mz0, pm0, DN, 1); em(mx0, H - 0.09, mz0, pm0 * 0.11, UP0, 1); R3E.LMP.mainPos.push([mx0, H - 0.03, mz0, Math.sqrt(mw * md)]);      // 빛 장부 9b-3
       }
     } else if (cf === 1) {      // ② 엣지등(초슬림 직사각 LED, 대형 공간 2등) + 벽면 포인트 매입등(공간 길이 비례 2~12구)
       var cross1 = winAlongZ ? cd : cw, span1 = winAlongZ ? cw : cd;
@@ -634,7 +639,7 @@
         var mh1 = glow(new R3E.THREE.PlaneGeometry(bxw * 1.65, bzd * 1.85), ex1, H - 0.0025, ez1, R3E.LMP.mainHaloMat, mhG); mh1.renderOrder = 1; mh1.layers.enable(6);      // 412번
         if (!winAlongZ) emL(new R3E.THREE.Vector3(ex1 - hl, H - 0.04, ez1), new R3E.THREE.Vector3(ex1 + hl, H - 0.04, ez1), pm1 / (2 * hl), DN, 1.1);
         else emL(new R3E.THREE.Vector3(ex1, H - 0.04, ez1 - hl), new R3E.THREE.Vector3(ex1, H - 0.04, ez1 + hl), pm1 / (2 * hl), DN, 1.1);
-        em(ex1, H - 0.08, ez1, pm1 * 0.08, UP0, 1);
+        em(ex1, H - 0.08, ez1, pm1 * 0.08, UP0, 1); R3E.LMP.mainPos.push([ex1, H - 0.03, ez1, Math.sqrt(bxw * bzd)]);      // 빛 장부 9b-3
       }
       var nPt = clamp(Math.round(span1 / 1.4), 1, 6);      // 393번: 약 1.4 m 간격(2.8 m 2쌍=4구 · 4.5 m 3쌍=6구 · 6 m+ 4~5쌍=8~10구 · 8 m+ 6쌍=12구)
       sideRows(nPt, off1, H, q.down * (nPt === 1 ? 1.25 : clamp(2.6 / nPt, 0.62, 1.05)), 2.8, clamp(span1 * 0.16, 0.45, 0.85));

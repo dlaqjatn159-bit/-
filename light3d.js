@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261504';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261505';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -55,8 +55,13 @@
 
     var ceilMainLight = new THREE.DirectionalLight(0xfff1de, 0.0);
     scene.add(ceilMainLight, ceilMainLight.target);
+    // 빛 장부 9b-3(문서 #1113 한계 4): 방등 — 등 자리(room3d-light.js ltLampMain)에서 아래로, 넓이 π × 세기 = 등이 처음 닿게 하는 빛(장부 lampLevels spot × 방 겉넓이). 반각 90° · 가장자리 1 → 세기 ≈ cos(아래로부터 각)(람베르트 등 판과 같은 빛 양 π × 세기)
+    //  그림자: 256 칸 · 시야 144° · 흐림 반지름 = 등 크기에서(0.55 m 등이면 2.5칸 — 식탁 · 소파 높이에서 실제 흐림 폭 20~30 cm). 등이 켜졌을 때만 다시 찍음(꺼지면 그림자 지도를 안 찍음 — 평소엔 읽기만)
+    var ceilSpot = new THREE.SpotLight(0xfff1de, 0, 0, Math.PI / 2, 1, 2), spOn = false;
+    ceilSpot.castShadow = true; ceilSpot.shadow.mapSize.set(256, 256); ceilSpot.shadow.focus = 0.8; ceilSpot.shadow.camera.near = 0.05; ceilSpot.shadow.camera.far = 12; ceilSpot.shadow.bias = -0.0006; ceilSpot.shadow.normalBias = 0.02; ceilSpot.shadow.radius = 2.5; ceilSpot.shadow.autoUpdate = false;
+    scene.add(ceilSpot, ceilSpot.target);
 
-    [skyHemi, sunLight, ceilMainLight].forEach(function (l) { l.layers.enable(5); });
+    [skyHemi, sunLight, ceilMainLight, ceilSpot].forEach(function (l) { l.layers.enable(5); });
     sunLight.shadow.camera.layers.enable(5);      // 434번: Layer 5 속커튼이 바닥 직사광선 그림자(비침 단계별 차광)를 드리우도록 허용
 
     // ─── 실제 방 CubeCamera → PMREM 반사광 시스템 ───
@@ -162,7 +167,7 @@
       var pass = cl(p.pass != null ? p.pass : 0.8, 0.0, 1.0), br = p.brv != null ? p.brv : 1.0;      // 440번: 바닥값 0.12 없앰 — 완전 암막을 다 치면 새는 빛만큼만
       var isCloudy = p.wxv >= 1.1;
       // 조명 세기는 빛 핵심(light-core lampLevels)에서 — 밝기 기준 두 갈래(결정 #699): 켜면 낮 · 밤 같은 세기
-      var LV = window.RedamLight.lampLevels({ isNight: isNite, onv: p.onv, covev: p.covev, br: br, still: !!p.still, quick: !!p.quick });
+      var LV = window.RedamLight.lampLevels({ isNight: isNite, onv: p.onv, covev: p.covev, br: br, still: !!p.still, quick: !!p.quick, isCloudy: isCloudy, skyEl: p.skyEl, spot: p.lampMain && p.bounce ? { rm: p.bounce.rm } : null });      // 빛 장부 9b-3: 방등이 있으면 곧게 닿는 빛(spot) · 남는 고른 빛으로 나눔
       var skyInt = 0, skyEye = 0;      // 440번: skyEye = 커튼을 다 걷었을 때의 하늘빛(눈은 창 밝기에 맞추고, 커튼을 쳐도 다시 열리지 않음)
 
       if (!isNite) {
@@ -209,6 +214,10 @@
 
       ceilMainLight.color.copy(lCol);
       ceilMainLight.intensity = LV.dir;
+      var lmn = p.lampMain, spI = lmn && LV.spot > 0 && p.bounce && p.bounce.A > 0 ? LV.spot * p.bounce.A / Math.PI : 0;      // 빛 장부 9b-3: 방등 빛 판 세기 = 처음 닿는 빛(방 평균) × 방 겉넓이 ÷ π
+      ceilSpot.color.copy(lCol); ceilSpot.intensity = spI; ceilSpot.shadow.autoUpdate = spI > 0;
+      if (lmn) { ceilSpot.position.set(lmn.x, lmn.y, lmn.z); ceilSpot.target.position.set(lmn.x, 0, lmn.z); ceilSpot.target.updateMatrixWorld(); ceilSpot.shadow.radius = cl(2.5 * (lmn.s || 0.55) / 0.55, 1.0, 4.0); }
+      if (spI > 0 && !spOn) markShadowDirty(); spOn = spI > 0;      // 켜질 때 한 번 그림자 지도를 찍음
 
       var cCol = kelvinCol(THREE, Math.min(kVal, 3000)), cPow = LV.cove;
       if (sharedU.uCoveLightCol) sharedU.uCoveLightCol.value.set(cCol.r * cPow, cCol.g * cPow, cCol.b * cPow);
@@ -318,7 +327,8 @@
       renderer.getClearColor(tmpClr);
 
       scene.environment = null;
-      var sunBak = sunLight.intensity; if (lastLedger && lastLedger.room.areaOn) sunLight.intensity = 0;      /* 빛 장부 9b-2(겹쳐 세기 — 9b2 지시서 표): 면광원을 켠 동안 반사 지도는 곧은 햇빛(바닥 자국 · 벽 자국)을 빼고 찍음 — 자국의 첫 되비침은 바닥 면광원 한 곳. 해 그림자는 위에서 먼저 새로 찍어 둠 */
+      var sunBak = sunLight.intensity; if (lastLedger && lastLedger.room.areaOn) sunLight.intensity = 0;
+      var spBak = ceilSpot.intensity; ceilSpot.intensity = 0;      /* 빛 장부 9b-3: 반사 지도는 방등 빛 판을 빼고 찍음 — 등 밑 밝은 바닥을 방 가운데 한 점이 보면 천장 · 벽이 지나치게 밝아짐(장부 lampLevels가 그 몫을 고른 빛 ρ̄ × 등빛으로) */      /* 빛 장부 9b-2(겹쳐 세기 — 9b2 지시서 표): 면광원을 켠 동안 반사 지도는 곧은 햇빛(바닥 자국 · 벽 자국)을 빼고 찍음 — 자국의 첫 되비침은 바닥 면광원 한 곳. 해 그림자는 위에서 먼저 새로 찍어 둠 */
       if (sharedU.uSheerOptOn) sharedU.uSheerOptOn.value = 0.0;
       var shGlowBak = []; scene.traverse(function (o) { var m = o.isMesh ? o.material : null, U = m && !Array.isArray(m) && m.userData ? m.userData.pbrU : null; if (U && U.uSheerOptMode && U.uSheerOptMode.value > 0.5 && U.uBacklit) { shGlowBak.push([U.uBacklit, U.uBacklit.value]); U.uBacklit.value = 0.0; } if (o.isMesh && o.visible && o.userData.redamSpill) setVis(o, false); });      /* 빛 장부 F: 새는 빛 판(room3d-light.js ltSpOn)은 화면에만 — 찍은 뒤 visBak으로 되돌림 */      // 빛 장부 E(문서 #1108 라): 속지 뒷빛(햇빛 등 세기 그대로 · 해가 창에 안 들어도 빛나던 것)이 반사 지도에 찍혀 방을 또 밝히던 것을 뺌 — 속지가 방에 뿜는 빛은 장부(light-core.js sheerRoom)가 하늘빛 등에 한 번만. 화면의 속지 모습(광학 합성)은 그대로
       renderer.shadowMap.needsUpdate = false;
@@ -358,7 +368,7 @@
       if ('environmentIntensity' in scene) scene.environmentIntensity = lastExp.envInt;
       aoU.uRedamNite.value.x = niteBak; if (sharedU.uSheerOptOn) sharedU.uSheerOptOn.value = prevShOpt; if (prevBack) sharedU.uBackLightCol.value.copy(prevBack);      // 빛 장부 F: 천 뒷빛 되돌림
       for (var sgi = shGlowBak.length - 1; sgi >= 0; sgi--) shGlowBak[sgi][0].value = shGlowBak[sgi][1];      // 빛 장부 E: 거꾸로 되돌림(한 재질을 두 물체가 쓸 때도 처음 값으로)
-      sunLight.intensity = sunBak;      // 빛 장부 9b-2
+      sunLight.intensity = sunBak; ceilSpot.intensity = spBak;      // 빛 장부 9b-2 · 9b-3
       renderer.toneMapping = prevTM;
       renderer.toneMappingExposure = prevExp;
       renderer.setClearColor(tmpClr, prevAlpha);
