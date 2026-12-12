@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261494';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261495';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -2149,8 +2149,8 @@
     renderer.clear(true, true, true);
     cam.layers.set(0);
     var lateTok = gtaoSt.active ? PBR_OPT.gtaoLateBegin([LMP.mainHaloMat, LMP.coveHaloMat]) : null;      // #275
-    renderer.render(scene, cam);      // 1패스: 방(불투명) + 3D 샷시 + 창 구멍 스텐실 1 + 3D 난간·처마
-    if (gtaoSt.active) { PBR_OPT.compositeGTAO(gtaoSt.alpha); PBR_OPT.gtaoLateEnd(lateTok, cam); }      // 1.5패스(427번): 스텐실=0(방 불투명 면)에만 구석 그늘 곱하기 합성
+    PBR_OPT.compositeGTAO(gtaoSt.active ? gtaoSt.alpha : 0); renderer.render(scene, cam); PBR_OPT.compositeGTAO(0);      // 1패스: 방(불투명) + 3D 샷시 + 창 구멍 스텐실 1 + 3D 난간·처마 — 빛 장부 D2: 구석 그늘은 이 그리기 안에서 재질의 퍼진 빛 몫에만(light3d.js aoHook)
+    if (gtaoSt.active) PBR_OPT.gtaoLateEnd(lateTok, cam);      // 빛 장부 D2: 그린 뒤 화면 전체에 곱하던 구석 그늘(1.5패스)을 걷음 — 빛 판(천장등 · 간접등 번짐)은 전처럼 그 뒤에      // 1.5패스(427번): 스텐실=0(방 불투명 면)에만 구석 그늘 곱하기 합성
     if (outReady && hasGl) outReady.render(renderer, cam, prevExp, false, expCfg.outExp);      // 2패스: 바깥 무대 세트(스텐실 1 안쪽만, 단일 노출 기준 연동)
     renderer.toneMappingExposure = prevExp;
     cam.layers.set(5);

@@ -1,8 +1,8 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261494';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261495';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
-//  - 스텐실=0(방 불투명 면)에만 곱해 창밖 3D 풍경과 Layer 5 광학 속지에는 절대 침범하지 않는다.
+//  - 빛 장부 D2: 구석 그늘은 그린 뒤 화면 전체에 곱하지 않고, 방 불투명 재질이 그리는 동안 퍼진 빛 몫(하늘빛 등 · 반사 지도)에만 곱한다 — 곧은 햇빛 · 천장등 곧은 빛엔 안 듦. 창밖 3D 풍경 · Layer 5 광학 속지에는 들지 않는다.
 (function (global) {
   'use strict';
 
@@ -65,6 +65,24 @@
     var bounceDirty = true, bounceRebuilds = 0, lastLightSig = '', lastExp = { roomExp: 1.02, outExp: 1.00, envInt: 1.0 };
     var dragging = false, shadowDirty = false, lastSyncArgs = null, lastLedger = null;      // 빛 장부 A: 마지막 빛 장부(getLedger로 읽음)
     var tmpClr = new THREE.Color();
+
+    // 빛 장부 D2(문서 #1113 새로 찾은 1 · 한계 5): 구석 그늘은 사방에서 오는 넓은 빛이 덜 들어서 생김 → '퍼진 빛 몫'(three.js indirectDiffuse = 하늘빛 등 + 반사 지도)에만 곱함.
+    //  three.js 재질의 그늘 자리(aomap_fragment 바로 뒤)에서 화면 그늘 그림(bakeGTAO 결과 — 본 그리기 전에 구워 둠)을 화면 자리로 읽음. 곧은 햇빛 자국 · 천장등 곧은 빛(direct)은 그대로.
+    //  고리는 방 장면의 불투명 MeshStandard/Physical 재질 모두(벽 · 바닥 · 가구 · 천 전용 재질 mat3d.js 겉지 · 롤 · 날개 포함) — 깊이 그림(bakeGTAO)과 같은 기준으로 비치는 재질(속지 · 유리 · 빛 판)은 뺌.
+    //  진하기: 전에는 화면 곡선 · sRGB 뒤에 곱했음 → 빛 단계(선형)에서 같은 진하기로 보이게 2.2제곱(#275 '옅고 부드럽게' 사장님 판정 그대로). uRedamAOK = 0이면 곱하지 않음(반사 지도 · 속지 뒤 그림 · 멈춘 그림).
+    var aoU = { uRedamAO: { value: null }, uRedamAOInv: { value: new THREE.Vector2(1, 1) }, uRedamAOK: { value: 0 } };
+    function aoHook(m) {
+      if (!m || !m.isMeshStandardMaterial || m.userData.rAO === m.onBeforeCompile || m.depthWrite === false || m.colorWrite === false || (m.transparent && m.opacity < 0.85)) return;
+      var f0 = m.onBeforeCompile, key0 = m.customProgramCacheKey();
+      m.onBeforeCompile = function (sh, r) {
+        if (f0) f0.call(this, sh, r);
+        sh.uniforms.uRedamAO = aoU.uRedamAO; sh.uniforms.uRedamAOInv = aoU.uRedamAOInv; sh.uniforms.uRedamAOK = aoU.uRedamAOK;
+        sh.fragmentShader = 'uniform sampler2D uRedamAO;\nuniform vec2 uRedamAOInv;\nuniform float uRedamAOK;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\tif (uRedamAOK > 0.002) reflectedLight.indirectDiffuse *= pow(mix(1.0, texture2D(uRedamAO, gl_FragCoord.xy * uRedamAOInv).r, uRedamAOK), 2.2);');
+      };
+      m.customProgramCacheKey = function () { return key0 + '|redamAO'; };
+      m.userData.rAO = m.onBeforeCompile; m.needsUpdate = true;
+    }
+    function aoHookObj(o) { if (!o.isMesh) return; if (Array.isArray(o.material)) o.material.forEach(aoHook); else aoHook(o.material); }
 
     function ensureCube() {
       if (!pmrem) pmrem = new THREE.PMREMGenerator(renderer);
@@ -684,11 +702,13 @@
       gtao.needBake = false;
       gtao.bakes++;
       gtao.lastBakeMs = +(performance.now() - t0).toFixed(1);
+      aoU.uRedamAO.value = gtao.finalRT.texture; aoU.uRedamAOInv.value.set(1 / dbW, 1 / dbH);      // 빛 장부 D2: 재질이 화면 자리(gl_FragCoord ÷ 그리기 크기)로 읽음
       return gtao.finalRT.texture;
     }
 
     // frame() 시작부에서 호출 — 움직이면 0ms로 걷고 200ms 뒤 예약, 준비되면 1회 베이크 + 260ms 페이드인 진행
     function prepareGTAO(ctx) {
+      scene.traverse(aoHookObj);      // 빛 장부 D2: 새로 생긴 재질에도 그늘 고리(이미 건 재질은 건너뜀 — 처음 그릴 때 한 번만 다시 짬)
       if (!gtao.enabled || ctx.quick) {
         if (gtao.alpha > 0) gtao.alpha = 0;
         return { active: false, fading: false, alpha: 0 };
@@ -749,19 +769,10 @@
       return { active: true, fading: t < 1.0, alpha: gtao.alpha };
     }
 
-    // 1패스(방 불투명) 직후, 2패스(창밖 3D) 직전에 호출 — 스텐실=0(방 안 불투명 면)에만 구석 그늘 곱하기 합성
+    // 빛 장부 D2: 1패스(방 불투명) 바로 전에 세기를 정하고, 바로 뒤에 0으로 끔 — 재질이 그리는 동안 퍼진 빛 몫에만 곱함(전: 그린 뒤 스텐실=0 화면 전체에 곱하기 합성 compMat — 이제 쓰지 않음)
     function compositeGTAO(alphaOverride, strengthOverride) {
-      if (!gtao.baked || !gtao.finalRT || !gtao.compMat) return;
       var a = alphaOverride != null ? alphaOverride : gtao.alpha;
-      if (a <= 0.002) return;
-      var prevTM = renderer.toneMapping;
-      renderer.toneMapping = THREE.NoToneMapping;
-      gtao.compMat.uniforms.uAO.value = gtao.finalRT.texture;
-      gtao.compMat.uniforms.uAlpha.value = a;
-      gtao.compMat.uniforms.uStrength.value = strengthOverride != null ? strengthOverride : gtao.strength;
-      gtao.quadMesh.material = gtao.compMat;
-      renderer.render(gtao.quadScene, gtao.quadCam);
-      renderer.toneMapping = prevTM;
+      aoU.uRedamAOK.value = (!gtao.baked || !gtao.finalRT || a <= 0.002) ? 0 : cl(a * (strengthOverride != null ? strengthOverride : gtao.strength), 0, 1);
     }
 
     // #275: 더하는 빛 판(천장등 · 간접등 번짐)은 그늘을 곱한 뒤에 그림 — 간접등 빛이 천장 모서리 그늘에 먹히지 않게.
@@ -882,8 +893,8 @@
         renderer.clear(true, true, true);
         cam.layers.set(0);
         var lateTok = photoGtao ? gtaoLateBegin(ctx.lateMats) : null;      // #275
-        renderer.render(scene, cam);
-        if (photoGtao) { compositeGTAO(1.0); gtaoLateEnd(lateTok, cam); }
+        compositeGTAO(photoGtao ? 1.0 : 0); renderer.render(scene, cam); compositeGTAO(0);      // 빛 장부 D2: 구석 그늘은 재질 안에서(퍼진 빛 몫에만)
+        if (photoGtao) gtaoLateEnd(lateTok, cam);
         if (ctx.outside && ctx.hasGlass) ctx.outside.render(renderer, cam, expCfg.roomExp, false, expCfg.outExp);
         renderer.toneMappingExposure = expCfg.roomExp;
         cam.layers.set(5);
