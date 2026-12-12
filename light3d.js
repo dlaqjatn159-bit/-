@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261496';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261497';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -262,6 +262,7 @@
 
       scene.environment = null;
       if (sharedU.uSheerOptOn) sharedU.uSheerOptOn.value = 0.0;
+      var shGlowBak = []; scene.traverse(function (o) { var m = o.isMesh ? o.material : null, U = m && !Array.isArray(m) && m.userData ? m.userData.pbrU : null; if (U && U.uSheerOptMode && U.uSheerOptMode.value > 0.5 && U.uBacklit) { shGlowBak.push([U.uBacklit, U.uBacklit.value]); U.uBacklit.value = 0.0; } });      // 빛 장부 E(문서 #1108 라): 속지 뒷빛(햇빛 등 세기 그대로 · 해가 창에 안 들어도 빛나던 것)이 반사 지도에 찍혀 방을 또 밝히던 것을 뺌 — 속지가 방에 뿜는 빛은 장부(light-core.js sheerRoom)가 하늘빛 등에 한 번만. 화면의 속지 모습(광학 합성)은 그대로
       renderer.shadowMap.needsUpdate = false;
       renderer.toneMapping = THREE.NoToneMapping;
       var isNite = !!(lastSyncArgs && lastSyncArgs.isNight);
@@ -293,6 +294,7 @@
       scene.environment = envRT.texture;
       if ('environmentIntensity' in scene) scene.environmentIntensity = lastExp.envInt;
       if (sharedU.uSheerOptOn) sharedU.uSheerOptOn.value = prevShOpt;
+      for (var sgi = shGlowBak.length - 1; sgi >= 0; sgi--) shGlowBak[sgi][0].value = shGlowBak[sgi][1];      // 빛 장부 E: 거꾸로 되돌림(한 재질을 두 물체가 쓸 때도 처음 값으로)
       renderer.toneMapping = prevTM;
       renderer.toneMappingExposure = prevExp;
       renderer.setClearColor(tmpClr, prevAlpha);
