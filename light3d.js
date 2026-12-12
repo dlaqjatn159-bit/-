@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261502';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261503';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -71,6 +71,7 @@
     //  고리는 방 장면의 불투명 MeshStandard/Physical 재질 모두(벽 · 바닥 · 가구 · 천 전용 재질 mat3d.js 겉지 · 롤 · 날개 포함) — 깊이 그림(bakeGTAO)과 같은 기준으로 비치는 재질(속지 · 유리 · 빛 판)은 뺌.
     //  진하기: 전에는 화면 곡선 · sRGB 뒤에 곱했음 → 빛 단계(선형)에서 같은 진하기로 보이게 2.2제곱(#275 '옅고 부드럽게' 사장님 판정 그대로). uRedamAOK = 0이면 곱하지 않음(반사 지도 · 속지 뒤 그림 · 멈춘 그림).
     var aoU = { uRedamAO: { value: null }, uRedamAOInv: { value: new THREE.Vector2(1, 1) }, uRedamAOK: { value: 0 }, uRedamNite: { value: new THREE.Vector4(0, 1, 1, 0) }, uRedamTint: { value: new THREE.Vector3(1, 1, 1) } };
+    aoU.uRedamAOS = { value: 1 };      // 빛 장부 9b-1(문서 #1113 한계 5): 구석 그늘을 화면보다 둘레 8%씩 넓혀 찍음 — 재질은 가운데 몫(1 ÷ 1.16)만 읽음(화면 가장자리 가구 그늘이 화면 밖 가구를 봄)
     // 빛 장부 밤(결정 #747 ② — 눈 단계, light-core.js nightEye): 화면 휘도 = 원뿔 몫(색 그대로) + 막대 몫(회색) — Ferwerda 1996 식 6. uRedamNite: x 어둠에 맞춘 정도(0이면 건너뜀 — 낮 · 방 불 켬) · y 원뿔 몫 · z 막대 몫(흰 달빛 벽의 밝기는 y + z × 막대 비로 그대로). 막대가 보는 밝기 = Larson 1997 식 13(화소 XYZ로 — 파란 것은 밝게 · 빨간 것은 어둡게 보이는 푸르킨예 쪽)
     //  막대 몫의 푸른 기운(uRedamTint = Hunt 1952 · Durand · Dorsey 2000 식 5 — '화면 RGB'로 준 값, 밝기 1로 맞춤)은 화면 곡선 뒤에 곱함(NITE_GLSL2): 곡선 앞에 곱하면 Neutral 곡선의 어두운 끝(가장 작은 색 칸을 빼는 꼴)이 색 차이를 몇 배로 키워 방이 짙은 파랑이 됨
     var NITE_GLSL = 'float nR = 0.0; if (uRedamNite.x > 0.001) { vec3 nC = gl_FragColor.rgb; float nX = dot(nC, vec3(0.4124, 0.3576, 0.1805)), nY = dot(nC, vec3(0.2126, 0.7152, 0.0722)), nZ = dot(nC, vec3(0.0193, 0.1192, 0.9505)); float nS = uRedamNite.z * max(nY * (1.33 * (1.0 + (nY + nZ) / max(nX, 1e-9)) - 1.68), 0.0); nR = uRedamNite.x * nS / max(uRedamNite.y * nY + nS, 1e-9); gl_FragColor.rgb = mix(nC, uRedamNite.y * nC + vec3(nS), uRedamNite.x); }', NITE_GLSL2 = 'gl_FragColor.rgb *= mix(vec3(1.0), uRedamTint, nR);';
@@ -83,20 +84,27 @@
       'float redamWinT() {', '  float T = 1.0;', '  for (int j = 0; j < 4; j++) {', '    if (float(j) >= uRedamWinN) break;',
       '    vec3 p = (uRedamWinM[j] * vec4(vRedamWP, 1.0)).xyz, d = uRedamWinD[j];', '    if (d.z > -1e-4 || p.z <= 0.0) continue;',
       '    vec2 q = p.xy - (p.z / d.z) * d.xy;', '    if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) continue;',
-      '    T *= texture2D(uRedamWinTex, vec2(q.x, (clamp(q.y, 0.03125, 0.96875) + float(j)) * 0.25)).r;', '  }', '  return T;', '}', ''].join('\n');
+      '    T *= texture2D(uRedamWinTex, vec2(q.x, (clamp(q.y, 0.03125, 0.96875) + float(j)) * 0.25)).r;', '  }', '  return T;', '}',
+      'uniform float uRedamSunTx;',      // 빛 장부 9b-1(문서 #1113 한계 3a): 해 그림자 흐림 폭 = 해 지름(0.53°) × 가리는 것까지 거리 — 가리는 것 = 해 쪽으로 처음 지나는 창(창 투과 지도의 커튼 면 — 창틀 · 창 가장자리 그림자). 흐림 반지름(칸) = ½ × 2 tan(0.265°) × 거리 ÷ 한 칸 크기. 창을 안 지나는 자리(그늘 안)는 옛 값
+      'float redamSunR(float r0) {', '  if (uRedamSunTx <= 0.0) return r0;', '  for (int j = 0; j < 4; j++) {', '    if (float(j) >= uRedamWinN) break;',
+      '    vec3 p = (uRedamWinM[j] * vec4(vRedamWP, 1.0)).xyz, d = uRedamWinD[j];', '    if (d.z > -1e-4 || p.z <= 0.0) continue;',
+      '    vec2 q = p.xy - (p.z / d.z) * d.xy;', '    if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) continue;',
+      '    return clamp(0.004625 * (-p.z / d.z) / uRedamSunTx, 0.6, 4.5);', '  }', '  return r0;', '}', ''].join('\n');
     function aoHook(m) {
       if (!m || !m.isMeshStandardMaterial || m.userData.rAO === m.onBeforeCompile || m.depthWrite === false || m.colorWrite === false || (m.transparent && m.opacity < 0.85)) return;
       var f0 = m.onBeforeCompile, key0 = m.customProgramCacheKey(), win = m.userData.matKind !== 'fabric' && !m.userData.redamCloth;      // 빛 장부 D3: 천 · 블라인드 자신(mat3d.js 천 재질 · room3d-curtain.js redamCloth 표시)은 창 투과 지도를 안 곱함 — 지도는 천을 지나간 빛이 닿는 곳에, 천 자신의 밝기는 장부 천 밝기 숫자로 묶을 F 몫
       m.onBeforeCompile = function (sh, r) {
         if (f0) f0.call(this, sh, r);
         sh.uniforms.uRedamAO = aoU.uRedamAO; sh.uniforms.uRedamAOInv = aoU.uRedamAOInv; sh.uniforms.uRedamAOK = aoU.uRedamAOK; sh.uniforms.uRedamNite = aoU.uRedamNite; sh.uniforms.uRedamTint = aoU.uRedamTint; if (win) { sh.uniforms.uRedamWinN = winU.uRedamWinN; sh.uniforms.uRedamWinM = winU.uRedamWinM; sh.uniforms.uRedamWinD = winU.uRedamWinD; sh.uniforms.uRedamWinTex = winU.uRedamWinTex; }      // 빛 장부 D3(천 재질은 빼고 — 아래 win)
-        sh.fragmentShader = 'uniform sampler2D uRedamAO;\nuniform vec2 uRedamAOInv;\nuniform float uRedamAOK;\nuniform vec4 uRedamNite;\nuniform vec3 uRedamTint;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', NITE_GLSL + '\n#include <tonemapping_fragment>\n' + NITE_GLSL2).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\tif (uRedamAOK > 0.002) reflectedLight.indirectDiffuse *= pow(mix(1.0, texture2D(uRedamAO, gl_FragCoord.xy * uRedamAOInv).r, uRedamAOK), 2.2);');
+        sh.uniforms.uRedamAOS = aoU.uRedamAOS; if (win) sh.uniforms.uRedamSunTx = sunTxU;      // 빛 장부 9b-1: 구석 그늘 둘레 넓혀 찍은 몫 · 해 그림자 거리 흐림
+        sh.fragmentShader = 'uniform sampler2D uRedamAO;\nuniform vec2 uRedamAOInv;\nuniform float uRedamAOK;\nuniform float uRedamAOS;\nuniform vec4 uRedamNite;\nuniform vec3 uRedamTint;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', NITE_GLSL + '\n#include <tonemapping_fragment>\n' + NITE_GLSL2).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\tif (uRedamAOK > 0.002) reflectedLight.indirectDiffuse *= pow(mix(1.0, texture2D(uRedamAO, (gl_FragCoord.xy * uRedamAOInv - 0.5) * uRedamAOS + 0.5).r, uRedamAOK), 2.2);');
         if (win) sh.vertexShader = 'varying vec3 vRedamWP;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\n\tvRedamWP = worldPosition.xyz;\n#else\n\tvRedamWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif');      // 빛 장부 D3: 방 자리(창 투과 지도용)
-        if (win) sh.fragmentShader = WIN_GLSL + sh.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('directionalLightShadow = directionalLightShadows[ i ];', 'directionalLightShadow = directionalLightShadows[ i ];\n\t\t#if UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= redamWinT();\n\t\t#endif'));      // 빛 장부 D3: 그림자 드리우는 등은 햇빛 등 하나(0번) — 커튼 면을 곧게 지나는 몫만큼
+        if (win) sh.fragmentShader = WIN_GLSL + sh.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('directionalLightShadow = directionalLightShadows[ i ];', 'directionalLightShadow = directionalLightShadows[ i ];\n\t\t#if UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= redamWinT();\n\t\tdirectionalLightShadow.shadowRadius = redamSunR(directionalLightShadow.shadowRadius);\n\t\t#endif'));      // 빛 장부 D3: 그림자 드리우는 등은 햇빛 등 하나(0번) — 커튼 면을 곧게 지나는 몫만큼
       };
       m.customProgramCacheKey = function () { return key0 + '|redamAO' + (win ? '|W' : ''); };
       m.userData.rAO = m.onBeforeCompile; m.needsUpdate = true;
     }
+    var sunTxU = { value: 0 };      // 빛 장부 9b-1: 해 그림자 지도 한 칸 크기(m) — 해 그림자 거리 흐림(redamSunR)
     function aoHookObj(o) { if (!o.isMesh) return; if (Array.isArray(o.material)) o.material.forEach(aoHook); else aoHook(o.material); }
 
     function ensureCube() {
@@ -199,6 +207,7 @@
         sunLight.shadow.camera.far = scFar;
         sunLight.shadow.camera.updateProjectionMatrix();
       }
+      sunTxU.value = 2 * sunLight.shadow.camera.right / shadowRes;      // 빛 장부 9b-1: 해 그림자 지도 한 칸 크기(m)
       ceilMainLight.position.set(0, H + 1.85, 0.8);
       ceilMainLight.target.position.set(-wn.x * 0.4, 0.55, -wn.z * 0.4);
       ceilMainLight.target.updateMatrixWorld();
@@ -415,6 +424,7 @@
             uPow: { value: 1.35 },
             uCamW: { value: new THREE.Matrix4() },      // #275: 카메라 → 방 자리(천장 높이를 알려고)
             uCeilY: { value: 2.3 },
+            uBoxMin: { value: new THREE.Vector3(-9, -9, -9) }, uBoxMax: { value: new THREE.Vector3(9, 9, 9) }, uBoxOn: { value: 0.0 },      // 빛 장부 9b-1: 방 상자(방 모서리 그늘을 방 모양으로)
             uCoveK: { value: 0.0 }
           },
           vertexShader: quadVS,
@@ -430,6 +440,15 @@
             'uniform mat4 uCamW;',
             'uniform float uCeilY;',
             'uniform float uCoveK;',
+            // 빛 장부 9b-1(문서 #1113 한계 5): 방 모서리 그늘은 방 모양(상자)으로 셈 — 화면 깊이 대신 방 자리에서 같은 꼴(8방향 · 3걸음 · 지평선 높이 × 떨어짐)이라 보는 자리가 바뀌어도 그대로(흔들림 없음). 벽 · 바닥 · 천장(상자 면 2.5 cm 안)은 화면 그늘에서 가리는 것으로 안 셈 — 가구 · 커튼 그늘만 화면 기준
+            'uniform vec3 uBoxMin;', 'uniform vec3 uBoxMax;', 'uniform float uBoxOn;',
+            'bool redamShell(vec3 w) { vec3 a = abs(w - uBoxMin), b = abs(w - uBoxMax); float m = min(min(min(a.x, a.y), a.z), min(min(b.x, b.y), b.z)); return m < 0.025; }',
+            'float redamBoxOcc(vec3 P, vec3 N) {', '  vec3 T1 = normalize(abs(N.y) < 0.9 ? cross(N, vec3(0.0, 1.0, 0.0)) : cross(N, vec3(1.0, 0.0, 0.0))), T2 = cross(N, T1);', '  float occ = 0.0;',
+            '  for (int i = 0; i < 8; i++) {', '    float a = (float(i) + 0.5) * 0.78539816;', '    vec3 D = cos(a) * T1 + sin(a) * T2, Dn = sign(D) * max(abs(D), vec3(1e-4));',
+            '    vec3 r3 = (mix(uBoxMin, uBoxMax, step(0.0, D)) - P) / Dn;', '    float r = max(min(r3.x, min(r3.y, r3.z)), 0.0), mh = 0.0;',
+            '    for (int s = 1; s <= 3; s++) {', '      float t = uRadius * (float(s) - 0.35) / 3.0;', '      if (t <= r) continue;',
+            '      float fall = 1.0 - t / uRadius;', '      mh = max(mh, clamp((sqrt(t * t - r * r) - uBias) / t, 0.0, 1.0) * fall * (1.25 - 0.25 * fall));', '    }',
+            '    occ += mh;', '  }', '  return occ / 8.0;', '}',
             'varying vec2 vUv;',
             'vec3 getVP(vec2 uv) {',
             '  float d = texture2D(uDepth, uv).r;',
@@ -462,6 +481,7 @@
             '      float sd = texture2D(uDepth, suv).r;',
             '      if (sd >= 0.99995) continue;',
             '      vec3 S = getVP(suv);',
+            '      if (uBoxOn > 0.5 && redamShell((uCamW * vec4(S, 1.0)).xyz)) continue;',      // 빛 장부 9b-1: 벽 · 바닥 · 천장은 방 모양 그늘(redamBoxOcc)이 셈
             '      vec3 diff = S - P;',
             '      float dist2 = dot(diff, diff);',
             '      if (dist2 < 0.0001 || dist2 > uRadius * uRadius * 1.45) continue;',
@@ -472,7 +492,9 @@
             '    }',
             '    occ += maxH;',
             '  }',
-            '  float ao = 1.0 - (occ / 8.0) * 1.45;',
+            '  float oc = occ / 8.0;',
+            '  if (uBoxOn > 0.5) { float ob = redamBoxOcc((uCamW * vec4(P, 1.0)).xyz, normalize(mat3(uCamW) * N)); oc = oc + ob - oc * ob; }',      // 빛 장부 9b-1: 방 모양 그늘 + 가구 그늘(겹치면 한 번만)
+            '  float ao = 1.0 - oc * 1.45;',
             '  ao = clamp(pow(clamp(ao, 0.0, 1.0), uPow), uMinAo, 1.0);',
             // #275: 간접등이 켜지면 천장에서 60 cm 안 띠는 그 빛이 밝히는 곳 — 그늘을 걷음(전에는 간접등 번짐을 그늘이 도로 덮음)
             '  float wy = (uCamW * vec4(P, 1.0)).y;',
@@ -642,7 +664,8 @@
 
     function bakeGTAO(ctx, highQuality, fast) {      // #284 fast: 움직이는 중 — 번짐 한 번
       var t0 = performance.now();
-      var cam = ctx.cam;
+      var cam = ctx.cam, GB = 0.08;      // 빛 장부 9b-1(문서 #1113 한계 5): 둘레 8%씩 넓힌 같은 자리 사진기로 깊이 · 그늘을 찍음(그늘 그림 크기는 그대로) — 화면 가장자리 가구 그늘이 화면 밖을 봄
+      if (cam.isPerspectiveCamera && !(cam.view && cam.view.enabled)) { var wc = gtao.wide || (gtao.wide = new THREE.PerspectiveCamera()); wc.position.copy(cam.position); wc.quaternion.copy(cam.quaternion); wc.near = cam.near; wc.far = cam.far; wc.aspect = cam.aspect; wc.zoom = cam.zoom; wc.fov = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * (1 + 2 * GB)) * 180 / Math.PI; wc.updateProjectionMatrix(); wc.updateMatrixWorld(true); cam = wc; aoU.uRedamAOS.value = 1 / (1 + 2 * GB); } else aoU.uRedamAOS.value = 1;
       renderer.getDrawingBufferSize(gtao.dbSize);
       var dbW = Math.max(1, ctx.width || gtao.dbSize.x), dbH = Math.max(1, ctx.height || gtao.dbSize.y);
       var scale = highQuality ? 0.55 : (IS_TABLET ? 0.50 : 0.55);
@@ -716,6 +739,7 @@
       gtao.aoMat.uniforms.uCamW.value.copy(cam.matrixWorld);
       gtao.aoMat.uniforms.uCeilY.value = gtao.ceilY;
       gtao.aoMat.uniforms.uCoveK.value = gtao.coveK;
+      var bx = gtao.box; gtao.aoMat.uniforms.uBoxOn.value = bx ? 1 : 0; if (bx) { gtao.aoMat.uniforms.uBoxMin.value.set(-bx.w / 2, 0, -bx.d / 2); gtao.aoMat.uniforms.uBoxMax.value.set(bx.w / 2, gtao.ceilY, bx.d / 2); }      // 빛 장부 9b-1: 방 상자(바닥 0 · 천장 ceilY)
       gtao.quadMesh.material = gtao.aoMat;
       renderer.setRenderTarget(gtao.aoRT);
       renderer.render(gtao.quadScene, gtao.quadCam);
@@ -763,6 +787,7 @@
       var cam = ctx.cam;
       if (ctx.ceilY != null) gtao.ceilY = +ctx.ceilY;      // #275
       gtao.coveK = cl(+ctx.coveK || 0, 0, 1);
+      gtao.box = ctx.roomW > 0 && ctx.roomD > 0 ? { w: +ctx.roomW, d: +ctx.roomD } : null;      // 빛 장부 9b-1: 방 모양 구석 그늘
       var sig = [
         gtao.ceilY.toFixed(2), gtao.coveK.toFixed(2),
         cam.position.x.toFixed(3), cam.position.y.toFixed(3), cam.position.z.toFixed(3),
