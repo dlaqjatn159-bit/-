@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261491';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261492';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // mat3d.js — 입체 방 통합 실내 재질 공장 (425번 · 문서 #1014 1단계)
 //  천(겉지·속지·롤·콤비·우드·알루) · 벽/천장 · 바닥 · 가구/가전 · 건축 부자재 5종을 종류별 한 곳에서 생성한다.
 //  천 재질은 MeshPhysicalMaterial 표준 sheen(원단 실측 MEASURED / f.optics 연동) + ΔE≈0 선형 밉맵 타일 + 418번 속지 광학 투과를 통합한다.
@@ -189,22 +189,20 @@
       else if (/트리플|벨벳|쉬폰/.test(nm)) glossLevel = 'semi';
     }
     var isGap = cat === 'sheer' && (tex === 'cozy' || tex === 'natural' || matType === 'linen' || matType === 'otherweave' || /포아25|린넨|슬럽|마직|망사/.test(String(f.fullName || f.name || '')));
-    var evM = { light: { op: 0.25, bl: 0, bk: 0.62 }, medium: { op: 0.44, bl: 1, bk: 0.72 }, day: { op: 0.64, bl: 2, bk: 0.85 }, heavy: { op: 0.80, bl: 3, bk: 0.72 } };
-    var gpM = { light: { op: 0.34, bl: 0, bk: 0.76, gr: 0.38 }, medium: { op: 0.60, bl: 1, bk: 0.76, gr: 0.25 }, day: { op: 0.76, bl: 2, bk: 0.80, gr: 0.20 }, heavy: { op: 0.78, bl: 2, bk: 0.72, gr: 0.22 } };
+    var SR = global.RedamLight.fabric.tab.sheer, evM = { light: SR[0].ev, medium: SR[1].ev, day: SR[2].ev, heavy: SR[3].ev };      // 빛 장부 D1: 원단표 하나(light-core.js FAB)에서 — 값 그대로
+    var gpM = { light: SR[0].gp, medium: SR[1].gp, day: SR[2].gp, heavy: SR[3].gp };      // 빛 장부 D1: 원단표 하나에서 — 값 그대로
     var lm = 'backlit', op = 1.0, bk = 0.20, blv = 0, gapR = 0.0;
     if (cat === 'sheer') {
       var sm = isGap ? (gpM[density] || gpM.medium) : (evM[density] || evM.medium);
       lm = isGap ? 'sheerGap' : 'sheerEven'; op = sm.op; blv = sm.bl; bk = sm.bk; gapR = sm.gr || 0;
     } else if (cat === 'drape') {
       if (blackout === 'full') { lm = 'blackout'; bk = 0.0; }      // 445번: 완전암막 겉커튼은 천으로 빛 투과·뒷빛 0
-      else if (blackout === 'life' || blackout === 'semi') bk = 0.14;
-      else if (blackout === 'mid') bk = 0.21;
-      else bk = 0.27;
+      else bk = (global.RedamLight.fabric.tab.drape[blackout === 'semi' ? 'life' : blackout] || global.RedamLight.fabric.tab.drape.none).bk;      // 빛 장부 D1: 원단표 하나에서 — 값 그대로(생활 · semi 0.14 · 반쯤 0.21 · 그 밖 0.27)
     } else if (cat === 'combi') { lm = 'combiBand'; bk = blackout === 'full' || blindLight === 'full' ? 0.02 : 0.16; }
     else if (cat === 'roll') {
       if (blindLight === 'see') { lm = 'sheerGap'; op = 0.72; bk = 0.62; blv = 0; gapR = 0.24; }
       else if (blackout === 'full' || blindLight === 'full') { lm = 'blackout'; bk = 0.0; }      // 445번: 완전암막 롤스크린도 천으로 빛 투과·뒷빛 0
-      else bk = 0.18;
+      else bk = global.RedamLight.fabric.tab.blind.roll.bk;      // 빛 장부 D1: 원단표 하나에서 — 값 그대로 0.18
     } else if (cat === 'wood' || cat === 'alu') { lm = 'slat'; bk = 0.0; }
 
     var cBandMm = Array.isArray(f.bandMm) && f.bandMm.length === 2 ? [Number(f.bandMm[0]), Number(f.bandMm[1])] : Array.isArray(f.band) && f.band.length === 2 ? [Number(f.band[0]) * 1000, Number(f.band[1]) * 1000] : [75, 50];

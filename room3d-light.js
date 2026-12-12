@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261491';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261492';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-light.js — 입체 방 빛 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 빛 함수 89개(해 · 하늘 · 날씨 · 천장등 · 간접등 · 가로등 · 블라인드 빛 · 빛 조절 줄)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -128,14 +128,14 @@
     try { q = ltPassC(k); } finally { R3E.C.open = o; R3E.C.sopen = so; }
     return q > 0.001 ? clamp(p / q, 0, 1) : p;
   }
-  function ltPassC(k) {      // 300번 · 393번: 커튼 경계점 기준 연속 구간 적분 — 커튼을 1 mm만 움직여도 방 밝기가 계단 없이 매끄럽게 변함
+  function ltPassC(k, dir) {      // 빛 장부 D1: dir이면 햇빛이 천을 곧게 지나는 몫(해 그림자 지도와 같은 값 — 속지 1 − blk, 겉지 0, 새는 빛 없음)      // 300번 · 393번: 커튼 경계점 기준 연속 구간 적분 — 커튼을 1 mm만 움직여도 방 밝기가 계단 없이 매끄럽게 변함
     var tot = 0, sum = 0, lk = 0;
     var hasS = k === 'double' || k === 'sheer', hasD = k === 'double' || k === 'drape';
     groups().forEach(function (gr, gi) {
       var c = R3E.CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), x0 = c.cx - vw / 2, x1 = c.cx + vw / 2, one = c.one, od = c.openDir;
       var sd = Math.min(c.sdw, one ? vw : vw / 2), dw = Math.min(c.dw, one ? vw : vw / 2), part = R3E.C.sopen > 0.001;
       var spanRef = one ? vw : vw / 2;
-      var Ts = Math.pow(R3E.LTST[lvOf(gi)], Math.min(3, spanRef / Math.max(0.01, sd))), Td = Math.pow(ltDT(gi), Math.min(3, spanRef / Math.max(0.01, dw)));      // 걷혀서 모이면 천이 겹쳐 덜 지난다
+      var Ts = Math.pow(dir ? 1 - window.RedamLight.fabric.tab.sheer[lvOf(gi)].blk : R3E.LTST[lvOf(gi)], Math.min(3, spanRef / Math.max(0.01, sd))), Td = dir ? 0 : Math.pow(ltDT(gi), Math.min(3, spanRef / Math.max(0.01, dw)));      // 걷혀서 모이면 천이 겹쳐 덜 지난다
       var cuts = [x0, x1];
       if (one) {      // 396번: 한 장 커튼(왼쪽 · 오른쪽 모으기) 경계점
         if (hasS && part) cuts.push(od === 'left' ? x0 + sd : x1 - sd);
@@ -161,7 +161,7 @@
         lk = Math.max(lk, 0.01 + 0.035 * sm(0.005, 0.15, c.botY < 0.3 ? c.botY : 0.05) + 0.01 * (2 - sm(0.03, 0.45, c.ml || 0) - sm(0.03, 0.45, c.mr || 0)));      // 새는 빛 — 밑단을 띄울수록 · 창 옆으로 덜 덮을수록 더
       });
     });
-    return tot ? clamp(sum / tot + (lk || R3E.LTLEAK), 0, 1) : 1;
+    return tot ? clamp(sum / tot + (dir ? 0 : (lk || R3E.LTLEAK)), 0, 1) : 1;
   }
   // 403·425번: 단일 HDR 물리 패스(Layer 0 통합) + 다중 벽/창/간접등 셰이더 유니폼 동기화(옛 2패스 ltMat/ltU 제거)
   function ltCloth(k) {      // 빛 장부 A(결정 #747 ①): 천 성질 '지금 값'을 장부에 담으려고 모으기만 함(그림에는 안 쓰임) — 이 파일 표(속지 LTST · 겉지 LTD · 블라인드 LTBR → ltFaceB)와 mat3d.js 천 재질 값(뒷빛 bk · 비침 op)을 합치지 않고 나란히(합치기는 D · E · F). 첫 벌 · 첫 창만(창마다 장부는 D)
@@ -170,6 +170,18 @@
       return { kind: k || null, sheerT: R3E.LTST[lvNow()], drapeT: ltDT(0), leak: R3E.LTLEAK, blindT: k === 'blind' ? ltFaceB().low : null,
         sheerBk: st ? mv(st.sh, false) : null, sheerOp: st ? mv(st.sh, true) : null, drapeBk: st && st.l ? mv(st.l.m, false) : null, drapeOp: st && st.l ? mv(st.l.m, true) : null, blindBk: bl ? mv(bl.m, false) : null };
     } catch (e) { return null; }
+  }
+  // 빛 장부 D1(문서 #1113 새로 찾은 2): 여러 번 튄 햇빛을 장부가 셀 재료 — 식은 light-core.js bounceSun
+  function ltY(hex, d) { if (!hex) return d; var L = R3E.lab(hex).L; return L > 8 ? Math.pow((L + 16) / 116, 3) : L / 903.3; }      // 측색 L → 반사율(CIE 15 — 값 조사 4절)
+  function ltDirT(k) {      // 창으로 든 햇빛이 천 · 블라인드를 곧게 지나는 몫 — 해 그림자 지도가 지금 지나게 하는 것과 같게(겉지 · 롤 · 콤비 판은 막음, 속지는 1 − blk, 날개는 날개 사이)
+    if (!k) return 1;
+    if (k === 'blind') { var fb = ltFaceB(); return clamp(R3E.C.open + (1 - R3E.C.open) * (fb.slat ? ltSlat(ltSlatPh(), fb.kn).dir : 0), 0, 1); }
+    return ltPassC(k, true);
+  }
+  function ltBounce(k, sq) {      // { A 방 겉넓이 · Ag 유리 넓이 · rf 바닥 반사율 · rm 평균 반사율(천장 = 벽 색 · 유리 0.1) · cosI 해가 창에 닿는 각 · dirT 곧게 지나는 몫 }
+    var W = R3E.R.W, D = R3E.R.D, H = R3E.R.H, Ag = R3E.WINS.reduce(function (t, w) { return t + w.w * Math.max(0, w.top - w.sill); }, 0), A = 2 * (W * D + W * H + D * H);
+    var rW = ltY(surfHex('wall'), 0.8), rF = ltY(surfHex('floor'), 0.4), Aw = Math.max(0, 2 * (W + D) * H - Ag);
+    return { A: A, Ag: Ag, rf: rF, rm: (rF * W * D + rW * W * D + rW * Aw + 0.1 * Ag) / A, cosI: Math.max(0, Math.cos(sq.el) * Math.cos(sq.yaw)), dirT: ltDirT(k) };
   }
   function ltLay(o) { o.traverse(function (x) { if (x.layers.mask === 16) x.layers.set(0); }); }
   function ltAll() {
@@ -188,7 +200,7 @@
       wallHex: surfHex('wall'), floorHex: surfHex('floor'), isNight: isNight, wxv: R3E.LT.wxv, sheerDiff: sheerDiff,
       out: R3E.LT.out, pass: (R3E.LT.pv != null ? R3E.LT.pv : 0.8), onv: onvL, covev: covevL, brv: brvL, kelvin: kv,
       sunCol: sCol, skyEl: sunSky()[1], wxSun: wxSunF(R3E.LT.wxv), sunMul: /* 456번(결정 #746): 멈춘 그림(qf)도 창 방향을 따름 — 전에는 늘 100%라 북향 그림에도 정면 햇빛 */ R3E.GLS.k * R3E.SUNK.k * sq.p * outOcc /* 455번: 해가 창에 안 들면(북 · 서향 오전 등) 그림자 드리우는 햇빛 등도 0 — 전에는 35%가 남아 바닥 · 벽에 햇빛 자국 */,
-      sunDir: R3E.SUN.d, winNormal: R3E.WALLS[sq.wall] ? R3E.WALLS[sq.wall].n : null, nlPow: nlPow, nlCol: R3E.NLC, sunIn: sq.p, sunOcc: outOcc, cloth: ltCloth(k) /* 빛 장부 A: 장부에 담을 해 드는 몫 · 건물 가림 · 천 성질 '지금 값'(그림에는 안 쓰임) */,
+      sunDir: R3E.SUN.d, winNormal: R3E.WALLS[sq.wall] ? R3E.WALLS[sq.wall].n : null, nlPow: nlPow, nlCol: R3E.NLC, sunIn: sq.p, sunOcc: outOcc, bounce: ltBounce(k, sq) /* 빛 장부 D1: 여러 번 튄 햇빛 재료 */, cloth: ltCloth(k) /* 빛 장부 A: 장부에 담을 해 드는 몫 · 건물 가림 · 천 성질 '지금 값'(그림에는 안 쓰임) */,
       W: R3E.R.W, D: R3E.R.D, H: R3E.R.H, forceEnv: !!R3E.LT.snap || !!R3E.QUICK,
       winA: R3E.WINS.reduce(function (t, w) { return t + w.w * Math.max(0, w.top - w.sill); }, 0),      // 눈의 적응(결정 #697 · 정리 빛 핵심): 유리 넓이(m²)
       still: !!R3E.QUICK      // 멈춘 그림(최종 제안 · 상담 마무리) 표시만 — 빛 장부 H부터 멈춘 그림도 모두 실시간과 같은 장부 · 눈 식(옛 고정 노출 걷음)

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261491';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261492';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-curtain.js — 입체 방 커튼과 블라인드 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 커튼과 블라인드 함수 87개(겉커튼 주름 · 속커튼 비침 · 블라인드 살 · 콤비 · 레일 · 열고 닫기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -1382,7 +1382,7 @@
   }
   function paintSheer() {
     var k = roomReady() ? kindNow() : null, hasSh = k === 'double' || k === 'sheer', dl = lvNow(), gs = groups();
-    var shBlkTab = [0.68, 0.85, 1.0, 1.0];      // 434번: 속지 비침 4단계별 바닥 직사광선 차광률(많이 비침 68% · 은은 85% · 낮 가림·중지 100%)
+    var shBlkTab = window.RedamLight.fabric.blk();      // 빛 장부 D1: 원단표 하나(FAB sheer blk)에서, 값 그대로 [0.68, 0.85, 1.0, 1.0]      // 434번: 속지 비침 4단계별 바닥 직사광선 차광률(많이 비침 68% · 은은 85% · 낮 가림·중지 100%)
     gs.forEach(function (gr, gi) {      // 속커튼 덮개 — 폭마다 덮는 정도. 걷혀서 모이면 천이 겹쳐 덜 비친다(19판)
       var st = R3E.POOL['c' + gi]; if (!st || !st.live) return;
       if (st.shDep && st.shDep.userData.uShBlock) { var nb = shBlkTab[lvOf(gi)] != null ? shBlkTab[lvOf(gi)] : 0.85; if (st.shDep.userData.uShBlock.value !== nb) { st.shDep.userData.uShBlock.value = nb; R3E.PBR_OPT.markShadowDirty(); } }

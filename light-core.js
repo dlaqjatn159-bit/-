@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261491';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261492';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light-core.js — 빛 핵심 (문서 #1021 코드 정리 2단계 · 문서 #1030 · AI 할 일 #274)
 //  빛 색(색온도 → 색)과 밝기 맞춤(노출), 창으로 든 빛의 양(빛 장부 — 빛 장부 A · 결정 #747 ①)을 이 한 곳에서만 정합니다.
 //  입체 방(light3d.js)과 최종 제안 '밤에는' 그림(ticket.js)은 공식을 따로 갖지 않고 window.RedamLight를 부릅니다(새 공식 금지 — 문서 #1021 '다시 누더기가 안 되게').
@@ -97,26 +97,64 @@
     return { roomExp: 1.04, outExp: 1.00, envInt: 1.18 };
   }
 
+  // 원단표 하나(빛 장부 D1 · 문서 #1113 한계 6 · 값 출처 Claude outputs/노트상세/빛장부_값_1212.md 1-3절) — 천이 빛을 지나게 하는 값은 이 표 한 곳에서만(room3d.js LTD · LTST · LTBR · room3d-curtain.js 속지 그림자 · mat3d.js 천 그림 값이 이 표를 읽음).
+  //  T: 전체 투과(① + ②, 정면) — [밝은 색, 짙은 색]이면 그 사이는 색 밝기대로(room3d-light.js ltRate · ltBRate). 앱 값 그대로(가림률 LTD · LTBR = 1 − T).
+  //  d: ① 곧게-곧게(정면 — 실 사이 구멍으로 꺾이지 않고 지나는 몫, 대략 개방률, 색과 무관). ② 곧게-퍼짐 = T − d. **임시(FAB.temp)** — 자료 범위의 가운데 값, 실측 · 원단 회사 EN 14501 자료(τv,n-n · τv,n-dif)가 오면 이 칸만 바꿈. 지금은 그림에 안 쓰임(창 투과 지도 D3가 씀).
+  //  blk: 지금 해 그림자 지도가 속지에서 막는 몫(434번 그대로 — 창 투과 지도(D3)가 들어오면 1 − d로 바뀜). ev · gp · bk: 천 그림 값(mat3d.js 뒷빛 · 비침 — 천 밝기 숫자 하나로 묶는 것은 F).
+  var FAB = {
+    temp: true,      // d(①) 칸이 임시 값이라는 표시
+    drape: { none: { T: [0.70, 0.45], d: 0.055, bk: 0.27 }, mid: { T: [0.58, 0.28], d: 0.025, bk: 0.21 }, life: { T: [0.45, 0.12], d: 0.005, bk: 0.14 }, full: { T: [0, 0], d: 0, bk: 0.0 } },      // 겉지: 빛이 들어옴 · 반쯤 가림 · 생활 암막 · 완전 암막
+    sheer: [      // 속지 비침 넷(많이 비침 · 2단 · 3단 · 중지 = mat3d.js light · medium · day · heavy)
+      { T: 0.93, d: 0.425, blk: 0.68, ev: { op: 0.25, bl: 0, bk: 0.62 }, gp: { op: 0.34, bl: 0, bk: 0.76, gr: 0.38 } },
+      { T: 0.85, d: 0.275, blk: 0.85, ev: { op: 0.44, bl: 1, bk: 0.72 }, gp: { op: 0.60, bl: 1, bk: 0.76, gr: 0.25 } },
+      { T: 0.75, d: 0.15, blk: 1.0, ev: { op: 0.64, bl: 2, bk: 0.85 }, gp: { op: 0.76, bl: 2, bk: 0.80, gr: 0.20 } },
+      { T: 0.5, d: 0.055, blk: 1.0, ev: { op: 0.80, bl: 3, bk: 0.72 }, gp: { op: 0.78, bl: 2, bk: 0.72, gr: 0.22 } }
+    ],
+    blind: { roll: { T: [0.40, 0.07], d: 0.03, bk: 0.18 }, solid: { T: [0.20, 0.03], d: 0.01 }, sheer: { T: [0.65, 0.45], d: 0.35 } }      // 롤 · 콤비 막힌 띠 · 콤비 비치는 띠(우드 · 알루미늄은 날개 기하)
+  };
+  function fabBlock(q) { return [+(1 - q.T[0]).toFixed(4), +(1 - q.T[1]).toFixed(4)]; }      // 투과 → 가림률(room3d.js LTD · LTBR 꼴)
+  var FABRIC = {
+    tab: FAB,
+    ltd: function () { var o = {}; for (var k in FAB.drape) o[k] = fabBlock(FAB.drape[k]); return o; },      // room3d.js LTD
+    ltst: function () { return FAB.sheer.map(function (q) { return q.T; }); },      // room3d.js LTST
+    ltbr: function () { return { roll: fabBlock(FAB.blind.roll), solid: fabBlock(FAB.blind.solid), sheer: fabBlock(FAB.blind.sheer) }; },      // room3d.js LTBR
+    blk: function () { return FAB.sheer.map(function (q) { return q.blk; }); }      // room3d-curtain.js 속지 그림자
+  };
+
+  // 여러 번 튄 햇빛(빛 장부 D1 · 문서 #1113 새로 찾은 2 · 문서 #1108 다 '햇빛 자국이 방을 밝힘') — 분할 광속식의 '첫 반사 그대로' 꼴(값 조사 0절 2 — 적분구 식은 바닥이 짙은 방에서 1.6~2.2배 큼)
+  //  방에 든 햇빛 Φ = 곧은 햇빛(햇빛 등 세기) × 유리 넓이 × cos(창에 닿는 각) × 천을 곧게 지나는 몫(b.dirT — 해 그림자 지도가 지나게 하는 것과 같은 값)
+  //  첫 되비침 F = 바닥 반사율 × Φ ÷ 방 겉넓이 → 여러 번 튄 고른 빛 = F ÷ (1 − 평균 반사율)
+  //  겹쳐 세기 빼기: 반사 지도(light3d.js updateBounceEnv — 방 가운데에서 해 · 하늘빛 등을 켠 채 6면을 찍어 모든 재질에 envInt배로 곱함)에 바닥 햇빛 자국의 첫 되비침 F가 이미 e배로 들어 있고,
+  //   하늘빛 등에 더한 몫 X도 다음 반사 지도에 평균 반사율 × e배로 다시 찍힘 → X + e·F + e·ρ̄·X = F ÷ (1 − ρ̄) 를 풀어 X = (F ÷ (1 − ρ̄) − e·F) ÷ (1 + e·ρ̄)  (e = 반사 지도 세기 envInt)
+  //  b: room3d-light.js ltBounce { A 방 겉넓이 m² · Ag 유리 넓이 m² · rf 바닥 반사율 · rm 평균 반사율 · cosI · dirT }
+  function bounceSun(b, sun, e) {
+    if (!b || !(b.A > 0) || !(sun > 0)) return 0;
+    var rm = cl(b.rm, 0, 0.9), F = cl(b.rf, 0, 1) * sun * Math.max(0, b.Ag) * cl(b.cosI, 0, 1) * cl(b.dirT, 0, 1) / b.A;
+    return Math.max(0, (F / (1 - rm) - e * F) / (1 + e * rm));
+  }
+
   // 빛 장부(빛 장부 A · 결정 #747 ① · 문서 #1108 '세울 틀'): 창으로 든 빛의 양을 한 벌로 셈 — 입체 방의 햇빛 등 · 하늘빛 등 · 눈 맞춤은 이 장부만 읽음(light3d.js syncLights).
   //  세 칸: 유리에 닿은 빛(glass) → 천 성질(cloth) → 방에 든 빛(room). 멈춘 그림(최종 제안 · 상담 마무리)도 같은 식 — still은 표시만(빛 장부 H).
   //  이번(A)은 light3d.js에 있던 식을 숫자 하나 다르지 않게 옮겨 담기만 함(화면 그대로) — 값을 바로잡는 것은 뒤 번호(C 눈 맞춤 · D 천 · F 천 밝기 · G 날씨).
   //  단위: 칸은 조도(lx — 해 · 하늘 · 방에 든 빛) · 휘도(cd/m² — 천 · 창 면) 자리지만 값은 아직 앱 단위(햇빛 등 · 하늘빛 등 세기).
   //   toLx · toCd = 앱 단위 → lx · cd/m² 환산 칸(지금 1 — 값 출처 표가 오면 채움). 날씨는 아직 해(wxSun) · 하늘(wxSky) 두 곳 — 한 표로 묶는 것은 G.
-  //  p: syncLights 값 그대로 { isNight, out, wxv, wxSun, sunMul, sunIn, sunOcc, pass, sheerDiff, still, nlPow, cloth }
+  //  p: syncLights 값 그대로 { isNight, out, wxv, wxSun, sunMul, sunIn, sunOcc, pass, sheerDiff, still, nlPow, cloth, bounce(빛 장부 D1), skyEl }
   function ledger(p) {
     var night = !!p.isNight, outK = cl(p.out, 0.15, 1.0), nl = p.nlPow || 0;
     var wxSun = p.wxSun != null ? p.wxSun : 1.0, wxSky = p.wxv <= 1 ? 1 - 0.18 * p.wxv : 0.82 - 0.24 * (p.wxv - 1);      // 날씨 배수: 해(맑음 1 → 흐림 0, room3d-light.js wxSunF) · 하늘(맑음 1 → 흐림 0.58)
     var pass = cl(p.pass != null ? p.pass : 0.8, 0.0, 1.0), sd = p.sheerDiff || 0, sunMul = cl(p.sunMul != null ? p.sunMul : 1.0, 0.0, 1.2);
-    var sunG = 2.35 * wxSun * outK, skyG = 0.70 * outK * wxSky;      // 유리 바깥 해 · 하늘(앱 단위, 456번 · 440번 식) — outK: 바깥 밝기(해 높이 · 날씨, 받침 0.15)
+    var sunG = 2.35 * wxSun * outK, skyG = 0.70 * outK * wxSky;
+    var bnc = night ? 0 : bounceSun(p.bounce, sunG * sunMul, exposureTable({ isNight: night, isCloudy: p.wxv >= 1.1, skyEl: p.skyEl }).envInt);      // 빛 장부 D1: 여러 번 튄 햇빛(방 전체에 고른 빛 — 하늘빛 등에 더함). 반사 지도에 든 몫은 뺌(bounceSun)      // 유리 바깥 해 · 하늘(앱 단위, 456번 · 440번 식) — outK: 바깥 밝기(해 높이 · 날씨, 받침 0.15)
     return {
       toLx: 1, toCd: 1, still: !!p.still, night: night,      // still: 멈춘 그림 표시만(빛 장부 H — 식은 실시간과 같음)
       glass: { sun: night ? 0 : sunG, sky: night ? 0 : skyG, outK: outK, wxSun: wxSun, wxSky: wxSky, sunIn: p.sunIn != null ? p.sunIn : null, sunOcc: p.sunOcc != null ? p.sunOcc : null, street: night ? nl : 0 },      // 유리에 닿은 빛: 해 조도 · 하늘 조도(lx 자리) · 해가 창에 드는 몫(sunIn) · 맞은편 건물 가림(sunOcc) · 밤 창밖 불빛
       cloth: { pass: pass, sheerDiff: sd, now: p.cloth || null },      // 천 성질: 하늘빛이 천을 지나는 몫(pass) · 속지가 퍼뜨린 햇빛(sheerDiff) · 천 표 '지금 값'(room3d-light.js ltCloth — 두 곳 값을 합치지 않고 나란히)
       room: {      // 방에 든 빛(lx 자리)
         sun: night ? 0 : sunG * sunMul,      // 곧은 햇빛(햇빛 등) — sunMul = 짓기 움직임 × 해가 창에 드는 몫 × 건물 가림(room3d-light.js)
-        sky: night ? 0 : (0.70 * pass + sd) * outK * wxSky,      // 퍼진 빛(하늘빛 등) = 천을 지난 하늘빛 + 속지가 퍼뜨린 햇빛 — 빛 장부 H: 멈춘 그림 옛 식(0.34 + 0.36 × 통과, 0.34가 늘 남음)을 걷음
+        sky: night ? 0 : (0.70 * pass + sd) * outK * wxSky + bnc,      // 빛 장부 D1: + 여러 번 튄 햇빛(bnc)      // 퍼진 빛(하늘빛 등) = 천을 지난 하늘빛 + 속지가 퍼뜨린 햇빛 — 빛 장부 H: 멈춘 그림 옛 식(0.34 + 0.36 × 통과, 0.34가 늘 남음)을 걷음
         skyEye: night ? 0 : skyG + sd * outK * wxSky,      // 빛 장부 C(결정 #749): 눈 맞춤이 세는 퍼진 빛 = 다 걷었을 때 하늘빛(440번) + 속지가 퍼뜨린 햇빛(sky 칸과 같은 몫 — 그림이 방 전체에 퍼뜨림). 하늘빛을 천을 지난 값(sky)으로 바꾸는 것은 천이 방에 뿜는 빛을 장부가 셀 때(F) — 지금 바꾸면 겉지 · 롤 · 진한 속지를 친 쪽이 더 밝아 보임(설계 시험)
-        sunEye: 0,      // 빛 장부 C: 눈 맞춤이 세는 햇빛 = 방 전체로 퍼져 그려지는 햇빛 몫 — 지금 그림은 곧은 햇빛을 바닥 · 벽 자국으로만 그리므로 0(전에는 햇빛 등 그대로를 세어 해 드는 방이 해 안 드는 방보다 어둡게 보였음 — 문서 #1108 가 · 다). 여러 번 튄 햇빛(D, 분할 광속식)이 그림과 함께 채움
+        bounce: bnc,      // 빛 장부 D1: 여러 번 튄 햇빛(sky · sunEye에 이미 들어 있음 — 따로 더하지 말 것, 시험 · 대조용)
+        sunEye: bnc,      // 빛 장부 D1: 눈이 세는 햇빛 = 여러 번 튄 햇빛(하늘빛 등에 더한 것과 같은 숫자 — C가 정한 자리, 무게는 눈 상수 sunW 0.3 그대로). 빛 장부 C 때 설명: 눈 맞춤이 세는 햇빛 = 방 전체로 퍼져 그려지는 햇빛 몫 — 지금 그림은 곧은 햇빛을 바닥 · 벽 자국으로만 그리므로 0(전에는 햇빛 등 그대로를 세어 해 드는 방이 해 안 드는 방보다 어둡게 보였음 — 문서 #1108 가 · 다). 여러 번 튄 햇빛(D, 분할 광속식)이 그림과 함께 채움
         street: night && nl > 0.01 ? 0.78 * nl : 0,      // 밤: 창밖 불빛이 햇빛 등 자리로
         streetSky: night ? nl * 0.11 : 0      // 밤: 같은 불빛이 하늘빛 등에 보태는 몫
       }
@@ -130,6 +168,7 @@
     lampLevels: lampLevels,
     eyeExposure: eyeExposure,
     ledger: ledger,      // 빛 장부(빛 장부 A)
+    fabric: FABRIC,      // 원단표 하나(빛 장부 D1)
     std: STD      // 밝기 기준 값(시험 도구가 후보를 바꿔 끼워 잼)
   };
 })(typeof window !== 'undefined' ? window : globalThis);
