@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261500';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261501';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -407,6 +407,7 @@
 .r3d .nlp .nlr { display: flex; align-items: center; }
 .r3d .nlp .nlt { width: 72px; flex: none; font-size: 14px; color: var(--muted); white-space: nowrap; }
 .r3d .nlp .nlt.r { text-align: right; }
+.r3d .nlp .nlcb { flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px 0 8px; }      /* 빛 장부 밤(결정 #712 ④): 가로등 빛 색 셋 */
 .r3d .ltx[data-ltx="nla"], .r3d .ltx[data-ltx="nlg"], .r3d .ltx[data-ltx="nly"] { width: 200px; --c: #dfe6f5; }      /* 손잡이 가운데 점도 차가운 밤빛 */
 .r3d .ltx[data-ltx="nla"] .tr, .r3d .ltx[data-ltx="nly"] .tr { background: linear-gradient(90deg, #8d97ab 0%, #d9dde6 50%, #8d97ab 100%); }      /* 가로등 높이 · 좌우 — 가운데(곧게)가 밝고 양 끝이 짙게 */
 .r3d .ltx[data-ltx="nlg"] .tr { background: linear-gradient(90deg, #2b3040 0%, #7c8597 45%, #dfe6f5 100%); }      /* 가로등 세기 — 약하게(어둠) ↔ 세게(차가운 밝은 빛) */
@@ -492,6 +493,7 @@
     + '<div class="nlr"><span class="nlt">왼쪽에서</span><div class="ltx" id="r3d-nly" data-ltx="nly" role="slider" tabindex="0" aria-label="가로등 좌우 방향" aria-valuemin="-55" aria-valuemax="55" aria-valuenow="0"><i class="tr"></i><i class="tk"></i><i class="th"></i></div><span class="nlt r">오른쪽에서</span></div>'
     + '<div class="nlr"><span class="nlt">아래에서</span><div class="ltx" id="r3d-nla" data-ltx="nla" role="slider" tabindex="0" aria-label="가로등 빛 높이" aria-valuemin="-20" aria-valuemax="25" aria-valuenow="9"><i class="tr"></i><i class="th"></i></div><span class="nlt r">위에서</span></div>'
     + '<div class="nlr"><span class="nlt">약하게</span><div class="ltx" id="r3d-nlg" data-ltx="nlg" role="slider" tabindex="0" aria-label="가로등 빛 세기" aria-valuemin="30" aria-valuemax="170" aria-valuenow="100"><i class="tr"></i><i class="tk"></i><i class="th"></i></div><span class="nlt r">세게</span></div>'
+    + '<div class="nlr"><span class="nlt">빛 색</span><div class="scnbtns nlcb"><button type="button" class="scnbtn" data-nlcpick="warm" aria-pressed="false">주황</button><button type="button" class="scnbtn" data-nlcpick="neutral" aria-pressed="false">주백</button><button type="button" class="scnbtn" data-nlcpick="cool" aria-pressed="false">하양</button></div></div>'
     + '</div>';
   // 384·420·423번(결정 #680 · #681): 위 도구 줄 창밖 4종 · 층수(세트별 범위) · 창틀 색 · 몰딩 · 난간 작은 창
   function scnBtnsHtml(cur) {
@@ -672,7 +674,7 @@
     get NIGHT() { return NIGHT; },
     get NLA() { return NLA; },
     get NLB() { return NLB; },
-    get NLC() { return NLC; },
+    get NLC() { return NLCS[C.nlc] || NLCS.neutral; },
     get NLD() { return NLD; },
     get NLG() { return NLG; },
     get NLGLASS() { return NLGLASS; },
@@ -1414,7 +1416,7 @@
   // sz: 커튼 한 벌마다의 크기(묶음 열쇠 → { w 가로 · full 벽 전체 · top 다는 높이 · bot 아랫단 · pok 폭수 }) · bl: 블라인드 한 장마다({ w 가로 · bot 아랫단 })
   // 손대기 전에는 비어 있고 창을 보고 권하는 크기가 걸린다. 손댄 값은 창과 따로 남아 그 커튼 · 블라인드의 크기가 된다 (11-24 사장님) — 1 cm 단위
   // sl: 속커튼 비침 단계(0 많이 비침 … 3 중지) · sf: 속커튼 원단(결:번호) · open0: 속커튼을 볼 때 걷어 둔 겉커튼을 되돌릴 자리
-  var C = { open: 0.55, pleat: 'wave', spleat: 'nabi' /* 373번: 속지 주름(nabi 나비 · wave 일반) */, openDir: 'both' /* 396번: 양쪽(both) / 한 장 왼쪽(left) / 한 장 오른쪽(right) */, bat: null, join: false, sz: {}, bl: {}, sl: null, sf: null, open0: null, slit: 0, lead: false, sopen: 0, dlead: false, tape: false, slat35: false /* 415번: 우드 35mm 슬랫 */, wround: false /* 415번: 우드 라운드 제작 */, lamp: 'cool', lt: null, nl: false, nla: 9, nlg: 1, nly: 0 /* 378번 · 383번 */, scn: 'apt', flr: null, side: null /* 386번: 앞쪽(a)·반대편(b) 수동 지정 */, scnHand: false, nlaHand: false, sash: '#FBFAF7', sashHand: false /* 384번: 창밖 · 층수 · 창틀 색 · 손대기 여부 */, mold: true, moldHand: false /* 408번(결정 #670): 천장·커튼박스 슬림 평몰딩 켜고 끄기 */, rail: true, railHand: false /* 410번(결정 #670): 창밖 3D 발코니 난간 켜고 끄기 */, ver: null /* 베란다(결정 대기 #84 ②): null 폰 실측 따름(옛 저장 · 기본) · true 이 공간만 있음 · false 이 공간만 없음 */ };      // 366번: nl 바깥 밤빛(가로등 · 맞은편 동 불빛)을 켠 공간 — 처음은 꺼짐(결정 #569)      // slit(18판): 블라인드 빛 조절 0 닫힘 → 1 열림(우드 · 알루미늄은 살 기울기, 콤비는 두 겹의 겹침) · lead: 속지 밑단이 리드밴드인지(아니면 시접)
+  var C = { open: 0.55, pleat: 'wave', spleat: 'nabi' /* 373번: 속지 주름(nabi 나비 · wave 일반) */, openDir: 'both' /* 396번: 양쪽(both) / 한 장 왼쪽(left) / 한 장 오른쪽(right) */, bat: null, join: false, sz: {}, bl: {}, sl: null, sf: null, open0: null, slit: 0, lead: false, sopen: 0, dlead: false, tape: false, slat35: false /* 415번: 우드 35mm 슬랫 */, wround: false /* 415번: 우드 라운드 제작 */, lamp: 'cool', lt: null, nl: false, nla: 9, nlg: 1, nly: 0 /* 378번 · 383번 */, nlc: 'neutral' /* 빛 장부 밤(결정 #712 ④): 가로등 빛 색 warm 주황 · neutral 주백(기본) · cool 하양 — 옛 저장(칸 없음)은 주백 */, scn: 'apt', flr: null, side: null /* 386번: 앞쪽(a)·반대편(b) 수동 지정 */, scnHand: false, nlaHand: false, sash: '#FBFAF7', sashHand: false /* 384번: 창밖 · 층수 · 창틀 색 · 손대기 여부 */, mold: true, moldHand: false /* 408번(결정 #670): 천장·커튼박스 슬림 평몰딩 켜고 끄기 */, rail: true, railHand: false /* 410번(결정 #670): 창밖 3D 발코니 난간 켜고 끄기 */, ver: null /* 베란다(결정 대기 #84 ②): null 폰 실측 따름(옛 저장 · 기본) · true 이 공간만 있음 · false 이 공간만 없음 */ };      // 366번: nl 바깥 밤빛(가로등 · 맞은편 동 불빛)을 켠 공간 — 처음은 꺼짐(결정 #569)      // slit(18판): 블라인드 빛 조절 0 닫힘 → 1 열림(우드 · 알루미늄은 살 기울기, 콤비는 두 겹의 겹침) · lead: 속지 밑단이 리드밴드인지(아니면 시접)
   // 19판 — sopen: 속지를 걷은 정도(0 다 침 → 1 다 걷음, 겉지의 open과 따로) · dlead: 겉지 밑단이 리드밴드인지 · tape: 우드의 살 사이가 리본밴드인지(아니면 실) · DHEMV: 지금 그려진 겉지 시접
   var SLV = 0, SLID = 0, HEMV = 1, DHEMV = 1, HEMID = 0;      // SLV: 지금 그려진 빛 조절 값 — C.slit으로 부드럽게 옮겨 간다 · HEMV: 지금 그려진 속지 시접(1 시접 10 cm → 0 없음 · 리드밴드)      // bat: 블라인드 다는 자리 — 커튼박스가 있으면 박스 안이 먼저, 'win'이면 창틀
   // 들은 말 — room · win · fur: 적었는지 / box: 'y' · 'n' / dir: ['남', '동'] / kind: double · drape · sheer · blind / pref: 'rec'이면 구성을 정하지 않고 권하는 것을 받는다
@@ -1522,6 +1524,7 @@
   // 366번(결정 #569 · #570): 바깥 밤빛 — 밤에 창밖 가로등 · 맞은편 동 불빛이 드는 공간만 켠다(위 도구 줄 가로등 단추). 해 대신 같은 해 지도(360번)로 커튼 틈 · 밑단 아래로 드는 빛을 그리고, 천을 지나 빛나는 것 · 옆 · 아래로 새는 빛(293번)도 같은 빛으로
   //  NLD: [옆으로 기운 각, 높이](°) — 맞은편 높이의 불빛이 조금 위에서 거의 곧게 · NLC: 차갑고 옅은 빛 · NLG: 바닥에 떨어지는 빛의 세기 · NLB: 천이 빛나는 · 새는 빛의 세기. 모두 시안 값
   var NLD = [8, 9], NLC = [0.72, 0.82, 1], NLG = 0.75, NLB = 0.3;
+  var NLCS = { warm: [1, 0.69, 0.38], neutral: [1, 0.945, 0.871], cool: [0.957, 0.969, 1] };      // 빛 장부 밤(결정 #712 ④): 가로등 빛 색 셋 — 주황(나트륨 · 옛 가로등 약 2,000 K) · 주백(LED 가로등 4,000 K — 입체 방 빛 색 표 kelvinHex) · 하양(6,500 K 표). 옛 NLC(푸른 시안 값)는 안 씀 — 밤의 푸른 기운은 눈 단계 색 빠짐(light3d.js)이 줌
   // 378번(결정 #617): 가로등 높이 · 세기는 공간마다(C.nla · C.nlg). NLA: 높이 막대 범위(°) — 아래에서 20°(높은 층 · 등이 아래, 빛이 천장으로) ~ 위에서 25°(낮은 층 · 등이 위, 빛이 바닥으로), 처음 9°(366번 그대로)
   //  NLS: 세기 막대 범위(배) — 처음 1(366번 그대로). 가로등 높이 8 m · 거리 15 m쯤이면 1층은 위에서 20°쯤, 5층은 아래에서 18°쯤
   var NLA = [-20, 25], NLS = [0.3, 1.7], NLY = [-55, 55], NLP = false;      // 383번: NLY 좌우(°, − = 왼쪽에서 · + = 오른쪽에서) · NLP: 작은 창이 열렸는지
@@ -2415,6 +2418,7 @@
     var mpk = t.closest('[data-moldpick]'); if (mpk) { keep(); setMold(mpk.dataset.moldpick === '1'); return; }      // 408번
     var rpk = t.closest('[data-railpick]'); if (rpk) { keep(); setRail(rpk.dataset.railpick === '1'); return; }      // 410번
     var vpk = t.closest('[data-verpick]'); if (vpk) { keep(); setVer(vpk.dataset.verpick === '1'); return; }      // 베란다(결정 대기 #84 ②)
+    var nck = t.closest('[data-nlcpick]'); if (nck) { keep(); C.nlc = NLCS[nck.dataset.nlcpick] ? nck.dataset.nlcpick : 'neutral'; nlPaint(); LT.sig = ''; ltAll(); render(false); return; }      /* 빛 장부 밤(결정 #712 ④): 가로등 빛 색 */
     if (t.closest('#r3d-nl')) { C.nl = !C.nl; nlOpen(C.nl); LT.sig = '';      /* 378번 · 390번: 켜면 작은 창이 뜨고, 낮에 켜면 밤(21시)으로 */ if (C.nl && !isNightNow()) tmGoTo(moNow(), LTN_HR, true); else { ltAll(); render(false); } return; }
     if (t.closest('#r3d-furs')) { S.hideFur = ((+S.hideFur || 0) + 1) % 3; if (S.hideFur === 2 && S.sel && S.sel.fur != null) S.sel = null; buildFurs(); paintUI(); invalidate(); return; }      // 342번: 누를 때마다 보임 → 선만 → 안 보임 → 보임
     if (t.closest('#r3d-lock')) { S.lock = !S.lock; if (S.lock && S.sel && S.sel.fur != null) { S.sel = null; buildFurs(); } paintUI(); invalidate(); return; }      // 391번(결정 #639): 창문 · 가구 잠금 전환

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261500';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261501';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-light.js — 입체 방 빛 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 빛 함수 89개(해 · 하늘 · 날씨 · 천장등 · 간접등 · 가로등 · 블라인드 빛 · 빛 조절 줄)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -219,7 +219,7 @@
     if (k === 'blind') { var fb = ltFaceB(); return clamp(R3E.C.open + (1 - R3E.C.open) * (fb.slat ? ltSlat(ltSlatPh(), fb.kn).dir : 0), 0, 1); }
     return ltPassC(k, true);
   }
-  function ltRz() { var s = sunSky()[0], d = R3E.A.dir && R3E.A.dir.length ? R3E.A.dir : ['남'], o = []; d.forEach(function (x) { if (R3E.WAZ[x] != null) o.push(((s - R3E.WAZ[x]) % 360 + 540) % 360 - 180); }); return o.length ? o : [0]; }      // 빛 장부 G: 창 방향마다 해가 비낀 각(°, sunWin과 같은 식) — 장부 하늘 모형(창 면 하늘빛 · 곧은 햇빛)
+  function ltRz() { var s = slotSky()[0], d = R3E.A.dir && R3E.A.dir.length ? R3E.A.dir : ['남'], o = []; d.forEach(function (x) { if (R3E.WAZ[x] != null) o.push(((s - R3E.WAZ[x]) % 360 + 540) % 360 - 180); }); return o.length ? o : [0]; }      // 빛 장부 G: 창 방향마다 해가 비낀 각(°, sunWin과 같은 식) — 장부 하늘 모형(창 면 하늘빛 · 곧은 햇빛)
   function ltVer() {      // 베란다(결정 대기 #84 ②): 베란다 있는 창 가운데 가장 넓은 창의 { d 깊이(m) · y0 · y1 창 아래 · 위 · hc 베란다 천장(= 방 천장 높이) · f 베란다 있는 유리 넓이 몫 } — 없으면 null(장부 light-core.js verK가 모두 1)
     var best = null, ba = 0, tot = 0, va = 0;
     R3E.WINS.forEach(function (w) { var a = w.w * Math.max(0, w.top - w.sill), d = R3E.verD(w); tot += a; if (d > 0) { va += a; if (a > ba) { ba = a; best = { d: d, y0: w.sill, y1: w.top, hc: R3E.R.H }; } } });
@@ -250,6 +250,7 @@
       sunDir: R3E.SUN.d, winNormal: R3E.WALLS[sq.wall] ? R3E.WALLS[sq.wall].n : null, nlPow: nlPow, nlCol: R3E.NLC, sunIn: sq.p, sunOcc: outOcc, winMap: ltWinMap(k) /* 빛 장부 D3: 창 투과 지도 */, bounce: ltBounce(k, sq) /* 빛 장부 D1: 여러 번 튄 햇빛 재료 */, cloth: ltCloth(k) /* 빛 장부 A: 장부에 담을 해 드는 몫 · 건물 가림 · 천 성질 '지금 값'(그림에는 안 쓰임) */,
       W: R3E.R.W, D: R3E.R.D, H: R3E.R.H, forceEnv: !!R3E.LT.snap || !!R3E.QUICK,
       winA: R3E.WINS.reduce(function (t, w) { return t + w.w * Math.max(0, w.top - w.sill); }, 0),      // 눈의 적응(결정 #697 · 정리 빛 핵심): 유리 넓이(m²)
+      moon: isNight ? { el: moonSky()[1] } : null, scn: R3E.scnNow(), lampCos: Math.cos(nlA() * Math.PI / 180) * Math.cos((R3E.C.nly != null ? nlY() : R3E.NLD[0]) * Math.PI / 180),      /* 빛 장부 밤: 보름달 높이 · 창밖 풍경(밤하늘 도시 불빛) · 가로등이 창에 닿는 각 cos */
       still: !!R3E.QUICK      // 멈춘 그림(최종 제안 · 상담 마무리) 표시만 — 빛 장부 H부터 멈춘 그림도 모두 실시간과 같은 장부 · 눈 식(옛 고정 노출 걷음)
     });
     var LB = window.RedamLight.ledger(LQ), LV = window.RedamLight.lampLevels({ isNight: isNight, onv: onvL, covev: covevL, br: brvL }), Ed = LB.room.sky + LV.dayHemi, Es = LB.room.sun * Math.max(0, -R3E.SUN.d.y) * (LQ.bounce ? LQ.bounce.dirT : 1); R3E.GSHF = isNight ? 1 : Ed / Math.max(1e-4, Ed + Es); var B = Math.pow(Math.max(0, LB.cloth.back), 0.8) * R3E.GLS.k * R3E.SUNK.k, sc = ltSunCol(), M = ltMul();      /* 빛 장부 F: 새는 빛 판 · 블라인드 빛 세기 = 장부 cloth.back(옛 ltBack — 바깥 밝기만, 해가 드는지와 무관)의 0.8제곱(판은 눈 맞춤을 안 타 옛 곡선 그대로) · GSHF = 바닥에 닿는 빛 가운데 퍼진 빛 몫(가구 밑 판 — room3d.js syncGtaoShadowAtten) */ var nlb = nlK() * R3E.NLB * nlS() * R3E.GLS.k * R3E.SUNK.k; if (nlb > B) { B = nlb; sc = R3E.NLC; }
@@ -442,10 +443,18 @@
     var el = Math.asin(Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(H)), az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(la) - Math.tan(de) * Math.cos(la));
     return [az / R, el / R];
   }
+  function moonSkyAt(m, h) {      // 빛 장부 밤: 보름달 자리 [방위(°, 남 0 · 서 +), 높이(°)] — 보름은 해의 맞은편(기울기 반대 · 시간각 + 12시간). 날짜 · 위상은 안 셈(늘 보름 — 상담 기준을 늘 같게, 지시서 '갈림길')
+    var R = Math.PI / 180, la = 37.5 * R, d = sunDay(m), de = -d[0] * R, H = ((h - d[1] - 12) * 15 + 180) * R;
+    var el = Math.asin(Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(H)), az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(la) - Math.tan(de) * Math.cos(la));
+    return [az / R, el / R];
+  }
+  function moonSky() { return moonSkyAt(moDraw(), hrDraw()); }      // 빛 장부 밤: 지금 그려지는 하늘의 보름달
+  function ltNite() { return skyDayK(sunSky()[1]) <= R3E.NIGHT || R3E.LT.out <= 0.10; }      // 빛 장부 밤: 밤인지(ltAll의 isNight와 같은 식)
+  function slotSky() { return ltNite() ? moonSky() : sunSky(); }      // 빛 장부 밤: 해 자리(그림자 드리우는 등)에 든 것 — 낮은 해, 밤은 보름달(가로등을 켜면 sunSync가 가로등 방향으로 바꿈)
   function sunSky() { return sunSkyAt(moDraw(), hrDraw()); }      // 지금 그려지는 하늘의 해
   function sunWin(x) {      // 향 x의 창에 드는 해
     if (R3E.WAZ[x] == null) return null;
-    var s = sunSky(), r = ((s[0] - R3E.WAZ[x]) % 360 + 540) % 360 - 180, c = Math.cos(r * Math.PI / 180);      // r: 창이 보는 쪽에서 해가 서쪽(+)으로 비낀 각
+    var s = slotSky(), r = ((s[0] - R3E.WAZ[x]) % 360 + 540) % 360 - 180, c = Math.cos(r * Math.PI / 180);      // r: 창이 보는 쪽에서 해가 서쪽(+)으로 비낀 각
     return [clamp(-r, -70, 70), clamp(s[1], 2, 80), sm(0.05, 0.35, c) * sm(0, 4, s[1])];      // 아주 비스듬하거나 아주 높은 해는 그리는 각만 막음(곧바로 드는 몫은 그대로 줄어듦)
   }
   function sunTone() {      // 380번 · 390번 · 416번: 겨울 한낮 고도(26~30°)도 중립 한낮 빛으로
@@ -456,7 +465,7 @@
   function nlY() { return clamp(R3E.C.nly != null ? +R3E.C.nly : 0, R3E.NLY[0], R3E.NLY[1]); }
   function nlA() { return clamp(R3E.C.nla != null ? +R3E.C.nla : 9, R3E.NLA[0], R3E.NLA[1]); }
   function nlV(k) { return k === 'nly' ? (nlY() - R3E.NLY[0]) / (R3E.NLY[1] - R3E.NLY[0]) : k === 'nla' ? (nlA() - R3E.NLA[0]) / (R3E.NLA[1] - R3E.NLA[0]) : (nlS() - R3E.NLS[0]) / (R3E.NLS[1] - R3E.NLS[0]); }      // 막대 자리(0 ~ 1)
-  function nlPaint() { ['nly', 'nla', 'nlg'].forEach(function (k) { var el = $(k); if (!el) return; el.style.setProperty('--p', nlV(k).toFixed(4)); el.setAttribute('aria-valuenow', Math.round(k === 'nly' ? nlY() : k === 'nla' ? nlA() : nlS() * 100)); }); }
+  function nlPaint() { [].forEach.call(R3E.root.querySelectorAll('[data-nlcpick]'), function (b) { var on = b.dataset.nlcpick === (R3E.C.nlc || 'neutral'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); ['nly', 'nla', 'nlg'].forEach(function (k) { var el = $(k); if (!el) return; el.style.setProperty('--p', nlV(k).toFixed(4)); el.setAttribute('aria-valuenow', Math.round(k === 'nly' ? nlY() : k === 'nla' ? nlA() : nlS() * 100)); }); }
   function nlOpen(b) {      // 작은 창 — 단추 바로 아래(방 그림 맨 위), 단추 가운데에 맞추되 방 그림 안에서
     R3E.NLP = !!b; if (R3E.NLP) R3E.scnOpen(false);
     var p = $('nlp'), t = $('nl'), st = $('stage'); if (t) t.setAttribute('aria-expanded', String(R3E.NLP)); if (!p) return; p.hidden = !R3E.NLP; if (!R3E.NLP) return; nlPaint();
