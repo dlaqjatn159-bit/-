@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261510';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261511';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-light.js — 입체 방 빛 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 빛 함수 89개(해 · 하늘 · 날씨 · 천장등 · 간접등 · 가로등 · 블라인드 빛 · 빛 조절 줄)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -254,7 +254,7 @@
   }
   function ltLampMain() {      // 빛 장부 9b-3(문서 #1113 한계 4): 방등 자리 { x, y, z, s 등 크기 m } — 여럿(큰 방 2 · 3등)이면 가운데 하나로(그림자 지도 한 장). 매입등 · 간접등 · 레일등만인 구성(③ ④ ⑤)은 null — 그림자 없이 지금처럼
     var P = R3E.LMP && R3E.LMP.mainPos; if (!P || !P.length || lmCf() > 1) return null;
-    var o = { x: 0, y: 0, z: 0, s: 0 }; P.forEach(function (q) { o.x += q[0] / P.length; o.y += q[1] / P.length; o.z += q[2] / P.length; o.s = Math.max(o.s, q[3]); });
+    var o = { x: 0, y: 0, z: 0, s: 0, sp: 0 }; P.forEach(function (q) { o.x += q[0] / P.length; o.y += q[1] / P.length; o.z += q[2] / P.length; o.s = Math.max(o.s, q[3]); P.forEach(function (r) { o.sp = Math.max(o.sp, Math.hypot(q[0] - r[0], q[2] - r[2])); }); });      /* 482번: sp = 등 사이 가장 먼 거리(m) — 등 여럿을 가운데 한 점 그림자로 그리므로, 빛을 내는 넓이가 그만큼 넓은 것으로 보고 그림자를 흐림(light3d.js ceilSpot) */
     return o;
   }
   function ltLay(o) { o.traverse(function (x) { if (x.layers.mask === 16) x.layers.set(0); }); }

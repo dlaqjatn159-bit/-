@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261510';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261511';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -98,7 +98,7 @@
       'float redamSunR(float r0) {', '  if (uRedamSunTx <= 0.0) return r0;', '  for (int j = 0; j < 4; j++) {', '    if (float(j) >= uRedamWinN) break;',
       '    vec3 p = (uRedamWinM[j] * vec4(vRedamWP, 1.0)).xyz, d = uRedamWinD[j];', '    if (d.z > -1e-4 || p.z <= 0.0) continue;',
       '    vec2 q = p.xy - (p.z / d.z) * d.xy;', '    if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) continue;',
-      '    return clamp(0.004625 * (-p.z / d.z) / uRedamSunTx, 0.6, 4.5);', '  }', '  return r0;', '}', ''].join('\n');
+      '    float tq = texture2D(uRedamWinTex, vec2(q.x, (clamp(q.y, 0.03125, 0.96875) + float(j)) * 0.25)).r;', '    return clamp((0.004625 + 0.035 * (1.0 - tq) * step(0.02, tq)) * (-p.z / d.z) / uRedamSunTx, 0.6, 9.0);', '  }', '  return r0;', '}', ''].join('\n');
     function aoHook(m) {
       if (!m || !m.isMeshStandardMaterial || m.userData.rAO === m.onBeforeCompile || m.depthWrite === false || m.colorWrite === false || (m.transparent && m.opacity < 0.85)) return;
       var f0 = m.onBeforeCompile, key0 = m.customProgramCacheKey(), win = m.userData.matKind !== 'fabric' && !m.userData.redamCloth;      // 빛 장부 D3: 천 · 블라인드 자신(mat3d.js 천 재질 · room3d-curtain.js redamCloth 표시)은 창 투과 지도를 안 곱함 — 지도는 천을 지나간 빛이 닿는 곳에, 천 자신의 밝기는 장부 천 밝기 숫자로 묶을 F 몫
@@ -223,7 +223,7 @@
       ceilMainLight.intensity = LV.dir;
       var lmn = p.lampMain, spI = lmn && LV.spot > 0 && p.bounce && p.bounce.A > 0 ? LV.spot * p.bounce.A / Math.PI : 0;      // 빛 장부 9b-3: 방등 빛 판 세기 = 처음 닿는 빛(방 평균) × 방 겉넓이 ÷ π
       ceilSpot.color.copy(lCol); ceilSpot.intensity = spI; ceilSpot.shadow.autoUpdate = spI > 0;
-      if (lmn) { ceilSpot.position.set(lmn.x, lmn.y, lmn.z); ceilSpot.target.position.set(lmn.x, 0, lmn.z); ceilSpot.target.updateMatrixWorld(); ceilSpot.shadow.radius = cl(2.5 * (lmn.s || 0.55) / 0.55, 1.0, 4.0); }
+      if (lmn) { ceilSpot.position.set(lmn.x, lmn.y, lmn.z); ceilSpot.target.position.set(lmn.x, 0, lmn.z); ceilSpot.target.updateMatrixWorld(); ceilSpot.shadow.radius = cl(2.5 * Math.hypot(lmn.s || 0.55, lmn.sp || 0) / 0.55, 1.0, 8.0);      /* 482번: 그림자 흐림 = 빛을 내는 넓이(등 크기와 등 사이 거리) — 천장등 둘을 가운데 한 점으로 그려 테이블 밑 네모 그림자가 좁고 짙던 것. 빛 양은 그대로 */ }
       if (spI > 0 && !spOn) markShadowDirty(); spOn = spI > 0;      // 켜질 때 한 번 그림자 지도를 찍음
 
       var cCol = kelvinCol(THREE, Math.min(kVal, 3000)), cPow = LV.cove;
@@ -251,7 +251,7 @@
       lastExp = computeExposure({
         quick: !!p.quick, still: !!p.still, isNight: isNite, isCloudy: isCloudy,
         skyEl: p.skyEl, onv: p.onv, covev: p.covev, br: br, nlPow: p.nlPow,
-        winRatio: p.winA > 0 ? p.winA / Math.max(1, W * D) : 0, skyInt: skyEye, sunInt: LB.room.sunEye      // 눈의 적응(결정 #697 · #699): 유리 넓이 ÷ 바닥 넓이 · 하늘빛 · 햇빛
+        winRatio: p.winA > 0 ? p.winA / Math.max(1, W * D) : 0, skyInt: skyEye, sunInt: LB.room.sunEye, dayOpen: LB.room.eyeOpen      // 눈의 적응(결정 #697 · #699): 유리 넓이 ÷ 바닥 넓이 · 하늘빛 · 햇빛 · 482번: 다 걷은 방 빛(부분 순응 기준 — light-core.js eyeExposure)
       });
       renderer.toneMappingExposure = lastExp.roomExp;
       if ('environmentIntensity' in scene) scene.environmentIntensity = lastExp.envInt;

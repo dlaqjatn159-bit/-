@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261510';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261511';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light-core.js — 빛 핵심 (문서 #1021 코드 정리 2단계 · 문서 #1030 · AI 할 일 #274)
 //  빛 색(색온도 → 색)과 밝기 맞춤(노출), 창으로 든 빛의 양(빛 장부 — 빛 장부 A · 결정 #747 ①)을 이 한 곳에서만 정합니다.
 //  입체 방(light3d.js)과 최종 제안 '밤에는' 그림(ticket.js)은 공식을 따로 갖지 않고 window.RedamLight를 부릅니다(새 공식 금지 — 문서 #1021 '다시 누더기가 안 되게').
@@ -72,7 +72,8 @@
       var day = Math.max(0.02, (st.skyInt || 0) + S.sunW * (st.sunInt || 0));
       var wr = st.winRatio > 0 ? st.winRatio : 0.33;
       eDay = S.dayK * Math.pow(day, -S.aS) * Math.pow(wr / 0.4, -S.aW);
-      if (S.white > 0) eDay = Math.min(eDay, S.white * Math.PI / (NITE.eye.rho * MAPP * day));      /* 눈 고침: 흰 벽 화면 상한 — 흰 벽 화소 = 반사율 × 방 평균 퍼진 빛(눈이 세는 빛 × MAPP) ÷ π(G2 단위 맞춤과 같은 셈). 눈이 세는 빛이 기준(0.70)의 약 1.1배를 넘는 해 드는 방에서만 닿음 */
+      if (S.white > 0) eDay = Math.min(eDay, S.white * Math.PI / (NITE.eye.rho * MAPP * day));
+      if (S.white > 0 && st.dayOpen > day) { var dO = st.dayOpen, eO = Math.min(S.dayK * Math.pow(dO, -S.aS) * Math.pow(wr / 0.4, -S.aW), S.white * Math.PI / (NITE.eye.rho * MAPP * dO)); eDay = Math.min(eDay, eO * Math.pow(dO / day, S.aS)); }      /* 482번: 부분 순응 — 눈은 커튼을 다 걷은 방(dayOpen)에 맞춘 눈 eO에서, 커튼을 쳐 어두워진 만큼 지수 aS(0.6 — 사장님 판정 G2)만큼만 더 열림(440번 '커튼을 쳐도 다시 열리지 않음'의 뜻). 흰 벽 상한은 다 걷은 방에만 걸려, 전에는 해 드는 방에서 커튼을 쳐도 눈이 방 밝기를 끝까지 되살려 다 걷음 · 속지 · 겉지가 화면에서 같아 보였음. 다 걷은 방 · 해 안 드는 방(상한 안 걸림)은 그대로 */      /* 눈 고침: 흰 벽 화면 상한 — 흰 벽 화소 = 반사율 × 방 평균 퍼진 빛(눈이 세는 빛 × MAPP) ÷ π(G2 단위 맞춤과 같은 셈). 눈이 세는 빛이 기준(0.70)의 약 1.1배를 넘는 해 드는 방에서만 닿음 */
     }
     var lamp = br * S.lampMul * ((st.onv || 0) + S.coveShare * (st.covev || 0));
     if (lamp > 0.02) eLamp = S.lampK * Math.pow(lamp, -S.aL);
@@ -332,7 +333,7 @@
         sky: skyG * pass - (AR.on ? AR.fs : 0) + skyX, diffAll: skyG * pass + sd + bnc, areaOn: AR.on, areas: AR.list, areaFa: AR.fa,      /* 빛 장부 9b-2: sky = 하늘빛 등(면광원을 켜면 남은 몫 X) · diffAll = 방의 퍼진 빛 전부(전 sky — 가구 밑 판 몫) · areas = 고른 면광원 { i 자리 번호 · k p 자국 · c 천 · L 빛 판 세기 · f 빛 양 } · areaFa = 면광원이 처음 닿게 하는 빛의 방 평균 */      /* 빛 장부 G: 하늘빛 등 skyG(하늘 모형) */      /* 빛 장부 E: sd는 이미 해 · 날씨를 셈(sunG) */      // 빛 장부 D1: + 여러 번 튄 햇빛(bnc)      // 퍼진 빛(하늘빛 등) = 천을 지난 하늘빛 + 속지가 퍼뜨린 햇빛 — 빛 장부 H: 멈춘 그림 옛 식(0.34 + 0.36 × 통과, 0.34가 늘 남음)을 걷음
         skyEye: skyG * pass + sd, nightCol: NX ? NX.col : null,      /* 빛 장부 G: 하늘빛 등 skyG(하늘 모형) */      /* 빛 장부 F(결정 #754): 눈이 세는 퍼진 빛 = 천을 지난 하늘빛 + 천이 뿜는 햇빛(sky 칸에서 여러 번 튄 햇빛 bnc만 뺀 것 — bnc는 sunEye 칸) — 천이 방에 뿜는 빛이 장부에 들어와 그림과 장부가 같은 빛을 셈 */      /* 빛 장부 E: sky 칸과 같은 sd */      // 빛 장부 C(결정 #749): 눈 맞춤이 세는 퍼진 빛 = 다 걷었을 때 하늘빛(440번) + 속지가 퍼뜨린 햇빛(sky 칸과 같은 몫 — 그림이 방 전체에 퍼뜨림). 하늘빛을 천을 지난 값(sky)으로 바꾸는 것은 천이 방에 뿜는 빛을 장부가 셀 때(F) — 지금 바꾸면 겉지 · 롤 · 진한 속지를 친 쪽이 더 밝아 보임(설계 시험)
         bounce: bnc,      // 빛 장부 D1: 여러 번 튄 햇빛(sky · sunEye에 이미 들어 있음 — 따로 더하지 말 것, 시험 · 대조용)
-        sunEye: night ? bnc : bounceAll(bb, sunG * sunMul * vk.fs, eI),      /* 빛 장부 G2: 낮 눈이 세는 햇빛 = 방에 퍼진 햇빛 전부(여러 번 튄 몫 bnc + 반사 지도가 나르는 바닥 자국 첫 되비침 — 전에는 bnc만 세어 해가 커지면 해 드는 방의 눈이 덜 닫힘). 무게 sunW 1. 밤은 bnc 그대로(밤 눈 그대로) */      // 빛 장부 D1: 눈이 세는 햇빛 = 여러 번 튄 햇빛(하늘빛 등에 더한 것과 같은 숫자 — C가 정한 자리, 무게는 눈 상수 sunW 0.3 그대로). 빛 장부 C 때 설명: 눈 맞춤이 세는 햇빛 = 방 전체로 퍼져 그려지는 햇빛 몫 — 지금 그림은 곧은 햇빛을 바닥 · 벽 자국으로만 그리므로 0(전에는 햇빛 등 그대로를 세어 해 드는 방이 해 안 드는 방보다 어둡게 보였음 — 문서 #1108 가 · 다). 여러 번 튄 햇빛(D, 분할 광속식)이 그림과 함께 채움
+        sunEye: night ? bnc : bounceAll(bb, sunG * sunMul * vk.fs, eI), eyeOpen: night ? null : skyG + bounceAll(bb ? Object.assign({}, bb, { dirT: 1 }) : bb, sunG * sunMul * vk.fs, eI),      /* 482번: eyeOpen = 커튼 · 블라인드를 다 걷었을 때 눈이 세는 빛(하늘빛 그대로 + 곧게 다 든 햇빛이 퍼진 몫) — 눈 맞춤 부분 순응 기준 */      /* 빛 장부 G2: 낮 눈이 세는 햇빛 = 방에 퍼진 햇빛 전부(여러 번 튄 몫 bnc + 반사 지도가 나르는 바닥 자국 첫 되비침 — 전에는 bnc만 세어 해가 커지면 해 드는 방의 눈이 덜 닫힘). 무게 sunW 1. 밤은 bnc 그대로(밤 눈 그대로) */      // 빛 장부 D1: 눈이 세는 햇빛 = 여러 번 튄 햇빛(하늘빛 등에 더한 것과 같은 숫자 — C가 정한 자리, 무게는 눈 상수 sunW 0.3 그대로). 빛 장부 C 때 설명: 눈 맞춤이 세는 햇빛 = 방 전체로 퍼져 그려지는 햇빛 몫 — 지금 그림은 곧은 햇빛을 바닥 · 벽 자국으로만 그리므로 0(전에는 햇빛 등 그대로를 세어 해 드는 방이 해 안 드는 방보다 어둡게 보였음 — 문서 #1108 가 · 다). 여러 번 튄 햇빛(D, 분할 광속식)이 그림과 함께 채움
         street: night && nl > 0.01 ? 0.78 * nl : 0,      // 밤: 창밖 불빛이 햇빛 등 자리로
         streetSky: night ? nl * 0.11 : 0      // 밤: 같은 불빛이 하늘빛 등에 보태는 몫
       }

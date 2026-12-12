@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261510';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261511';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1008,7 +1008,13 @@
   renderer.setPixelRatio(IS_TABLET ? Math.min(window.devicePixelRatio || 1, 1.55) : Math.min(window.devicePixelRatio || 1, 2));      // 412번: 태블릿 사양 여유 활용 선명도 격상
   THREE.ColorManagement.enabled = true;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMapping = (function () {      /* 482번: 화면 곡선 — three.js Neutral(Khronos PBR Neutral — 0.76 아래는 색 그대로)의 어깨만 늘림. Neutral 어깨 1 − d² ÷ (x + d − 0.76)를 1 − d × (1 + (x − 0.76) ÷ (p × d))^(−p)로(p = 1이면 Neutral과 같음 · 0.76에서 기울기 1 그대로). p 0.35: 흰 벽의 3배인 해 받은 커튼이 255로 붙지 않고 주름 · 원단 색이 남음(AgX는 바닥 · 원단 색이 바래 안 씀 — 12-13 설계 시험). 바꾸기 실패하면 Neutral 그대로 */
+    var ch = THREE.ShaderChunk.tonemapping_pars_fragment, i0 = ch.indexOf('vec3 NeutralToneMapping'), i1 = i0 < 0 ? -1 : ch.indexOf('\n}', i0) + 2;
+    if (i1 < 2) return THREE.NeutralToneMapping;
+    var fn = ch.slice(i0, i1).replace('NeutralToneMapping', 'CustomToneMapping'), fn2 = fn.replace(/float newPeak = [^;]*;/, 'float newPeak = 1. - d * pow( 1. + ( peak - StartCompression ) / ( 0.35 * d ), - 0.35 );'), ch2 = ch.replace(/vec3 CustomToneMapping\( vec3 color \) \{[^}]*\}/, fn2);
+    if (fn2 === fn || ch2 === ch) return THREE.NeutralToneMapping;
+    THREE.ShaderChunk.tonemapping_pars_fragment = ch2; return THREE.CustomToneMapping;
+  })();
   renderer.toneMappingExposure = 1.02;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;      // 412번: r187 통합 소프트 PCF + 2048px 반경 보정
