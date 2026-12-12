@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261503';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261504';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light-core.js — 빛 핵심 (문서 #1021 코드 정리 2단계 · 문서 #1030 · AI 할 일 #274)
 //  빛 색(색온도 → 색)과 밝기 맞춤(노출), 창으로 든 빛의 양(빛 장부 — 빛 장부 A · 결정 #747 ①)을 이 한 곳에서만 정합니다.
 //  입체 방(light3d.js)과 최종 제안 '밤에는' 그림(ticket.js)은 공식을 따로 갖지 않고 window.RedamLight를 부릅니다(새 공식 금지 — 문서 #1021 '다시 누더기가 안 되게').
@@ -268,6 +268,24 @@
     var F = q * Lw / E.disp, eF = ntInv(F) * N.lx / Lw, eD = cl(S.dayK * Math.pow(L, -S.aS), S.lo, S.hi), e = Math.pow(eD, 1 - w) * Math.pow(eF, w), x = Math.min(e, S.hi);      // 흰 벽이 화면에 F(흰색 대비)로 — 낮 눈과 로그로 섞음
     return { exp: x, gain: e / x, w: w, a: mC / q, b: k * mR / q, info: { Lw: Lw, Ls: Ls, mC: mC, mR: mR, k: k, F: F } };
   }
+  // 빛 장부 9b-2(문서 #1113 한계 1 · 2 · 결정 #752): 면광원 — 바닥 햇빛 자국 · 천 면. 장부 숫자 하나 = 그 면이 빛나 보이는 밝기 = 방에 뿜는 빛(나감 M, 하늘빛 등과 같은 단위 · 빛 판 세기 L = M ÷ π)
+  //  자국 M = 바닥 반사율 × 방에 든 곧은 햇빛(햇빛 등) × sin(해 높이) × 곧게 지나는 몫(창 투과 지도 평균 dirT) — bounceSun의 F와 같은 빛을 자리에 둔 것(자국 넓이 × sin = 유리 넓이 × cos(창에 닿는 각))
+  //  천 M = 천 밝기(sheerGlow — 유리 넓이당, 장부 cloth.sheerGlow 그대로)
+  //  겹쳐 세기 빼기: 면광원을 켜면 반사 지도는 곧은 햇빛을 빼고 찍음(light3d.js updateBounceEnv) · 천 뒷빛은 원래 안 찍음 → 반사 지도에는 면광원 · 하늘빛 등이 밝힌 면의 되비침만(e × ρ̄ × 그 빛)
+  //   방 전체 여러 번 튄 빛 T = (F + F1) ÷ (1 − ρ̄)(F = 자국 첫 되비침 · F1 = 천이 처음 뿜은 빛, 둘 다 방 겉넓이 평균) = (X + Fa) × (1 + e·ρ̄) → 하늘빛 등에 남길 몫 X = T ÷ (1 + e·ρ̄) − Fa
+  //   Fa = 고른 면광원(많아야 AREA_N)이 처음 닿게 하는 빛의 방 평균 = Σ M × 넓이 ÷ 방 겉넓이. 넷을 넘거나 방 깊이를 넘어 잘린 자국 몫은 X에 남음(빛 양은 그대로)
+  //  눈 맞춤(skyEye · sunEye)은 전과 같은 빛 양(sd · bnc)을 셈 — 면광원은 빛이 놓이는 자리만 바꿈. 방 불을 켠 밤(옛 길)은 끔
+  var AREA_N = 4;
+  function areaLights(p, b, S, M, e, night) {
+    var g = p.areaGeo, off = { on: false, list: null, x: 0, fa: 0 };
+    if (!g || !g.list || !b || !(b.A > 0) || (night && ((p.onv || 0) > 0.02 || (p.covev || 0) > 0.02))) return off;
+    var rm = cl(b.rm, 0, 0.9), Mp = cl(b.rf, 0, 1) * Math.max(0, S) * cl(g.sinE || 0, 0, 1) * cl(b.dirT, 0, 1), Mc = Math.max(0, M || 0), c = [], fa = 0;
+    g.list.forEach(function (q, i) { var m = q.k === 'p' ? Mp : Mc; if (m > 0 && q.ar > 0) c.push({ i: i, k: q.k, L: m / Math.PI, f: m * q.ar }); });
+    c.sort(function (u, v) { return v.f - u.f; }); c = c.slice(0, AREA_N);
+    var F = cl(b.rf, 0, 1) * Math.max(0, S) * Math.max(0, b.Ag) * cl(b.cosI, 0, 1) * cl(b.dirT, 0, 1) / b.A, F1 = Mc * Math.max(0, b.Ag) / b.A;
+    c.forEach(function (q) { fa += q.f / b.A; }); fa = Math.min(fa, F + F1);
+    return { on: true, list: c, fa: fa, x: Math.max(0, (F + F1) / (1 - rm) / (1 + e * rm) - fa) };
+  }
   function ledger(p) {
     var night = !!p.isNight, outK = cl(p.out, 0, 1.0), nl = p.nlPow || 0;      /* 빛 장부 G: 받침 0.15 걷음 — 해 질 녘 빛은 하늘 모형(skyOut)이 해 높이에서 셈, outK는 기록만 */
     var NX = night ? nightOut(p) : null;      /* 빛 장부 밤: 밤 바깥 빛(보름달 · 밤하늘 · 가로등) — 아래 식은 낮과 같음 */
@@ -277,13 +295,14 @@
     var vk = verK(bb, NX ? NX.el : (p.skyEl != null ? p.skyEl : 40), p.wxv, cI);      /* 베란다(결정 대기 #84 ②): 없으면 모두 1 — 숫자 그대로 */
     var sunG = (NX ? NX.sunG : SUN1 * so.dn * glzB(p.bounce ? cI : 1)) * vk.o, skyG = 0.70 * (so.vs * vk.s + so.vg * vk.g) / DREF;      /* 베란다: 햇빛 등 × 바깥 샷시 유리(가림은 해 그림자 지도가 그림) · 하늘빛 등 = 창 면 하늘 · 땅 빛 가운데 베란다를 지나 남는 몫 */      // 빛 장부 G1: 햇빛 등 = 유리 안 곧은 햇빛 × SUN1 · 하늘빛 등 = 0.70 × 창 면 퍼진 빛 ÷ 기준(전 2.35 × wxSun × outK · 0.70 × outK × wxSky — 날씨를 두 번 곱했음)
     var eI = exposureTable({ isNight: night, isCloudy: p.wxv >= 1.1, skyEl: p.skyEl, onv: p.onv, covev: p.covev }).envInt, bnc = bounceSun(bb, sunG * sunMul * vk.fs, eI), shM = sheerGlow(bb, sunG * sunMul * vk.fs), sd = sheerRoom(bb, shM, eI), back = (skyG + sunG * sunMul * vk.fs * cl(bb ? bb.cosI : 0, 0, 1)) / 0.70, backSun = !(skyG > 0) ? 1 : back * 0.70 / skyG;      /* 빛 장부 F: back = 유리에 닿아 천을 비추는 빛(하늘 + 해가 드는 몫 × cos(창에 닿는 각) · 날씨 — 하늘빛 등 0.70 = 1, 해가 안 드는 맑은 날은 옛 outK와 같음) · backSun = back ÷ 하늘 몫(해가 안 들면 1) */      /* 빛 장부 E: shM 속지 천 밝기 · sd 속지가 방에 뿜는 빛(하늘빛 등에 더함 — 식은 sheerRoom) */      // 빛 장부 D1: 여러 번 튄 햇빛(방 전체에 고른 빛 — 하늘빛 등에 더함). 반사 지도에 든 몫은 뺌(bounceSun)      // 유리 바깥 해 · 하늘(앱 단위, 456번 · 440번 식) — outK: 바깥 밝기(해 높이 · 날씨, 받침 0.15)
+    var AR = areaLights(p, bb, sunG * sunMul * vk.fs, shM, eI, night), skyX = AR.on ? AR.x : sd + bnc;      /* 빛 장부 9b-2: 면광원을 켜면 하늘빛 등에는 여러 번 튄 빛 가운데 면광원 · 반사 지도가 못 센 몫만(식은 위 areaLights) */
     return {
       toLx: 1, toCd: 1, still: !!p.still, night: night,      // still: 멈춘 그림 표시만(빛 장부 H — 식은 실시간과 같음)
       glass: { sun: sunG, sky: skyG, night: NX ? NX.info : null, outK: outK, wxSun: wxSun, lx: so, glz: { b: glzB(cI), d: GLZD }, sunIn: p.sunIn != null ? p.sunIn : null, sunOcc: p.sunOcc != null ? p.sunOcc : null, street: night ? nl : 0, ver: vk.on ? vk : null /* 베란다: 남는 몫 s · g · o · fs */ },      // 유리에 닿은 빛: 해 조도 · 하늘 조도(lx 자리) · 해가 창에 드는 몫(sunIn) · 맞은편 건물 가림(sunOcc) · 밤 창밖 불빛
       cloth: { pass: pass, sheerDiff: sd, sheerGlow: shM, back: back, backSun: backSun, now: p.cloth || null },      /* 빛 장부 E: sheerDiff = 속지가 방에 뿜는 빛(원단표 ②) · sheerGlow = 속지 천 밝기(장부 숫자 하나) */      // 천 성질: 하늘빛이 천을 지나는 몫(pass) · 속지가 퍼뜨린 햇빛(sheerDiff) · 천 표 '지금 값'(room3d-light.js ltCloth — 두 곳 값을 합치지 않고 나란히)
       room: {      // 방에 든 빛(lx 자리)
         sun: sunG * sunMul,      // 곧은 햇빛(햇빛 등) — sunMul = 짓기 움직임 × 해가 창에 드는 몫 × 건물 가림(room3d-light.js)
-        sky: skyG * pass + sd + bnc,      /* 빛 장부 G: 하늘빛 등 skyG(하늘 모형) */      /* 빛 장부 E: sd는 이미 해 · 날씨를 셈(sunG) */      // 빛 장부 D1: + 여러 번 튄 햇빛(bnc)      // 퍼진 빛(하늘빛 등) = 천을 지난 하늘빛 + 속지가 퍼뜨린 햇빛 — 빛 장부 H: 멈춘 그림 옛 식(0.34 + 0.36 × 통과, 0.34가 늘 남음)을 걷음
+        sky: skyG * pass + skyX, diffAll: skyG * pass + sd + bnc, areaOn: AR.on, areas: AR.list, areaFa: AR.fa,      /* 빛 장부 9b-2: sky = 하늘빛 등(면광원을 켜면 남은 몫 X) · diffAll = 방의 퍼진 빛 전부(전 sky — 가구 밑 판 몫) · areas = 고른 면광원 { i 자리 번호 · k p 자국 · c 천 · L 빛 판 세기 · f 빛 양 } · areaFa = 면광원이 처음 닿게 하는 빛의 방 평균 */      /* 빛 장부 G: 하늘빛 등 skyG(하늘 모형) */      /* 빛 장부 E: sd는 이미 해 · 날씨를 셈(sunG) */      // 빛 장부 D1: + 여러 번 튄 햇빛(bnc)      // 퍼진 빛(하늘빛 등) = 천을 지난 하늘빛 + 속지가 퍼뜨린 햇빛 — 빛 장부 H: 멈춘 그림 옛 식(0.34 + 0.36 × 통과, 0.34가 늘 남음)을 걷음
         skyEye: skyG * pass + sd, nightCol: NX ? NX.col : null,      /* 빛 장부 G: 하늘빛 등 skyG(하늘 모형) */      /* 빛 장부 F(결정 #754): 눈이 세는 퍼진 빛 = 천을 지난 하늘빛 + 천이 뿜는 햇빛(sky 칸에서 여러 번 튄 햇빛 bnc만 뺀 것 — bnc는 sunEye 칸) — 천이 방에 뿜는 빛이 장부에 들어와 그림과 장부가 같은 빛을 셈 */      /* 빛 장부 E: sky 칸과 같은 sd */      // 빛 장부 C(결정 #749): 눈 맞춤이 세는 퍼진 빛 = 다 걷었을 때 하늘빛(440번) + 속지가 퍼뜨린 햇빛(sky 칸과 같은 몫 — 그림이 방 전체에 퍼뜨림). 하늘빛을 천을 지난 값(sky)으로 바꾸는 것은 천이 방에 뿜는 빛을 장부가 셀 때(F) — 지금 바꾸면 겉지 · 롤 · 진한 속지를 친 쪽이 더 밝아 보임(설계 시험)
         bounce: bnc,      // 빛 장부 D1: 여러 번 튄 햇빛(sky · sunEye에 이미 들어 있음 — 따로 더하지 말 것, 시험 · 대조용)
         sunEye: bnc,      // 빛 장부 D1: 눈이 세는 햇빛 = 여러 번 튄 햇빛(하늘빛 등에 더한 것과 같은 숫자 — C가 정한 자리, 무게는 눈 상수 sunW 0.3 그대로). 빛 장부 C 때 설명: 눈 맞춤이 세는 햇빛 = 방 전체로 퍼져 그려지는 햇빛 몫 — 지금 그림은 곧은 햇빛을 바닥 · 벽 자국으로만 그리므로 0(전에는 햇빛 등 그대로를 세어 해 드는 방이 해 안 드는 방보다 어둡게 보였음 — 문서 #1108 가 · 다). 여러 번 튄 햇빛(D, 분할 광속식)이 그림과 함께 채움

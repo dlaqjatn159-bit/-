@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261503';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261504';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -96,16 +96,35 @@
       m.onBeforeCompile = function (sh, r) {
         if (f0) f0.call(this, sh, r);
         sh.uniforms.uRedamAO = aoU.uRedamAO; sh.uniforms.uRedamAOInv = aoU.uRedamAOInv; sh.uniforms.uRedamAOK = aoU.uRedamAOK; sh.uniforms.uRedamNite = aoU.uRedamNite; sh.uniforms.uRedamTint = aoU.uRedamTint; if (win) { sh.uniforms.uRedamWinN = winU.uRedamWinN; sh.uniforms.uRedamWinM = winU.uRedamWinM; sh.uniforms.uRedamWinD = winU.uRedamWinD; sh.uniforms.uRedamWinTex = winU.uRedamWinTex; }      // 빛 장부 D3(천 재질은 빼고 — 아래 win)
+        sh.uniforms.uRedamArN = arU.uRedamArN; sh.uniforms.uRedamArP = arU.uRedamArP; sh.uniforms.uRedamArA = arU.uRedamArA; sh.uniforms.uRedamArB = arU.uRedamArB; sh.uniforms.uRedamArL = arU.uRedamArL;      // 빛 장부 9b-2: 면광원(천 재질도 받음)
         sh.uniforms.uRedamAOS = aoU.uRedamAOS; if (win) sh.uniforms.uRedamSunTx = sunTxU;      // 빛 장부 9b-1: 구석 그늘 둘레 넓혀 찍은 몫 · 해 그림자 거리 흐림
-        sh.fragmentShader = 'uniform sampler2D uRedamAO;\nuniform vec2 uRedamAOInv;\nuniform float uRedamAOK;\nuniform float uRedamAOS;\nuniform vec4 uRedamNite;\nuniform vec3 uRedamTint;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', NITE_GLSL + '\n#include <tonemapping_fragment>\n' + NITE_GLSL2).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\tif (uRedamAOK > 0.002) reflectedLight.indirectDiffuse *= pow(mix(1.0, texture2D(uRedamAO, (gl_FragCoord.xy * uRedamAOInv - 0.5) * uRedamAOS + 0.5).r, uRedamAOK), 2.2);');
-        if (win) sh.vertexShader = 'varying vec3 vRedamWP;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\n\tvRedamWP = worldPosition.xyz;\n#else\n\tvRedamWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif');      // 빛 장부 D3: 방 자리(창 투과 지도용)
+        sh.fragmentShader = AR_GLSL + (win ? '' : 'varying vec3 vRedamWP;\n') + 'uniform sampler2D uRedamAO;\nuniform vec2 uRedamAOInv;\nuniform float uRedamAOK;\nuniform float uRedamAOS;\nuniform vec4 uRedamNite;\nuniform vec3 uRedamTint;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', NITE_GLSL + '\n#include <tonemapping_fragment>\n' + NITE_GLSL2).replace('#include <aomap_fragment>', AR_MAIN + '#include <aomap_fragment>\n\tif (uRedamAOK > 0.002) reflectedLight.indirectDiffuse *= pow(mix(1.0, texture2D(uRedamAO, (gl_FragCoord.xy * uRedamAOInv - 0.5) * uRedamAOS + 0.5).r, uRedamAOK), 2.2);');
+        sh.vertexShader = 'varying vec3 vRedamWP;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\n\tvRedamWP = worldPosition.xyz;\n#else\n\tvRedamWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif');      // 빛 장부 D3: 방 자리(창 투과 지도용)
         if (win) sh.fragmentShader = WIN_GLSL + sh.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('directionalLightShadow = directionalLightShadows[ i ];', 'directionalLightShadow = directionalLightShadows[ i ];\n\t\t#if UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= redamWinT();\n\t\tdirectionalLightShadow.shadowRadius = redamSunR(directionalLightShadow.shadowRadius);\n\t\t#endif'));      // 빛 장부 D3: 그림자 드리우는 등은 햇빛 등 하나(0번) — 커튼 면을 곧게 지나는 몫만큼
       };
-      m.customProgramCacheKey = function () { return key0 + '|redamAO' + (win ? '|W' : ''); };
+      m.customProgramCacheKey = function () { return key0 + '|redamAO|A' + (win ? '|W' : ''); };      // 빛 장부 9b-2: |A 면광원
       m.userData.rAO = m.onBeforeCompile; m.needsUpdate = true;
     }
     var sunTxU = { value: 0 };      // 빛 장부 9b-1: 해 그림자 지도 한 칸 크기(m) — 해 그림자 거리 흐림(redamSunR)
     function aoHookObj(o) { if (!o.isMesh) return; if (Array.isArray(o.material)) o.material.forEach(aoHook); else aoHook(o.material); }
+    // 빛 장부 9b-2(문서 #1113 한계 1 · 2 · 결정 #752): 면광원 — 바닥 햇빛 자국(위로 뿜음)과 천 면(방 쪽으로 뿜음)을 평행사변형 빛 판으로. 자리는 room3d-light.js ltAreas, 세기는 장부(light-core.js areaLights — 많아야 넷, 장부 숫자 하나 = 천 밝기 · 자국 밝기)
+    //  셈: 람베르트 다각형 식(받는 면 수평선 아래를 잘라 낸 다각형의 가장자리마다 벡터 형상 계수 — three.js LTC_EdgeVectorFormFactor와 같은 근사, 퍼진 반사만). 몬테카를로 대조 0.1% 안(9b 설계 시험). 내려받는 파일 · LTC 표 없음
+    //  그림자가 없으니 퍼진 빛 몫(indirectDiffuse)에 더함 → 구석 그늘(uRedamAO)이 면광원에도 곱해짐. 천 전용 재질(mat3d.js 천 · 블라인드)도 이 고리라 받음. 반사 지도도 같은 재질로 찍혀 면광원이 밝힌 면이 한 번 더 튄 빛으로 들어감(장부 식이 그 몫을 셈)
+    var arU = { uRedamArN: { value: 0 }, uRedamArP: { value: [0, 1, 2, 3].map(function () { return new THREE.Vector3(); }) }, uRedamArA: { value: [0, 1, 2, 3].map(function () { return new THREE.Vector3(); }) }, uRedamArB: { value: [0, 1, 2, 3].map(function () { return new THREE.Vector3(); }) }, uRedamArL: { value: [0, 1, 2, 3].map(function () { return new THREE.Vector3(); }) } };
+    var AR_GLSL = ['uniform float uRedamArN;', 'uniform vec3 uRedamArP[4];', 'uniform vec3 uRedamArA[4];', 'uniform vec3 uRedamArB[4];', 'uniform vec3 uRedamArL[4];',
+      'vec3 redamArE(vec3 v1, vec3 v2) { float x = dot(v1, v2), y = abs(x), a = 0.8543985 + (0.4965155 + 0.0145206 * y) * y, b = 3.4175940 + (4.1616724 + y) * y, v = a / b; float t = x > 0.0 ? v : 0.5 * inversesqrt(max(1.0 - x * x, 1e-7)) - v; return cross(v1, v2) * t; }',
+      'vec3 redamArea(vec3 P, vec3 N) {', '  vec3 s = vec3(0.0);', '  for (int j = 0; j < 4; j++) {', '    if (float(j) >= uRedamArN) break;',
+      '    vec3 c0 = uRedamArP[j] - P, ea = uRedamArA[j], eb = uRedamArB[j];', '    if (dot(cross(ea, eb), -c0) <= 0.0) continue;',
+      '    vec3 V[4]; V[0] = c0; V[1] = c0 + ea; V[2] = c0 + ea + eb; V[3] = c0 + eb;', '    vec3 q[5]; int n = 0;',
+      '    for (int i = 0; i < 4; i++) { vec3 a = V[i], b = V[(i + 1) % 4]; float da = dot(a, N), db = dot(b, N); if (da > 0.0) { q[n] = a; n++; } if ((da > 0.0) != (db > 0.0)) { q[n] = a + (b - a) * (da / (da - db)); n++; } }',
+      '    if (n < 3) continue;', '    vec3 F = vec3(0.0);', '    for (int k = 0; k < 5; k++) { if (k >= n) break; F += redamArE(normalize(q[k]), normalize(q[(k + 1) % n])); }',
+      '    s += uRedamArL[j] * abs(dot(F, N));', '  }', '  return s;', '}', ''].join('\n');
+    var AR_MAIN = 'if (uRedamArN > 0.5) reflectedLight.indirectDiffuse += redamArea(vRedamWP, normalize(inverseTransformDirection(normal, viewMatrix))) * material.diffuseColor;\n';
+    function setAreas(p, LB, gN) {      // 빛 장부 9b-2: 장부가 고른 면광원을 재질 고리에 — 바닥 자국 = 햇빛 색 × 바닥 색(밝기 1로 맞춤 — 크기는 장부 반사율), 천 면 = 햇빛 색. 밤에 눈이 더 맞춘 몫(gN)도 다른 빛처럼 곱함
+      var A = LB && LB.room.areaOn ? LB.room.areas : null, G = p.areaGeo, n = A && G && G.list ? Math.min(4, A.length) : 0, fC = new THREE.Color(p.floorHex || '#C4A47C'), fY = Math.max(1e-4, 0.2126 * fC.r + 0.7152 * fC.g + 0.0722 * fC.b), sc = sunLight.color, k = gN > 1 ? gN : 1;
+      arU.uRedamArN.value = n;
+      for (var i = 0; i < n; i++) { var q = G.list[A[i].i], L = A[i].L * k, u = arU.uRedamArL.value[i]; arU.uRedamArP.value[i].fromArray(q.c); arU.uRedamArA.value[i].fromArray(q.a); arU.uRedamArB.value[i].fromArray(q.b); u.set(sc.r * L, sc.g * L, sc.b * L); if (q.k === 'p') u.set(u.x * fC.r / fY, u.y * fC.g / fY, u.z * fC.b / fY); }
+    }
 
     function ensureCube() {
       if (!pmrem) pmrem = new THREE.PMREMGenerator(renderer);
@@ -122,6 +141,7 @@
       }
       if (!cubeCam) {
         cubeCam = new THREE.CubeCamera(0.08, 4500, cubeRT);
+        cubeCam.coordinateSystem = renderer.coordinateSystem; cubeCam.updateCoordinateSystem();      // 빛 장부 9b-2(9a가 찾음): 여섯 면 방향(±x · ±y · ±z)을 잡음 — 426번부터 update()를 안 불러 여섯 면이 모두 창 쪽(−z) 한 방향만 찍었음. 이제 바닥 · 천장 · 뒷벽 · 옆벽이 제 방향에서 반사광에 듦(9a 한 면 옮기기는 저절로 꺼지고 여섯 면 찍기)
       }
     }
 
@@ -221,6 +241,7 @@
       if ('environmentIntensity' in scene) scene.environmentIntensity = lastExp.envInt;
       var gN = lastExp.gain > 1 ? lastExp.gain : 1, NX = window.RedamLight.night, tN = NX.tint, tY = 0.2126 * tN[0] + 0.7152 * tN[1] + 0.0722 * tN[2];      /* 빛 장부 밤: 눈이 밤에 더 맞춘 몫(gain)은 빛 세기에 곱함 — 화면 노출은 낮 범위(6 안)라 빛 없는 판 · 선 · 가구 밑 판이 하얗게 날아가지 않음. 반사 지도도 같은 빛으로 찍혀 같은 몫이 들어감 */
       if (gN > 1) { skyHemi.intensity *= gN; sunLight.intensity *= gN; if (sharedU.uBackLightCol) sharedU.uBackLightCol.value.multiplyScalar(gN); }
+      setAreas(p, LB, gN);      // 빛 장부 9b-2
       aoU.uRedamNite.value.set(lastExp.nightW || 0, lastExp.nightA != null ? lastExp.nightA : 1, lastExp.nightB || 0, 0); aoU.uRedamTint.value.set(tN[0] / tY, tN[1] / tY, tN[2] / tY);      /* 빛 장부 밤: 원뿔 · 막대 몫(nightW 0이면 재질이 건너뜀 — 낮 · 방 불 켬은 그림 그대로) */
 
       var sig = [
@@ -297,6 +318,7 @@
       renderer.getClearColor(tmpClr);
 
       scene.environment = null;
+      var sunBak = sunLight.intensity; if (lastLedger && lastLedger.room.areaOn) sunLight.intensity = 0;      /* 빛 장부 9b-2(겹쳐 세기 — 9b2 지시서 표): 면광원을 켠 동안 반사 지도는 곧은 햇빛(바닥 자국 · 벽 자국)을 빼고 찍음 — 자국의 첫 되비침은 바닥 면광원 한 곳. 해 그림자는 위에서 먼저 새로 찍어 둠 */
       if (sharedU.uSheerOptOn) sharedU.uSheerOptOn.value = 0.0;
       var shGlowBak = []; scene.traverse(function (o) { var m = o.isMesh ? o.material : null, U = m && !Array.isArray(m) && m.userData ? m.userData.pbrU : null; if (U && U.uSheerOptMode && U.uSheerOptMode.value > 0.5 && U.uBacklit) { shGlowBak.push([U.uBacklit, U.uBacklit.value]); U.uBacklit.value = 0.0; } if (o.isMesh && o.visible && o.userData.redamSpill) setVis(o, false); });      /* 빛 장부 F: 새는 빛 판(room3d-light.js ltSpOn)은 화면에만 — 찍은 뒤 visBak으로 되돌림 */      // 빛 장부 E(문서 #1108 라): 속지 뒷빛(햇빛 등 세기 그대로 · 해가 창에 안 들어도 빛나던 것)이 반사 지도에 찍혀 방을 또 밝히던 것을 뺌 — 속지가 방에 뿜는 빛은 장부(light-core.js sheerRoom)가 하늘빛 등에 한 번만. 화면의 속지 모습(광학 합성)은 그대로
       renderer.shadowMap.needsUpdate = false;
@@ -304,8 +326,8 @@
       var niteBak = aoU.uRedamNite.value.x; aoU.uRedamNite.value.x = 0;      /* 빛 장부 밤: 반사 지도는 빛 단계 — 색 빠짐(눈 단계)은 빼고 찍음 */
       var isNite = !!(lastSyncArgs && lastSyncArgs.isNight);
       var hasLit = !!(lastSyncArgs && (lastSyncArgs.onv > 0.02 || lastSyncArgs.covev > 0.02));
-      var cubeOutExp = isNite ? (hasLit ? 0.85 : 0.65) : cl(lastExp.outExp * 1.28, 0.90, 1.45), dkN = isNite && !hasLit;      /* 빛 장부 밤: 방 불을 끈 밤은 창밖 그림 · 푸른 배경을 반사 지도에 찍지 않음 — 밤하늘 빛은 장부 하늘빛 등 한 곳(창밖 그림은 장부와 단위가 달라 찍으면 두 번 세고, 눈 몫이 곱해지면 방이 하얗게 됨) */
-      var bgClear = dkN ? 0x000000 : isNite ? 0x070a10 : 0xe4e7eb;      // 434번: 낮 반사맵 배경 중립 자연광
+      var cubeOutExp = 1, dkN = true;      /* 빛 장부 9b-2(겹쳐 세기 정리 — 9b2 지시서 표): 반사 지도는 방 면이 되비친 빛만 찍음 — 창밖 그림 · 밝은 배경(낮 #e4e7eb)은 찍지 않음. 창으로 드는 하늘 · 땅 빛은 장부 하늘빛 등(light-core.js ledger skyG) 한 곳(전: 여섯 면이 모두 창 쪽을 찍어 창밖 하늘이 반사광으로 또 들어왔음 — 방 불 끈 밤은 472번부터 이미 이렇게) */      /* 빛 장부 밤: 방 불을 끈 밤은 창밖 그림 · 푸른 배경을 반사 지도에 찍지 않음 — 밤하늘 빛은 장부 하늘빛 등 한 곳(창밖 그림은 장부와 단위가 달라 찍으면 두 번 세고, 눈 몫이 곱해지면 방이 하얗게 됨) */
+      var bgClear = 0x000000;      // 빛 장부 9b-2: 창 구멍 · 빈 곳은 되비침 0(빛이 나가는 곳) — 옛 434번 낮 배경 #e4e7eb · 밤 #070a10은 걷음
 
       cubeCam.position.set(0, Math.max(0.5, H * 0.5), 0);
       cubeCam.updateMatrixWorld(true);
@@ -336,6 +358,7 @@
       if ('environmentIntensity' in scene) scene.environmentIntensity = lastExp.envInt;
       aoU.uRedamNite.value.x = niteBak; if (sharedU.uSheerOptOn) sharedU.uSheerOptOn.value = prevShOpt; if (prevBack) sharedU.uBackLightCol.value.copy(prevBack);      // 빛 장부 F: 천 뒷빛 되돌림
       for (var sgi = shGlowBak.length - 1; sgi >= 0; sgi--) shGlowBak[sgi][0].value = shGlowBak[sgi][1];      // 빛 장부 E: 거꾸로 되돌림(한 재질을 두 물체가 쓸 때도 처음 값으로)
+      sunLight.intensity = sunBak;      // 빛 장부 9b-2
       renderer.toneMapping = prevTM;
       renderer.toneMappingExposure = prevExp;
       renderer.setClearColor(tmpClr, prevAlpha);
