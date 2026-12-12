@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261499';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261500';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -519,6 +519,8 @@
     + '<div class="scnd"><button type="button" class="opt" data-moldpick="1"><span>평몰딩</span></button><button type="button" class="opt" data-moldpick="0"><span>무몰딩</span></button></div>'
     + '<span class="scnk">창밖 난간</span>'      // 410번(결정 #670): 3D 발코니 난간 켜고 끄기(기본 켬)
     + '<div class="scnd"><button type="button" class="opt" data-railpick="1"><span>있음</span></button><button type="button" class="opt" data-railpick="0"><span>없음</span></button></div>'
+    + '<span class="scnk">베란다</span>'      // 베란다(결정 대기 #84 ②): 창 밖이 베란다(비확장)를 거치는지 — 폰 실측 값이 기본, 여기서 누르면 이 공간만
+    + '<div class="scnd"><button type="button" class="opt" data-verpick="1"><span>있음</span></button><button type="button" class="opt" data-verpick="0"><span>없음</span></button></div>'
     + '</div>';
   var STILL = 0;      // 260번: 멈춘 그림을 그리는 중이면 그 차례 번호(0 = 아님)
   function ensureStyle() { if (styled) return; var s = document.createElement('style'); s.id = 'r3d-style'; s.textContent = CSS; document.head.appendChild(s); styled = true; }
@@ -552,7 +554,7 @@
   // #274(코드 정리 4단계): 엔진 함수 일부를 묶음 파일로 옮김 — 빛 room3d-light.js(R3L) · 커튼과 블라인드 room3d-curtain.js(R3K) · 방 짓기 room3d-build.js(R3B) · 가구 room3d-furniture.js(R3F) · 화면 글 room3d-panel.js(R3P) · 카메라와 손잡이 자리 room3d-camera.js(R3C) · 손 조작 room3d-input.js(R3I)
   //  R3E는 옮긴 함수들이 엔진 값 · 다른 묶음 함수를 읽고 쓰는 창구, R3L · R3K · R3B · R3F · R3P · R3C · R3I는 옮긴 함수들(아래에서 같은 이름으로 받음)
   var R3E = {
-    $: $, Acc: Acc, LNK: LNK, Paint: Paint, answered: answered, applySize: applySize, bkNow: bkNow, boxSeg: boxSeg, builtEnd: builtEnd, canEdit: canEdit, canStep: canStep, clamp: clamp, cm: cm, cmpOn: cmpOn, colorOf: colorOf, dims: dims, ease: ease, enrichAppFab: enrichAppFab, esc: esc, fgrpNow: fgrpNow, finish: finish, firstOpen: firstOpen, flrCtrlHtml: flrCtrlHtml, flrNla: flrNla, flrNow: flrNow, flrNum: flrNum, gkey: gkey, groups: groups, gshAt: gshAt, hex2rgb: hex2rgb, hexOk: hexOk, hideP: hideP, hrDraw: hrDraw, hrSpan: hrSpan, idMat: idMat, invalidate: invalidate, isNightAt: isNightAt, isNightNow: isNightNow, kindNow: kindNow, lines: lines, lmSvg: lmSvg, lvNow: lvNow, lvOf: lvOf, magnet: magnet, mesh: mesh, moDraw: moDraw, moNow: moNow, moldOnNow: moldOnNow, pack: pack, paintLamp: paintLamp, paintRoom: paintRoom, pbrCoveSeg: pbrCoveSeg, pbrSyncMat: pbrSyncMat, pool: pool, pre: pre, railOnNow: railOnNow, recKind: recKind, render: render, restoreOpen: restoreOpen, rgb01: rgb01, roomReady: roomReady, sashHexNow: sashHexNow, scnBtnsHtml: scnBtnsHtml, scnDef: scnDef, scnMaxFlr: scnMaxFlr, scnNow: scnNow, scnParse: scnParse, selG: selG, selItem: selItem, setDims: setDims, setEdges: setEdges, setGeo: setGeo, setLines: setLines, sizeNow: sizeNow, skip: skip, slices: slices, sm: sm, sm01: sm01, snap: snap, span: span, stepOf: stepOf, surfHex: surfHex, takePhotoUi: takePhotoUi, tmFlowEval: tmFlowEval, tmGoTo: tmGoTo, tmNow: tmNow, track: track, tween: tween, unpack: unpack, wallsUsed: wallsUsed, winsNow: winsNow, wlen: wlen,
+    $: $, Acc: Acc, LNK: LNK, Paint: Paint, answered: answered, applySize: applySize, bkNow: bkNow, boxSeg: boxSeg, builtEnd: builtEnd, canEdit: canEdit, canStep: canStep, clamp: clamp, cm: cm, cmpOn: cmpOn, colorOf: colorOf, dims: dims, ease: ease, enrichAppFab: enrichAppFab, esc: esc, fgrpNow: fgrpNow, finish: finish, firstOpen: firstOpen, flrCtrlHtml: flrCtrlHtml, flrNla: flrNla, flrNow: flrNow, flrNum: flrNum, gkey: gkey, groups: groups, gshAt: gshAt, hex2rgb: hex2rgb, hexOk: hexOk, hideP: hideP, hrDraw: hrDraw, hrSpan: hrSpan, idMat: idMat, invalidate: invalidate, isNightAt: isNightAt, isNightNow: isNightNow, kindNow: kindNow, lines: lines, lmSvg: lmSvg, lvNow: lvNow, lvOf: lvOf, magnet: magnet, mesh: mesh, moDraw: moDraw, moNow: moNow, moldOnNow: moldOnNow, pack: pack, paintLamp: paintLamp, paintRoom: paintRoom, pbrCoveSeg: pbrCoveSeg, pbrSyncMat: pbrSyncMat, pool: pool, pre: pre, railOnNow: railOnNow, verD: verD, verOnNow: verOnNow, recKind: recKind, render: render, restoreOpen: restoreOpen, rgb01: rgb01, roomReady: roomReady, sashHexNow: sashHexNow, scnBtnsHtml: scnBtnsHtml, scnDef: scnDef, scnMaxFlr: scnMaxFlr, scnNow: scnNow, scnParse: scnParse, selG: selG, selItem: selItem, setDims: setDims, setEdges: setEdges, setGeo: setGeo, setLines: setLines, sizeNow: sizeNow, skip: skip, slices: slices, sm: sm, sm01: sm01, snap: snap, span: span, stepOf: stepOf, surfHex: surfHex, takePhotoUi: takePhotoUi, tmFlowEval: tmFlowEval, tmGoTo: tmGoTo, tmNow: tmNow, track: track, tween: tween, unpack: unpack, wallsUsed: wallsUsed, winsNow: winsNow, wlen: wlen,
     get A() { return A; },
     get ALIVE() { return ALIVE; },
     get BACKK() { return BACKK; },
@@ -975,7 +977,7 @@
   var R3F = window.RedamRoom3DFurniture(R3E);
   var gray = R3F.gray, furNow = R3F.furNow, furGlide = R3F.furGlide, partsOf = R3F.partsOf, sinkParts = R3F.sinkParts, legs4 = R3F.legs4, doorLines = R3F.doorLines, furMix = R3F.furMix, furCol = R3F.furCol, sofaBackGeo = R3F.sofaBackGeo, sofaLeg = R3F.sofaLeg, furPillows = R3F.furPillows, furDuvet = R3F.furDuvet, bedLeg = R3F.bedLeg, tblRect = R3F.tblRect, chDining = R3F.chDining, chOffice = R3F.chOffice, deskMin = R3F.deskMin, cabBase = R3F.cabBase, dispShelf = R3F.dispShelf, acRR = R3F.acRR, furOpt = R3F.furOpt, accInto = R3F.accInto, sofaCouch = R3F.sofaCouch, sofaCouchAt = R3F.sofaCouchAt, sofaLow = R3F.sofaLow, sofaLounge = R3F.sofaLounge, ctNest = R3F.ctNest, ctOval = R3F.ctOval, ctRect = R3F.ctRect, cabFloat = R3F.cabFloat, cabLeg = R3F.cabLeg, cabTall = R3F.cabTall, cabVanity = R3F.cabVanity, bedHotel = R3F.bedHotel, bedLow = R3F.bedLow, tblRound = R3F.tblRound, tblOval = R3F.tblOval, chRound = R3F.chRound, deskDrawer = R3F.deskDrawer, deskHutch = R3F.deskHutch, shelfCube = R3F.shelfCube, acTower = R3F.acTower, acWall = R3F.acWall, acCeil = R3F.acCeil, tvPanel = R3F.tvPanel, tvWall = R3F.tvWall, tvStand = R3F.tvStand, tvMove = R3F.tvMove, purRound = R3F.purRound, purCube = R3F.purCube, fridgeBody = R3F.fridgeBody, fridge2d = R3F.fridge2d, sinkFace = R3F.sinkFace, fridge4 = R3F.fridge4, fridge2 = R3F.fridge2, stylerBox = R3F.stylerBox, standUp = R3F.standUp, standShade = R3F.standShade, shapesOf = R3F.shapesOf, shIdx = R3F.shIdx, shapeOf = R3F.shapeOf, sizesOf = R3F.sizesOf, defOf = R3F.defOf, roundOf = R3F.roundOf, setShape = R3F.setShape, tvSup = R3F.tvSup, buildFurs = R3F.buildFurs, settleFur = R3F.settleFur, chairFace = R3F.chairFace, faceAt = R3F.faceAt, backTouch = R3F.backTouch, turnFur = R3F.turnFur, furSpot = R3F.furSpot, furBox = R3F.furBox, furFree = R3F.furFree, furHits = R3F.furHits, addFur = R3F.addFur, nearFur = R3F.nearFur, lowMass = R3F.lowMass;
   var R3P = window.RedamRoom3DPanel(R3E);
-  var topic = R3P.topic, title = R3P.title, label = R3P.label, lockHint = R3P.lockHint, showNote = R3P.showNote, sashOptsHtml = R3P.sashOptsHtml, syncFlrDom = R3P.syncFlrDom, scnPaint = R3P.scnPaint, scnOpen = R3P.scnOpen, setScn = R3P.setScn, setFloor = R3P.setFloor, setSash = R3P.setSash, setMold = R3P.setMold, setRail = R3P.setRail, tmFmt = R3P.tmFmt, tmName = R3P.tmName, tmLabelOnly = R3P.tmLabelOnly, tmPaint = R3P.tmPaint, tmWheelStopDrag = R3P.tmWheelStopDrag, tmWheelBuild = R3P.tmWheelBuild, tmWheelMark = R3P.tmWheelMark, tmOpen = R3P.tmOpen, tmTap = R3P.tmTap, tmConfirm = R3P.tmConfirm, paintBoard = R3P.paintBoard, lvIcon = R3P.lvIcon, chipHtml = R3P.chipHtml, tapChip = R3P.tapChip, joinChips = R3P.joinChips, stepHtml = R3P.stepHtml, slatNote = R3P.slatNote, srow = R3P.srow, sizeRows = R3P.sizeRows, partDone = R3P.partDone, layChip = R3P.layChip, finSetup = R3P.finSetup, finCands = R3P.finCands, finCand = R3P.finCand, finRows = R3P.finRows, sfinRow = R3P.sfinRow, dPleatRow = R3P.dPleatRow, dOpenRow = R3P.dOpenRow, dPokRow = R3P.dPokRow, sPleatRow = R3P.sPleatRow, finTap = R3P.finTap, hungHtml = R3P.hungHtml, paintTray = R3P.paintTray, dirName = R3P.dirName, recList = R3P.recList, isNum = R3P.isNum, openNum = R3P.openNum, placeWins = R3P.placeWins, fitUnder = R3P.fitUnder, applyNum = R3P.applyNum, fieldsHtml = R3P.fieldsHtml, optsHtml = R3P.optsHtml, qHtml = R3P.qHtml, paintPanel = R3P.paintPanel, paintHead = R3P.paintHead, paintUI = R3P.paintUI, gFab = R3P.gFab, guestSetup = R3P.guestSetup, paintGuest = R3P.paintGuest, guestEnd = R3P.guestEnd, guestTap = R3P.guestTap;
+  var topic = R3P.topic, title = R3P.title, label = R3P.label, lockHint = R3P.lockHint, showNote = R3P.showNote, sashOptsHtml = R3P.sashOptsHtml, syncFlrDom = R3P.syncFlrDom, scnPaint = R3P.scnPaint, scnOpen = R3P.scnOpen, setScn = R3P.setScn, setFloor = R3P.setFloor, setSash = R3P.setSash, setMold = R3P.setMold, setRail = R3P.setRail, setVer = R3P.setVer, tmFmt = R3P.tmFmt, tmName = R3P.tmName, tmLabelOnly = R3P.tmLabelOnly, tmPaint = R3P.tmPaint, tmWheelStopDrag = R3P.tmWheelStopDrag, tmWheelBuild = R3P.tmWheelBuild, tmWheelMark = R3P.tmWheelMark, tmOpen = R3P.tmOpen, tmTap = R3P.tmTap, tmConfirm = R3P.tmConfirm, paintBoard = R3P.paintBoard, lvIcon = R3P.lvIcon, chipHtml = R3P.chipHtml, tapChip = R3P.tapChip, joinChips = R3P.joinChips, stepHtml = R3P.stepHtml, slatNote = R3P.slatNote, srow = R3P.srow, sizeRows = R3P.sizeRows, partDone = R3P.partDone, layChip = R3P.layChip, finSetup = R3P.finSetup, finCands = R3P.finCands, finCand = R3P.finCand, finRows = R3P.finRows, sfinRow = R3P.sfinRow, dPleatRow = R3P.dPleatRow, dOpenRow = R3P.dOpenRow, dPokRow = R3P.dPokRow, sPleatRow = R3P.sPleatRow, finTap = R3P.finTap, hungHtml = R3P.hungHtml, paintTray = R3P.paintTray, dirName = R3P.dirName, recList = R3P.recList, isNum = R3P.isNum, openNum = R3P.openNum, placeWins = R3P.placeWins, fitUnder = R3P.fitUnder, applyNum = R3P.applyNum, fieldsHtml = R3P.fieldsHtml, optsHtml = R3P.optsHtml, qHtml = R3P.qHtml, paintPanel = R3P.paintPanel, paintHead = R3P.paintHead, paintUI = R3P.paintUI, gFab = R3P.gFab, guestSetup = R3P.guestSetup, paintGuest = R3P.paintGuest, guestEnd = R3P.guestEnd, guestTap = R3P.guestTap;
   var R3C = window.RedamRoom3DCamera(R3E);
   var glideStart = R3C.glideStart, glideStop = R3C.glideStop, glideGo = R3C.glideGo, eyePos = R3C.eyePos, syncZoom = R3C.syncZoom, cornerOK = R3C.cornerOK, cornerPt = R3C.cornerPt, resize = R3C.resize, fitRad = R3C.fitRad, refit = R3C.refit, focusAt = R3C.focusAt, updateCam = R3C.updateCam, hgWake = R3C.hgWake, hgAct = R3C.hgAct, hgNu = R3C.hgNu, hgCls = R3C.hgCls, hgXY = R3C.hgXY, hgSeg = R3C.hgSeg, hgOver = R3C.hgOver, hgGrab = R3C.hgGrab, put = R3C.put, L2W = R3C.L2W, putL = R3C.putL, updateOver = R3C.updateOver, overStage = R3C.overStage, setEyeH = R3C.setEyeH, setView = R3C.setView;
   var R3I = window.RedamRoom3DInput(R3E);
@@ -1162,7 +1164,7 @@
   })();
   // 258번: 앱에서 받은 것 — HOST 공간 이름 · LAYER 겹마다 고른 원단 { name, hex, density, blindKind, band } · FIXED 품목이 있어 구성을 여기서 바꾸지 않음 · BKFIX 블라인드 종류를 원단이 정함
   var HOST = { name: '' }, LAYER = { drape: null, sheer: null, blind: null }, LAYER_BASE = { drape: null, sheer: null, blind: null }, BPREV = { drape: false, sheer: false, blind: false }, FIXED = false, BKFIX = false;      // 422번: 실속 교체 전/후 전환 상태
-  var ALIVE = false, SESSION = 0, SIG = '', MSIG = null, SEED = null, ONFIN = null, DELTA = {}, BLC = [];
+  var ALIVE = false, SESSION = 0, SIG = '', MSIG = null, SEED = null, ONFIN = null, DELTA = {}, BLC = [], VERP = [];
   var CURI = null;      // 266번: 앱 품목의 커튼 크기 { w, h (m), need: 선택에서 품목 크기로 맞출지, hand: 커튼 크기를 손으로 바꿨는지 }
   var GUEST = null, QUICK = false, QLT = false, FIN = null;      // 260·397번: GUEST 손님용 · QUICK 멈춘 그림 · QLT 멈춘 그림에 빛 조건(밤 비교 등) 적용
   // ───── 293번: 빛 둘 — 바깥 빛은 뒤에서(창 쪽에서) 비춰 창 모양으로 천을 밝히고, 커튼을 지나 방에 든 만큼 방 안을 밝힌다. 방 조명은 앞에서 비춰 방 전체의 색을 기울인다. 아래 값은 모두 시안 값 ─────
@@ -1412,7 +1414,7 @@
   // sz: 커튼 한 벌마다의 크기(묶음 열쇠 → { w 가로 · full 벽 전체 · top 다는 높이 · bot 아랫단 · pok 폭수 }) · bl: 블라인드 한 장마다({ w 가로 · bot 아랫단 })
   // 손대기 전에는 비어 있고 창을 보고 권하는 크기가 걸린다. 손댄 값은 창과 따로 남아 그 커튼 · 블라인드의 크기가 된다 (11-24 사장님) — 1 cm 단위
   // sl: 속커튼 비침 단계(0 많이 비침 … 3 중지) · sf: 속커튼 원단(결:번호) · open0: 속커튼을 볼 때 걷어 둔 겉커튼을 되돌릴 자리
-  var C = { open: 0.55, pleat: 'wave', spleat: 'nabi' /* 373번: 속지 주름(nabi 나비 · wave 일반) */, openDir: 'both' /* 396번: 양쪽(both) / 한 장 왼쪽(left) / 한 장 오른쪽(right) */, bat: null, join: false, sz: {}, bl: {}, sl: null, sf: null, open0: null, slit: 0, lead: false, sopen: 0, dlead: false, tape: false, slat35: false /* 415번: 우드 35mm 슬랫 */, wround: false /* 415번: 우드 라운드 제작 */, lamp: 'cool', lt: null, nl: false, nla: 9, nlg: 1, nly: 0 /* 378번 · 383번 */, scn: 'apt', flr: null, side: null /* 386번: 앞쪽(a)·반대편(b) 수동 지정 */, scnHand: false, nlaHand: false, sash: '#FBFAF7', sashHand: false /* 384번: 창밖 · 층수 · 창틀 색 · 손대기 여부 */, mold: true, moldHand: false /* 408번(결정 #670): 천장·커튼박스 슬림 평몰딩 켜고 끄기 */, rail: true, railHand: false /* 410번(결정 #670): 창밖 3D 발코니 난간 켜고 끄기 */ };      // 366번: nl 바깥 밤빛(가로등 · 맞은편 동 불빛)을 켠 공간 — 처음은 꺼짐(결정 #569)      // slit(18판): 블라인드 빛 조절 0 닫힘 → 1 열림(우드 · 알루미늄은 살 기울기, 콤비는 두 겹의 겹침) · lead: 속지 밑단이 리드밴드인지(아니면 시접)
+  var C = { open: 0.55, pleat: 'wave', spleat: 'nabi' /* 373번: 속지 주름(nabi 나비 · wave 일반) */, openDir: 'both' /* 396번: 양쪽(both) / 한 장 왼쪽(left) / 한 장 오른쪽(right) */, bat: null, join: false, sz: {}, bl: {}, sl: null, sf: null, open0: null, slit: 0, lead: false, sopen: 0, dlead: false, tape: false, slat35: false /* 415번: 우드 35mm 슬랫 */, wround: false /* 415번: 우드 라운드 제작 */, lamp: 'cool', lt: null, nl: false, nla: 9, nlg: 1, nly: 0 /* 378번 · 383번 */, scn: 'apt', flr: null, side: null /* 386번: 앞쪽(a)·반대편(b) 수동 지정 */, scnHand: false, nlaHand: false, sash: '#FBFAF7', sashHand: false /* 384번: 창밖 · 층수 · 창틀 색 · 손대기 여부 */, mold: true, moldHand: false /* 408번(결정 #670): 천장·커튼박스 슬림 평몰딩 켜고 끄기 */, rail: true, railHand: false /* 410번(결정 #670): 창밖 3D 발코니 난간 켜고 끄기 */, ver: null /* 베란다(결정 대기 #84 ②): null 폰 실측 따름(옛 저장 · 기본) · true 이 공간만 있음 · false 이 공간만 없음 */ };      // 366번: nl 바깥 밤빛(가로등 · 맞은편 동 불빛)을 켠 공간 — 처음은 꺼짐(결정 #569)      // slit(18판): 블라인드 빛 조절 0 닫힘 → 1 열림(우드 · 알루미늄은 살 기울기, 콤비는 두 겹의 겹침) · lead: 속지 밑단이 리드밴드인지(아니면 시접)
   // 19판 — sopen: 속지를 걷은 정도(0 다 침 → 1 다 걷음, 겉지의 open과 따로) · dlead: 겉지 밑단이 리드밴드인지 · tape: 우드의 살 사이가 리본밴드인지(아니면 실) · DHEMV: 지금 그려진 겉지 시접
   var SLV = 0, SLID = 0, HEMV = 1, DHEMV = 1, HEMID = 0;      // SLV: 지금 그려진 빛 조절 값 — C.slit으로 부드럽게 옮겨 간다 · HEMV: 지금 그려진 속지 시접(1 시접 10 cm → 0 없음 · 리드밴드)      // bat: 블라인드 다는 자리 — 커튼박스가 있으면 박스 안이 먼저, 'win'이면 창틀
   // 들은 말 — room · win · fur: 적었는지 / box: 'y' · 'n' / dir: ['남', '동'] / kind: double · drape · sheer · blind / pref: 'rec'이면 구성을 정하지 않고 권하는 것을 받는다
@@ -1530,6 +1532,13 @@
   function sashHexNow() { return hexOk(C.sash) || '#FBFAF7'; }
   function moldOnNow() { return C.mold !== false; }      // 408번: 옛 저장 방도 기본 평몰딩 켜짐
   function railOnNow() { return C.rail !== false; }      // 410번: 옛 저장 방도 기본 창밖 3D 난간 켜짐
+  function verD(w) {      // 베란다(결정 대기 #84 ②): 이 창 밖 베란다 깊이(m, 0 = 없음) — 폰 실측(창마다 '베란다 있음' · 폭, 비우면 1.2 m)이 기본, 입체 방 단추(C.ver)가 이 공간만 덮어씀
+    if (C.ver === false) return 0;
+    var d = w && typeof w.pi === 'number' ? +VERP[w.pi] || 0 : 0;
+    if (C.ver === true && !(d > 0)) { VERP.forEach(function (x) { if (+x > d) d = +x; }); if (!(d > 0)) d = 1.2; }      // 단추로 켜면: 이 창을 안 쟀으면 같은 공간에서 잰 가장 깊은 값, 그것도 없으면 1.2 m
+    return d;
+  }
+  function verOnNow() { return WINS.some(function (w) { return verD(w) > 0; }); }      // 베란다: 이 공간에 베란다 있는 창이 하나라도 있나(창밖 작은 창 단추 표시)
   var SASH_LINE_BASE = 0.16, SASH_LINE_LIGHT = false;
   var TMWH_H = 36, TM_PICK = { mo: 12, hr: 16, built: false }, TM_DRAG = null, DN_DRAG = null, DN_SKIP = 0;      // 390번: 휠 팝업 선택값 · 휠 마우스 드래그 · 달·해 스와이프 상태
   function tmNow() { return LT.hr != null ? LT.hr : ltDefHr(); }      // 390번: 00:00 ~ 23:30 전체 시계 시간
@@ -1971,7 +1980,7 @@
     tickMat.color.set(S.night ? 0xffffff : INK); tickMat.opacity = 0;      // 408번: 프레넬 유리 반사 적용으로 만화 빗금 숨김
     for (key in POOL) {
       o = POOL[key];
-      if (o.kind === 'glass') { o.m.visible = o.g.visible = o.t.visible = o.live && gon; if (o.portal) { o.portal.visible = o.live && gon; o.pRail.visible = o.live && gon && railOnNow(); o.pArch.visible = o.live && gon; if (o.glRefl) o.glRefl.visible = o.live && gon; } }
+      if (o.kind === 'glass') { o.m.visible = o.g.visible = o.t.visible = o.live && gon; if (o.portal) { o.portal.visible = o.live && gon; o.pRail.visible = o.live && gon && railOnNow() && !(o.ver > 0); o.pArch.visible = o.live && gon && !(o.ver > 0); if (o.glRefl) o.glRefl.visible = o.live && gon; } }
       else if (o.kind === 'set') {
         var odV = C.openDir === 'left' || C.openDir === 'right' ? C.openDir : 'both';
         o.l.m.visible = o.gl.visible = o.live && dr && odV !== 'right'; o.r.m.visible = o.gr.visible = o.live && dr && odV !== 'left'; o.rail.visible = o.live && dr; o.sh.visible = o.rail2.visible = o.gs.visible = o.live && sh; o.gs2.visible = o.live && sh && odV === 'both'; o.shId.visible = k === 'sheer'; o.zone.visible = o.live && !bl;      // 351·396번: 한 장 커튼은 해당 쪽만 표시
@@ -2405,6 +2414,7 @@
     var shk = t.closest('[data-sashpick]'); if (shk) { keep(); setSash(shk.dataset.sashpick); return; }
     var mpk = t.closest('[data-moldpick]'); if (mpk) { keep(); setMold(mpk.dataset.moldpick === '1'); return; }      // 408번
     var rpk = t.closest('[data-railpick]'); if (rpk) { keep(); setRail(rpk.dataset.railpick === '1'); return; }      // 410번
+    var vpk = t.closest('[data-verpick]'); if (vpk) { keep(); setVer(vpk.dataset.verpick === '1'); return; }      // 베란다(결정 대기 #84 ②)
     if (t.closest('#r3d-nl')) { C.nl = !C.nl; nlOpen(C.nl); LT.sig = '';      /* 378번 · 390번: 켜면 작은 창이 뜨고, 낮에 켜면 밤(21시)으로 */ if (C.nl && !isNightNow()) tmGoTo(moNow(), LTN_HR, true); else { ltAll(); render(false); } return; }
     if (t.closest('#r3d-furs')) { S.hideFur = ((+S.hideFur || 0) + 1) % 3; if (S.hideFur === 2 && S.sel && S.sel.fur != null) S.sel = null; buildFurs(); paintUI(); invalidate(); return; }      // 342번: 누를 때마다 보임 → 선만 → 안 보임 → 보임
     if (t.closest('#r3d-lock')) { S.lock = !S.lock; if (S.lock && S.sel && S.sel.fur != null) { S.sel = null; buildFurs(); } paintUI(); invalidate(); return; }      // 391번(결정 #639): 창문 · 가구 잠금 전환
@@ -2588,6 +2598,7 @@
     SURFS.wall = (I.wall ? [I.wall] : []).concat(SAMPLES.wall); SURFS.floor = (I.floor ? [I.floor] : []).concat(SAMPLES.floor);
     tweens.length = 0; glideId++; GT = null; NUDGE = null; drag = null; BEAT = false; clearTimeout(advT); FGRP = null;      // 363번
     unpack(DEF); P = {}; DELTA = {};
+    VERP = Array.isArray(I.ver) ? I.ver : [];      // 베란다(결정 대기 #84 ②): 폰 실측 창마다 베란다 깊이(m, 0 = 없음) — 열 때마다 폰 값으로(저장하지 않음 — 아래 BLC와 같은 꼴)
     BLC = Array.isArray(I.blc) ? I.blc : [];      // 438번: 폰에서 나눈 블라인드는 열 때마다 폰 값으로(저장하지 않음 — 견적과 같은 값)
     var p = I.pack && I.pack.v === 1 ? I.pack : null, restored = false;
     if (p && p.sig === SIG && (!MSIG || !p.msig || p.msig === MSIG) && p.R && Array.isArray(p.WINS) && p.WINS.length && Array.isArray(p.boxes)) {
@@ -3199,7 +3210,7 @@
     return {
       roomId: r.id != null ? r.id : null, peers: Array.isArray(o.peers) ? o.peers : czPeers,
       name: clean(r.name) || '공간', type: type, kind: kind, fixed: items.length > 0, layers: layers, build: !!o.build, blank: !!o.build && !m,      // 263번: 공간 추가에서 짓기 · blank = 폰 실측이 없는 공간(공간 · 창을 칸마다 적는다)
-      room: [W, D, H], roomOk: roomOk, wins: wins, blc: blc, winsOk: winsOk, box: box, dir: dir,
+      room: [W, D, H], roomOk: roomOk, wins: wins, blc: blc, ver: mw.map(function (w) { return w && w.veranda === true ? (num(w.verandaD) ? lim(w.verandaD / 100, 0.5, 4) : 1.2) : 0; }) /* 베란다(결정 대기 #84 ②): 폰 창 차례 그대로(입체 방 창의 pi로 찾음) · 폭을 안 재면 1.2 m */, winsOk: winsOk, box: box, dir: dir,
       scn: m && m.창밖 != null ? scnParse(m.창밖) : null,
       flr: m && m.층수 != null ? flrParse(m.층수, scnMaxFlr(m && m.창밖)) : null,
       sash: sashOf(r, m),
@@ -3216,7 +3227,7 @@
       pack: r.room3d && typeof r.room3d === 'object' ? r.room3d : null,
       pointOpen: (function () { var ht = typeof getHouseTaste === 'function' ? getHouseTaste() : null; var pr = (r.ownTaste && r.ownPres) ? r.ownPres : (ht && ht.pres); return pr === 'point' && (r.pointOpen === 'open' || r.pointOpen === 'closed') ? r.pointOpen : null; })(),      // 395번(결정 #645)
       sig: sigOf(r), seed: seedOf(items),
-      msig: m ? hash(JSON.stringify([m.공간 || null, m.창 || null, m.박스 === undefined ? null : m.박스, m.전체 || null])) : null
+      msig: m ? hash(JSON.stringify([m.공간 || null, m.창 ? m.창.map(function (w) { if (!w || typeof w !== 'object' || !('veranda' in w || 'verandaD' in w)) return w; var o = {}; for (var k in w) if (k !== 'veranda' && k !== 'verandaD') o[k] = w[k]; return o; }) : null, m.박스 === undefined ? null : m.박스, m.전체 || null])) : null
     };
   }
 

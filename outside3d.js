@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['outside3d.js']='20261499';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['outside3d.js']='20261500';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // outside3d.js — 입체 방 창밖 3D 무대 세트 4종: 아파트 · 주택가(가까운 집 입체 빌라 블록) · 산 · 도시(420·423·430번 · 문서 #1009 · #1029)
 //  원칙: 바깥 재료에 빛을 그려 넣지 않고 방과 같은 해·하늘이 빛을 준다.
 //  구조: 세트 묶음(고른 세트만 지연 생성 · 안 보이는 세트는 그림자 제외) / 공통 도구 / 아파트 / 주택가 / 산 / 도시.
@@ -6985,7 +6985,7 @@ const RedamMountain = (function (THREE) {
       U.uSunCol.value.setRGB(1, lerp(0.5, 0.96, warm), lerp(0.24, 0.9, warm)).multiplyScalar(day * lerp(1, 0.15, clamp(wxv * 0.5, 0, 1)));
       U.uDisk.value = clamp(1 - wxv * 0.65, 0, 1);
       U.uWxv.value = wxv;
-      updateWindowNearPos(RW, RD, RT, wallsMask);
+      updateWindowNearPos(RW, RD, RT + (p.ver > 0 ? +p.ver : 0), wallsMask);      // 베란다(결정 대기 #84 ②): 실외기 · 우수관이 베란다 안에 서지 않게 바깥 샷시 밖으로
       if (hillMesh) hillMesh.visible = !(curName === 'mount' && COMP.mountain);
       var sunI = 3.6 * day * lerp(0.38, 1.0, sstep(2, 22, el)) * wxSun;
       sunOut.color.setRGB(1, lerp(0.56, 0.97, warm), lerp(0.3, 0.92, warm));

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261499';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261500';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-light.js — 입체 방 빛 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 빛 함수 89개(해 · 하늘 · 날씨 · 천장등 · 간접등 · 가로등 · 블라인드 빛 · 빛 조절 줄)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -220,10 +220,16 @@
     return ltPassC(k, true);
   }
   function ltRz() { var s = sunSky()[0], d = R3E.A.dir && R3E.A.dir.length ? R3E.A.dir : ['남'], o = []; d.forEach(function (x) { if (R3E.WAZ[x] != null) o.push(((s - R3E.WAZ[x]) % 360 + 540) % 360 - 180); }); return o.length ? o : [0]; }      // 빛 장부 G: 창 방향마다 해가 비낀 각(°, sunWin과 같은 식) — 장부 하늘 모형(창 면 하늘빛 · 곧은 햇빛)
+  function ltVer() {      // 베란다(결정 대기 #84 ②): 베란다 있는 창 가운데 가장 넓은 창의 { d 깊이(m) · y0 · y1 창 아래 · 위 · hc 베란다 천장(= 방 천장 높이) · f 베란다 있는 유리 넓이 몫 } — 없으면 null(장부 light-core.js verK가 모두 1)
+    var best = null, ba = 0, tot = 0, va = 0;
+    R3E.WINS.forEach(function (w) { var a = w.w * Math.max(0, w.top - w.sill), d = R3E.verD(w); tot += a; if (d > 0) { va += a; if (a > ba) { ba = a; best = { d: d, y0: w.sill, y1: w.top, hc: R3E.R.H }; } } });
+    if (!best || !(tot > 0)) return null;
+    best.f = va / tot; return best;
+  }
   function ltBounce(k, sq) {      // { A 방 겉넓이 · Ag 유리 넓이 · rf 바닥 반사율 · rm 평균 반사율(천장 = 벽 색 · 유리 0.1) · cosI 해가 창에 닿는 각 · dirT 곧게 지나는 몫 }
     var W = R3E.R.W, D = R3E.R.D, H = R3E.R.H, Ag = R3E.WINS.reduce(function (t, w) { return t + w.w * Math.max(0, w.top - w.sill); }, 0), A = 2 * (W * D + W * H + D * H);
     var rW = ltY(surfHex('wall'), 0.8), rF = ltY(surfHex('floor'), 0.4), Aw = Math.max(0, 2 * (W + D) * H - Ag);
-    return { A: A, Ag: Ag, rf: rF, rm: (rF * W * D + rW * W * D + rW * Aw + 0.1 * Ag) / A, cosI: Math.max(0, Math.cos(sq.el) * Math.cos(sq.yaw)), dirT: ltDirT(k), dif: WM.tex ? (WM.dif || 0) : 0, rz: ltRz() };      // 빛 장부 E: dif 속지가 퍼뜨리는 몫(창 투과 지도 — 위 ltWinMap)
+    return { A: A, Ag: Ag, rf: rF, rm: (rF * W * D + rW * W * D + rW * Aw + 0.1 * Ag) / A, cosI: Math.max(0, Math.cos(sq.el) * Math.cos(sq.yaw)), dirT: ltDirT(k), dif: WM.tex ? (WM.dif || 0) : 0, rz: ltRz(), ver: ltVer() /* 베란다 */ };      // 빛 장부 E: dif 속지가 퍼뜨리는 몫(창 투과 지도 — 위 ltWinMap)
   }
   function ltLay(o) { o.traverse(function (x) { if (x.layers.mask === 16) x.layers.set(0); }); }
   function ltAll() {

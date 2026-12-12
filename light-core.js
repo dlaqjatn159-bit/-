@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261499';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261500';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light-core.js — 빛 핵심 (문서 #1021 코드 정리 2단계 · 문서 #1030 · AI 할 일 #274)
 //  빛 색(색온도 → 색)과 밝기 맞춤(노출), 창으로 든 빛의 양(빛 장부 — 빛 장부 A · 결정 #747 ①)을 이 한 곳에서만 정합니다.
 //  입체 방(light3d.js)과 최종 제안 '밤에는' 그림(ticket.js)은 공식을 따로 갖지 않고 window.RedamLight를 부릅니다(새 공식 금지 — 문서 #1021 '다시 누더기가 안 되게').
@@ -179,6 +179,39 @@
   //  하늘빛 등 = 0.70 × 창 면 퍼진 빛 ÷ 기준(12월 15일 13:30 북향 맑음 — 해가 안 드는 맑은 날이 전 값 0.70 그대로)
   //  햇빛 등 = 유리 안 곧은 햇빛 × SUN1 — 남향 12월 15일 13:30 맑음의 해 : 하늘이 전 값 2.35 : 0.70 그대로(하늘빛 등이 1.40이 되어 햇빛 등 4.70). 해 : 하늘 크기를 실제(방 안 기준 14~23배)로 키우는 것은 G2(빛시험 규칙 손질 결정 뒤)
   var GREF = skyOut(27.5, 0, [-164]), DREF = GREF.vs + GREF.vg, GSUN = skyOut(27.5, 0, [16]), SUN1 = 2.35 * (GSUN.vs + GSUN.vg) / (DREF * GSUN.dn * glzB(Math.cos(27.5 * Math.PI / 180) * Math.cos(16 * Math.PI / 180)));
+  // 베란다(비확장 방 — 결정 대기 #84 ② · 문서 #1113 9나 · AI 할 일 #325): 창 밖 깊이 d에 베란다 바닥 · 윗집 바닥 판(베란다 천장) · 난간벽 · 바깥 샷시(유리 + 틀)
+  //  그림(room3d-build.js buildPortal)이 실제로 지어 곧은 햇빛의 가림 · 틀 그림자(해 그림자 지도) · 창밖 가림은 저절로 맞음. 장부는 그림이 못 세는 몫만 — 두 번 깎지 않음:
+  //   ① 하늘빛 등: 창 면에 닿는 하늘(CIE 하늘 12 × 32칸) · 땅 가운데 베란다 천장 · 난간벽에 가린 몫을 빼고 바깥 샷시(유리 · 틀)를 지나는 몫을 곱함(창 높이 여덟 곳 평균). 바닥 · 난간벽이 받는 빛은 바깥 땅의 gf배로 봄
+  //   ② 햇빛 등(그림 — 가림은 해 그림자 지도): 바깥 샷시 유리를 지나는 몫(o)만 곱함
+  //   ③ 장부가 셈으로 퍼뜨리는 햇빛(여러 번 튄 햇빛 · 속지 천 밝기 · 천 뒷빛): 해 그림자 지도가 가린 몫도 곱함(fs — 베란다 천장 · 난간벽 · 틀)
+  //  값(AI 판단 ❓ — 실측 · 사진으로 고칠 것): hp 난간벽 높이 0.9 m · t0 바깥 샷시 유리 정면 투과 0.80(맑은 복층 한 벌 — 비스듬함은 위 GLZ.ang) · fr 유리 몫 0.90(틀 빼고) · gf 베란다 바닥 · 난간벽 밝기 = 바깥 땅의 0.5
+  //  베란다가 없으면(옛 자료 · 기본) verK가 모두 1 — 숫자가 지금과 같음
+  var VER = { hp: 0.9, t0: 0.80, fr: 0.90, gf: 0.5 }, VERC = {};
+  function glzO(c) { c = cl(c, 0, 1); var th = Math.acos(c) * 18 / Math.PI, i = Math.min(8, Math.floor(th)); return VER.t0 * (GLZ.ang[i] + (GLZ.ang[i + 1] - GLZ.ang[i]) * (th - i)); }      // 바깥 샷시 유리(복층 한 벌, 방충망 없음)를 지나는 몫(c = cos 유리에 닿는 각)
+  function verThru(v, tz, y) { var z = y + v.d * tz; return z >= VER.hp && z <= v.hc; }      // 창 높이 y(m)에서 기울기 tz(올라감 ÷ 바깥쪽)로 나간 빛줄기가 바깥 샷시 자리(난간벽 위 ~ 베란다 천장 아래)를 지나는지
+  function verSky(t, el, rz, v) {      // { s 창 면 하늘빛이 남는 몫 · g 창 면 땅 빛이 남는 몫 } — CIE t형 하늘 · 고른 땅을 12 × 32칸으로(한 번 센 값은 기억)
+    el = Math.round(cl(el, 0, 90)); rz = Math.round(rz / 2) * 2;
+    var key = t + '|' + el + '|' + rz + '|' + [v.d, v.y0, v.y1, v.hc].map(function (x) { return (+x || 0).toFixed(2); }).join('|'); if (VERC[key]) return VERC[key];
+    var q = CIE[t], R = Math.PI / 180, sx = Math.cos(el * R) * Math.sin(rz * R), sy = Math.cos(el * R) * Math.cos(rz * R), sz = Math.sin(el * R), hv = 0, hs = 0, gv = 0, gs = 0, NY = 8, i, j, k;
+    for (i = 0; i < 12; i++) {
+      var Z = (i + 0.5) * Math.PI / 24, cz = Math.cos(Z), sZ = Math.sin(Z), ph = 1 + q[0] * Math.exp(q[1] / cz);
+      for (j = 0; j < 32; j++) {
+        var A = (j + 0.5) * Math.PI / 16, vy = sZ * Math.cos(A); if (vy <= 0) continue;
+        var ch = Math.acos(cl(sZ * Math.sin(A) * sx + vy * sy + cz * sz, -1, 1)), L = ph * (1 + q[2] * (Math.exp(q[3] * ch) - Math.exp(q[3] * Math.PI / 2)) + q[4] * Math.cos(ch) * Math.cos(ch)) * sZ, up = 0, dn = 0, tg = glzO(vy) * VER.fr;
+        for (k = 0; k < NY; k++) { var y = v.y0 + (k + 0.5) / NY * (v.y1 - v.y0); if (verThru(v, cz / vy, y)) up++; if (verThru(v, -cz / vy, y)) dn++; }
+        hv += L * vy; hs += L * vy * up / NY * tg;
+        gv += sZ * vy; gs += sZ * vy * (dn / NY * tg + (1 - dn / NY) * VER.gf);
+      }
+    }
+    return (VERC[key] = { s: hv > 0 ? hs / hv : 1, g: gv > 0 ? gs / gv : 1 });
+  }
+  function verSun(v, el, rz) { var R = Math.PI / 180, c = Math.cos(rz * R), n = 0, NY = 20, k; if (!(el > 0) || c <= 0.01) return 0; var tz = Math.tan(el * R) / c; for (k = 0; k < NY; k++) if (verThru(v, tz, v.y0 + (k + 0.5) / NY * (v.y1 - v.y0))) n++; return n / NY * VER.fr; }      // 곧은 햇빛이 베란다(천장 · 난간벽 · 틀)를 지나 창에 닿는 몫 — 옆에서 본 해 각 tan φ = tan(해 높이) ÷ cos(창에서 비낀 각)
+  function verK(b, el, w, cI) {      // 베란다가 남기는 몫 { on · s 하늘 · g 땅 · o 곧은 햇빛(바깥 유리) · fs 장부가 셈으로 퍼뜨리는 햇빛(가림 · 틀) } — b.ver(room3d-light.js ltVer) { d 깊이 · y0 · y1 창 아래 · 위 · hc 베란다 천장 · f 베란다 있는 유리 넓이 몫 }
+    var v = b && b.ver, f = v ? cl(+v.f || 0, 0, 1) : 0;
+    if (!(f > 0) || !(v.d > 0)) return { on: false, s: 1, g: 1, o: 1, fs: 1 };
+    var rz = b.rz && b.rz.length ? b.rz : [0], k = wxMix(w, function (r) { var a = [0, 0, 0]; rz.forEach(function (z) { var q = verSky(r.cie, el, z, v); a[0] += q.s / rz.length; a[1] += q.g / rz.length; a[2] += verSun(v, el, z) / rz.length; }); return a; });
+    return { on: true, d: v.d, s: 1 - f + f * k[0], g: 1 - f + f * k[1], o: 1 - f + f * glzO(cl(cI, 0, 1)), fs: 1 - f + f * k[2] };
+  }
   function bounceSun(b, sun, e) {
     if (!b || !(b.A > 0) || !(sun > 0)) return 0;
     var rm = cl(b.rm, 0, 0.9), F = cl(b.rf, 0, 1) * sun * Math.max(0, b.Ag) * cl(b.cosI, 0, 1) * cl(b.dirT, 0, 1) / b.A;
@@ -195,11 +228,12 @@
     var night = !!p.isNight, outK = cl(p.out, 0, 1.0), nl = p.nlPow || 0;      /* 빛 장부 G: 받침 0.15 걷음 — 해 질 녘 빛은 하늘 모형(skyOut)이 해 높이에서 셈, outK는 기록만 */
     var wxSun = p.wxSun != null ? p.wxSun : 1.0, so = skyOut(p.skyEl != null ? p.skyEl : 40, p.wxv, p.bounce && p.bounce.rz), cI = p.bounce ? cl(p.bounce.cosI, 0, 1) : 0;      // 빛 장부 G: 바깥 빛(lx) = 하늘 모형(해 높이 · 날씨 표 하나 · 창 방향) — 날씨는 여기서 한 번만. cI = cos(해가 창에 닿는 각). wxSun은 기록만
     var pass = cl(p.pass != null ? p.pass : 0.8, 0.0, 1.0), sunMul = cl(p.sunMul != null ? p.sunMul : 1.0, 0.0, 1.2);
-    var sunG = night ? 0 : SUN1 * so.dn * glzB(p.bounce ? cI : 1), skyG = night ? 0 : 0.70 * (so.vs + so.vg) / DREF;      // 빛 장부 G1: 햇빛 등 = 유리 안 곧은 햇빛 × SUN1 · 하늘빛 등 = 0.70 × 창 면 퍼진 빛 ÷ 기준(전 2.35 × wxSun × outK · 0.70 × outK × wxSky — 날씨를 두 번 곱했음)
-    var eI = night ? 0 : exposureTable({ isNight: night, isCloudy: p.wxv >= 1.1, skyEl: p.skyEl }).envInt, bnc = night ? 0 : bounceSun(p.bounce, sunG * sunMul, eI), shM = night ? 0 : sheerGlow(p.bounce, sunG * sunMul), sd = sheerRoom(p.bounce, shM, eI), back = night ? 0 : (skyG + sunG * sunMul * cl(p.bounce ? p.bounce.cosI : 0, 0, 1)) / 0.70, backSun = night || !(skyG > 0) ? 1 : back * 0.70 / skyG;      /* 빛 장부 F: back = 유리에 닿아 천을 비추는 빛(하늘 + 해가 드는 몫 × cos(창에 닿는 각) · 날씨 — 하늘빛 등 0.70 = 1, 해가 안 드는 맑은 날은 옛 outK와 같음) · backSun = back ÷ 하늘 몫(해가 안 들면 1) */      /* 빛 장부 E: shM 속지 천 밝기 · sd 속지가 방에 뿜는 빛(하늘빛 등에 더함 — 식은 sheerRoom) */      // 빛 장부 D1: 여러 번 튄 햇빛(방 전체에 고른 빛 — 하늘빛 등에 더함). 반사 지도에 든 몫은 뺌(bounceSun)      // 유리 바깥 해 · 하늘(앱 단위, 456번 · 440번 식) — outK: 바깥 밝기(해 높이 · 날씨, 받침 0.15)
+    var vk = verK(p.bounce, p.skyEl != null ? p.skyEl : 40, p.wxv, cI);      /* 베란다(결정 대기 #84 ②): 없으면 모두 1 — 숫자 그대로 */
+    var sunG = night ? 0 : SUN1 * so.dn * glzB(p.bounce ? cI : 1) * vk.o, skyG = night ? 0 : 0.70 * (so.vs * vk.s + so.vg * vk.g) / DREF;      /* 베란다: 햇빛 등 × 바깥 샷시 유리(가림은 해 그림자 지도가 그림) · 하늘빛 등 = 창 면 하늘 · 땅 빛 가운데 베란다를 지나 남는 몫 */      // 빛 장부 G1: 햇빛 등 = 유리 안 곧은 햇빛 × SUN1 · 하늘빛 등 = 0.70 × 창 면 퍼진 빛 ÷ 기준(전 2.35 × wxSun × outK · 0.70 × outK × wxSky — 날씨를 두 번 곱했음)
+    var eI = night ? 0 : exposureTable({ isNight: night, isCloudy: p.wxv >= 1.1, skyEl: p.skyEl }).envInt, bnc = night ? 0 : bounceSun(p.bounce, sunG * sunMul * vk.fs, eI), shM = night ? 0 : sheerGlow(p.bounce, sunG * sunMul * vk.fs), sd = sheerRoom(p.bounce, shM, eI), back = night ? 0 : (skyG + sunG * sunMul * vk.fs * cl(p.bounce ? p.bounce.cosI : 0, 0, 1)) / 0.70, backSun = night || !(skyG > 0) ? 1 : back * 0.70 / skyG;      /* 빛 장부 F: back = 유리에 닿아 천을 비추는 빛(하늘 + 해가 드는 몫 × cos(창에 닿는 각) · 날씨 — 하늘빛 등 0.70 = 1, 해가 안 드는 맑은 날은 옛 outK와 같음) · backSun = back ÷ 하늘 몫(해가 안 들면 1) */      /* 빛 장부 E: shM 속지 천 밝기 · sd 속지가 방에 뿜는 빛(하늘빛 등에 더함 — 식은 sheerRoom) */      // 빛 장부 D1: 여러 번 튄 햇빛(방 전체에 고른 빛 — 하늘빛 등에 더함). 반사 지도에 든 몫은 뺌(bounceSun)      // 유리 바깥 해 · 하늘(앱 단위, 456번 · 440번 식) — outK: 바깥 밝기(해 높이 · 날씨, 받침 0.15)
     return {
       toLx: 1, toCd: 1, still: !!p.still, night: night,      // still: 멈춘 그림 표시만(빛 장부 H — 식은 실시간과 같음)
-      glass: { sun: night ? 0 : sunG, sky: night ? 0 : skyG, outK: outK, wxSun: wxSun, lx: night ? null : so, glz: { b: glzB(cI), d: GLZD }, sunIn: p.sunIn != null ? p.sunIn : null, sunOcc: p.sunOcc != null ? p.sunOcc : null, street: night ? nl : 0 },      // 유리에 닿은 빛: 해 조도 · 하늘 조도(lx 자리) · 해가 창에 드는 몫(sunIn) · 맞은편 건물 가림(sunOcc) · 밤 창밖 불빛
+      glass: { sun: night ? 0 : sunG, sky: night ? 0 : skyG, outK: outK, wxSun: wxSun, lx: night ? null : so, glz: { b: glzB(cI), d: GLZD }, sunIn: p.sunIn != null ? p.sunIn : null, sunOcc: p.sunOcc != null ? p.sunOcc : null, street: night ? nl : 0, ver: vk.on ? vk : null /* 베란다: 남는 몫 s · g · o · fs */ },      // 유리에 닿은 빛: 해 조도 · 하늘 조도(lx 자리) · 해가 창에 드는 몫(sunIn) · 맞은편 건물 가림(sunOcc) · 밤 창밖 불빛
       cloth: { pass: pass, sheerDiff: sd, sheerGlow: shM, back: back, backSun: backSun, now: p.cloth || null },      /* 빛 장부 E: sheerDiff = 속지가 방에 뿜는 빛(원단표 ②) · sheerGlow = 속지 천 밝기(장부 숫자 하나) */      // 천 성질: 하늘빛이 천을 지나는 몫(pass) · 속지가 퍼뜨린 햇빛(sheerDiff) · 천 표 '지금 값'(room3d-light.js ltCloth — 두 곳 값을 합치지 않고 나란히)
       room: {      // 방에 든 빛(lx 자리)
         sun: night ? 0 : sunG * sunMul,      // 곧은 햇빛(햇빛 등) — sunMul = 짓기 움직임 × 해가 창에 드는 몫 × 건물 가림(room3d-light.js)
@@ -221,6 +255,8 @@
     eyeExposure: eyeExposure,
     ledger: ledger,      // 빛 장부(빛 장부 A)
     wx: wxCol,      // 빛 장부 G: 날씨 표 하나의 화면 칸(room3d-light.js)
+    ver: VER,      // 베란다: 모양 값(room3d-build.js가 난간벽 높이를 읽음 — 그림과 장부가 같은 값)
+    verK: verK,      // 베란다: 남는 몫 셈(시험 도구가 읽음)
     sky: skyOut,      // 빛 장부 G: 하늘 모형(시험 도구가 읽음)
     fabric: FABRIC,      // 원단표 하나(빛 장부 D1)
     std: STD      // 밝기 기준 값(시험 도구가 후보를 바꿔 끼워 잼)

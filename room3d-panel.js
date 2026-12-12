@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261499';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261500';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-panel.js — 입체 방 화면 글 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 화면 글 함수 65개(오른쪽 판 · 아래 띠 · 물음 칸 · 숫자 칸 · 마감 칸 · 창밖 · 층 · 샤시 고르기 · 달 · 시간 바퀴 · 손님 화면 글)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -62,15 +62,16 @@
     [].forEach.call(R3E.root.querySelectorAll('[data-flrval]'), function (el) { el.textContent = fln + '층'; });
   }
   function scnPaint() {
-    var sk = scnNow(), sd = scnDef(sk), fln = flrNow(), p = $('scnp'), sh = sashHexNow().toLowerCase(), mo = moldOnNow() ? '1' : '0', rl = railOnNow() ? '1' : '0';
+    var sk = scnNow(), sd = scnDef(sk), fln = flrNow(), p = $('scnp'), sh = sashHexNow().toLowerCase(), mo = moldOnNow() ? '1' : '0', rl = railOnNow() ? '1' : '0', vr = R3E.verOnNow() ? '1' : '0';
     syncFlrDom(fln, sd.max);
     [].forEach.call(R3E.root.querySelectorAll('[data-scnpick]'), function (el) { el.classList.toggle('on', el.dataset.scnpick === sk); });      // 423번
     if (p) {
       [].forEach.call(p.querySelectorAll('[data-moldpick]'), function (el) { el.classList.toggle('on', el.dataset.moldpick === mo); });      // 408번
       [].forEach.call(p.querySelectorAll('[data-railpick]'), function (el) { el.classList.toggle('on', el.dataset.railpick === rl); });      // 410번
+      [].forEach.call(p.querySelectorAll('[data-verpick]'), function (el) { el.classList.toggle('on', el.dataset.verpick === vr); });      // 베란다
       var scns = $('scns'); if (scns) scns.innerHTML = sashOptsHtml();
     }
-    var b = $('scn'); if (b) b.classList.toggle('on', sk !== 'apt' || fln !== sd.def || sh !== '#fbfaf7' || !moldOnNow() || !railOnNow());
+    var b = $('scn'); if (b) b.classList.toggle('on', sk !== 'apt' || fln !== sd.def || sh !== '#fbfaf7' || !moldOnNow() || !railOnNow() || R3E.C.ver != null);
   }
   function scnOpen(b) {
     R3E.SCNP = !!b;
@@ -113,6 +114,10 @@
   function setRail(on) {      // 410번(결정 #670): 창밖 3D 발코니 난간 켜고 끄기
     R3E.C.rail = !!on; R3E.C.railHand = true; R3E.houseSyncOut(null, null, null, null, R3E.C.rail);
     scnPaint(); if (R3E.ALIVE) { R3E.portalSyncVis(); invalidate(); }
+  }
+  function setVer(on) {      // 베란다(결정 대기 #84 ②): 이 공간만 베란다 있음 · 없음(폰 실측 값을 덮어씀 — 공간 저장에 남고 서버 실측으로는 안 돌아감)
+    R3E.C.ver = !!on;
+    scnPaint(); if (R3E.ALIVE) { R3E.SUN.dirty = true; R3E.PBR_OPT.markBounceDirty(); R3E.layout(); R3E.portalSyncVis(); invalidate(); }
   }
   function tmFmt(m, h, onlyTime) {
     h = ((Math.round(h * 2) / 2) % 24 + 24) % 24;
@@ -680,6 +685,6 @@
     }
   }
 
-  return { topic: topic, title: title, label: label, lockHint: lockHint, showNote: showNote, sashOptsHtml: sashOptsHtml, syncFlrDom: syncFlrDom, scnPaint: scnPaint, scnOpen: scnOpen, setScn: setScn, setFloor: setFloor, setSash: setSash, setMold: setMold, setRail: setRail, tmFmt: tmFmt, tmName: tmName, tmLabelOnly: tmLabelOnly, tmPaint: tmPaint, tmWheelStopDrag: tmWheelStopDrag, tmWheelBuild: tmWheelBuild, tmWheelMark: tmWheelMark, tmOpen: tmOpen, tmTap: tmTap, tmConfirm: tmConfirm, paintBoard: paintBoard, lvIcon: lvIcon, chipHtml: chipHtml, tapChip: tapChip, joinChips: joinChips, stepHtml: stepHtml, slatNote: slatNote, srow: srow, sizeRows: sizeRows, partDone: partDone, layChip: layChip, finSetup: finSetup, finCands: finCands, finCand: finCand, finRows: finRows, sfinRow: sfinRow, dPleatRow: dPleatRow, dOpenRow: dOpenRow, dPokRow: dPokRow, sPleatRow: sPleatRow, finTap: finTap, hungHtml: hungHtml, paintTray: paintTray, dirName: dirName, recList: recList, isNum: isNum, openNum: openNum, placeWins: placeWins, fitUnder: fitUnder, applyNum: applyNum, fieldsHtml: fieldsHtml, optsHtml: optsHtml, qHtml: qHtml, paintPanel: paintPanel, paintHead: paintHead, paintUI: paintUI, gFab: gFab, guestSetup: guestSetup, paintGuest: paintGuest, guestEnd: guestEnd, guestTap: guestTap };
+  return { topic: topic, title: title, label: label, lockHint: lockHint, showNote: showNote, sashOptsHtml: sashOptsHtml, syncFlrDom: syncFlrDom, scnPaint: scnPaint, scnOpen: scnOpen, setScn: setScn, setFloor: setFloor, setSash: setSash, setMold: setMold, setRail: setRail, setVer: setVer, tmFmt: tmFmt, tmName: tmName, tmLabelOnly: tmLabelOnly, tmPaint: tmPaint, tmWheelStopDrag: tmWheelStopDrag, tmWheelBuild: tmWheelBuild, tmWheelMark: tmWheelMark, tmOpen: tmOpen, tmTap: tmTap, tmConfirm: tmConfirm, paintBoard: paintBoard, lvIcon: lvIcon, chipHtml: chipHtml, tapChip: tapChip, joinChips: joinChips, stepHtml: stepHtml, slatNote: slatNote, srow: srow, sizeRows: sizeRows, partDone: partDone, layChip: layChip, finSetup: finSetup, finCands: finCands, finCand: finCand, finRows: finRows, sfinRow: sfinRow, dPleatRow: dPleatRow, dOpenRow: dOpenRow, dPokRow: dPokRow, sPleatRow: sPleatRow, finTap: finTap, hungHtml: hungHtml, paintTray: paintTray, dirName: dirName, recList: recList, isNum: isNum, openNum: openNum, placeWins: placeWins, fitUnder: fitUnder, applyNum: applyNum, fieldsHtml: fieldsHtml, optsHtml: optsHtml, qHtml: qHtml, paintPanel: paintPanel, paintHead: paintHead, paintUI: paintUI, gFab: gFab, guestSetup: guestSetup, paintGuest: paintGuest, guestEnd: guestEnd, guestTap: guestTap };
   };
 })();
