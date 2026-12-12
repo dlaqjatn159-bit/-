@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261505';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261506';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // mat3d.js — 입체 방 통합 실내 재질 공장 (425번 · 문서 #1014 1단계)
 //  천(겉지·속지·롤·콤비·우드·알루) · 벽/천장 · 바닥 · 가구/가전 · 건축 부자재 5종을 종류별 한 곳에서 생성한다.
 //  천 재질은 MeshPhysicalMaterial 표준 sheen(원단 실측 MEASURED / f.optics 연동) + ΔE≈0 선형 밉맵 타일 + 418번 속지 광학 투과를 통합한다.
@@ -954,7 +954,7 @@
           'float fabMacroWave(vec3 wp) { return sin(wp.x * 7.3 + wp.y * 2.1) * cos(wp.y * 5.7 - wp.x * 3.1) * 0.5 + 0.5; }'
         ].join('\n');
 
-        var fs = fHead + '\n' + shader.fragmentShader;
+        var fs = fHead + (isSheer ? '\n#define REDAM_KEEP\nvec3 redamKeep = vec3(0.0);' : '') + '\n' + shader.fragmentShader;      // 밤 고침: 속지만 — 속지를 지나 보이는 창밖 빛(아래 redamKeep)을 밤 색 빠짐(light3d.js NITE_GLSL)에서 뺌
         var mapPatch = ['#include <map_fragment>', 'if (uMacroBreak > 0.001) { diffuseColor.rgb *= (1.0 + (fabMacroWave(vFabWorldPos) - 0.5) * uMacroBreak); }'];
         if (isSheer) {
           mapPatch.push(
@@ -1065,10 +1065,14 @@
             '  float litGate = smoothstep(0.03, 0.42, bgLum) * clamp(0.35 + 0.65 * dayStr, 0.0, 1.0);',
             '  vec3 bgVeiled = mix(bgBlur, max(bgBlur, bg2 * 1.04), veilK * litGate);',
             '  vec3 fwdScatter = bg2 * fabTint * scLvl * flTrans * hemAtt * (0.45 + 0.55 * wMaskS) * clamp(uBacklit * 1.15, 0.25, 1.25) * max(uClothSun, 1.0);',      // 빛 장부 F: 뒤 풍경(하늘 몫) × 해 몫(light3d.js uClothSun = 장부 backSun)
+            '#ifdef REDAM_NITE',
+            '  if (uRedamNite.x > 0.001) { vec3 bkC = uBackLightCol / max(dot(uBackLightCol, vec3(0.2126, 0.7152, 0.0722)), 1e-6); float sunK = 1.0 - 1.0 / max(uClothSun, 1.0); vec3 fwL = fwdScatter / max(fabTint, vec3(0.05)); fwdScatter = mix(fwdScatter, fwdScatter * (1.0 - sunK) + dot(fwL, vec3(0.2126, 0.7152, 0.0722)) * sunK * fabTint * bkC, uRedamNite.x); }',
+            '#endif',      // 밤 고침: 방 불 끈 밤 — 천에 닿는 빛 가운데 하늘 몫(1 ÷ uClothSun)은 뒤 그림 색 그대로, 나머지(가로등 · 곧은 달빛 몫 — 장부 backSun)는 그 빛 색(uBackLightCol — 가로등 주황 · 주백 · 하양 · 달빛)으로. 전에는 뒤 그림(밤하늘 · 나무 색)을 가로등 몫만큼 키워 가로등 색이 속지에 안 묻었음. 낮 · 방 불 켬은 uRedamNite.x 0이라 그대로(light3d.js가 REDAM_NITE를 붙임)
             '  float pleatDip = mix(1.0, mix(0.68, 1.06, flTrans), litGate * (0.35 + 0.45 * blAmt));',
             '  vec3 fabFront = outgoingLight * pleatDip;',
             '  float effA = clamp(diffuseColor.a * mix(1.0, mix(0.55, 1.22, wvH), uWeaveT), 0.05, 0.985);',
             '  outgoingLight = mix(bgVeiled, fabFront, effA) + fwdScatter * (0.35 + 0.65 * effA);',
+            '  redamKeep = bgVeiled * (1.0 - effA) + fwdScatter * (0.35 + 0.65 * effA);',      // 밤 고침: 속지 뒤 그림(창밖 · 창틀)이 비쳐 보이는 몫 + 창밖 빛이 천을 지나 앞으로 퍼진 몫(천 색 fabTint가 이미 곱해짐) — 방 불 끈 밤 색 빠짐에서 뺌(낮 · 방 불 켬은 안 씀)
             '  diffuseColor.a = 1.0;',
             '} else if (dayStr > 0.02) {',
             '  float flTrans = pow(sNdv, 0.90) * (0.48 + 0.52 * sCav);',

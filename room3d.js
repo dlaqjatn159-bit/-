@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261505';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261506';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1049,7 +1049,8 @@
 
     // 418번: 속지 뒤 장면(3D 샷시·난간·창밖·벽) 오프스크린 캡처 + 저해상도 2단계 가우시안 분리 블러
     var shOpt = { bgRT: null, tmpRT: null, medRT: null, wideRT: null, bScene: null, bCam: null, bMat: null, bGeo: null, bgW: 0, bgH: 0, blW: 0, blH: 0, active: false, maxLvl: 0, dbSize: new THREE.Vector2(), clr: new THREE.Color() };
-    function ensureSheerOpt(dbW, dbH, highRes) {
+    function ensureSheerOpt(dbW, dbH, highRes, hf) {      // 밤 고침: hf — 방 불 끈 밤은 판을 반쪽 실수로(8비트면 어두운 값이 1/255 계단 — 노출 6이면 화면에서 한 계단이 약 40/255로 커져 속지가 얼룩 · 지글거림). 낮 · 방 불 켬은 전처럼 8비트
+      var ty = hf ? THREE.HalfFloatType : THREE.UnsignedByteType;
       var capW = highRes ? 1440 : 720, capH = highRes ? 960 : 480;
       var bgW = Math.min(capW, Math.max(256, Math.round(dbW * 0.5))), bgH = Math.min(capH, Math.max(160, Math.round(dbH * 0.5)));
       var blW = Math.max(128, Math.round(bgW * 0.5)), blH = Math.max(80, Math.round(bgH * 0.5));
@@ -1075,15 +1076,15 @@
         });
         shOpt.bScene.add(new THREE.Mesh(shOpt.bGeo, shOpt.bMat));
       }
-      if (!shOpt.bgRT || shOpt.bgW !== bgW || shOpt.bgH !== bgH) {
+      if (!shOpt.bgRT || shOpt.bgW !== bgW || shOpt.bgH !== bgH || shOpt.bgRT.texture.type !== ty) {
         if (shOpt.bgRT) shOpt.bgRT.dispose();
-        shOpt.bgRT = new THREE.WebGLRenderTarget(bgW, bgH, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, depthBuffer: true, stencilBuffer: true });
+        shOpt.bgRT = new THREE.WebGLRenderTarget(bgW, bgH, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: ty, depthBuffer: true, stencilBuffer: true });
         shOpt.bgW = bgW; shOpt.bgH = bgH;
       }
-      if (!shOpt.medRT || shOpt.blW !== blW || shOpt.blH !== blH) {
+      if (!shOpt.medRT || shOpt.blW !== blW || shOpt.blH !== blH || shOpt.medRT.texture.type !== ty) {
         ['tmpRT', 'medRT', 'wideRT'].forEach(function (k) {
           if (shOpt[k]) shOpt[k].dispose();
-          shOpt[k] = new THREE.WebGLRenderTarget(blW, blH, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, depthBuffer: false, stencilBuffer: false });
+          shOpt[k] = new THREE.WebGLRenderTarget(blW, blH, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: ty, depthBuffer: false, stencilBuffer: false });
         });
         shOpt.blW = blW; shOpt.blH = blH;
       }
@@ -1106,7 +1107,8 @@
       if (!hasSheer) { shOpt.active = false; sharedU.uSheerOptOn.value = 0.0; return; }
       renderer.getDrawingBufferSize(shOpt.dbSize);
       var dbW = Math.max(1, ctx.width || shOpt.dbSize.x), dbH = Math.max(1, ctx.height || shOpt.dbSize.y);
-      ensureSheerOpt(dbW, dbH, !!ctx.highRes);
+      var exN = LIGHT3D.getExposure(), nW = exN.nightW || 0;      // 밤 고침: 방 불 끈 밤 어둠에 맞춘 정도(light3d.js — 낮 · 방 불 켬 0)
+      ensureSheerOpt(dbW, dbH, !!ctx.highRes, nW > 0.001);
       var hidden = [], prevSm = renderer.shadowMap.needsUpdate, prevAC = renderer.autoClear, prevA = renderer.getClearAlpha();
       renderer.getClearColor(shOpt.clr);
       function hideTmp(obj) { if (obj && obj.visible) { obj.visible = false; hidden.push(obj); } }
@@ -1124,6 +1126,13 @@
       renderer.clear(true, true, true);
       renderer.render(ctx.scene, ctx.cam);
       if (ctx.outside && ctx.hasGlass) ctx.outside.render(renderer, ctx.cam, renderer.toneMappingExposure, true);      // 420번: 속지 뒤 3D 바깥 무대 세트도 함께 캡처
+      if (ctx.outside && ctx.hasGlass && nW > 0.001) {      /* 밤 고침: 판 안의 창밖 그림(창 구멍 스텐실 ≠ 0 자리)만 '창밖 노출 ÷ 방 노출'배 — 속지는 이 판을 방 노출(밤 6)로 보여 주므로, 곱하지 않으면 속지 너머 창밖이 창밖을 바로 볼 때(노출 0.94)보다 약 6.4배 밝아 속지 전체가 회색으로 환하게 뜸. 방 쪽(창틀 · 벽)은 이미 방 노출 단위라 그대로. 해 질 녘은 어둠에 맞춘 정도만큼 로그로 */
+        var fK = Math.pow(cl(exN.outExp / Math.max(exN.roomExp, 1e-3), 0, 1), nW);
+        if (fK < 0.999) {
+          if (!shOpt.kMat) { shOpt.kMat = new THREE.ShaderMaterial({ uniforms: { uK: { value: 1 } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform float uK; void main() { gl_FragColor = vec4(vec3(uK), 1.0); }', depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp }); shOpt.kScene = new THREE.Scene(); var kq = new THREE.Mesh(shOpt.bGeo, shOpt.kMat); kq.frustumCulled = false; shOpt.kScene.add(kq); }
+          shOpt.kMat.uniforms.uK.value = fK; renderer.render(shOpt.kScene, shOpt.bCam);
+        }
+      }
       for (var hi = 0; hi < hidden.length; hi++) hidden[hi].visible = true;
       blurStep(shOpt.bgRT.texture, shOpt.tmpRT, 1.35, 0);
       blurStep(shOpt.tmpRT.texture, shOpt.medRT, 0, 1.35);
@@ -1151,6 +1160,7 @@
       ['bgRT', 'tmpRT', 'medRT', 'wideRT'].forEach(function (k) { if (shOpt[k]) { shOpt[k].dispose(); shOpt[k] = null; } });
       if (shOpt.bGeo) { shOpt.bGeo.dispose(); shOpt.bGeo = null; }
       if (shOpt.bMat) { shOpt.bMat.dispose(); shOpt.bMat = null; }
+      if (shOpt.kMat) { shOpt.kMat.dispose(); shOpt.kMat = null; shOpt.kScene = null; }      // 밤 고침
       shOpt.bgW = shOpt.bgH = shOpt.blW = shOpt.blH = 0; shOpt.active = false; sharedU.uSheerOptOn.value = 0.0;
     }
 
