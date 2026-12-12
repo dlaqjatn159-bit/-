@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['outside3d.js']='20261501';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['outside3d.js']='20261502';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // outside3d.js — 입체 방 창밖 3D 무대 세트 4종: 아파트 · 주택가(가까운 집 입체 빌라 블록) · 산 · 도시(420·423·430번 · 문서 #1009 · #1029)
 //  원칙: 바깥 재료에 빛을 그려 넣지 않고 방과 같은 해·하늘이 빛을 준다.
 //  구조: 세트 묶음(고른 세트만 지연 생성 · 안 보이는 세트는 그림자 제외) / 공통 도구 / 아파트 / 주택가 / 산 / 도시.
@@ -6920,6 +6920,7 @@ const RedamMountain = (function (THREE) {
     /* ═════════ 동기화: 세트 · 층 · 방 크기 · 본 앱 해/날씨/밤 → 바깥 자리·빛·해 가림 ═════════ */
     var _v = new THREE.Vector3(), _ovZ = new THREE.Color(), _ovH = new THREE.Color(), rc = new THREE.Raycaster();
     var shadowDirty = true, lastSig = '', lastOcc = 1, lastNight = 0, lastFloor = 12, lastCalls = 0, lastTris = 0;
+    var lastOccK = '';      // 빛 장부 9a: 해 가림 재기(광선 쏘기)에 들어간 값 — 같으면 다시 안 쏨
 
     function sync(p) {
       var preset = p.preset && SCN_INFO[p.preset] ? p.preset : 'apt';
@@ -7018,16 +7019,20 @@ const RedamMountain = (function (THREE) {
       out.updateMatrixWorld(true);
       var occList = CUR.userData.occ || [];
       var winPts = p.winPts || [], facing = 0, open = 0;
-      if (sunDir.y > 0.01 && wxSun > 0.01 && winPts.length && occList.length) {
-        for (var wi2 = 0; wi2 < winPts.length; wi2++) {
-          var wp = winPts[wi2];
-          if (sunDir.dot(wp.n) < 0.03) continue;
-          facing++;
-          rc.set(wp.pos, sunDir); rc.far = curName === 'mount' ? 2400 : 900;
-          if (!rc.intersectObjects(occList, false).length) open++;
+      var occK = [curName, flr, worldX, RW, RD, RT, p.ver || 0, wallsMask, sunDir.x, sunDir.y, sunDir.z, wxSun > 0.01 ? 1 : 0, occList.length, COMP.city ? 1 : 0, COMP.near ? 1 : 0, COMP.mountain ? 1 : 0].concat(winPts.map(function (q) { return [q.pos.x, q.pos.y, q.pos.z, q.n.x, q.n.y, q.n.z].join(','); })).join('|');      // 빛 장부 9a(탭 재기 '커튼 여닫기'): 광선 쏘기에 들어가는 값 모두(장면 · 층 · 대지 자리 · 방 크기 · 베란다 · 벽 · 해 방향 · 창 자리) — 커튼을 움직일 때마다(빛 다시 셈 ltAll) 같은 광선을 다시 쏘던 것(PC 3.4ms)
+      if (occK !== lastOccK || setChanged) {
+        lastOccK = occK;
+        if (sunDir.y > 0.01 && wxSun > 0.01 && winPts.length && occList.length) {
+          for (var wi2 = 0; wi2 < winPts.length; wi2++) {
+            var wp = winPts[wi2];
+            if (sunDir.dot(wp.n) < 0.03) continue;
+            facing++;
+            rc.set(wp.pos, sunDir); rc.far = curName === 'mount' ? 2400 : 900;
+            if (!rc.intersectObjects(occList, false).length) open++;
+          }
         }
+        lastOcc = facing ? open / facing : 1;
       }
-      lastOcc = facing ? open / facing : 1;
       if (curName === 'mount') {
         // 정면 산 너머 낮은 역광 시 산골짜기 그늘 자연 감쇠 (산 기슭 과노출 띠 방지)
         var mntBacklit = sstep(-0.45, -0.88, sunDir.z) * (1 - sstep(6, 18, el));

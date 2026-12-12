@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261501';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261502';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -230,10 +230,22 @@
     }
 
     var bounceT = 0, bounceMs = 0;      // 450번 마지막으로 6면을 찍은 때 · 그때 걸린 시간(ms)
+    var bounceLater = 0, faceRT = null, faceCp = null, bounceOne = 0;      // 빛 장부 9a: 움직이는 동안 건너뛴 6면 찍기를 멈춘 뒤 꼭 한 번(시계) · 한 면 찍는 판 · 여섯 면에 옮기는 판 · 한 면으로 찍은 횟수(재기용)
+    function sameFaces() {      // 빛 장부 9a(탭 재기 · 9a_재기.js): 6면 사진기가 모두 같은 자리 · 같은 쪽을 보나 — 지금 판은 CubeCamera.update를 부르지 않고 children으로 바로 찍어 면 방향이 안 잡혀 6면이 다 창 쪽 한 방향(그림 같음 · 값 6배). 같으면 한 면만 찍어 옮김(그림 그대로), 누가 면 방향을 바로잡으면 저절로 6면 찍기로 돌아감
+      var c = cubeCam.children, w0 = c[0].matrixWorld.elements, p0 = c[0].projectionMatrix.elements;
+      for (var i = 1; i < c.length; i++) { var w = c[i].matrixWorld.elements, p = c[i].projectionMatrix.elements; for (var k = 0; k < 16; k++) if (w[k] !== w0[k] || p[k] !== p0[k]) return false; }
+      return c.length === 6;
+    }
+    function copyFaces() {      // 빛 장부 9a: 한 면 그림(faceRT)을 6면에 화소 그대로(texelFetch — 거르기 · 섞기 · 화면 곡선 없음)
+      if (!faceCp) { faceCp = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo: new THREE.PlaneGeometry(2, 2), mat: new THREE.ShaderMaterial({ uniforms: { tSrc: { value: null } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D tSrc; void main() { gl_FragColor = texelFetch(tSrc, ivec2(gl_FragCoord.xy), 0); }', depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false }) }; var q = new THREE.Mesh(faceCp.geo, faceCp.mat); q.frustumCulled = false; faceCp.scene.add(q); }
+      faceCp.mat.uniforms.tSrc.value = faceRT.texture;
+      for (var f = 0; f < 6; f++) { renderer.setRenderTarget(cubeRT, f); renderer.render(faceCp.scene, faceCp.cam); }
+      faceCp.mat.uniforms.tSrc.value = null;
+    }
     function updateBounceEnv(ctx, force) {
       if (!force && (!bounceDirty || dragging)) return false;
       var bt0 = performance.now();
-      if (!force && ctx && ctx.moving && bt0 - bounceT < Math.max(ctx.hasGlass ? 90 : 0, bounceMs * 4)) return false;      // (450번 · 12-11 사장님 "창문 · 박스 생길 때 렉"): 짓는 움직임 중에는 창이 있으면 0.09초(또는 걸린 시간의 4배)에 한 번만 다시 찍음 — 움직임이 끝나는 장면에서 꼭 한 번 더 찍으니 멈춘 그림은 그대로
+      if (!force && ctx && ctx.moving && bt0 - bounceT < Math.max(ctx.hasGlass ? 90 : 0, bounceMs * 4)) { if (!bounceLater) bounceLater = setTimeout(function () { bounceLater = 0; onNeedRender(); }, 100); return false; }      /* 빛 장부 9a: 건너뛴 뒤 그리기가 더 안 오면(커튼 끌기를 멈춘 때) 0.1초 뒤 한 장 더 — 그 장은 움직임이 아니라 6면을 꼭 찍음 */      // (450번 · 12-11 사장님 "창문 · 박스 생길 때 렉"): 짓는 움직임 중에는 창이 있으면 0.09초(또는 걸린 시간의 4배)에 한 번만 다시 찍음 — 움직임이 끝나는 장면에서 꼭 한 번 더 찍으니 멈춘 그림은 그대로
       ensureCube();
       if (renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate) {      // 빛 장부 D1 보완: 해 그림자 지도를 먼저 새로 찍음 — 전에는 같은 틀의 본그림이 그림자를 새로 찍기 전에 6면을 찍어, 반사 지도에 바로 앞 장면(커튼 · 해 자리)의 햇빛 자국이 남았음(다음에 빛이 바뀔 때까지)
         var pRT0 = renderer.getRenderTarget(), pAF0 = renderer.getActiveCubeFace(), pML0 = renderer.getActiveMipmapLevel(), fc0 = cubeCam.children[0];
@@ -289,9 +301,12 @@
       cubeCam.position.set(0, Math.max(0.5, H * 0.5), 0);
       cubeCam.updateMatrixWorld(true);
       renderer.autoClear = false;
-      for (var f = 0; f < 6; f++) {
+      var one = sameFaces();      // 빛 장부 9a: 6면이 같은 쪽을 보면(지금 판) 한 면만 찍음 — 방 · 창밖 · 층 5 그리기가 6번 → 1번
+      if (one && !faceRT) faceRT = new THREE.WebGLRenderTarget(CUBE_RES, CUBE_RES, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: true, stencilBuffer: true, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });      // 6면 판(cubeRT)과 같은 크기 · 같은 꼴(반쪽 실수 · 깊이 · 스텐실)
+      if (one) bounceOne++;
+      for (var f = 0; f < (one ? 1 : 6); f++) {
         var fc = cubeCam.children[f];
-        renderer.setRenderTarget(cubeRT, f);
+        if (one) renderer.setRenderTarget(faceRT); else renderer.setRenderTarget(cubeRT, f);
         renderer.setClearColor(bgClear, 1);
         renderer.clear(true, true, true);
         fc.layers.set(0);
@@ -301,6 +316,7 @@
         renderer.render(scene, fc);
         fc.layers.set(0);
       }
+      if (one) copyFaces();      // 빛 장부 9a
 
       renderer.setRenderTarget(null);
       var nextRT = pmrem.fromCubemap(cubeRT.texture);
@@ -974,6 +990,7 @@
       if (cubeRT) { cubeRT.dispose(); cubeRT = null; }
       if (pmrem) { pmrem.dispose(); pmrem = null; }
       cubeCam = null;
+      if (faceRT) { faceRT.dispose(); faceRT = null; } if (faceCp) { faceCp.geo.dispose(); faceCp.mat.dispose(); faceCp = null; } if (bounceLater) { clearTimeout(bounceLater); bounceLater = 0; }      // 빛 장부 9a
       bounceDirty = true;
       lastLightSig = '';
       dragging = false;
@@ -1007,7 +1024,7 @@
           mode: 'cube_pmrem',
           cubeRes: CUBE_RES,
           shadowRes: shadowRes,
-          bounceRebuilds: bounceRebuilds,
+          bounceRebuilds: bounceRebuilds, bounceOne: bounceOne,      // 빛 장부 9a: 그중 한 면만 찍어 옮긴 횟수
           bounceDirty: bounceDirty,
           dragging: dragging,
           roomExp: lastExp.roomExp,
