@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261497';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261498';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-light.js — 입체 방 빛 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 빛 함수 89개(해 · 하늘 · 날씨 · 천장등 · 간접등 · 가로등 · 블라인드 빛 · 빛 조절 줄)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -190,19 +190,19 @@
     for (var j = 0; j < n; j++) {
       var w = R3E.WINS[j], g = R3E.WG[w.wall], nw = R3E.WALLS[w.wall] && R3E.WALLS[w.wall].n; if (!g || !nw) continue;
       var ct = Math.abs(sd.dot(nw)), hz = Math.sqrt(sd.x * sd.x + sd.z * sd.z), th = hz > 1e-4 ? Math.acos(clamp(Math.abs(sd.x * nw.x + sd.z * nw.z) / hz, 0, 1)) : 0;      // 커튼 면에 닿는 각 · 평면에서 비낀 각(주름)
-      var ga = w.x - w.w / 2, gb = w.x + w.w / 2, gy0 = w.sill, gy1 = w.sill + (w.top - w.sill) * R3E.GLS.k, xL = ga - 0.45, xR = gb + 0.45, yB = gy0 - 0.25, yT = gy1 + 0.1, zc = 0.1, cv = null, bb = fb ? R3E.BB(j) : null, Ts = 1, Td = 1, Tb = 1;
+      var ga = w.x - w.w / 2, gb = w.x + w.w / 2, gy0 = w.sill, gy1 = w.sill + (w.top - w.sill) * R3E.GLS.k, xL = ga - 0.45, xR = gb + 0.45, yB = gy0 - 0.25, yT = gy1 + 0.1, zc = 0.1, cv = null, bb = fb ? R3E.BB(j) : null, Ts = 1, Td = 1, Tb = 1, TdT = 0, Tb2 = 0;
       gs.forEach(function (gr, gi) { if (gr.js.indexOf(j) < 0) return; var c = R3E.CB(gr), vw = Math.min(c.cw, wlen(gr.wall) - 0.006), sref = c.one ? vw : vw / 2; cv = { c: c, gi: gi, x0: c.cx - vw / 2, x1: c.cx + vw / 2, sd: Math.min(c.sdw, sref), dw: Math.min(c.dw, sref), sref: sref }; zc = hasS && hasD ? (c.zs + c.zd) / 2 : hasD ? c.zd : c.zs; });
-      if (cv) { Tst = Math.pow(ltD1(FT.sheer[lvOf(cv.gi)].T, ct), Math.min(3, cv.sref / Math.max(0.01, cv.sd))); Ts = Math.pow(ltFold(ltD1(FT.sheer[lvOf(cv.gi)].d, ct), th), Math.min(3, cv.sref / Math.max(0.01, cv.sd))); Td = Math.pow(ltFold(ltD1((FT.drape[dk] || FT.drape.mid).d, ct), th), Math.min(3, cv.sref / Math.max(0.01, cv.dw))); }
-      if (bb) { zc = bb.zo; if (!fb.slat) { var bd = fb.band ? R3E.bandNow() : null, sx = bd ? bd[1] / (bd[0] + bd[1]) * R3E.combiOpenT() : 0; Tb = fb.dark ? 0 : ltD1(fb.band ? FT.blind.solid.d * (1 - sx) + FT.blind.sheer.d * sx : FT.blind.roll.d, ct, true); } }
+      if (cv) { Tst = Math.pow(ltD1(FT.sheer[lvOf(cv.gi)].T, ct), Math.min(3, cv.sref / Math.max(0.01, cv.sd))); Ts = Math.pow(ltFold(ltD1(FT.sheer[lvOf(cv.gi)].d, ct), th), Math.min(3, cv.sref / Math.max(0.01, cv.sd))); Td = Math.pow(ltFold(ltD1((FT.drape[dk] || FT.drape.mid).d, ct), th), Math.min(3, cv.sref / Math.max(0.01, cv.dw))); TdT = Math.pow(ltD1(ltDT(cv.gi), ct), Math.min(3, cv.sref / Math.max(0.01, cv.dw))); }
+      if (bb) { zc = bb.zo; if (!fb.slat) { var bd = fb.band ? R3E.bandNow() : null, sx = bd ? bd[1] / (bd[0] + bd[1]) * R3E.combiOpenT() : 0; Tb = fb.dark ? 0 : ltD1(fb.band ? FT.blind.solid.d * (1 - sx) + FT.blind.sheer.d * sx : FT.blind.roll.d, ct, true); Tb2 = fb.dark ? 0 : Math.max(0, ltD1(fb.low, ct) - Tb); } }
       for (var vv = 0; vv < V; vv++) for (var u = 0; u < U; u++) {
-        var x = xL + (u + 0.5) / U * (xR - xL), y = yB + (vv + 0.5) / V * (yT - yB), t = 1, s2 = 0;
+        var x = xL + (u + 0.5) / U * (xR - xL), y = yB + (vv + 0.5) / V * (yT - yB), t = 1, s2 = 0, rr = 1;
         if (cv && y >= cv.c.botY) {
           var c1 = cv.c, inS = c1.one ? (c1.openDir === 'left' ? x < cv.x0 + cv.sd : x > cv.x1 - cv.sd) : (x < cv.x0 + cv.sd || x > cv.x1 - cv.sd);
           var inD = c1.one ? (c1.openDir === 'left' ? (x > cv.x0 && x < cv.x0 + cv.dw) : (x < cv.x1 && x > cv.x1 - cv.dw)) : ((x > cv.x0 && x < cv.x0 + cv.dw) || (x < cv.x1 && x > cv.x1 - cv.dw));
-          if (hasS && x > cv.x0 && x < cv.x1 && (!part || inS)) { t *= Ts; s2 = Math.max(0, Tst - Ts); }      // 빛 장부 E: 속지가 퍼뜨리는 몫 ② = 전체(비스듬함) − 곧게 ①(비스듬함 · 주름)
-          if (hasD && inD) { t *= Td; s2 = 0; }      // 빛 장부 E: 속지가 퍼뜨린 빛이 겉지를 지나는 몫은 겉지 천 밝기(F)
+          if (hasS && x > cv.x0 && x < cv.x1 && (!part || inS)) { t *= Ts; s2 = Math.max(0, Tst - Ts); rr = Tst; }      // 빛 장부 E: 속지가 퍼뜨리는 몫 ② = 전체(비스듬함) − 곧게 ①(비스듬함 · 주름)
+          if (hasD && inD) { s2 = rr * Math.max(0, TdT - Td); t *= Td; }      /* 빛 장부 F: 겉지가 퍼뜨리는 몫 ② — 속지를 쳤으면 속지를 지난 빛(속지 ②는 겉지를 지나 이 몫에 듦), 완전 암막은 TdT 0 */      // 빛 장부 E: 속지가 퍼뜨린 빛이 겉지를 지나는 몫은 겉지 천 밝기(F)
         }
-        if (bb && x > bb.cx - bb.w / 2 && x < bb.cx + bb.w / 2 && y >= bb.y && y <= bb.top) t *= Tb;
+        if (bb && x > bb.cx - bb.w / 2 && x < bb.cx + bb.w / 2 && y >= bb.y && y <= bb.top) { t *= Tb; s2 = Tb2; }      // 빛 장부 F: 롤 · 콤비가 퍼뜨리는 몫 ②(우드 · 알루미늄은 날개 기하라 0 — 날개 되비침은 통과몫 ltSlatPass)
         WM.data[(j * V + vv) * U + u] = Math.round(clamp(t, 0, 1) * 255);
         if (x > ga && x < gb && y > gy0 && y < gy1) { sA++; sT += t; sD += s2; }
       }
@@ -236,7 +236,7 @@
     var onvL = liveL ? R3E.LT.onv : 0 /* 456번: 멈춘 그림에 늘 켜 두던 방 불 25%(등기구 없는 위쪽 빛)를 뺌 */, covevL = liveL ? R3E.LT.covev : 0, brvL = liveL ? R3E.LT.brv : 1.0;
     var kv = R3E.LTK[clamp(Math.round(R3E.LT.kv), 0, 5)] || 6500;
     var sheerDiff = 0;      // 빛 장부 E: 속지가 퍼뜨리는 햇빛은 장부(light-core.js sheerGlow · sheerRoom)가 원단표 ②와 창 투과 지도로 셈 — 옛 표(434번 0.16 · 0.22 · 0.24 · 0.06 — 2단이 많이 비침보다 커서 비침 순서가 뒤집혔음)는 걷음
-    R3E.PBR_OPT.syncLights({
+    var LQ; R3E.PBR_OPT.syncLights(LQ = {      // 빛 장부 F: LQ — 아래 새는 빛 판 · 가구 밑 판이 같은 장부(light-core.js ledger)를 읽음
       wallHex: surfHex('wall'), floorHex: surfHex('floor'), isNight: isNight, wxv: R3E.LT.wxv, sheerDiff: sheerDiff,
       out: R3E.LT.out, pass: (R3E.LT.pv != null ? R3E.LT.pv : 0.8), onv: onvL, covev: covevL, brv: brvL, kelvin: kv,
       sunCol: sCol, skyEl: sunSky()[1], wxSun: wxSunF(R3E.LT.wxv), sunMul: /* 456번(결정 #746): 멈춘 그림(qf)도 창 방향을 따름 — 전에는 늘 100%라 북향 그림에도 정면 햇빛 */ R3E.GLS.k * R3E.SUNK.k * sq.p * outOcc /* 455번: 해가 창에 안 들면(북 · 서향 오전 등) 그림자 드리우는 햇빛 등도 0 — 전에는 35%가 남아 바닥 · 벽에 햇빛 자국 */,
@@ -245,7 +245,7 @@
       winA: R3E.WINS.reduce(function (t, w) { return t + w.w * Math.max(0, w.top - w.sill); }, 0),      // 눈의 적응(결정 #697 · 정리 빛 핵심): 유리 넓이(m²)
       still: !!R3E.QUICK      // 멈춘 그림(최종 제안 · 상담 마무리) 표시만 — 빛 장부 H부터 멈춘 그림도 모두 실시간과 같은 장부 · 눈 식(옛 고정 노출 걷음)
     });
-    var B = ltBack() * R3E.GLS.k * R3E.SUNK.k, sc = ltSunCol(), M = ltMul(); var nlb = nlK() * R3E.NLB * nlS() * R3E.GLS.k * R3E.SUNK.k; if (nlb > B) { B = nlb; sc = R3E.NLC; }
+    var LB = window.RedamLight.ledger(LQ), LV = window.RedamLight.lampLevels({ isNight: isNight, onv: onvL, covev: covevL, br: brvL }), Ed = LB.room.sky + LV.dayHemi, Es = LB.room.sun * Math.max(0, -R3E.SUN.d.y) * (LQ.bounce ? LQ.bounce.dirT : 1); R3E.GSHF = isNight ? 1 : Ed / Math.max(1e-4, Ed + Es); var B = Math.pow(Math.max(0, LB.cloth.back), 0.8) * R3E.GLS.k * R3E.SUNK.k, sc = ltSunCol(), M = ltMul();      /* 빛 장부 F: 새는 빛 판 · 블라인드 빛 세기 = 장부 cloth.back(옛 ltBack — 바깥 밝기만, 해가 드는지와 무관)의 0.8제곱(판은 눈 맞춤을 안 타 옛 곡선 그대로) · GSHF = 바닥에 닿는 빛 가운데 퍼진 빛 몫(가구 밑 판 — room3d.js syncGtaoShadowAtten) */ var nlb = nlK() * R3E.NLB * nlS() * R3E.GLS.k * R3E.SUNK.k; if (nlb > B) { B = nlb; sc = R3E.NLC; }
     for (key in R3E.POOL) { o = R3E.POOL[key]; if (o.kind === 'glass') { ltLay(o.m); ltLay(o.t); } else if (o.kind === 'set') { ltLay(o.l.m); ltLay(o.r.m); ltLay(o.sh); } else if (o.kind === 'blind') ltLay(o.m); }
     if (R3E.hemDim.layers.mask === 16) R3E.hemDim.layers.set(0);
     for (key in R3E.POOL) { o = R3E.POOL[key]; if (o.sp) o.sp.forEach(function (m) { m.visible = false; }); }
@@ -268,7 +268,7 @@
     else R3E.WINS.forEach(function (w, j) { ltBlind(w, j, B * 0.45, sc, M); });
     R3E.glassSync(); lampGo(false); invalidate();
   }
-  function ltSpOn(m, g, a, sc) { a = clamp(a * R3E.LTSP, 0, 0.9); if (a < 0.01) return; if (m.parent !== g) g.add(m); m.visible = true; m.material.opacity = a; m.material.color.setRGB(Math.min(1, sc[0]), Math.min(1, sc[1]), Math.min(1, sc[2])); }
+  function ltSpOn(m, g, a, sc) { m.userData.redamSpill = 1;      /* 빛 장부 F: 새는 빛 판 — 반사 지도(light3d.js updateBounceEnv)는 안 찍음 */ a = clamp(a * R3E.LTSP, 0, 0.9); if (a < 0.01) return; if (m.parent !== g) g.add(m); m.visible = true; m.material.opacity = a; m.material.color.setRGB(Math.min(1, sc[0]), Math.min(1, sc[1]), Math.min(1, sc[2])); }
   function ltSpill(st, gr, c, vw, B, sc, hasS, hasD, Ts, Td) {
     var g = R3E.WG[gr.wall], L = wlen(gr.wall), x0 = c.cx - vw / 2, x1 = c.cx + vw / 2, u = span(gr), hh = (u.top - u.sill) * R3E.GLS.k, m, a, b, len, f, dp;
     if (!st.sp) st.sp = [0, 1, 2].map(function () { var q = new R3E.THREE.Mesh(new R3E.THREE.PlaneGeometry(1, 1), new R3E.THREE.MeshBasicMaterial({ map: R3E.glowTex, transparent: true, opacity: 0, depthWrite: false, side: R3E.THREE.DoubleSide, toneMapped: false })); q.visible = false; return q; });

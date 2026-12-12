@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261497';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261498';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1019,7 +1019,8 @@
       uBgMed: { value: null },
       uBgWide: { value: null },
       uSheerInvRes: { value: new THREE.Vector2(1 / 1280, 1 / 800) },
-      uSheerOptOn: { value: 0.0 }
+      uSheerOptOn: { value: 0.0 },
+      uClothSun: { value: 1.0 }      // 빛 장부 F: 천에 닿는 빛 ÷ 하늘 몫(light3d.js가 장부 backSun으로 채움)
     };      // 418·425번: 속지 광학 투과 + 천 공용 조명 유니폼(mat3d.js와 공유)
     var MAT3D = window.RedamMat3D.create(THREE, renderer, { isTablet: IS_TABLET, patJacqMask: patJacqMask, sharedU: sharedU });      // 425번: 통합 실내 재질 공장
 
@@ -1558,8 +1559,12 @@
   var GSHTEX = (function () { var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.filter = 'blur(13px)'; g.fillStyle = '#fff'; g.beginPath(); if (g.roundRect) g.roundRect(26, 26, 76, 76, 18); else g.rect(26, 26, 76, 76); g.fill(); return new THREE.CanvasTexture(c); })();
   var GSHGEO = new THREE.PlaneGeometry(1, 1), GSHMATS = {};
   function gshMat(k) { var key = Math.round(k * 100); if (!GSHMATS[key]) { var m = new THREE.MeshBasicMaterial({ color: INK, alphaMap: GSHTEX, transparent: true, opacity: 0.24 * k, depthWrite: false }); m.userData.baseOp = 0.24 * k; GSHMATS[key] = m; } return GSHMATS[key]; }
-  function syncGtaoShadowAtten(a) { var gK = 1 - 0.72 * a, bK = 1 - 0.55 * a, kk; for (kk in GSHMATS) if (GSHMATS[kk]) GSHMATS[kk].opacity = (GSHMATS[kk].userData.baseOp || 0.24) * gK; if (aoBoxMat.visible) { aoBoxMat.opacity *= bK; aoBoxMat.visible = aoBoxMat.opacity > 0.005; } }      // 427번: GTAO 페이드인 시 바닥·박스 가짜 그림자 이중 겹침 감쇠
-  function gshAt(w, d, x, z, k) { var m = new THREE.Mesh(GSHGEO, gshMat(k)); m.rotation.x = -Math.PI / 2; m.scale.set(w * 1.1 + 0.1, d * 1.1 + 0.1, 1); m.position.set(x, 0.002, z); m.renderOrder = 1; return m; }
+  // 빛 장부 F(결정 #752 · 문서 #1109 ④): 가구 밑 판 = '퍼진 빛이 가려진 그늘' — 판은 바닥에 닿는 퍼진 빛만 깎음. 판 하나를 둘로: 늘 보이는 판(세기 × 퍼진 빛 몫 GSHF) + 햇빛 그림자 안에서만 보이는 판(세기 × (1 − GSHF), 그림자 안은 퍼진 빛뿐이라 합쳐 옛 세기)
+  //  → 햇빛 자국 위에 걸친 판 둘레는 퍼진 빛 몫만큼만 어두워지고(전: 햇빛까지 24% 깎음), 해가 안 드는 방 · 밤은 GSHF 1이라 옛 판 그대로. GSHF는 room3d-light.js ltAll이 장부로 셈
+  var GSHSH = {};
+  function gshShMat(k) { var key = Math.round(k * 100); if (!GSHSH[key]) { var m = new THREE.ShadowMaterial({ color: INK, transparent: true, opacity: 0, depthWrite: false }); m.userData.baseOp = 0.24 * k; m.onBeforeCompile = function (s) { s.uniforms.uGshTex = { value: GSHTEX }; s.vertexShader = 'varying vec2 vGshUv;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvGshUv = position.xy + 0.5;'); s.fragmentShader = 'uniform sampler2D uGshTex;\nvarying vec2 vGshUv;\n' + s.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.a *= texture2D(uGshTex, vGshUv).g;\n#include <tonemapping_fragment>'); }; m.customProgramCacheKey = function () { return 'redamGshSh'; }; GSHSH[key] = m; } return GSHSH[key]; }
+  function syncGtaoShadowAtten(a) { var gK = 1 - 0.72 * a, bK = 1 - 0.55 * a, kk, gf = R3E.GSHF != null ? R3E.GSHF : 1; for (kk in GSHMATS) if (GSHMATS[kk]) GSHMATS[kk].opacity = (GSHMATS[kk].userData.baseOp || 0.24) * gK * gf; for (kk in GSHSH) if (GSHSH[kk]) GSHSH[kk].opacity = GSHSH[kk].userData.baseOp * gK * (1 - gf); if (aoBoxMat.visible) { aoBoxMat.opacity *= bK; aoBoxMat.visible = aoBoxMat.opacity > 0.005; } }      // 427번: GTAO 페이드인 시 바닥·박스 가짜 그림자 이중 겹침 감쇠
+  function gshAt(w, d, x, z, k) { var m = new THREE.Mesh(GSHGEO, gshMat(k)); m.rotation.x = -Math.PI / 2; m.scale.set(w * 1.1 + 0.1, d * 1.1 + 0.1, 1); m.position.set(x, 0.002, z); m.renderOrder = 1; var ms = new THREE.Mesh(GSHGEO, gshShMat(k)); ms.receiveShadow = true; ms.renderOrder = 1; m.add(ms); return m; }      // 빛 장부 F: 같은 자리 · 같은 모양의 그늘 진 자리 판(위 gshShMat)
   var modelMat = PBR_OPT.arch('model', MODEL);
   var wallMat = PBR_OPT.arch('wallBody', MODEL);
   // 412·425번: 커튼박스 안쪽 구석 그림자(aoBoxMat) 유지 · 416번에 꺼 둔 aoWallMat 완전 삭제
