@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261511';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261512';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // mat3d.js — 입체 방 통합 실내 재질 공장 (425번 · 문서 #1014 1단계)
 //  천(겉지·속지·롤·콤비·우드·알루) · 벽/천장 · 바닥 · 가구/가전 · 건축 부자재 5종을 종류별 한 곳에서 생성한다.
 //  천 재질은 MeshPhysicalMaterial 표준 sheen(원단 실측 MEASURED / f.optics 연동) + ΔE≈0 선형 밉맵 타일 + 418번 속지 광학 투과를 통합한다.
@@ -1039,7 +1039,7 @@
             '  float fPas = mix(0.52, 1.12, pow(pNdv, 0.75)) * (0.65 + 0.35 * cavAO);',
             '  vec3 fTint = mix(vec3(1.0), diffuseColor.rgb / max(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), 0.08), 0.62);',
             '  vec3 nWf = inverseTransformDirection(pN, viewMatrix); float kB = max(dot(nWf, uClothSunW.xyz), 0.0) / max(uClothWin.w, 0.05), kS = clamp(0.5 + 0.5 * dot(nWf, uClothWin.xyz), 0.0, 1.0) * (0.65 + 0.35 * cavAO);',
-            '  outgoingLight += fTint / max(dot(fTint, vec3(0.2126, 0.7152, 0.0722)), 0.05) * uClothLum * uBacklit * (kB * uClothSunW.w * wMask + kS * (1.0 - uClothSunW.w) * fabWinSky(vFabLocalXY)) * hPas * wvThin;',      /* 천 고침: 천 면 휘도 = 원단 ②(uBacklit) × 천 뒤에 닿는 빛 ÷ π(uClothLum — 장부 cloth.lum) × 주름 면 각도 — 곧은 해(달 · 가로등) 몫 uClothSunW.w는 천 뒷면이 해를 보는 cos ÷ 평평한 천의 cos(kB — 해 반대로 돈 주름 면 · 골은 어둡게), 하늘 몫은 천 뒷면이 창 밖 반구를 보는 몫 (1 + cos) ÷ 2 × 주름 골 가림 cavAO(kS)와 창 가장자리 반그림자(fabWinSky). 보는 쪽 각도(fPas)는 걷음 — 천을 지나 퍼진 빛은 어느 쪽에서 봐도 같은 밝기(람베르트). 빛 색은 천 색 쪽(fTint, 밝기 1로 맞춤) — 전에는 천 반사 색 밝기 × 옛 배수 1.60 × 그림 값 bk */
+            '  outgoingLight += fTint / max(dot(fTint, vec3(0.2126, 0.7152, 0.0722)), 0.05) * uClothLum * uBacklit * (kB * uClothSunW.w * wMask + kS * (1.0 - uClothSunW.w) * fabWinSky(vFabLocalXY)) * hPas * wvThin * (0.5 + 0.75 * pNdv);',      /* 483번: 시선 두께 — 빛이 여러 번 흩어지며 지나는 두꺼운 천(겉지 · 생활 암막)에서 나오는 빛은 정면이 밝고 비스듬할수록 어두움(Eddington 근사: 밝기 ∝ 1 + 1.5 cosθ — 비스듬히 보면 천 속 더 얕은 층만 보임). 방에 뿜는 빛 총량이 같게 (2 + 3 cosθ) ÷ 4로 맞춤(정면 1.25 · 60° 0.875 · 옆 0.5) — 480의 '어느 쪽에서 봐도 같은 밝기'를 바꿈. 커튼 면광원 · 장부 천 밝기(빛 셈)는 그대로, 보이는 밝기만 — 주름 골 옆면이 마루보다 어두워 역광 커튼 주름이 살아남. 속지(얇은 천)는 따로 그대로 */      /* 천 고침: 천 면 휘도 = 원단 ②(uBacklit) × 천 뒤에 닿는 빛 ÷ π(uClothLum — 장부 cloth.lum) × 주름 면 각도 — 곧은 해(달 · 가로등) 몫 uClothSunW.w는 천 뒷면이 해를 보는 cos ÷ 평평한 천의 cos(kB — 해 반대로 돈 주름 면 · 골은 어둡게), 하늘 몫은 천 뒷면이 창 밖 반구를 보는 몫 (1 + cos) ÷ 2 × 주름 골 가림 cavAO(kS)와 창 가장자리 반그림자(fabWinSky). 보는 쪽 각도(fPas)는 걷음 — 천을 지나 퍼진 빛은 어느 쪽에서 봐도 같은 밝기(람베르트). 빛 색은 천 색 쪽(fTint, 밝기 1로 맞춤) — 전에는 천 반사 색 밝기 × 옛 배수 1.60 × 그림 값 bk */
             '}'
           );
         } else {

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['furn3d.js']='20261511';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['furn3d.js']='20261512';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // furn3d.js — 입체 방 고도화 2·4단계(409번 · 411번 · 결정 #670): 전체 15종(41개 모양) 3D 가구·가전 정밀 조형 + 실시간 3D 구석 그림자(AO) + 5종 공용 PBR 재질
 //  좌표계(room3d.js와 동일): X = 폭(-w/2..+w/2), Y = 높이(바닥 0..+h), Z = 앞뒤(등/벽쪽 -d/2, 앞/사람쪽 +d/2), 단위 m
 (function (global) {
@@ -915,6 +915,15 @@
       var rl = new THREE.Line(rg, ctx.selMat); rl.renderOrder = 2; g.add(rl);
     }
     if (!it.ghost && !res.nosh && ctx.gshAt) g.add(ctx.gshAt(it.w, it.d, 0, 0, lift > 0 ? 0.55 : 0.95));
+    if (!it.ghost && !res.nosh && ctx.gshLegAt && !(lift > 0)) parts.forEach(function (p) {      /* 483번: 다리 끝 접지 그늘 — 'leg' 조각 가운데 아래 끝이 바닥(1 cm 안)이고 바닥 굵기가 12 cm 안인 것만(받침 판 · 띄운 가구는 뺌). 가구 종류마다 자리를 적지 않음 */
+      if (p.slot !== 'leg' || !p.geo || !p.geo.attributes || !p.geo.attributes.position) return;
+      var pa = p.geo.attributes.position, n = pa.count, y0 = Infinity, y1 = -Infinity, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, i, yy;
+      for (i = 0; i < n; i++) { yy = pa.getY(i) + p.y; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+      if (!(y0 < 0.01)) return;
+      for (i = 0; i < n; i++) { if (pa.getY(i) + p.y > y0 + 0.004) continue; var xx = pa.getX(i) + p.x, zz = pa.getZ(i) + p.z; if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (zz < z0) z0 = zz; if (zz > z1) z1 = zz; }
+      var a = Math.max(x1 - x0, z1 - z0) * 0.5;
+      if (a > 0.003 && a <= 0.06) g.add(ctx.gshLegAt((x0 + x1) * 0.5, (z0 + z1) * 0.5, a, y1 - y0));
+    });
     return { g: g, meshes: meshes };
   }
 

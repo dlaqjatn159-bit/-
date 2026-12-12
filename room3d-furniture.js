@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-furniture.js']='20261511';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-furniture.js']='20261512';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-furniture.js — 입체 방 가구 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 가구 함수 80개(소파 · 침대 · 식탁 · 의자 · 책상 · 수납장 · 에어컨 · TV · 냉장고 · 스탠드 모양 만들기 · 놓기 · 돌리기 · 부딪힘)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   window.RedamRoom3DFurniture = function (R3E) {
-  var Acc = R3E.Acc, applySize = R3E.applySize, clamp = R3E.clamp, gshAt = R3E.gshAt, idMat = R3E.idMat, invalidate = R3E.invalidate, render = R3E.render, surfHex = R3E.surfHex, tween = R3E.tween, wlen = R3E.wlen;
+  var Acc = R3E.Acc, applySize = R3E.applySize, clamp = R3E.clamp, gshAt = R3E.gshAt, gshLegAt = R3E.gshLegAt, idMat = R3E.idMat, invalidate = R3E.invalidate, render = R3E.render, surfHex = R3E.surfHex, tween = R3E.tween, wlen = R3E.wlen;
 
   function gray(a) { var v = Math.round(clamp(a, 0, 1) * 255); return 'rgb(' + v + ',' + v + ',' + v + ')'; }
   function furNow(it) { return { w: it.w, d: it.d, h: it.h, x: it.x, z: it.z }; }
@@ -559,7 +559,7 @@
           });
         };
         it.n = 4 + i;
-        var f3d = !R3E.S.hideFur && window.RedamFurn3D ? window.RedamFurn3D.build(R3E.THREE, R3E.renderer, it, { shIdx: shIdx(it), furOpt: furOpt(it), picked: picked, matFn: mat, makeFurnMat: makeFurn3dMat, fixedSlot: R3E.FURFIX, idMat: idMat(it.n), selMat: R3E.selMat, gshAt: gshAt, lift: shapeOf(it).lift || 0, roomH: R3E.R.H, sinkUpper: it.type === 'sink' && shIdx(it) === 0 ? partsOf(it).slice(3) : null, invalidate: function () { if (R3E.ALIVE) invalidate(); } }) : null;      // 409번 · 411번(결정 #670): 전체 15종(41모양) 정밀 3D 가구·가전 + 구석 그림자 + 공용 PBR 재질
+        var f3d = !R3E.S.hideFur && window.RedamFurn3D ? window.RedamFurn3D.build(R3E.THREE, R3E.renderer, it, { shIdx: shIdx(it), furOpt: furOpt(it), picked: picked, matFn: mat, makeFurnMat: makeFurn3dMat, fixedSlot: R3E.FURFIX, idMat: idMat(it.n), selMat: R3E.selMat, gshAt: gshAt, gshLegAt: gshLegAt /* 483번 */, lift: shapeOf(it).lift || 0, roomH: R3E.R.H, sinkUpper: it.type === 'sink' && shIdx(it) === 0 ? partsOf(it).slice(3) : null, invalidate: function () { if (R3E.ALIVE) invalidate(); } }) : null;      // 409번 · 411번(결정 #670): 전체 15종(41모양) 정밀 3D 가구·가전 + 구석 그림자 + 공용 PBR 재질
         if (f3d) {
           g = f3d.g; it.meshes = f3d.meshes; it.is3d = true;
         } else {
