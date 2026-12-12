@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-build.js']='20261509';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-build.js']='20261510';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-build.js — 입체 방 방 짓기 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 방 짓기 함수 25개(벽 · 천장 · 바닥 짓기(layout) · 창 유리 · 샤시 · 몰딩 · 창 너머 통로 · 창밖 잇기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -118,7 +118,7 @@
     R3E.GLSU.uGlRefl.value.set(0.92 + (nR - 0.92) * uN, 0.94 + (nG - 0.94) * uN, 0.96 + (nB - 0.96) * uN);
     R3E.GLSU.uGlReflK.value = rK;
     if (typeof R3E.sashLineMat !== 'undefined') R3E.sashLineMat.opacity = R3E.SASH_LINE_BASE * (R3E.SASH_LINE_LIGHT ? (1 - uN * (1 - inLit) * 0.78) : (1 - uN * (1 - inLit) * 0.35));      // 421번: 밤 불 끔 창틀 윤곽선 과노출 방지
-    var hEm = 0.28 * (1 - uN * (1 - inLit) * 0.82);      // 421번: 미선택 빗금 면이 밤 불 끔에 하얗게 발광하지 않게
+    var hEm = 0.0;      // 421번: 미선택 빗금 면이 밤 불 끔에 하얗게 발광하지 않게 — 481번: 낮에도 걷음(빛 근원 없음 — 빗금 면 · 천은 방 빛만큼만 밝게)
     if (typeof R3E.WALLS !== 'undefined') { R3E.WALLS.forEach(function (w) { if (w.p && w.p.hex == null) w.p.mat.emissiveIntensity = hEm; }); }
     if (typeof R3E.floorP !== 'undefined' && R3E.floorP.hex == null) R3E.floorP.mat.emissiveIntensity = hEm;
     if (typeof R3E.ceilP !== 'undefined' && R3E.ceilP.hex == null) R3E.ceilP.mat.emissiveIntensity = hEm;

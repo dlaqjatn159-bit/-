@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261509';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261510';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // mat3d.js — 입체 방 통합 실내 재질 공장 (425번 · 문서 #1014 1단계)
 //  천(겉지·속지·롤·콤비·우드·알루) · 벽/천장 · 바닥 · 가구/가전 · 건축 부자재 5종을 종류별 한 곳에서 생성한다.
 //  천 재질은 MeshPhysicalMaterial 표준 sheen(원단 실측 MEASURED / f.optics 연동) + ΔE≈0 선형 밉맵 타일 + 418번 속지 광학 투과를 통합한다.
@@ -733,7 +733,7 @@
       var envI = surfaceOpts.ceil ? 0.18 : surfaceOpts.wall ? 0.48 : 0.55;
       var m = new THREE.MeshStandardMaterial({
         color: 0xffffff, map: tex, roughness: 0.90, metalness: 0.0, envMapIntensity: envI,
-        emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.28,
+        emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.0,      /* 481번: 색 안 고른 면 스스로 빛남 0.28 걷음(근원 없음) */
         polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
       });
       if (surfaceOpts.both) m.side = THREE.DoubleSide;
@@ -863,7 +863,7 @@
       if (!hex) {
         m = new THREE.MeshStandardMaterial({
           color: 0xffffff, map: fOpts.hatchTex || null, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.45,
-          emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.25
+          emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.0      /* 481번: 색 안 고른 가구가 낮에 스스로 빛나던 0.25 걷음 — 빛 근원 없음(낮 닫힌 방 · 북향 흰 테이블이 벽의 3배 · 반사 지도로도 번짐). 흰 빗금 재질이라 방 빛만큼 밝게 보임 */
         });
       } else {
         var isFab = tk === 'fabric' || slot === 'soft' || slot === 'linen' || slot === 'shade';
