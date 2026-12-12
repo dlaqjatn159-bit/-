@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['calculator.js']='20261490';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['calculator.js']='20261491';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // CORE CALCULATION GLUE  (calculator.js)
 // 계산 자체는 pricing.js(판매가)와 costing.js(원가, 직원 모드 전용)가 합니다.
@@ -334,6 +334,22 @@ function generateDoc(type) {
             if (c.leadBand) optionsList.push("리드밴드");
             optionsList.push(...woodOptList(c));      // 241번: 리본끈 · 35mm 슬랫
             const optionsStr = optionsList.length > 0 ? optionsList.join(', ') : '기본';
+            // 736번(결정 #736 · 12-12 사장님): 공장에 주는 커튼 줄은 원단 · 양개/편개 · 폭 수 · 주문 높이(박스 − 1 − 레일 몫, 바닥 간격 반영)만.
+            //   실측 크기 · 가로 · 모으는 방향 · 부자재(레일은 사장님이 따로 챙김)는 안 적음. 대폭 무이음은 폭 수 대신 완성 가로 + 주름 배수, 패널은 가로. 블라인드는 아래 예전 그대로(장마다 가로 · 세로 · 손잡이)
+            if (calc.calcType !== 'hebe') {
+                const isPanel = c.pleat === 'panel' || c.pleatType === '패널' || c.pleatType === '판넬';
+                const side = Pricing.openDir(c) === 'both' ? '양개' : '편개';
+                const pleatWord = c.pleatType === '평주름' ? '일반 주름' : '나비 주름';
+                const hp = Pricing.handPok(c);
+                const shapeLine = isPanel ? `패널 · 가로 ${c.width}cm`
+                    : calc.isSeamless ? `${side} · 완성 가로 ${c.width}cm · ${hp ? '원단 ' + hp + '폭(150cm 기준)' : c.pleat + '배'} · ${pleatWord}`
+                    : `${side} · ${calc.numWidths}폭 · ${pleatWord}`;
+                const optCur = [Pricing.shapeOn(c, FABRIC_DB) ? '형상기억' : '', c.leadBand ? '리드밴드' : '', c.hotelFit && calc.isSeamless ? '리담 핏(원단 2마 더)' : ''].filter(Boolean).join(', ');
+                return `    └ ${c.label}\n` +
+                       `      • 원단: [${calc.fabBook}] ${fabDisplayName}\n` +
+                       `      • ${shapeLine}\n` +
+                       `      • 주문 높이: ${calc.actualCurtainHeight || c.height}cm` + (optCur ? `\n      • 가공: ${optCur}` : '');
+            }
             const gapStr = (calc.floorGapVal > 0 ? `+${calc.floorGapVal}` : calc.floorGapVal) + "cm";
             const methodDesc = calc.calcType === 'hebe' ? '블라인드' : (calc.calcType === 'width' ? '폭당 완제품' : (calc.isSeamless ? '대폭 무이음' : '소폭 이음제작'));      // 216번: 블라인드가 "소폭 이음제작"으로 나오던 것
             const pcs = (calc.calcType === 'hebe' && Array.isArray(calc.pieces) && calc.pieces.length) ? calc.pieces : null;      // 216번: 장마다 크기·손잡이
@@ -355,7 +371,7 @@ function generateDoc(type) {
 
     setTimeout(() => {
         if (type === 'factory') {
-            textarea.value = `[공장 통합 발주서]\n• 발주일자: ${dateStr}\n• 현장/고객명: ${custName} 님\n----------------------------------------\n\n${buildRoomSummaries(true)}\n\n----------------------------------------\n※ 커튼 세로 제작 치수는 모두 기구 차감과 바닥 간격 조정을 반영한 최종 완제품 치수입니다.`;
+            textarea.value = `[공장 통합 발주서]\n• 발주일자: ${dateStr}\n• 현장/고객명: ${custName} 님\n----------------------------------------\n\n${buildRoomSummaries(true)}\n\n----------------------------------------\n※ 커튼 주문 높이는 레일(봉) 몫과 바닥 간격까지 반영한 완성 높이입니다.`;
         } else if (type === 'kakao') {
             // 손님에게 보내는 글은 견적서의 [카톡 글 복사]와 같은 글 (62번): 책자 이름·공장용 말 대신 색 이름 · 재질
             textarea.value = ticketKakaoText();

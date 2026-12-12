@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261490';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['ticket.js']='20261491';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // ticket.js — 최종 제안·견적서 이미지 (130-2에서 app.js에서 떼어 냄)
 //  견적서·원단 이름·이유 카드·우리 집 색·조각보 표지·쇼룸 시트·저장·카톡 글·인쇄
@@ -121,10 +121,13 @@ function ticketEstName(c, calc) {
 // 208번: 이름 뒤 종류 낱말 — 블라인드는 콤비 블라인드 · 롤스크린 · 프린트 블라인드(없으면 블라인드), 겉지·속지는 왼쪽 종류 칸에 있으니 "커튼"
 // 216번: 견적서 크기 글 (사장님 11-11: 장별 크기 + 손잡이). 블라인드 한 장 "450 × 240cm · 손잡이 우",
 //   여러 장 "3장 · 100×240 좌 · 230×240 우 · 100×240 우" (같은 줄 여러 장은 "120×200 우 6장"). " · "에서 줄이 끊김. 커튼은 그대로
-function ticketSizeText(c, calc) {
+function ticketSizeText(c, calc, r) {
     const W = Number(c.width), H = Number(c.height);
     if (!(W > 0 && H > 0)) return '';
-    if (c.presetType !== 'blind' && !(calc && calc.calcType === 'hebe')) return `${W} × ${H}cm`;
+    // 736번(결정 #736): 손님 견적서의 커튼 크기는 '커튼이 걸릴 공간'(박스 가로 × 바닥~박스). 실측으로 박스를 잰 공간은 커튼 높이가 박스 − 1(결정 #679)이라 박스 높이를 그대로 보임.
+    //   손으로 넣은 높이 · 창에 맞춘 높이는 그대로. 공장 주문 높이는 발주서(calculator.js)에만
+    const SH = Number(r && r.spaceHeight) || 0;
+    if (c.presetType !== 'blind' && !(calc && calc.calcType === 'hebe')) return `${W} × ${SH > 0 && H === SH - 1 ? SH : H}cm`;
     const HAND = { L: '좌', R: '우' };
     const rows = Pricing.panesOf(c).map(p => ({ w: p.w == null ? W : p.w, h: p.h == null ? H : p.h, hand: p.hand, qty: p.qty })).filter(p => p.w > 0 && p.h > 0);
     const n = rows.reduce((s, p) => s + p.qty, 0);
@@ -403,7 +406,7 @@ function ticketDataBase() {
                     bookName: ticketEstName(c, calc), bookShort: ticketEstShort(c, calc), bookSub: ticketEstSub(c),      // 318번: bookShort = 종류 칸 옆 짧은 이름(견적서 그림 · 최종 제안 표), bookName = 짧은 이름이 없을 때 //      // 견적서(그림·최종 제안 표·카톡 글): 큰 이름 = 색·종류 "베이지 콤비 블라인드", 작은 줄 = 리담 번호 "C014-2" (208번 · 223번)
                     fill: fabricColorFill(c.fabricId, c.colorName), opts, price: calc.curtainSubtotal || 0, sampleOnly: sampleOnly || !!calc.noFabric, sampleBlind: sampleOnly,      // 원단 없는 품목은 금액을 숨김 (126번) · 176번: sampleBlind = 실물 견본 품목(금액 칸에 "견본 확인 후")
                     reason: ticketItemReason(r, c), fabricId: c.fabricId || '', colorName: c.colorName || '',
-                    size: ticketSizeText(c, calc),      // 제작 크기 (넓이 × 높이) · 216번: 블라인드는 장·손잡이까지
+                    size: ticketSizeText(c, calc, r),      // 제작 크기 (넓이 × 높이) · 216번: 블라인드는 장·손잡이까지 · 736번: 커튼은 공간 크기(공간 r을 넘김)
                     photoKey: (c.fabricId || '') + '__' + (c.colorName || ''),
                     kindKey: c.presetType || '', colorDesc: custColorName(c.fabricId, c.colorName),      // 182번
                     keep: ticketKeepWord(r, c),      // 원단을 고른 이유 카드용

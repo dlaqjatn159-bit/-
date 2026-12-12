@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['store.js']='20261490';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['store.js']='20261491';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // store.js — 저장 핵심(코드 정리 2단계 · 문서 #1021 · AI 할 일 #274)
 //  앱이 이 기기(브라우저 저장소)에 남기는 것은 모두 여기 한 곳을 지나갑니다. 다른 파일은 localStorage를 직접 부르지 않고 RedamStore만 부릅니다.
 //  get · set · remove는 브라우저 저장소를 그대로 부릅니다(실패하면 예전처럼 오류가 그대로 나감 — 부르는 쪽의 try가 받음). 동작은 정리 전과 같습니다.
