@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261508';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261509';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1024,7 +1024,8 @@
       uBgWide: { value: null },
       uSheerInvRes: { value: new THREE.Vector2(1 / 1280, 1 / 800) },
       uSheerOptOn: { value: 0.0 },
-      uClothSun: { value: 1.0 }      // 빛 장부 F: 천에 닿는 빛 ÷ 하늘 몫(light3d.js가 장부 backSun으로 채움)
+      uClothSun: { value: 1.0 },      // 빛 장부 F: 천에 닿는 빛 ÷ 하늘 몫(light3d.js가 장부 backSun으로 채움)
+      uClothLum: { value: new THREE.Vector3(0, 0, 0) }, uWallRho: { value: 0.8 }, uClothSunW: { value: new THREE.Vector4(0, 0, 0, 0) }, uClothWin: { value: new THREE.Vector4(0, 0, 1, 1) }      /* 천 고침: uWallRho = 벽 반사율(light3d.js가 벽 색에서 채움 — 벽 앞 천 받침 식) ·  천 고침: 천 뒤에 닿는 빛 ÷ π(빛 색 곱함 — light3d.js가 장부 cloth.lum으로 채움). 겉지 · 롤 · 콤비 천 면 휘도 = 원단 ②(mat3d.js uBacklit) × 이 값 */
     };      // 418·425번: 속지 광학 투과 + 천 공용 조명 유니폼(mat3d.js와 공유)
     var MAT3D = window.RedamMat3D.create(THREE, renderer, { isTablet: IS_TABLET, patJacqMask: patJacqMask, sharedU: sharedU });      // 425번: 통합 실내 재질 공장
 
@@ -1187,11 +1188,11 @@
   var LTK = [2700, 3000, 4000, 5000, 5700, 6500];      // 천장 방등 — 실제 제품 값 여섯(전구색 2700 · 3000 / 주백색 4000 / 5000 / 주광색 5700 · 6500). 처음은 6500
   var LTC = [[1, 0.925, 0.8], [1, 0.94, 0.83], [1, 0.97, 0.915], [0.99, 0.98, 0.955], [0.98, 0.983, 0.985], [0.97, 0.985, 1]];      // 방 그림에 곱하는 색 — 3000 · 4000 · 6500은 19판의 전구색 · 주백색 · 주광색 그대로, 나머지는 그 사이
   var LTCH = ['#F6C98A', '#F4D2A0', '#F7E6CB', '#F7F0E2', '#F2F4F5', '#E4EDFB'];      // 빛 색 칸의 색
-  var LTST = window.RedamLight.fabric.ltst();      // 빛 장부 D1: 원단표 하나(light-core.js FAB)에서 — 값 그대로 [0.93, 0.85, 0.75, 0.5]      // 300번: 속커튼 비침 넷(많이 비침 → 중지)마다 천을 지나 방에 드는 빛의 양 — 바깥이 보이는 정도(비침)와 따로 센다. 쉬폰은 바깥을 가려도 빛을 거의 먹지 않고 퍼뜨린다. 중지는 닫았을 때 방이 생활 암막(밝은 색)을 닫았을 때와 비슷하게(11-29 사장님). 시안 값
+  var LTST = window.RedamLight.fabric.ltst();      // 빛 장부 D1: 원단표 하나(light-core.js FAB)에서 — 값 그대로 [0.62, 0.52, 0.42, 0.28](480번 결정 #772)      // 300번: 속커튼 비침 넷(많이 비침 → 중지)마다 천을 지나 방에 드는 빛의 양 — 바깥이 보이는 정도(비침)와 따로 센다. 쉬폰은 바깥을 가려도 빛을 거의 먹지 않고 퍼뜨린다. 중지는 닫았을 때 방이 생활 암막(밝은 색)을 닫았을 때와 비슷하게(11-29 사장님). 시안 값
   var LTSG = [0.9, 0.88, 0.85, 0.8];      // 300번: 바깥이 밝을 때 속커튼 천이 빛나는 정도 — 촘촘해도 줄지 않는다(11-29 사장님: 쉬폰은 닫아 두면 집이 어두워지기보다 천이 밝게 빛나 보인다). 시안 값
   var LTKN = 0.85;      // 300번: 눈이 밝기에 익숙해지는 몫 — 커튼을 다 걷었을 때 드는 빛의 이만큼이 들면 방은 그대로 밝아 보인다. 시안 값
   // 겉커튼이 빛을 가리는 정도(암막률) — [밝은 색(밝기 85)일 때, 짙은 색(밝기 30)일 때]. 같은 원단도 색이 밝으면 덜 가리고 짙으면 더 가린다(11-28 사장님: 생활 암막은 밝은 색 50 ~ 60 · 차콜 · 카키 · 잉크블랙처럼 아주 짙은 색 80 ~ 90). 그 사이는 색의 밝기(L)대로. 완전 암막은 색과 상관없이 다 가린다
-  var LTD = window.RedamLight.fabric.ltd();      // 빛 장부 D1: 원단표 하나(light-core.js FAB — 가림률 = 1 − 투과)에서, 값 그대로 { none: [0.3, 0.55], mid: [0.42, 0.72], life: [0.55, 0.88], full: [1, 1] }      // 빛이 들어옴 · 반쯤 가림 · 생활 암막 · 완전 암막 — 생활 암막만 사장님 말, 나머지 둘은 그보다 덜 가리게 잡은 시안 값
+  var LTD = window.RedamLight.fabric.ltd();      // 빛 장부 D1: 원단표 하나(light-core.js FAB — 가림률 = 1 − 투과)에서, 값 그대로 { none: [0.65, 0.85], mid: [0.79, 0.92], life: [0.92, 0.97], full: [1, 1] }(480번 결정 #772 — 빛 셈 가림률)      // 빛이 들어옴 · 반쯤 가림 · 생활 암막 · 완전 암막 — 생활 암막만 사장님 말, 나머지 둘은 그보다 덜 가리게 잡은 시안 값
   var LTB = { roll: 0.22, solid: 0.12, sheer: 0.6 };      // 블라인드 — 롤 · 콤비의 막힌 띠(솔리드) · 콤비의 비치는 띠(쉬어). 암막 원단은 0. 우드 · 알루미늄은 날개 색 그대로(틈으로 드는 빛만)
   var LTG = 0.9;      // 천이 빛나는 세기 — '과하다 · 약하다'는 이 값 하나로
   var LTLEAK = 0.02;      // 커튼 옆 · 위로 새는 빛 — 완전 암막을 다 쳐도 이만큼은 든다
@@ -1301,7 +1302,7 @@
   // ───── 294번: 블라인드의 빛 — 아래 값은 모두 시안 값 ─────
   LT.el = 45;      // 해의 높이(도) — 날개 사이로 드는 빛을 셀 때만 쓴다. 조절하는 막대는 두지 않는다(11-28 사장님이 시안 그대로 가자고 하심)
   // 블라인드 원단이 빛을 가리는 정도 — [밝은 색(밝기 92)일 때, 짙은 색(밝기 35)일 때], 그 사이는 색의 밝기대로(커튼의 ltRate와 같은 방식 · 결정 #482). 암막 원단은 색과 상관없이 다 가린다
-  var LTBR = window.RedamLight.fabric.ltbr();      // 빛 장부 D1: 원단표 하나(light-core.js FAB)에서, 값 그대로 { roll: [0.6, 0.93], solid: [0.8, 0.97], sheer: [0.35, 0.55] }      // 롤 · 콤비의 막힌 띠 · 콤비의 비치는 띠
+  var LTBR = window.RedamLight.fabric.ltbr();      // 빛 장부 D1: 원단표 하나(light-core.js FAB)에서, 값 그대로 { roll: [0.85, 0.95], solid: [0.86, 0.93], sheer: [0.35, 0.55] }(480번 결정 #772)      // 롤 · 콤비의 막힌 띠 · 콤비의 비치는 띠
   // 콤비의 두 겹 사이(실제 1 cm쯤)로 번지는 빛 — w: 막힌 띠의 가장자리에서 번져 들어가는 깊이(m) · back: 비치는 띠 너머로 보이는 뒤 겹 막힌 띠 · front: 앞 겹 막힌 띠(아주 옅게) · low: 띠의 아래 가장자리는 위 가장자리보다 덜(빛은 위에서 든다) · pass: 닫아도 그 틈으로 방에 드는 몫
   var LTGAP = { w: 0.07, back: 1, front: 0.3, low: 0.7, pass: 0.05 };
   var LTSL = { glow: 0.9, shade: 0.07 };      // 날개에 번지는 빛의 세기 · 역광이라 날개의 방 쪽 끝이 가라앉는 정도(색 판단을 흐리지 않게 7%까지만)
@@ -1580,11 +1581,11 @@
   var FURLINE = 0.4, furLineMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.42 * FURLINE, depthWrite: false }), furSeamMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.42 * FURLINE * 0.85, depthWrite: false }), furSelSeam = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.6, depthWrite: false }), furBareMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.42, depthWrite: false });
   var GSHTEX = (function () { var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.filter = 'blur(13px)'; g.fillStyle = '#fff'; g.beginPath(); if (g.roundRect) g.roundRect(26, 26, 76, 76, 18); else g.rect(26, 26, 76, 76); g.fill(); return new THREE.CanvasTexture(c); })();
   var GSHGEO = new THREE.PlaneGeometry(1, 1), GSHMATS = {};
-  function gshMat(k) { var key = Math.round(k * 100); if (!GSHMATS[key]) { var m = new THREE.MeshBasicMaterial({ color: INK, alphaMap: GSHTEX, transparent: true, opacity: 0.24 * k, depthWrite: false }); m.userData.baseOp = 0.24 * k; GSHMATS[key] = m; } return GSHMATS[key]; }
+  function gshMat(k) { var key = Math.round(k * 100); if (!GSHMATS[key]) { var m = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: GSHTEX, transparent: true, opacity: 0.24 * k, depthWrite: false });      /* 천 고침: 그늘 판은 바닥에 닿는 퍼진 빛을 가리기만(곱하기) — 빛을 안 받는 판(MeshBasic)이 INK 색(선형 0.023)이면 바닥이 그보다 어두운 불 끈 밤엔 노출 6배로 테이블 밑이 둥글게 밝아짐(근원 없음). 검정이면 바닥 × (1 − 판 세기)로 늘 어둡게만 */ m.userData.baseOp = 0.24 * k; GSHMATS[key] = m; } return GSHMATS[key]; }
   // 빛 장부 F(결정 #752 · 문서 #1109 ④): 가구 밑 판 = '퍼진 빛이 가려진 그늘' — 판은 바닥에 닿는 퍼진 빛만 깎음. 판 하나를 둘로: 늘 보이는 판(세기 × 퍼진 빛 몫 GSHF) + 햇빛 그림자 안에서만 보이는 판(세기 × (1 − GSHF), 그림자 안은 퍼진 빛뿐이라 합쳐 옛 세기)
   //  → 햇빛 자국 위에 걸친 판 둘레는 퍼진 빛 몫만큼만 어두워지고(전: 햇빛까지 24% 깎음), 해가 안 드는 방 · 밤은 GSHF 1이라 옛 판 그대로. GSHF는 room3d-light.js ltAll이 장부로 셈
   var GSHSH = {};
-  function gshShMat(k) { var key = Math.round(k * 100); if (!GSHSH[key]) { var m = new THREE.ShadowMaterial({ color: INK, transparent: true, opacity: 0, depthWrite: false }); m.userData.baseOp = 0.24 * k; m.onBeforeCompile = function (s) { s.uniforms.uGshTex = { value: GSHTEX }; s.vertexShader = 'varying vec2 vGshUv;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvGshUv = position.xy + 0.5;'); s.fragmentShader = 'uniform sampler2D uGshTex;\nvarying vec2 vGshUv;\n' + s.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.a *= texture2D(uGshTex, vGshUv).g;\n#include <tonemapping_fragment>'); }; m.customProgramCacheKey = function () { return 'redamGshSh'; }; GSHSH[key] = m; } return GSHSH[key]; }
+  function gshShMat(k) { var key = Math.round(k * 100); if (!GSHSH[key]) { var m = new THREE.ShadowMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false }); m.userData.baseOp = 0.24 * k;      /* 천 고침: 같은 까닭으로 검정 */ m.onBeforeCompile = function (s) { s.uniforms.uGshTex = { value: GSHTEX }; s.vertexShader = 'varying vec2 vGshUv;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvGshUv = position.xy + 0.5;'); s.fragmentShader = 'uniform sampler2D uGshTex;\nvarying vec2 vGshUv;\n' + s.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.a *= texture2D(uGshTex, vGshUv).g;\n#include <tonemapping_fragment>'); }; m.customProgramCacheKey = function () { return 'redamGshSh'; }; GSHSH[key] = m; } return GSHSH[key]; }
   function syncGtaoShadowAtten(a) { var gK = 1 - 0.72 * a, bK = 1 - 0.55 * a, kk, gf = R3E.GSHF != null ? R3E.GSHF : 1; for (kk in GSHMATS) if (GSHMATS[kk]) GSHMATS[kk].opacity = (GSHMATS[kk].userData.baseOp || 0.24) * gK * gf; for (kk in GSHSH) if (GSHSH[kk]) GSHSH[kk].opacity = GSHSH[kk].userData.baseOp * gK * (1 - gf); if (aoBoxMat.visible) { aoBoxMat.opacity *= bK; aoBoxMat.visible = aoBoxMat.opacity > 0.005; } }      // 427번: GTAO 페이드인 시 바닥·박스 가짜 그림자 이중 겹침 감쇠
   function gshAt(w, d, x, z, k) { var m = new THREE.Mesh(GSHGEO, gshMat(k)); m.rotation.x = -Math.PI / 2; m.scale.set(w * 1.1 + 0.1, d * 1.1 + 0.1, 1); m.position.set(x, 0.002, z); m.renderOrder = 1; var ms = new THREE.Mesh(GSHGEO, gshShMat(k)); ms.receiveShadow = true; ms.renderOrder = 1; m.add(ms); return m; }      // 빛 장부 F: 같은 자리 · 같은 모양의 그늘 진 자리 판(위 gshShMat)
   var modelMat = PBR_OPT.arch('model', MODEL);

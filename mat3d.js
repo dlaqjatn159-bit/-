@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261508';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261509';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // mat3d.js — 입체 방 통합 실내 재질 공장 (425번 · 문서 #1014 1단계)
 //  천(겉지·속지·롤·콤비·우드·알루) · 벽/천장 · 바닥 · 가구/가전 · 건축 부자재 5종을 종류별 한 곳에서 생성한다.
 //  천 재질은 MeshPhysicalMaterial 표준 sheen(원단 실측 MEASURED / f.optics 연동) + ΔE≈0 선형 밉맵 타일 + 418번 속지 광학 투과를 통합한다.
@@ -192,17 +192,19 @@
     var SR = global.RedamLight.fabric.tab.sheer, evM = { light: SR[0].ev, medium: SR[1].ev, day: SR[2].ev, heavy: SR[3].ev };      // 빛 장부 D1: 원단표 하나(light-core.js FAB)에서 — 값 그대로
     var gpM = { light: SR[0].gp, medium: SR[1].gp, day: SR[2].gp, heavy: SR[3].gp };      // 빛 장부 D1: 원단표 하나에서 — 값 그대로
     var lm = 'backlit', op = 1.0, bk = 0.20, blv = 0, gapR = 0.0;
+    var fbL = (function () { var q = hx2lin(baseHex), Y = 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2]; return Y > 0.008856 ? 116 * Math.cbrt(Y) - 16 : 903.3 * Y; })();      /* 천 고침: 천 색 밝기 L(CIE 15) — room3d-light.js ltRate · ltBRate와 같은 자리 */
+    function fabDif(q, L0, Lw) { if (!q || !q.T) return 0; var f = Math.max(0, Math.min(1, (L0 - fbL) / Lw)), T = q.T[0] + (q.T[1] - q.T[0]) * f; return Math.max(0, T - (q.d || 0)); }      /* 천 고침: ② = 원단표 전체 투과 T(밝은 색 → 짙은 색, 방 빛 그림과 같은 식) − 곧게 ① — 천 면 휘도 = ② × 장부 cloth.lum */
     if (cat === 'sheer') {
       var sm = isGap ? (gpM[density] || gpM.medium) : (evM[density] || evM.medium);
       lm = isGap ? 'sheerGap' : 'sheerEven'; op = sm.op; blv = sm.bl; bk = sm.bk; gapR = sm.gr || 0;
     } else if (cat === 'drape') {
       if (blackout === 'full') { lm = 'blackout'; bk = 0.0; }      // 445번: 완전암막 겉커튼은 천으로 빛 투과·뒷빛 0
-      else bk = (global.RedamLight.fabric.tab.drape[blackout === 'semi' ? 'life' : blackout] || global.RedamLight.fabric.tab.drape.none).bk;      // 빛 장부 D1: 원단표 하나에서 — 값 그대로(생활 · semi 0.14 · 반쯤 0.21 · 그 밖 0.27)
-    } else if (cat === 'combi') { lm = 'combiBand'; bk = blackout === 'full' || blindLight === 'full' ? 0.02 : 0.16; }
+      else bk = fabDif(global.RedamLight.fabric.tab.drape[blackout === 'semi' ? 'life' : blackout] || global.RedamLight.fabric.tab.drape.none, 85, 55);      /* 천 고침: 그림 값 bk(0.27 · 0.21 · 0.14) 대신 원단 ②(방 빛 그림 ltRate와 같은 T · 같은 색 식) */      // 빛 장부 D1: 원단표 하나에서 — 값 그대로(생활 · semi 0.14 · 반쯤 0.21 · 그 밖 0.27)
+    } else if (cat === 'combi') { lm = 'combiBand'; bk = blackout === 'full' || blindLight === 'full' ? 0.0 : fabDif(global.RedamLight.fabric.tab.blind.solid, 92, 57); }      /* 천 고침: 막힌 띠 ②(원단표 blind.solid) · 암막 콤비 0 */
     else if (cat === 'roll') {
       if (blindLight === 'see') { lm = 'sheerGap'; op = 0.72; bk = 0.62; blv = 0; gapR = 0.24; }
       else if (blackout === 'full' || blindLight === 'full') { lm = 'blackout'; bk = 0.0; }      // 445번: 완전암막 롤스크린도 천으로 빛 투과·뒷빛 0
-      else bk = global.RedamLight.fabric.tab.blind.roll.bk;      // 빛 장부 D1: 원단표 하나에서 — 값 그대로 0.18
+      else bk = fabDif(global.RedamLight.fabric.tab.blind.roll, 92, 57);      /* 천 고침: 그림 값 0.18 대신 원단 ②(ltBRate와 같은 T · 같은 색 식) */      // 빛 장부 D1: 원단표 하나에서 — 값 그대로 0.18
     } else if (cat === 'wood' || cat === 'alu') { lm = 'slat'; bk = 0.0; }
 
     var cBandMm = Array.isArray(f.bandMm) && f.bandMm.length === 2 ? [Number(f.bandMm[0]), Number(f.bandMm[1])] : Array.isArray(f.band) && f.band.length === 2 ? [Number(f.band[0]) * 1000, Number(f.band[1]) * 1000] : [75, 50];
@@ -933,12 +935,13 @@
         var fHead = [
           'varying vec3 vFabWorldPos;\nvarying vec2 vFabLocalXY;\nvarying float vFoldAO;\nvarying vec2 vSlatCoord;',
           'uniform vec4 uWinRects[6];\nuniform float uWinBars[6];',
-          'uniform vec3 uBackLightCol;\nuniform vec3 uCoveLightCol;\nuniform vec3 uCoveA;\nuniform vec3 uCoveB;',
-          'uniform float uBacklit;\nuniform float uHemY;\nuniform float uSheerFold;\nuniform float uScatterEdge;\nuniform float uFoldAOStr;',
+          'uniform vec3 uBackLightCol;\nuniform vec3 uCoveLightCol;\nuniform vec3 uCoveA;\nuniform vec3 uCoveB;\nuniform vec3 uClothLum;\nuniform float uWallRho;\nuniform vec4 uClothSunW;\nuniform vec4 uClothWin;',
+          'uniform float uBacklit;\nuniform float uHemY;\nuniform float uSheerFold;\nuniform float uScatterEdge;\nuniform float uFoldAOStr;\nuniform float uReflK;\nuniform float uFabT;',
           'uniform float uVelvetCore;\nuniform float uSilkLuster;\nuniform float uSilkSharp;\nuniform float uSilkAniso;\nuniform float uIsGapSheer;',
           'uniform float uMacroBreak;\nuniform float uPrivacyDiff;\nuniform float uSlatTilt;\nuniform float uSheerGather;\nuniform float uWeaveT;',
           'uniform sampler2D uBgSharp;\nuniform sampler2D uBgMed;\nuniform sampler2D uBgWide;\nuniform vec2 uSheerInvRes;\nuniform float uSheerOptOn;\nuniform float uSheerOptMode;\nuniform float uSheerBlurLvl;\nuniform float uClothSun;',
-          'float fabWinMask(vec2 p, float e) {',
+          'float fabWinSky(vec2 p) { float best = 0.0; for (int i = 0; i < 6; i++) { vec4 r = uWinRects[i]; if (r.x > r.y - 0.005) continue; float d = 0.12, ax = p.x - r.x, bx = p.x - r.y, ay = p.y - r.z, by = p.y - r.w; float sx = 0.5 * (ax / sqrt(ax * ax + d * d) - bx / sqrt(bx * bx + d * d)), sy = 0.5 * (ay / sqrt(ay * ay + d * d) - by / sqrt(by * by + d * d)); best = max(best, sx * sy); } return best; }',      /* 천 고침: 천에서 본 창(하늘빛이 드는 구멍)의 몫 — 창에서 d만큼 떨어진 천 자리에서 창 띠가 보이는 몫(2차원 띠 형상 계수 ½(a ÷ √(a² + d²) − b ÷ √(b² + d²)) 가로 × 세로). 창 가운데 1 · 창 테두리 0.5 · 테두리에서 d 밖 0.15 · 0.3 m 밖 0.04 — 하늘빛이 창 밖 벽 앞 천까지 옆으로 번짐. d 0.12 m = 커튼이 유리 앞에 걸리는 거리(기준 방 계산기 '벽 앞 천 자리'와 같음 — 짐작). 곧은 해는 해 각도대로 테두리가 또렷(wMask 그대로) */
+'float fabWinMask(vec2 p, float e) {',
           '  float best = 0.0;',
           '  for (int i = 0; i < 6; i++) {',
           '    vec4 r = uWinRects[i]; if (r.x > r.y - 0.005) continue;',
@@ -955,7 +958,7 @@
         ].join('\n');
 
         var fs = fHead + (isSheer ? '\n#define REDAM_KEEP\nvec3 redamKeep = vec3(0.0);' : '') + '\n' + shader.fragmentShader;      // 밤 고침: 속지만 — 속지를 지나 보이는 창밖 빛(아래 redamKeep)을 밤 색 빠짐(light3d.js NITE_GLSL)에서 뺌
-        var mapPatch = ['#include <map_fragment>', 'if (uMacroBreak > 0.001) { diffuseColor.rgb *= (1.0 + (fabMacroWave(vFabWorldPos) - 0.5) * uMacroBreak); }'];
+        var mapPatch = ['#include <map_fragment>', 'if (uMacroBreak > 0.001) { diffuseColor.rgb *= (1.0 + (fabMacroWave(vFabWorldPos) - 0.5) * uMacroBreak); }', 'if (uFabT > 0.001) { float rI = clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02, 0.98), rS = rI * uReflK, kW = (rS + uFabT * uFabT * uWallRho / max(1.0 - rS * uWallRho, 0.05)) / rI; diffuseColor.rgb *= mix(kW, uReflK, fabWinMask(vFabLocalXY, uScatterEdge)); }'];      /* 천 고침: 창 앞(뒤가 어두운 창) 천 한 겹 = 한 겹 반사율 R(fabReflK) · 벽 앞 천 = 천을 지난 빛이 벽에서 되돌아와 다시 천을 지나는 몫까지(쿠벨카-뭉크 받침 식 R + T²ρ벽 ÷ (1 − Rρ벽) — 넥스 라이트 베이지 · 흰 벽 0.87이면 측색의 1.1배) */
         if (isSheer) {
           mapPatch.push(
             'float shRawAlpha = clamp(diffuseColor.a, 0.02, 0.992);',
@@ -1010,7 +1013,7 @@
             '  float coreDepth = mix(1.0, 0.76, pow(pNdv, 1.25) * uVelvetCore);',
             '  float gHalo = pow(1.0 - pNdv, 2.0) * uVelvetCore * (0.45 + 0.55 * cavAO);',
             '  vec3 hTint = mix(diffuseColor.rgb, vec3(1.0, 0.99, 0.97), 0.26);',
-            '  float ambL = clamp(dot(outgoingLight, vec3(0.33)) * 1.05 + 0.10, 0.10, 0.88);',
+            '  float ambL = clamp(dot(outgoingLight, vec3(0.33)) * 1.05, 0.0, 0.88);',      /* 천 고침: 바닥값 0.10 걷음 — 빛이 없어도 테가 빛나던 것(근원 없음) */
             '  outgoingLight = outgoingLight * coreDepth + hTint * gHalo * ambL * 0.34;',
             '}',
             'if (uSilkLuster > 0.01) {',
@@ -1020,7 +1023,7 @@
             '  float sBnd = pow(clamp(abs(dot(pN, halfV)), 0.0, 1.0), sExp), shBnd = exp(-pow((pNdv - 0.70) / shW, 2.0));',
             '  float rib = clamp(sBnd * 0.70 + shBnd * mix(0.38, 0.54, uSilkSharp), 0.0, 1.15) * crest;',
             '  vec3 sTint = mix(diffuseColor.rgb, vec3(1.0, 0.995, 0.985), mix(0.28, 0.44, uSilkSharp));',
-            '  float rLit = clamp(dot(outgoingLight, vec3(0.33)) * 1.25 + 0.10, 0.10, 0.96);',
+            '  float rLit = clamp(dot(outgoingLight, vec3(0.33)) * 1.25, 0.0, 0.96);',      /* 천 고침: 바닥값 0.10 걷음 — 불 끈 밤 광택 천(블랑 등)에 빛 없이 윤기 띠가 빛나던 것 */
             '  outgoingLight = outgoingLight * mix(1.0, 0.83, (1.0 - rib * 0.55) * uSilkLuster) + sTint * rib * uSilkLuster * rLit * 0.64;',
             '}',
             'if (uHemY > -5.0) {',
@@ -1035,7 +1038,8 @@
             '  float hPas = mix(1.0, 0.50, (1.0 - smoothstep(uHemY - 0.005, uHemY + 0.005, vFabWorldPos.y)) * step(-5.0, uHemY));',
             '  float fPas = mix(0.52, 1.12, pow(pNdv, 0.75)) * (0.65 + 0.35 * cavAO);',
             '  vec3 fTint = mix(vec3(1.0), diffuseColor.rgb / max(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), 0.08), 0.62);',
-            '  outgoingLight += diffuseColor.rgb * fTint * uBackLightCol * uBacklit * wMask * fPas * hPas * wvThin;',
+            '  vec3 nWf = inverseTransformDirection(pN, viewMatrix); float kB = max(dot(nWf, uClothSunW.xyz), 0.0) / max(uClothWin.w, 0.05), kS = clamp(0.5 + 0.5 * dot(nWf, uClothWin.xyz), 0.0, 1.0) * (0.65 + 0.35 * cavAO);',
+            '  outgoingLight += fTint / max(dot(fTint, vec3(0.2126, 0.7152, 0.0722)), 0.05) * uClothLum * uBacklit * (kB * uClothSunW.w * wMask + kS * (1.0 - uClothSunW.w) * fabWinSky(vFabLocalXY)) * hPas * wvThin;',      /* 천 고침: 천 면 휘도 = 원단 ②(uBacklit) × 천 뒤에 닿는 빛 ÷ π(uClothLum — 장부 cloth.lum) × 주름 면 각도 — 곧은 해(달 · 가로등) 몫 uClothSunW.w는 천 뒷면이 해를 보는 cos ÷ 평평한 천의 cos(kB — 해 반대로 돈 주름 면 · 골은 어둡게), 하늘 몫은 천 뒷면이 창 밖 반구를 보는 몫 (1 + cos) ÷ 2 × 주름 골 가림 cavAO(kS)와 창 가장자리 반그림자(fabWinSky). 보는 쪽 각도(fPas)는 걷음 — 천을 지나 퍼진 빛은 어느 쪽에서 봐도 같은 밝기(람베르트). 빛 색은 천 색 쪽(fTint, 밝기 1로 맞춤) — 전에는 천 반사 색 밝기 × 옛 배수 1.60 × 그림 값 bk */
             '}'
           );
         } else {
@@ -1100,6 +1104,14 @@
       };
     }
 
+    /* 천 고침: 빛이 지나는 천 한 겹의 반사율 ÷ 측색 반사율 — 측색 값(원단을 겹쳐 비치지 않게 잰 반사율 R∞, ISO 105-J01 · AATCC 측색 관례)과 원단표 투과 T로 쿠벨카-뭉크(1931) 한 겹 식: */
+    //  (1 + R² − T²) ÷ 2R = (R∞ + 1/R∞) ÷ 2 → R = [s − √(s² − 4(1 − T²))] ÷ 2, s = R∞ + 1/R∞. 창 앞 한 겹은 지난 빛이 어두운 창으로 나가 버려 R만큼만 되비침(암막 T 0이면 R = R∞ 그대로).
+    //  예: 넥스 라이트 베이지(측색 L 86.5 → R∞ 0.70) · T 0.58 → R 0.38(측색의 0.54배) · 울피치 같은 속지는 알파로 따로(여기선 1)
+    function fabReflK(rec, l, isSh, isSlat) {
+      if (isSh || isSlat || l.mode === 'blackout') return 1.0;
+      var q = hx2lin(rec.baseHex), Ri = Math.max(0.02, Math.min(0.98, 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2])), T = Math.max(0, Math.min(0.95, l.backlit)), s = Ri + 1 / Ri;
+      return Math.max(0.2, Math.min(1.0, (s - Math.sqrt(Math.max(0, s * s - 4 * (1 - T * T)))) / 2 / Ri));
+    }
     // 천 · 블라인드 통합 생성 (425번: 모든 천을 MeshPhysicalMaterial + 표준 sheen으로 통합)
     function createFabricMat(rawRecipe, fOpts) {
       fOpts = fOpts || {};
@@ -1155,7 +1167,7 @@
         uPrivacyDiff: { value: l.blurLevel >= 2 ? 1.0 : 0.0 }, uSlatTilt: { value: fOpts.slatTilt != null ? fOpts.slatTilt : 0.25 },
         uSheerGather: { value: fOpts.sheerGather != null ? fOpts.sheerGather : 1.0 },
         uSheerOptMode: { value: rec.category === 'sheer' && isSh ? 1.0 : 0.0 },
-        uSheerBlurLvl: { value: l.blurLevel }
+        uSheerBlurLvl: { value: l.blurLevel }, uReflK: { value: fabReflK(rec, l, isSh, isSlat) }, uFabT: { value: isSh || isSlat || l.mode === 'blackout' ? 0.0 : Math.min(0.95, l.backlit) }      /* 천 고침: 빛이 지나는 천 한 겹 반사율 ÷ 측색 반사율(위 fabReflK) */
       };
       // #280 · 결정 #705: 이 원단의 질감 사진이 있으면 — 결은 사진 면 방향, 색은 측색기 바탕색 × 사진 실 색 섞임(평균 1), 두께는 사진 높낮이
       lU.uWeaveT = { value: 0.0 };

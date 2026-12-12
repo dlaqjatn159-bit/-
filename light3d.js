@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261508';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261509';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -165,7 +165,7 @@
       if (p.winMap) setWinMap(p.winMap);      // 빛 장부 D3: 창 투과 지도(room3d-light.js ltWinMap)
       lastSyncArgs = p; var LB = lastLedger = window.RedamLight.ledger(p);      // 빛 장부 A(결정 #747 ①): 햇빛 등 · 하늘빛 등 · 눈 맞춤이 읽는 빛의 양은 이 장부 하나에서(식은 light-core.js ledger)
       var wHex = p.wallHex || '#EEEAE4', fHex = p.floorHex || '#C4A47C';
-      var wCol = new THREE.Color(wHex), fCol = new THREE.Color(fHex);
+      var wCol = new THREE.Color(wHex), fCol = new THREE.Color(fHex); if (sharedU.uWallRho) sharedU.uWallRho.value = Math.max(0.02, Math.min(0.95, 0.2126 * wCol.r + 0.7152 * wCol.g + 0.0722 * wCol.b));      /* 천 고침: 벽 반사율(측색 벽 색 — 선형 휘도) */
       var kVal = p.kelvin || 6500, lCol = kelvinCol(THREE, kVal);
       var hasCeil = p.onv > 0.02, hasCove = p.covev > 0.02, isNite = !!p.isNight;
       var pass = cl(p.pass != null ? p.pass : 0.8, 0.0, 1.0), br = p.brv != null ? p.brv : 1.0;      // 440번: 바닥값 0.12 없앰 — 완전 암막을 다 치면 새는 빛만큼만
@@ -193,7 +193,8 @@
         sunLight.color.setRGB(sC[0], sC[1], sC[2], THREE.SRGBColorSpace);
         sunLight.intensity = LB.room.sun;      // 빛 장부 A: 햇빛 등 = 장부의 방에 든 곧은 햇빛(식은 light-core.js ledger로 옮김 — 456번: 흐린 날엔 0)
 
-        if (sharedU.uBackLightCol) sharedU.uBackLightCol.value.set(sC[0] * 1.60 * LB.cloth.back, sC[1] * 1.60 * LB.cloth.back, sC[2] * 1.60 * LB.cloth.back); if (sharedU.uClothSun) sharedU.uClothSun.value = LB.cloth.backSun;      /* 빛 장부 F(문서 #1108 마): 천 뒷빛 = 장부 cloth.back(유리에 닿아 천을 비추는 빛 — 해가 드는 몫 · 날씨에 비례, 해가 안 드는 맑은 날은 옛 1.60 × outK와 같음) · 속지가 앞으로 퍼뜨리는 빛도 해 몫만큼(uClothSun) */      // 434번: 낮 역광 중립 자연광
+        if (sharedU.uBackLightCol) sharedU.uBackLightCol.value.set(sC[0] * 1.60 * LB.cloth.back, sC[1] * 1.60 * LB.cloth.back, sC[2] * 1.60 * LB.cloth.back); if (sharedU.uClothSun) sharedU.uClothSun.value = LB.cloth.backSun;
+        if (sharedU.uClothLum) sharedU.uClothLum.value.set(sC[0] * LB.cloth.lum, sC[1] * LB.cloth.lum, sC[2] * LB.cloth.lum);      /* 천 고침: 겉지 · 롤 · 콤비 천 면 휘도 = 원단 ② × 장부 cloth.lum(천 뒤에 닿는 빛 ÷ π) */      /* 빛 장부 F(문서 #1108 마): 천 뒷빛 = 장부 cloth.back(유리에 닿아 천을 비추는 빛 — 해가 드는 몫 · 날씨에 비례, 해가 안 드는 맑은 날은 옛 1.60 × outK와 같음) · 속지가 앞으로 퍼뜨리는 빛도 해 몫만큼(uClothSun) */      // 434번: 낮 역광 중립 자연광
       } else if (!hasCeil && !hasCove) {      /* 빛 장부 밤(AI 할 일 #329 · 결정 #712 · #747): 방 불을 다 끈 밤 — 낮과 같은 장부 · 같은 그림. 하늘빛 등 = 밤하늘(달이 비춘 하늘 + 도시 불빛 + 해 진 뒤 남은 빛) · 햇빛 등 자리 = 보름달(가로등을 켜면 가로등) · 천 뒷빛 = 장부 cloth.back. 옛 억지 밝기(하늘빛 등 바닥 0.11 · 푸른 색 #222e42)는 걷음 — 밝기는 아래 눈 맞춤(light-core.js nightEye) */
         var NS = window.RedamLight.std, nC = LB.room.nightCol || [1, 1, 1];
         skyHemi.color.copy(wCol).lerp(new THREE.Color(NS.skyTint || '#f5f8fd'), isCloudy ? NS.skyMixCloudy : NS.skyMix);
@@ -202,6 +203,7 @@
         sunLight.color.setRGB(nC[0], nC[1], nC[2], THREE.SRGBColorSpace);
         sunLight.intensity = LB.room.sun;
         if (sharedU.uBackLightCol) sharedU.uBackLightCol.value.set(nC[0] * 1.60 * LB.cloth.back, nC[1] * 1.60 * LB.cloth.back, nC[2] * 1.60 * LB.cloth.back); if (sharedU.uClothSun) sharedU.uClothSun.value = LB.cloth.backSun;
+        if (sharedU.uClothLum) sharedU.uClothLum.value.set(nC[0] * LB.cloth.lum, nC[1] * LB.cloth.lum, nC[2] * LB.cloth.lum);      /* 천 고침: 낮과 같은 식(달 · 밤하늘 · 도시 불빛 · 가로등이 천 뒤에 닿는 빛) */
       } else {      /* 빛 장부 밤: 방 불을 켠 밤은 지금 그대로(눈이 방 불에 맞춤 · 창밖 불빛은 옛 값) */
         var nl = p.nlPow || 0, nlC = p.nlCol || [0.72, 0.82, 1.0], covCol = kelvinCol(THREE, Math.min(kVal, 3000));
         var nlColObj = new THREE.Color().setRGB(nlC[0], nlC[1], nlC[2], THREE.SRGBColorSpace);
@@ -214,6 +216,7 @@
         sunLight.intensity = LB.room.street;
 
         if (sharedU.uBackLightCol) sharedU.uBackLightCol.value.set(0.014 + nlC[0] * nl * 0.45, 0.018 + nlC[1] * nl * 0.45, 0.025 + nlC[2] * nl * 0.45); if (sharedU.uClothSun) sharedU.uClothSun.value = 1.0;      // 빛 장부 F: 밤은 해 몫 없음
+        var nC2 = LB.room.nightCol || [1, 1, 1]; if (sharedU.uClothLum) sharedU.uClothLum.value.set(nC2[0] * LB.cloth.lum, nC2[1] * LB.cloth.lum, nC2[2] * LB.cloth.lum);      /* 천 고침: 방 불을 켜도 겉지 · 롤 · 콤비 뒤에 닿는 빛은 창밖 빛(달 · 밤하늘 · 가로등)뿐 — 장부 같은 식 */
       }
 
       ceilMainLight.color.copy(lCol);
@@ -227,7 +230,7 @@
       if (sharedU.uCoveLightCol) sharedU.uCoveLightCol.value.set(cCol.r * cPow, cCol.g * cPow, cCol.b * cPow);
 
       var W = p.W || 4.2, D = p.D || 3.6, H = p.H || 2.4, sd = p.sunDir;
-      var wn = p.winNormal || new THREE.Vector3(0, 0, 1);
+      var wn = p.winNormal || new THREE.Vector3(0, 0, 1); if (sharedU.uClothSunW) { var sdn = sd && sd.lengthSq() > 0.001 ? sd.clone().normalize() : null, cI0 = sdn ? sdn.dot(wn) : 0; sharedU.uClothSunW.value.set(sdn ? sdn.x : 0, sdn ? sdn.y : 0, sdn ? sdn.z : 0, sdn && cI0 > 0.02 ? (LB.cloth.beamK || 0) : 0); sharedU.uClothWin.value.set(wn.x, wn.y, wn.z, Math.max(0.05, cI0)); }      /* 천 고침: 해(달 · 가로등) 빛이 나아가는 쪽 sd · 창 법선(방 안쪽) · 천 뒤 빛 가운데 곧은 빛 몫(장부 cloth.beamK) — 천 셰이더가 주름 면마다 각도로 나눔 */
       if (sd && sd.lengthSq() > 0.001) {
         sunLight.position.set(0, H * 0.4, 0).addScaledVector(sd, -9.0);
         sunLight.target.position.set(0, H * 0.35, 0);
@@ -253,7 +256,7 @@
       renderer.toneMappingExposure = lastExp.roomExp;
       if ('environmentIntensity' in scene) scene.environmentIntensity = lastExp.envInt;
       var gN = lastExp.gain > 1 ? lastExp.gain : 1, NX = window.RedamLight.night, tN = NX.tint, tY = 0.2126 * tN[0] + 0.7152 * tN[1] + 0.0722 * tN[2];      /* 빛 장부 밤: 눈이 밤에 더 맞춘 몫(gain)은 빛 세기에 곱함 — 화면 노출은 낮 범위(6 안)라 빛 없는 판 · 선 · 가구 밑 판이 하얗게 날아가지 않음. 반사 지도도 같은 빛으로 찍혀 같은 몫이 들어감 */
-      if (gN > 1) { skyHemi.intensity *= gN; sunLight.intensity *= gN; if (sharedU.uBackLightCol) sharedU.uBackLightCol.value.multiplyScalar(gN); }
+      if (gN > 1) { skyHemi.intensity *= gN; sunLight.intensity *= gN; if (sharedU.uBackLightCol) sharedU.uBackLightCol.value.multiplyScalar(gN); if (sharedU.uClothLum) sharedU.uClothLum.value.multiplyScalar(gN); }      /* 천 고침: 천 면 휘도도 같은 눈 몫 */
       setAreas(p, LB, gN);      // 빛 장부 9b-2
       /* 밤 고침: uRedamNite.w = 빛 단계 값 → 화소 휘도(cd/m²) 환산(lx ÷ gain — 화소마다 색 빠짐) · uRedamEmK = 어둠에 맞춘 정도(빗금 빛남 끔 — mat3d.js 빗금 면 · 가구 0.25 · room3d-build.js 벽 · 바닥 · 천 0.28 × 421번 몫: 낮 빛에 맞춘 '보이게 하는 빛'이라 눈이 수천 배 맞춘 불 끈 밤엔 방 빛의 수십 배로 하얗게 날고, 반사 지도가 그 빛으로 방을 채웠음). 낮 · 방 불 켬은 둘 다 0 */
       aoU.uRedamNite.value.set(lastExp.nightW || 0, lastExp.nightA != null ? lastExp.nightA : 1, lastExp.nightB || 0, (lastExp.nightW || 0) > 0 ? NX.lx / gN : 0); aoU.uRedamEmK.value = lastExp.nightW || 0; aoU.uRedamTint.value.set(tN[0] / tY, tN[1] / tY, tN[2] / tY);      /* 빛 장부 밤: 원뿔 · 막대 몫(nightW 0이면 재질이 건너뜀 — 낮 · 방 불 켬은 그림 그대로) */
@@ -328,7 +331,7 @@
       var prevAC = renderer.autoClear;
       var prevSm = renderer.shadowMap.needsUpdate;
       var prevAlpha = renderer.getClearAlpha();
-      var prevShOpt = sharedU.uSheerOptOn ? sharedU.uSheerOptOn.value : 0.0, prevBack = sharedU.uBackLightCol ? sharedU.uBackLightCol.value.clone() : null; if (prevBack) sharedU.uBackLightCol.value.set(0, 0, 0);      // 빛 장부 F(문서 #1113 '겹쳐 세기'): 반사 지도는 천 뒷빛(겉지 · 롤 · 콤비 · 날개 띠 · 속지)을 찍지 않음 — 천이 방에 뿜는 햇빛은 장부(light-core.js sheerRoom) 한 곳, 천을 지난 하늘빛은 통과몫(pass)으로 하늘빛 등에
+      var prevShOpt = sharedU.uSheerOptOn ? sharedU.uSheerOptOn.value : 0.0, prevBack = sharedU.uBackLightCol ? sharedU.uBackLightCol.value.clone() : null; if (prevBack) sharedU.uBackLightCol.value.set(0, 0, 0); var prevLum = sharedU.uClothLum ? sharedU.uClothLum.value.clone() : null; if (prevLum) sharedU.uClothLum.value.set(0, 0, 0);      /* 천 고침: 천 면 휘도도 반사 지도에 안 찍음(천이 방에 뿜는 빛은 장부 한 곳) */      // 빛 장부 F(문서 #1113 '겹쳐 세기'): 반사 지도는 천 뒷빛(겉지 · 롤 · 콤비 · 날개 띠 · 속지)을 찍지 않음 — 천이 방에 뿜는 햇빛은 장부(light-core.js sheerRoom) 한 곳, 천을 지난 하늘빛은 통과몫(pass)으로 하늘빛 등에
       renderer.getClearColor(tmpClr);
 
       scene.environment = null;
@@ -371,7 +374,7 @@
 
       scene.environment = envRT.texture;
       if ('environmentIntensity' in scene) scene.environmentIntensity = lastExp.envInt;
-      aoU.uRedamNite.value.x = niteBak; if (sharedU.uSheerOptOn) sharedU.uSheerOptOn.value = prevShOpt; if (prevBack) sharedU.uBackLightCol.value.copy(prevBack);      // 빛 장부 F: 천 뒷빛 되돌림
+      aoU.uRedamNite.value.x = niteBak; if (sharedU.uSheerOptOn) sharedU.uSheerOptOn.value = prevShOpt; if (prevBack) sharedU.uBackLightCol.value.copy(prevBack); if (prevLum) sharedU.uClothLum.value.copy(prevLum);      // 빛 장부 F: 천 뒷빛 되돌림 · 천 고침: 천 면 휘도 되돌림
       for (var sgi = shGlowBak.length - 1; sgi >= 0; sgi--) shGlowBak[sgi][0].value = shGlowBak[sgi][1];      // 빛 장부 E: 거꾸로 되돌림(한 재질을 두 물체가 쓸 때도 처음 값으로)
       sunLight.intensity = sunBak; ceilSpot.intensity = spBak;      // 빛 장부 9b-2 · 9b-3
       renderer.toneMapping = prevTM;
