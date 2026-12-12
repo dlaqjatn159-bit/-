@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261507';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261508';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-panel.js — 입체 방 화면 글 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 화면 글 함수 65개(오른쪽 판 · 아래 띠 · 물음 칸 · 숫자 칸 · 마감 칸 · 창밖 · 층 · 샤시 고르기 · 달 · 시간 바퀴 · 손님 화면 글)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -62,7 +62,7 @@
     [].forEach.call(R3E.root.querySelectorAll('[data-flrval]'), function (el) { el.textContent = fln + '층'; });
   }
   function scnPaint() {
-    var sk = scnNow(), sd = scnDef(sk), fln = flrNow(), p = $('scnp'), sh = sashHexNow().toLowerCase(), mo = moldOnNow() ? '1' : '0', rl = railOnNow() ? '1' : '0', vr = R3E.verOnNow() ? '1' : '0';
+    var sk = scnNow(), sd = scnDef(sk), fln = flrNow(), p = $('scnp'), sh = sashHexNow().toLowerCase(), mo = moldOnNow() ? '1' : '0', rl = railOnNow() ? '1' : '0', vr = R3E.verPick();
     syncFlrDom(fln, sd.max);
     [].forEach.call(R3E.root.querySelectorAll('[data-scnpick]'), function (el) { el.classList.toggle('on', el.dataset.scnpick === sk); });      // 423번
     if (p) {
@@ -115,8 +115,8 @@
     R3E.C.rail = !!on; R3E.C.railHand = true; R3E.houseSyncOut(null, null, null, null, R3E.C.rail);
     scnPaint(); if (R3E.ALIVE) { R3E.portalSyncVis(); invalidate(); }
   }
-  function setVer(on) {      // 베란다(결정 대기 #84 ②): 이 공간만 베란다 있음 · 없음(폰 실측 값을 덮어씀 — 공간 저장에 남고 서버 실측으로는 안 돌아감)
-    R3E.C.ver = !!on;
+  function setVer(v) {      // 베란다(결정 대기 #84 ②): 이 공간만 베란다 있음 · 없음(폰 실측 값을 덮어씀 — 공간 저장에 남고 서버 실측으로는 안 돌아감)
+    R3E.C.ver = !(v === '0' || v === false || v == null); if (v === 'f' || v === 'h') R3E.C.verh = v === 'h';      /* 결정 #770: [전창] · [반창]은 이 공간만 베란다 있음 + 그 꼴, [없음]은 이 공간만 없음(꼴은 그대로 둠) */
     scnPaint(); if (R3E.ALIVE) { R3E.SUN.dirty = true; R3E.PBR_OPT.markBounceDirty(); R3E.layout(); R3E.portalSyncVis(); invalidate(); }
   }
   function tmFmt(m, h, onlyTime) {

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-build.js']='20261507';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-build.js']='20261508';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-build.js — 입체 방 방 짓기 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 방 짓기 함수 25개(벽 · 천장 · 바닥 짓기(layout) · 창 유리 · 샤시 · 몰딩 · 창 너머 통로 · 창밖 잇기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -156,7 +156,7 @@
     g.setIndex(new R3E.THREE.BufferAttribute(idx, 1));
     return g;
   }
-  function buildPortal(o, w, h, sill, T, vd, wx, L, H) {      // 410·420번: 한국 아파트 3D 발코니 난간(표준 1.15m / 일반창 안전 난간) + 외벽 처마·발코니 턱
+  function buildPortal(o, w, h, sill, T, vd, wx, L, H, HP) {      // 410·420번: 한국 아파트 3D 발코니 난간(표준 1.15m / 일반창 안전 난간) + 외벽 처마·발코니 턱
     var rw = w + 0.72, zr = -T - 0.22, full = sill < 0.35;
     var y0 = full ? 0.0 : sill + 0.03;
     var yTop = full ? Math.min(sill + h - 0.12, 1.15) : Math.min(sill + h - 0.12, sill + 0.56);
@@ -192,10 +192,10 @@
     //  (장부 light-core.js verK는 그림이 못 세는 하늘빛 · 바깥 유리 몫만 — 두 번 깎지 않음). 창마다 그 벽 길이 + 양옆 1.5 m를 덮는 같은 판(이웃 창과 겹쳐도 창별 스텐실이라 한 번씩만 보임)
     o.ver = vd > 0 ? vd : 0; o.pVer.visible = o.ver > 0;
     if (!(o.ver > 0)) { setGeo(o.pVer, new R3E.THREE.BufferGeometry()); return; }
-    var vw = (L || w) + 3.0, vc = -(wx || 0), zo = -T - o.ver, hp = window.RedamLight && window.RedamLight.ver ? window.RedamLight.ver.hp : 0.9, hc = H || (sill + h + 0.05), vb = [
+    var vw = (L || w) + 3.0, vc = -(wx || 0), zo = -T - o.ver, hp = HP > 0 ? HP : window.RedamLight && window.RedamLight.ver ? window.RedamLight.ver.hp : 0.15, hc = H || (sill + h + 0.05), vb = [
       [vw, 0.18, o.ver + 0.02, vc, -0.11, -T - o.ver / 2],      /* 베란다 바닥(방보다 2 cm 낮음) */
-      [vw, 0.20, o.ver + 0.35, vc, hc + 0.10, -T - (o.ver + 0.35) / 2],      /* 윗집 바닥 판 = 베란다 천장(방 천장 높이, 바깥 샷시보다 35 cm 더 나옴) */
-      [vw, hp + 0.02, 0.16, vc, (hp - 0.02) / 2, zo - 0.08],      /* 난간벽(바깥 샷시 아래 — 높이는 장부와 같은 값 RedamLight.ver.hp) */
+      [vw, 0.20, o.ver + 0.35, vc, hc + 0.10, -T - (o.ver + 0.35) / 2],      /* 윗집 바닥 판 = 베란다 천장(커튼박스 안 높이 + 5 cm — 부르는 곳에서 H로 받음, 바깥 샷시보다 35 cm 더 나옴) */
+      [vw, hp + 0.02, 0.16, vc, (hp - 0.02) / 2, zo - 0.08],      /* 바깥 샷시 아래 벽(전창 15 cm 턱 · 반창 90 cm 허리 벽 — 부르는 곳에서 HP로 받음, 장부와 같은 값 R3E.verHp) */
       [vw, 0.07, 0.10, vc, hp + 0.035, zo + 0.05], [vw, 0.07, 0.10, vc, hc - 0.035, zo + 0.05]      /* 바깥 샷시 아래 · 위 틀 */
     ];
     for (var mx = vc - vw / 2 + 0.55; mx < vc + vw / 2; mx += 1.1) vb.push([0.07, hc - hp, 0.10, mx, (hc + hp) / 2, zo + 0.05]);      // 바깥 샷시 세로 틀(1.1 m마다 — 미닫이 짝이 만나는 자리)
@@ -448,7 +448,7 @@
       setGeo(gl.m, new R3E.THREE.PlaneGeometry(w.w, gh * gk)); gl.m.position.set(w.x, w.sill + gh * gk / 2, zG);      // 유리는 벽 두께 안쪽에
       setGeo(gl.glRefl, new R3E.THREE.PlaneGeometry(w.w, gh * gk));
       if (gl.glRefl.material.userData.gl) gl.glRefl.material.userData.gl.half.value.set(w.w / 2, gh * gk / 2);
-      gl.g.position.set(w.x, w.sill, 0); gl.t.position.set(w.x, w.sill, 0); gl.portal.position.set(w.x, 0, 0); var bwc = R3E.BB(j).wcu; sash(gl, w.w, gh * gk, w.sill, T, zG, bwc && !w.n && bwc.length <= 2 ? bwc.length + 1 : sashN(w), bwc); buildPortal(gl, w.w, gh * gk, w.sill, T, R3E.verD(w), w.x, L, R3E.R.H);
+      gl.g.position.set(w.x, w.sill, 0); gl.t.position.set(w.x, w.sill, 0); gl.portal.position.set(w.x, 0, 0); var bwc = R3E.BB(j).wcu; sash(gl, w.w, gh * gk, w.sill, T, zG, bwc && !w.n && bwc.length <= 2 ? bwc.length + 1 : sashN(w), bwc); buildPortal(gl, w.w, gh * gk, w.sill, T, R3E.verD(w), w.x, L, R3E.R.H + R3E.bx(w.wall).h * R3E.bx(w.wall).k + (window.RedamLight && window.RedamLight.ver ? window.RedamLight.ver.hb : 0.05), R3E.verHp(w) /* 베란다(결정 #770): 천장 = 커튼박스 안 높이(없으면 방 천장) + hb · 아래 벽 = 그 창 꼴 — room3d-light.js ltVer와 같은 셈 */);
       // 425번: 창 앞 가짜 흰 빛 판(patchMat) 제거
       if (kd !== 'blind') return;
       // 블라인드 한 장 — 종류마다 다르게(17판): 콤비 = 막힌 띠와 비치는 띠가 번갈아(두 겹) / 롤 = 민판 / 우드 = 5 cm 살에 넓은 띠 / 알루미늄 = 2.5 cm 살에 가는 줄. 짓는 일은 blindGeo(18판)

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261507';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261508';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-light.js — 입체 방 빛 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 빛 함수 89개(해 · 하늘 · 날씨 · 천장등 · 간접등 · 가로등 · 블라인드 빛 · 빛 조절 줄)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -220,9 +220,9 @@
     return ltPassC(k, true);
   }
   function ltRz() { var s = slotSky()[0], d = R3E.A.dir && R3E.A.dir.length ? R3E.A.dir : ['남'], o = []; d.forEach(function (x) { if (R3E.WAZ[x] != null) o.push(((s - R3E.WAZ[x]) % 360 + 540) % 360 - 180); }); return o.length ? o : [0]; }      // 빛 장부 G: 창 방향마다 해가 비낀 각(°, sunWin과 같은 식) — 장부 하늘 모형(창 면 하늘빛 · 곧은 햇빛)
-  function ltVer() {      // 베란다(결정 대기 #84 ②): 베란다 있는 창 가운데 가장 넓은 창의 { d 깊이(m) · y0 · y1 창 아래 · 위 · hc 베란다 천장(= 방 천장 높이) · f 베란다 있는 유리 넓이 몫 } — 없으면 null(장부 light-core.js verK가 모두 1)
+  function ltVer() {      // 베란다(결정 대기 #84 ②): 베란다 있는 창 가운데 가장 넓은 창의 { d 깊이(m) · y0 · y1 창 아래 · 위 · hc 베란다 천장(= 커튼박스 안 높이 + RedamLight.ver.hb — room3d-build.js buildPortal 부름과 같은 셈) · hp 바깥 샷시 아래 벽 높이(R3E.verHp — 전창 턱 · 반창 허리 벽) · f 베란다 있는 유리 넓이 몫 } — 없으면 null(장부 light-core.js verK가 모두 1)
     var best = null, ba = 0, tot = 0, va = 0;
-    R3E.WINS.forEach(function (w) { var a = w.w * Math.max(0, w.top - w.sill), d = R3E.verD(w); tot += a; if (d > 0) { va += a; if (a > ba) { ba = a; best = { d: d, y0: w.sill, y1: w.top, hc: R3E.R.H }; } } });
+    R3E.WINS.forEach(function (w) { var a = w.w * Math.max(0, w.top - w.sill), d = R3E.verD(w); tot += a; if (d > 0) { va += a; if (a > ba) { ba = a; best = { d: d, y0: w.sill, y1: w.top, hc: R3E.R.H + R3E.bx(w.wall).h * R3E.bx(w.wall).k + (window.RedamLight && window.RedamLight.ver ? window.RedamLight.ver.hb : 0.05), hp: R3E.verHp(w) /* 베란다(결정 #770): 천장 = 커튼박스 안 높이(없으면 방 천장) + hb · 아래 벽 = 전창 턱 · 반창 허리 벽 */ }; } } });
     if (!best || !(tot > 0)) return null;
     best.f = va / tot; return best;
   }
