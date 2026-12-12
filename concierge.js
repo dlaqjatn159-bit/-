@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261492';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261493';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -1037,7 +1037,7 @@
         const numOrNull = v => (v === '' || v == null || !Number.isFinite(Number(v))) ? null : Number(v);
         return (Array.isArray(m && m.창) ? m.창 : []).map(w => {
             const bs = Array.isArray(w && w.blinds) && w.blinds.length >= 2 ? w.blinds.map(b => ({ w: cmInt(b && b.w), side: (b && b.side) || '' })).filter(b => b.w > 0) : null;
-            return { w: cmInt(w && w.w), h: cmInt(w && w.h), side: (w && w.side) || '', mount: (w && w.mount) === 'in' ? 'in' : 'out', blinds: bs && bs.length >= 2 ? bs : null, adjL: numOrNull(w && w.adjL), adjR: numOrNull(w && w.adjR), wall: (w && w.wall != null) ? Number(w.wall) : null, x: numOrNull(w && w.x), sill: numOrNull(w && w.sill) /* 458번: 바닥에서(cm) · 모르면 null */ };
+            return { w: cmInt(w && w.w), h: cmInt(w && w.h), side: (w && w.side) || '', mount: (w && w.mount) === 'in' ? 'in' : 'out', blinds: bs && bs.length >= 2 ? bs : null, adjL: numOrNull(w && w.adjL), adjR: numOrNull(w && w.adjR), wall: (w && w.wall != null) ? Number(w.wall) : null, x: numOrNull(w && w.x), sill: numOrNull(w && w.sill) /* 458번: 바닥에서(cm) · 모르면 null */, boxTop: numOrNull(w && w.boxTop) /* 464번: 그 창이 난 벽의 박스 안 높이(바닥에서 cm) · 박스 없는 벽 0 · 폰 실측은 null */ };
         }).filter(w => w.w > 0 && w.h > 0);
     }
     function phoneSizeText(m) {      // 칩 글: 창 하나 "240 × 230" · 여럿(또는 한 창 분할) "420 × 230 · 3장"(가로 합 × 가장 큰 세로) · 전체만 그 크기
@@ -1105,6 +1105,15 @@
     // 458번(결정 #751 · AI 할 일 #328): 창이 벽 중간에 있으면(바닥에서 높이 > 0) 블라인드 · 커튼을 창 아래로 10cm 더 — 바닥 위 1cm까지만. 바닥까지 오는 창 · 바닥에서 높이를 모르는 창은 0
     const HEM_BELOW = 10;
     function hemBelow(w) { const s = w ? w.sill : null; return s != null && Number.isFinite(Number(s)) && Number(s) > 0 ? Math.min(HEM_BELOW, Math.max(0, Math.round(Number(s)) - 1)) : 0; }
+    // 464번(사장님 12-12 "위쪽은 박스 안 높이부터"): 블라인드 견적 높이 — 그 창 벽에 커튼박스가 있고 바닥에서 높이를 알면 박스 안 높이에서 창 아래 여유까지,
+    //  아니면 창 높이 + 창 아래 여유(458번). 창틀 안 매립은 창 높이 그대로(창 아래로 못 내려옴)
+    function blindDrop(m, w) {
+        if (w.mount === 'in') return w.h;
+        const top = w.boxTop != null ? cmInt(w.boxTop) : ((m && m.박스 && typeof m.박스 === 'object') ? cmInt(m.박스.top) : 0);
+        const s = w.sill;
+        if (top > 0 && s != null && s >= 0 && top - s > w.h) return Math.round(top - s) + hemBelow(w);
+        return w.h + hemBelow(w);
+    }
     // 265·435번: 폰 실측 한 공간 → 공간 추가 그림의 크기 칸. 커튼이면 벽에서 벽 · 블라인드면 창 맞춤 좌우 10cm 여유(분할·연창 만나는 자리는 0cm)
     function phoneSizeOf(m, comp) {
         const d = {};
@@ -1128,10 +1137,10 @@
                 const last = w.blinds.length - 1;
                 w.blinds.forEach((b, bi) => {
                     const bw = Math.max(10, b.w + (bi === 0 ? pad.l : 0) + (bi === last ? pad.r : 0));
-                    rows.push({ w: bw, h: w.h + hemBelow(w), hand: hand(b.side || w.side), qty: 1 });      // 458번: 창 아래 10cm
+                    rows.push({ w: bw, h: blindDrop(m, w), hand: hand(b.side || w.side), qty: 1 });      // 458 · 464번: 박스 안(있으면)에서 창 아래 10cm까지
                 });
             } else {
-                rows.push({ w: Math.max(10, w.w + pad.l + pad.r), h: w.h + hemBelow(w), hand: hand(w.side), qty: 1 });      // 458번: 창 아래 10cm
+                rows.push({ w: Math.max(10, w.w + pad.l + pad.r), h: blindDrop(m, w), hand: hand(w.side), qty: 1 });      // 458 · 464번: 박스 안(있으면)에서 창 아래 10cm까지
             }
         });
         const sum = rows.reduce((s, r) => s + r.w, 0), maxH = Math.max(...rows.map(r => r.h)), sameH = rows.every(r => r.h === rows[0].h);
@@ -1244,6 +1253,17 @@
         }
         return { w: len || w, h: top || h, wins: ws.filter(x => (x.wall || 0) === cw).reduce((s, x) => s + (Number(x.w) || 0), 0) };
     }
+    // 464번: 입체 방에서 지은 공간 — 한 벽의 커튼박스 안 높이(바닥에서 cm), 박스가 없으면 0. 폰 값을 그대로 쓸지는 builtWall과 같은 셈(입체 방이 그리느라 바꾼 값이면 폰 값)
+    function wallBoxTop(b, pm, wall) {
+        const P = pm || {}, ps = P.공간 || {}, pb = (P.박스 && typeof P.박스 === 'object') ? P.박스 : null;
+        const near = (a, c) => c > 0 && Math.abs(a - c) <= 1;
+        const ph = cmInt(ps.h), rh = Number(b.room && b.room.h) || 0;
+        const h = ph > 0 && (near(rh, ph) || ph < 210 || ph > 600) ? ph : rh;
+        const bx = (b.box || []).find(x => x && x.wall === wall && x.on !== false);
+        if (!bx) return 0;
+        const drop = (Number(bx.top) || 0) - rh, pt = cmInt(pb && pb.top), pdrop = pt - ph;
+        return Math.max(0, pt > 0 && ph > 0 && ((h === ph && Math.abs(drop - pdrop) <= 1) || pdrop < 3 || pdrop > 40) ? pt : Math.round(h + drop));
+    }
     function builtRoom3D(res, pm) {      // 입체 방이 닫힘 — 지었으면 공간을, 못 열었으면 예전 크기 화면, 뒤로 나갔으면 아무것도
         const d = state.editingRoom;
         if (!d || !d.addDraft) return;
@@ -1268,7 +1288,7 @@
             창: (b.wins || []).map((w, i) => {      // 435번: 입체 방 창 자리(wall·x)와 폰 실측 3판 칸(mount·blinds·adjL·adjR) 보존
                 const pk = w.pi !== undefined ? w.pi : i /* 299번: 입체 방이 알려 준 폰 창 번호(창을 지워도 제 창) · 모르면 차례대로 */, p0 = pw[pk] || null, nw = keep(w.w, Number(p0 && p0.w), 1470), nh = keep(w.h, Number(p0 && p0.h), b.room.h - 3 - (w.sill || 0));
                 const sameW = !!(p0 && Math.abs(nw - cmInt(p0.w)) <= 1);
-                const o = { w: nw, h: nh, sill: w.sill, side: side(pk), wall: w.wall != null ? w.wall : 0, x: w.x != null ? w.x : null };
+                const o = { w: nw, h: nh, sill: w.sill, side: side(pk), wall: w.wall != null ? w.wall : 0, x: w.x != null ? w.x : null, boxTop: wallBoxTop(b, pm, w.wall != null ? w.wall : 0) /* 464번 */ };
                 if (p0 && p0.mount) o.mount = p0.mount;
                 if (sameW && p0 && Array.isArray(p0.blinds) && p0.blinds.length >= 2) o.blinds = p0.blinds;
                 if (sameW && p0 && p0.adjL != null) o.adjL = p0.adjL;
