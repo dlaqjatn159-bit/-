@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261514';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-light.js']='20261515';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-light.js — 입체 방 빛 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 빛 함수 89개(해 · 하늘 · 날씨 · 천장등 · 간접등 · 가로등 · 블라인드 빛 · 빛 조절 줄)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -541,6 +541,7 @@
       R3E.LMP.body = R3E.PBR_OPT.arch('lampBody', '#F3F0EB'); R3E.LMP.trim = R3E.PBR_OPT.arch('lampTrim', '#DDD9D2'); R3E.LMP.fan = R3E.PBR_OPT.arch('lampFan', '#EAE6DF');      // 416·425번: 통합 재질 공장(mat3d.js)
       R3E.LMP.dark = R3E.PBR_OPT.arch('lampDark', '#2A2826'); R3E.LMP.darkE = new R3E.THREE.LineBasicMaterial({ color: 0x161513, transparent: true, opacity: 0.28 });
       R3E.LMP.glow.toneMapped = false; R3E.LMP.coveGlow.toneMapped = false;
+      R3E.LMP.lens = R3E.PBR_OPT.arch('lampBody', '#F3F0EB');      // 486번(3층 마무리): 꺼진 등 판 = 빛 받는 흰 확산판 — 전엔 꺼져도 빛을 안 받는 판(MeshBasic · 화면 곡선 끔)에 옛 상수(LTDARK · LTNITE, 파랑이 큼)로 칠해 밤 불 끔에 천장보다 2.6배 밝은 푸른 회색 판이었음(근거 없는 스스로 빛남)
       var mkHaloRad = function () {
         var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 31);
         gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.28, 'rgba(255,255,255,0.45)'); gr.addColorStop(0.65, 'rgba(255,255,255,0.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -737,14 +738,14 @@
     if (!R3E.LMP.ok) return;
     var live = R3E.ALIVE && (!R3E.QUICK || R3E.QLT) && R3E.LIVE >= 0 && R3E.STEPS.indexOf(R3E.S.step) >= 0 && R3E.RISE.k > 0.999, cf = lmCf(), i;
     var sig = [cf, R3E.R.W, R3E.R.D, R3E.R.H].concat([0, 1, 2, 3].map(function (i) { var b = R3E.bx(i); return [b.k > 0.001 ? b.d : 0, (b.h * b.k).toFixed(3), b.len, b.at, R3E.WINS.some(function (w) { return w.wall === i; })].join(','); })).join('|');
-    if (sig !== R3E.LMP.sig) { R3E.LMP.sig = sig; lmBuild(cf); }
+    if (sig !== R3E.LMP.sig) { R3E.LMP.sig = sig; lmBuild(cf); R3E.LMP.glows.length = 0; R3E.LMP.root.traverse(function (o) { if (o.isMesh && (o.material === R3E.LMP.glow || o.material === R3E.LMP.coveGlow)) R3E.LMP.glows.push([o, o.material]); }); }      // 486번: 등 판(방등 · 간접등)을 모아 켜짐에 따라 재질을 바꿈
     var din = ltIn(), br = R3E.LT.brv, wMain = live ? R3E.LT.onv * br * (1 - 0.75 * din) : 0, wCove = live ? R3E.LT.covev * br * (1 - 0.70 * din) : 0, Lc = ltLampCol(), M = R3E.LAMPV;
     R3E.LMP.on = (wMain > 0.002 && R3E.LMP.mainE.length > 0) || (wCove > 0.002 && R3E.LMP.coveE.length > 0);
     var t = clamp(R3E.LT.onv * Math.min(1, 0.35 + 0.65 * br), 0, 1), tc = clamp(R3E.LT.covev * Math.min(1, 0.35 + 0.65 * br), 0, 1); R3E.LMP.coveK = R3E.LMP.coveE.length ? tc : 0;      // #275: 간접등이 밝히는 천장 띠는 구석 그늘을 걷음
-    var gOff0 = Math.pow(clamp(M[0] * 0.86, 0, 1), 2.1), gOff1 = Math.pow(clamp(M[1] * 0.86, 0, 1), 2.1), gOff2 = Math.pow(clamp(M[2] * 0.86, 0, 1), 2.1);
-    R3E.LMP.glow.color.setRGB(gOff0 + (Math.min(1, Lc[0] * 1.04) - gOff0) * t, gOff1 + (Math.min(1, Lc[1] * 1.04) - gOff1) * t, gOff2 + (Math.min(1, Lc[2] * 1.04) - gOff2) * t);
-    if (R3E.LMP.body) { var bkR = M[0] + (1 - M[0]) * t, bkG = M[1] + (1 - M[1]) * t, bkB = M[2] + (1 - M[2]) * t; R3E.LMP.body.color.setRGB(0.953 * bkR, 0.941 * bkG, 0.922 * bkB); if (R3E.LMP.trim) R3E.LMP.trim.color.setRGB(0.867 * bkR, 0.851 * bkG, 0.824 * bkB); }
-    R3E.LMP.coveGlow.color.setRGB(gOff0 + (Math.min(1, Lc[0] * 1.06) - gOff0) * tc, gOff1 + (Math.min(1, Lc[1] * 1.06) - gOff1) * tc, gOff2 + (Math.min(1, Lc[2] * 1.06) - gOff2) * tc);
+    R3E.LMP.glow.color.setRGB(Math.min(1, Lc[0] * 1.04) * t, Math.min(1, Lc[1] * 1.04) * t, Math.min(1, Lc[2] * 1.04) * t);      // 486번: 켠 등 판 = 등 색(다 켜면 전과 같음)
+    R3E.LMP.coveGlow.color.setRGB(Math.min(1, Lc[0] * 1.06) * tc, Math.min(1, Lc[1] * 1.06) * tc, Math.min(1, Lc[2] * 1.06) * tc);
+    for (i = 0; i < R3E.LMP.glows.length; i++) { var gm = R3E.LMP.glows[i], gk = gm[1] === R3E.LMP.glow ? t : tc; gm[0].material = gk >= 0.5 && R3E.LMP.lens ? gm[1] : (R3E.LMP.lens || gm[1]); }      // 486번: 반 넘게 켜졌을 때만 스스로 빛나는 판, 그 밖엔 빛 받는 흰 판(방에 든 빛만큼 보임)
+    if (R3E.LMP.body) { R3E.LMP.body.color.setRGB(0.953, 0.941, 0.922); if (R3E.LMP.trim) R3E.LMP.trim.color.setRGB(0.867, 0.851, 0.824); }      // 486번: 몸체 · 테는 빛 받는 재질이라 제 색 그대로 — 전엔 옛 방 밝기 상수(LAMPV)를 또 곱해 꺼진 등이 푸르게 물듦
     if (R3E.LMP.wellG) R3E.LMP.wellG.visible = t > 0.005;
     if (R3E.LMP.coveG) R3E.LMP.coveG.visible = tc > 0.005;
     if (R3E.LMP.mainHaloG) R3E.LMP.mainHaloG.visible = t > 0.005;
