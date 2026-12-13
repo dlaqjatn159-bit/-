@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261513';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261514';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-curtain.js — 입체 방 커튼과 블라인드 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 커튼과 블라인드 함수 87개(겉커튼 주름 · 속커튼 비침 · 블라인드 살 · 콤비 · 레일 · 열고 닫기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -67,14 +67,6 @@
       var vb = v(q[1]), vt = v(q[0]); U.push(0, vb, tw, vb, tw, vt, 0, vt);      // 꼭짓점 차례(bandGeo): 아래 둘 · 위 둘
     });
     g.setAttribute('uv', new R3E.THREE.Float32BufferAttribute(U, 2));
-  }
-  function metalK(kn, ph) {      // 날개 면의 빛나는 띠(꼭짓점 밝기 곱) — 금속 면이 창 · 천장 빛을 눈 쪽으로 되비추는 자리. 날개가 설수록(닫힘) 창 쪽 끝으로 옮겨 감. 금속이 아니면 늘 1
-    var p = kn === 'alu' && R3E.LAYER.blind && R3E.LAYER.blind.pat, q = p && p.k === 'metal' ? R3E.MTL[p.m] : null, c;
-    if (!q) { var one = function () { return 1; }; one.seg = one; return one; }
-    c = clamp(0.25 + 0.55 * Math.abs(ph) / R3E.SLCLOSE, 0.1, 0.9);
-    function f(u) { var d = (u - c) / q[1]; return 1 + q[0] * Math.exp(-d * d); }
-    f.seg = function (a, b) { var s = 0, i; for (i = 0; i <= 8; i++) s += f(a + (b - a) * i / 8); return s / 9; };      // 구간 평균(멈춘 그림 — 띠가 굵어 꼭짓점 몇 개로는 광택이 빠짐)
-    return f;
   }
   function perfOpen() {      // 날개 면 전체의 구멍 몫 — T 01 ~ 04는 살 폭 24 mm 가운데 타공 띠(z의 홀수 차례)만
     var p = R3E.LAYER.blind && R3E.LAYER.blind.pat, t = 0, o = 0, i;
@@ -688,44 +680,6 @@
     return tx;
   }
   function shTex(kind) { if (!R3E.SHW.tx) R3E.SHW.tx = {}; if (!R3E.SHW.tx[kind]) R3E.SHW.tx[kind] = shTexMake(kind); return R3E.SHW.tx[kind]; }
-  function shOver(mat) {      // 속지 재료 — 받은 빛(ltMat) 위에 겹침 · 결을 더한다. 꼭짓점 색의 네 번째 값 = 앞에서 본 기울기(1 정면 ~ 0 옆으로 선 면)
-    var f0 = mat.onBeforeCompile, U = mat.userData.sh = { k: { value: 1 }, g: { value: new R3E.THREE.Vector4(0.045, 0.5, 0, 0) }, h: { value: new R3E.THREE.Vector3(-9, 0, 0) }, b: { value: new R3E.THREE.Vector4(0, 0, 0, 0) } };      // 376번 b: 속지 뒤 배경(shBgSet)      // g: 빛나는 면 [번짐 폭, 창살 그림자, 더 가림, 주름 띠] · h: 밑단 시접 띠 [위 높이, 덜 빛남, -]
-    if (!R3E.SHW.u) { R3E.SHW.u = { value: new R3E.THREE.Vector2(0, 1) }; R3E.SHW.t = { value: null }; }
-    mat.onBeforeCompile = function (sh) {
-      f0(sh); sh.uniforms.uShK = U.k; sh.uniforms.uShW = R3E.SHW.u; sh.uniforms.uShTex = R3E.SHW.t; sh.uniforms.uShG = U.g; sh.uniforms.uShH = U.h; sh.uniforms.uShBg = U.b;
-      // 빛나는 면(사장님 12-04 · 12-02 시공 사진): 창 앞 빛이 천 속에서 넓게 번져 창 모양 테두리가 없고, 창살은 흐린 그림자로만. 빛나는 정도(shWv)는 아래 덮개에서 다시 쓴다
-      sh.fragmentShader = sh.fragmentShader.replace('ltW = max(ltW, ltEdge(q.x, q.y, vLt.x) * ltEdge(q.z, q.w, vLt.y) * ltBars(q, uLtN[i], vLt.x));', 'ltW = max(ltW, shEdge(q.x, q.y, vLt.x) * shEdge(q.z, q.w, vLt.y) * shBars(q, uLtN[i], vLt.x));').replace('vec3 ltS = uLtSun;', 'shWv = ltW;\n\t\tvec3 ltS = uLtSun;');
-      sh.fragmentShader = '#define SHSOFT 0.6\nuniform float uShK;\nuniform vec2 uShW;\nuniform sampler2D uShTex;\nuniform vec4 uShG;\nuniform vec3 uShH;\nfloat shWv = 0.0;\nuniform vec4 uShBg;\nfloat shWin = 0.0;\n'
-        + 'float shEdge(float a, float b, float x) { float e = uShG.x; return smoothstep(a - e, a + e, x) * (1.0 - smoothstep(b - e, b + e, x)); }\n'
-        + 'float shBars(vec4 q, float n, float x) { float w = max(q.y - q.x, 0.01), u = (x - q.x) / w * n, d = abs(u - floor(u + 0.5)) * w / n; return 1.0 - uShG.y * (1.0 - smoothstep(0.02, 0.02 + 3.0 * uShG.x, d)); }\n'
-        + sh.fragmentShader.replace('#include <alphamap_fragment>', [
-        '\tfloat shGl = clamp( clamp( uLtK, 0.0, 1.0 ) * shWv * 1.4, 0.0, 1.0 );',      // 빛나는 정도(창 앞 · 바깥 빛)
-        '\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.0, 0.995, 0.985 ), uShH.z * shGl );',      // 빛나는 면 — 천을 지나 퍼진 빛은 방보다 밝은 흰빛(사진: 등을 끄면 천만 하얗게 빛남)
-        '#ifdef USE_ALPHAMAP',
-        '\tfloat shA = texture2D( alphaMap, vAlphaMapUv ).g;',
-        '\tif ( uShBg.z > 0.5 ) for ( int i = 0; i < 6; i ++ ) { vec4 q = uLtWin[ i ]; shWin = max( shWin, ltEdge( q.x, q.y, vLt.x ) * ltEdge( q.z, q.w, vLt.y ) ); }',      // 376번: 이 자리 뒤가 유리인지(1) 벽인지(0) — 아래 빛 기준 섞기가 씀
-        '#ifdef USE_COLOR_ALPHA',
-        '\tfloat shC = max( 1.0 - SHSOFT * ( 1.0 - vColor.a ), 0.3 );',      // 기울기를 조금 무르게 — 가는 흰 줄이 아니라 넓게 번지는 짙음
-        '\tdiffuseColor.a /= max( vColor.a, 0.001 );',
-        '\tfloat shE = 1.0 / ( uShK * shC );',      // 겹침 — 비스듬한 천일수록 천을 더 지나 본다(겹수). uShK: 다 친 커튼의 평균이 고른 비침이 되게
-        '\tshE = mix( shE, 1.0, smoothstep( 0.7, 0.95, shA ) );',      // 이미 거의 가리는 때(밤 · 거의 안 비침)는 겹침 차이가 작다 — 정면 자리만 어둡게 뚫려 보이지 않게
-        '\tif ( uShW.x > 0.5 ) shE *= mix( 1.0, ( texture2D( uShTex, vLt / 0.1 ).r + texture2D( uShTex, vec2( vLt.x / 0.137 + 0.31, vLt.y / 0.161 + 0.57 ) ).r ), uShW.y );',      // 결 — 실 굵기만큼 겹수가 늘고 준다. 크기가 다른 두 장을 섞어 10 cm마다 되풀이되는 줄이 안 보이게
-        '\tshA = 1.0 - pow( 1.0 - min( shA, 0.995 ), shE );',
-        '\tdiffuseColor.rgb *= 1.0 - uShG.w * shGl * ( 1.0 - shC );',      // 주름 띠 — 빛이 뒤에서 들 때 비스듬한 자리는 천을 더 지나 어둡다(사진의 밝고 어두운 세로 띠)
-        '#endif',
-        '\tshA = mix( shA, max( shA, 0.97 ), uShG.z * shGl );',      // 빛나는 자리는 천 속에서 빛이 퍼져 뒤(샷시 · 바깥)가 거의 안 보인다 — 촘촘할수록(낮 가림)
-        '\tfloat shHb = 1.0 - smoothstep( uShH.x - 0.004, uShH.x + 0.004, vLt.y );',      // 밑단 시접 — 두 겹이라 덜 빛나 띠로 보인다
-        '\tdiffuseColor.rgb *= 1.0 - uShH.y * shHb * shGl;',
-        '\tshA = mix( shA, max( shA, 0.9 ), shHb * step( 0.001, uShH.y ) );',
-        '\tdiffuseColor.a *= shA;',
-        '#endif'].join('\n')).replace('#include <opaque_fragment>', [      // 376번: 그림 판은 화면 숫자로 섞는다(실제보다 어두움) — 뒤 배경 밝기(uShBg)를 알고 있으니, 빛 기준으로 섞은 결과가 나오게 덮개를 고쳐 넘김
-        '\tif ( uShBg.z > 0.5 ) {',
-        '\t\tfloat shCs = clamp( dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.0, 1.0 ), shBs = mix( uShBg.x, uShBg.y, shWin );',      // 천의 색 · 뒤 배경(벽 앞 ↔ 유리 앞)
-        '\t\tif ( abs( shCs - shBs ) > 0.004 ) diffuseColor.a = clamp( ( pow( diffuseColor.a * pow( shCs, 2.2 ) + ( 1.0 - diffuseColor.a ) * pow( shBs, 2.2 ), 1.0 / 2.2 ) - shBs ) / ( shCs - shBs ), 0.0, 1.0 );',
-        '\t}',
-        '#include <opaque_fragment>'].join('\n'));
-    };
-  }
   function bakedSheer(w, h, n, dir, hem, k0, runs) {      // 속지 한 자락 — 나비주름 · 쉬폰으로 구운 표. 겉지 bakedRibbon과 같은 틀(밑단 두 겹 · 겹침 값이 더 있음)
     if (R3E.SHOFF) return null;
     if (procOn()) return procCurtain(w, h, n, R3E.C.spleat, dir, hem, true, k0, runs);      // 382번 · 388번: 기본은 새 입체 주름 + 실제 레일 러너 위치
@@ -1128,18 +1082,20 @@
       } else {
         US = [0, 0.2, 0.4, 0.6, 0.8, 1]; INS = [0, 0, 0, 0, 0, 0];
       }
+      var slK = 1;      // 485번: 날개 하나의 밝기 곱(우드만 날개마다 다름)
       function pushQ(ax, ay, az, bx0, by0, bz0, cx0, cy0, cz0, dx0, dy0, dz0, u0, u1, v0, v1, sa, sb, sc, sd, fSign) {
         var n0 = P.length / 3;
         P.push(ax, ay, az, bx0, by0, bz0, cx0, cy0, cz0, dx0, dy0, dz0);
         Uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
         Scd.push(sa, fSign, sa, fSign, sb, fSign, sb, fSign);
-        Cc.push(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+        Cc.push(slK, slK, slK, slK, slK, slK, slK, slK, slK, slK, slK, slK);
         I.push(n0, n0 + 1, n0 + 2, n0, n0 + 2, n0 + 3);
       }
       for (i = 0; i < m; i++) {
         y = rem + (i + 0.5) * p; if (y + hw2 * Math.abs(s) > stT + 0.004) break; yc = by - y;
         var Fy = yc - hw2 * s, Fz = hw2 * c, By = yc + hw2 * s, Bz = -hw2 * c, ny = c * nt, nz = s * nt;
         var uOff = ((i * 0.371 + (i % 5) * 0.19) % 1.0) * 1.4, vOff = ((i * 0.618 + (i % 7) * 0.13) % 1.0) * 1.2;
+        slK = kn === 'wood' ? 1 + 0.035 * (2 * ((i * 0.7548 + (i % 3) * 0.29 + (i % 11) * 0.083) % 1.0) - 1) : 1;      // 485번: 우드 날개는 나무판마다 색이 조금씩 다름(±3.5%, 날개 차례로 정해져 열고 닫아도 그대로) — 알루미늄은 1
         var uL = isPerf ? 0 : uOff, uR = isPerf ? vbw / 0.10 : vbw / tileM + uOff;
         for (ui = 0; ui < US.length - 1; ui++) {
           var uu0 = US[ui], uu1 = US[ui + 1], ins0 = INS[ui], ins1 = INS[ui + 1];
@@ -1153,12 +1109,12 @@
           P.push(xL0, ya + ny, za + nz, xR0, ya + ny, za + nz, xR1, yb + ny, zb + nz, xL1, yb + ny, zb + nz);
           Uv.push(uLa, vv0, uRa, vv0, uRb, vv1, uLb, vv1);
           Scd.push(1 - uu0, 1, 1 - uu0, 1, 1 - uu1, 1, 1 - uu1, 1);
-          Cc.push(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1); I.push(nT, nT + 1, nT + 2, nT, nT + 2, nT + 3);
+          Cc.push(slK, slK, slK, slK, slK, slK, slK, slK, slK, slK, slK, slK); I.push(nT, nT + 1, nT + 2, nT, nT + 2, nT + 3);      // 485번: 날개 큰 면도 날개 밝기
           var nB = P.length / 3;
           P.push(xL0, ya - ny, za - nz, xL1, yb - ny, zb - nz, xR1, yb - ny, zb - nz, xR0, ya - ny, za - nz);
           Uv.push(uLa, vv0, uLb, vv1, uRb, vv1, uRa, vv0);
           Scd.push(1 - uu0, -1, 1 - uu1, -1, 1 - uu1, -1, 1 - uu0, -1);
-          Cc.push(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1); I.push(nB, nB + 1, nB + 2, nB, nB + 2, nB + 3);
+          Cc.push(slK, slK, slK, slK, slK, slK, slK, slK, slK, slK, slK, slK); I.push(nB, nB + 1, nB + 2, nB, nB + 2, nB + 3);
           if (kn === 'wood') {      // 415번: 우드 좌·우 옆 두께 면(직각 · 라운드 곡면 모두 닫힘)
             pushQ(xL0, ya - ny, za - nz, xL0, ya + ny, za + nz, xL1, yb + ny, zb + nz, xL1, yb - ny, zb - nz, 0, 0.02, vv0, vv1, 1 - uu0, 1 - uu1, 0, 0, 0);
             pushQ(xR0, ya + ny, za + nz, xR0, ya - ny, za - nz, xR1, yb - ny, zb - nz, xR1, yb + ny, zb + nz, 0, 0.02, vv0, vv1, 1 - uu0, 1 - uu1, 0, 0, 0);
@@ -1430,6 +1386,6 @@
     return f && f.hex ? { l: f.hex, r: f.hex } : null;      // 원단을 아직 안 골랐으면 빗금(모르는 색)
   }
 
-  return { slPaintKind: slPaintKind, slPaint: slPaint, slNow: slNow, slSet: slSet, bandNow: bandNow, bandPat: bandPat, combiPhase: combiPhase, combiOpenT: combiOpenT, combiSnapOpen: combiSnapOpen, bandUv: bandUv, metalK: metalK, perfOpen: perfOpen, slatP: slatP, slatMm: slatMm, slitKind: slitKind, blThru: blThru, blOpen: blOpen, sheerMode: sheerMode, mkTrackGeo: mkTrackGeo, mkCassetteGeo: mkCassetteGeo, mkBotBarGeo: mkBotBarGeo, mkCordGeo: mkCordGeo, clothN: clothN, mkDrape: mkDrape, mkSet: mkSet, mkBlind: mkBlind, railZ: railZ, pokAuto: pokAuto, CB: CB, szOf: szOf, seedCur: seedCur, BB: BB, blOf: blOf, sWaveOn: sWaveOn, bakeOn: bakeOn, procOn: procOn, bakeLoad: bakeLoad, procCurtain: procCurtain, bakedRibbon: bakedRibbon, memNow: memNow, memTab: memTab, pinchTab: pinchTab, pinchShade: pinchShade, shCloth: shCloth, shWeave: shWeave, shTexMake: shTexMake, shTex: shTex, shOver: shOver, bakedSheer: bakedSheer, bakedSheerR: bakedSheerR, shGlowSet: shGlowSet, shBgSet: shBgSet, shCovRaw: shCovRaw, shCov: shCov, zSoft: zSoft, sheerK: sheerK, shSync: shSync, shWSet: shWSet, leadAmt: leadAmt, leadFull: leadFull, leadMix: leadMix, endFlat: endFlat, fnoise: fnoise, freeMid: freeMid, ribbon: ribbon, ribbon2: ribbon2, bandGeo: bandGeo, quadPush: quadPush, quadPush4: quadPush4, slatGlow: slatGlow, blindGeo: blindGeo, blindsGeo: blindsGeo, slitGo: slitGo, openGeo: openGeo, runnerStep: runnerStep, runnerReset: runnerReset, curDrawSpan: curDrawSpan, curSet: curSet, stripsOf: stripsOf, paintSheer: paintSheer, curBands: curBands, bandBox: bandBox, curHit: curHit, curClear: curClear, curtainTier: curtainTier, sheerHex: sheerHex, curtainNow: curtainNow };
+  return { slPaintKind: slPaintKind, slPaint: slPaint, slNow: slNow, slSet: slSet, bandNow: bandNow, bandPat: bandPat, combiPhase: combiPhase, combiOpenT: combiOpenT, combiSnapOpen: combiSnapOpen, bandUv: bandUv, perfOpen: perfOpen, slatP: slatP, slatMm: slatMm, slitKind: slitKind, blThru: blThru, blOpen: blOpen, sheerMode: sheerMode, mkTrackGeo: mkTrackGeo, mkCassetteGeo: mkCassetteGeo, mkBotBarGeo: mkBotBarGeo, mkCordGeo: mkCordGeo, clothN: clothN, mkDrape: mkDrape, mkSet: mkSet, mkBlind: mkBlind, railZ: railZ, pokAuto: pokAuto, CB: CB, szOf: szOf, seedCur: seedCur, BB: BB, blOf: blOf, sWaveOn: sWaveOn, bakeOn: bakeOn, procOn: procOn, bakeLoad: bakeLoad, procCurtain: procCurtain, bakedRibbon: bakedRibbon, memNow: memNow, memTab: memTab, pinchTab: pinchTab, pinchShade: pinchShade, shCloth: shCloth, shWeave: shWeave, shTexMake: shTexMake, shTex: shTex, bakedSheer: bakedSheer, bakedSheerR: bakedSheerR, shGlowSet: shGlowSet, shBgSet: shBgSet, shCovRaw: shCovRaw, shCov: shCov, zSoft: zSoft, sheerK: sheerK, shSync: shSync, shWSet: shWSet, leadAmt: leadAmt, leadFull: leadFull, leadMix: leadMix, endFlat: endFlat, fnoise: fnoise, freeMid: freeMid, ribbon: ribbon, ribbon2: ribbon2, bandGeo: bandGeo, quadPush: quadPush, quadPush4: quadPush4, slatGlow: slatGlow, blindGeo: blindGeo, blindsGeo: blindsGeo, slitGo: slitGo, openGeo: openGeo, runnerStep: runnerStep, runnerReset: runnerReset, curDrawSpan: curDrawSpan, curSet: curSet, stripsOf: stripsOf, paintSheer: paintSheer, curBands: curBands, bandBox: bandBox, curHit: curHit, curClear: curClear, curtainTier: curtainTier, sheerHex: sheerHex, curtainNow: curtainNow };
   };
 })();

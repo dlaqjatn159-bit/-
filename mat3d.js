@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261513';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261514';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // mat3d.js — 입체 방 통합 실내 재질 공장 (425번 · 문서 #1014 1단계)
 //  천(겉지·속지·롤·콤비·우드·알루) · 벽/천장 · 바닥 · 가구/가전 · 건축 부자재 5종을 종류별 한 곳에서 생성한다.
 //  천 재질은 MeshPhysicalMaterial 표준 sheen(원단 실측 MEASURED / f.optics 연동) + ΔE≈0 선형 밉맵 타일 + 418번 속지 광학 투과를 통합한다.
@@ -159,8 +159,9 @@
       backlit: cl(l.backlit != null ? Number(l.backlit) : 0.0, 0.0, 1.0),
       blurLevel: cl(Math.round(Number(l.blurLevel) || 0), 0, 3),
       combiBandMm: Array.isArray(l.combiBandMm) && l.combiBandMm.length === 2 ? [cl(Number(l.combiBandMm[0]) || 75, 25, 180), cl(Number(l.combiBandMm[1]) || 50, 20, 140)] : [75, 50],
-      combiSheerOpacity: cl(l.combiSheerOpacity != null ? Number(l.combiSheerOpacity) : 0.28, 0.08, 0.75),
-      slatMm: cl(Number(l.slatMm) || (cat === 'alu' ? 25 : 50), 15, 70)
+      combiSheerOpacity: cl(l.combiSheerOpacity != null ? Number(l.combiSheerOpacity) : 0.28, 0.08, 0.75), combiSheerBk: l.combiSheerBk != null ? cl(Number(l.combiSheerBk), 0, 1) : 0.45,      // 485번: 콤비 비치는 띠 뒷빛 ②(원단표 blind.sheer — 전엔 0.45 고정)
+      slatMm: cl(Number(l.slatMm) || (cat === 'alu' ? 25 : 50), 15, 70),
+      look: Array.isArray(l.look) && l.look.length === 4 ? l.look.map(Number) : [0.4, 1, 1, 0]      // 485번: 보이는 밝기 값(v · γ · 비움 · 린넨 결)
     };
     var pat = r.pat && typeof r.pat === 'object' && r.pat.k ? r.pat : null;
     return { id: r.id || 'custom', category: cat, baseHex: baseHex, weave: weave, pat: pat, surface: surface, gloss: gloss, optics: optics, light: light };
@@ -234,16 +235,18 @@
 
     var baseR = cat === 'alu' ? (aluKind === 'hair' ? 0.30 : aluKind === 'pearl' ? 0.25 : 0.34) : cat === 'wood' ? (woodFinish === 'matte' ? 0.78 : 0.46) : glossLevel === 'gloss' ? 0.46 : glossLevel === 'semi' ? 0.66 : (cat === 'sheer' && !isGap) ? 0.80 : 0.93;
     var baseSh = (cat === 'wood' || cat === 'alu') ? 0.0 : (tex === 'cozy' && cat === 'drape') ? 0.52 : 0.16;
+    var isLife = cat === 'drape' && (blackout === 'life' || blackout === 'semi') && glossLevel === 'matte' && tex !== 'cozy', isLinenD = cat === 'drape' && blackout !== 'full' && (matType === 'linen' || /린넨|리넨|마직/.test(String(f.fullName || f.name || '')));      /* 485번(3층 재질 차별화, 웹 제미나이 조사 값 — 사장님 지시 12-13): 생활 암막(무광 · 포근 아님)은 무겁고 촘촘한 3중직 — 거칠기 0.84 · 광택 0.32 · 광택 거칠기 0.62, 린넨 겉지는 거칠기 0.93 · 광택 0.12 + 결 얼룩. 원단 측정 광학 값(f.optics)이 있으면 그것이 먼저(normalizeRecipe) */
+    if (isLife) { baseR = 0.84; baseSh = 0.32; } else if (isLinenD && glossLevel === 'matte') { baseR = 0.93; baseSh = 0.12; }
 
     return normalizeRecipe({
       id: (f.id || f.name || 'app') + '_' + (col.name || baseHex),
       category: cat, baseHex: baseHex,
       weave: { kind: wKind, threads: wThreads, threadMm: thMm, runMm: rnMm, gapRatio: gapR, tileCm: cat === 'wood' ? 20 : 10, seed: seedOfStr((f.id || f.name) + '_' + (col.name || baseHex)) },
       pat: rawPat,
-      surface: { roughness: baseR, roughSpread: (wKind === 'grid' || wKind === 'wood') ? 0.10 : cat === 'drape' ? 0.075 : 0.06, bumpMm: bumpMm, sheen: baseSh, sheenRoughness: tex === 'cozy' ? 0.84 : 0.78, sheenTint: 0.24 },
-      gloss: { level: glossLevel, metalness: cat === 'alu' ? (aluKind === 'pearl' ? 0.78 : aluKind === 'hair' ? 0.80 : 0.34) : 0.0, clearcoat: cat === 'alu' ? (aluKind === 'pearl' ? 0.36 : aluKind === 'hair' ? 0.14 : 0.26) : cat === 'wood' ? (woodFinish === 'matte' ? 0.04 : 0.40) : 0.0 },
+      surface: { roughness: baseR, roughSpread: (wKind === 'grid' || wKind === 'wood') ? 0.10 : cat === 'drape' ? 0.075 : 0.06, bumpMm: bumpMm, sheen: baseSh, sheenRoughness: tex === 'cozy' ? 0.84 : isLife ? 0.62 : 0.78, sheenTint: 0.24 },
+      gloss: { level: glossLevel, metalness: cat === 'alu' ? (aluKind === 'pearl' ? 0.55 : aluKind === 'hair' ? 0.80 : 0.12) : 0.0, clearcoat: cat === 'alu' ? (aluKind === 'pearl' ? 0.40 : aluKind === 'hair' ? 0.14 : 0.26) : cat === 'wood' ? (woodFinish === 'matte' ? 0.04 : 0.40) : 0.0, clearcoatRough: cat === 'alu' && aluKind === 'pearl' ? 0.20 : cat === 'wood' && woodFinish !== 'matte' ? 0.22 : null },      /* 485번(웹 제미나이 조사 값 — 사장님 지시 12-13): 알루미늄 펄은 반금속 + 투명 코팅(금속성 0.78 → 0.55 · 코팅 0.40 · 코팅 거칠기 0.20 — 은은한 펄), 무광 도장은 칠한 면이라 비금속에 가깝게(0.34 → 0.12), 우드 코팅 거칠기 0.26 → 0.22. 헤어라인 그대로 */
       optics: optics,
-      light: { mode: lm, opacity: op, backlit: bk, blurLevel: blv, combiBandMm: cBandMm, combiSheerOpacity: 0.28, slatMm: slatMm }
+      light: { mode: lm, opacity: op, backlit: bk, blurLevel: blv, combiBandMm: cBandMm, combiSheerOpacity: cat === 'combi' && global.RedamLight.fabric.tab.blind.sheer ? 1 - (global.RedamLight.fabric.tab.blind.sheer.d || 0) : 0.28, combiSheerBk: cat === 'combi' ? fabDif(global.RedamLight.fabric.tab.blind.sheer, 92, 57) : null, slatMm: slatMm, look: isLife ? [0.34, 1.3, 1, 0] : [0.4, 1, 1, isLinenD ? 1 : 0] }
     });
   }
 
@@ -936,7 +939,7 @@
           'varying vec3 vFabWorldPos;\nvarying vec2 vFabLocalXY;\nvarying float vFoldAO;\nvarying vec2 vSlatCoord;',
           'uniform vec4 uWinRects[6];\nuniform float uWinBars[6];',
           'uniform vec3 uBackLightCol;\nuniform vec3 uCoveLightCol;\nuniform vec3 uCoveA;\nuniform vec3 uCoveB;\nuniform vec3 uClothLum;\nuniform float uWallRho;\nuniform vec4 uClothSunW;\nuniform vec4 uClothWin;',
-          'uniform float uBacklit;\nuniform float uHemY;\nuniform float uSheerFold;\nuniform float uScatterEdge;\nuniform float uFoldAOStr;\nuniform float uReflK;\nuniform float uFabT;',
+          'uniform vec4 uFabLook;\nfloat rdmH(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }\nfloat rdmSlub(vec2 p) { vec2 q = p / vec2(0.055, 0.009); vec2 i = floor(q); vec2 f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(rdmH(i), rdmH(i + vec2(1.0, 0.0)), f.x), mix(rdmH(i + vec2(0.0, 1.0)), rdmH(i + vec2(1.0, 1.0)), f.x), f.y) * 2.0 - 1.0; }\nuniform float uBacklit;\nuniform float uHemY;\nuniform float uSheerFold;\nuniform float uScatterEdge;\nuniform float uFoldAOStr;\nuniform float uReflK;\nuniform float uFabT;',
           'uniform float uVelvetCore;\nuniform float uSilkLuster;\nuniform float uSilkSharp;\nuniform float uSilkAniso;\nuniform float uIsGapSheer;',
           'uniform float uMacroBreak;\nuniform float uPrivacyDiff;\nuniform float uSlatTilt;\nuniform float uSheerGather;\nuniform float uWeaveT;',
           'uniform sampler2D uBgSharp;\nuniform sampler2D uBgMed;\nuniform sampler2D uBgWide;\nuniform vec2 uSheerInvRes;\nuniform float uSheerOptOn;\nuniform float uSheerOptMode;\nuniform float uSheerBlurLvl;\nuniform float uClothSun;',
@@ -1033,6 +1036,7 @@
             '  float inHm = 1.0 - smoothstep(-0.003, 0.003, dyHem);',
             '  outgoingLight *= (1.0 - hemCr * 0.095 - stDot * 0.045 - inHm * 0.025) * (1.0 + hemRg * 0.045);',
             '}',
+            'outgoingLight *= 1.0 + 0.03 * uFabLook.w * rdmSlub(vFabLocalXY);',      /* 485번: 린넨 결 — 굵은 실 마디(슬럽)는 앞에서 조금 더 밝게(±3%). 린넨 아닌 천은 uFabLook.w 0이라 그대로 */
             'if (uBacklit > 0.002) {',
             '  float wMask = fabWinMask(vFabLocalXY, uScatterEdge);',
             '  float hPas = mix(1.0, 0.50, (1.0 - smoothstep(uHemY - 0.005, uHemY + 0.005, vFabWorldPos.y)) * step(-5.0, uHemY));',
@@ -1040,7 +1044,7 @@
             '  vec3 fTint = mix(vec3(1.0), diffuseColor.rgb / max(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), 0.08), 0.62);',
             '  vec3 nWf = inverseTransformDirection(pN, viewMatrix); float kB = max(dot(nWf, uClothSunW.xyz), 0.0) / max(uClothWin.w, 0.05), kS = clamp(0.5 + 0.5 * dot(nWf, uClothWin.xyz), 0.0, 1.0) * (0.65 + 0.35 * cavAO);',
             '  rdmLa = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)) + dot(uClothLum, vec3(0.2126, 0.7152, 0.0722)) * uBacklit * (uClothSunW.w * wMask + (1.0 - uClothSunW.w) * fabWinSky(vFabLocalXY)) * hPas * (0.5 + 0.75 * abs(dot(normalize((viewMatrix * vec4(uClothWin.xyz, 0.0)).xyz), pV)));',      /* 484번: 국소 눈 맞춤 기준 = 앞에서 받은 빛(그대로) + 편 천 뒷빛(주름 면 각도 kB · kS · 결 두께 몫을 빼고, 보는 각도는 편 천(창 방향 면)으로 셈 — 기준 방 계산기의 천 밝기와 같은 기준, 창 테두리 · 밑단처럼 천천히 바뀌는 몫만 남김) */
-            '  outgoingLight += fTint / max(dot(fTint, vec3(0.2126, 0.7152, 0.0722)), 0.05) * uClothLum * uBacklit * (kB * uClothSunW.w * wMask + kS * (1.0 - uClothSunW.w) * fabWinSky(vFabLocalXY)) * hPas * wvThin * (0.5 + 0.75 * pNdv);',      /* 483번: 시선 두께 — 빛이 여러 번 흩어지며 지나는 두꺼운 천(겉지 · 생활 암막)에서 나오는 빛은 정면이 밝고 비스듬할수록 어두움(Eddington 근사: 밝기 ∝ 1 + 1.5 cosθ — 비스듬히 보면 천 속 더 얕은 층만 보임). 방에 뿜는 빛 총량이 같게 (2 + 3 cosθ) ÷ 4로 맞춤(정면 1.25 · 60° 0.875 · 옆 0.5) — 480의 '어느 쪽에서 봐도 같은 밝기'를 바꿈. 커튼 면광원 · 장부 천 밝기(빛 셈)는 그대로, 보이는 밝기만 — 주름 골 옆면이 마루보다 어두워 역광 커튼 주름이 살아남. 속지(얇은 천)는 따로 그대로 */      /* 천 고침: 천 면 휘도 = 원단 ②(uBacklit) × 천 뒤에 닿는 빛 ÷ π(uClothLum — 장부 cloth.lum) × 주름 면 각도 — 곧은 해(달 · 가로등) 몫 uClothSunW.w는 천 뒷면이 해를 보는 cos ÷ 평평한 천의 cos(kB — 해 반대로 돈 주름 면 · 골은 어둡게), 하늘 몫은 천 뒷면이 창 밖 반구를 보는 몫 (1 + cos) ÷ 2 × 주름 골 가림 cavAO(kS)와 창 가장자리 반그림자(fabWinSky). 보는 쪽 각도(fPas)는 걷음 — 천을 지나 퍼진 빛은 어느 쪽에서 봐도 같은 밝기(람베르트). 빛 색은 천 색 쪽(fTint, 밝기 1로 맞춤) — 전에는 천 반사 색 밝기 × 옛 배수 1.60 × 그림 값 bk */
+            '  outgoingLight += fTint / max(dot(fTint, vec3(0.2126, 0.7152, 0.0722)), 0.05) * uClothLum * uBacklit * (kB * uClothSunW.w * wMask + kS * (1.0 - uClothSunW.w) * fabWinSky(vFabLocalXY)) * hPas * wvThin * ((uFabLook.x + (1.0 - uFabLook.x) * pow(pNdv, uFabLook.y)) / (uFabLook.x + 2.0 * (1.0 - uFabLook.x) / (uFabLook.y + 2.0))) * (1.0 - 0.10 * uFabLook.w * rdmSlub(vFabLocalXY));',      /* 485번: 보는 각도 곡선을 원단별로 — v + (1 − v) cosθ^γ를 방에 뿜는 빛 총량이 같게 v + 2(1 − v) ÷ (γ + 2)로 나눔. 일반 겉지 v 0.4 · γ 1(= 483 (2 + 3cosθ) ÷ 4 그대로), 생활 암막 v 0.34 · γ 1.3(두꺼운 천 — 비스듬한 면이 더 어두움, 웹 제미나이 조사 짐작 값). 린넨 결: 굵은 실 마디는 덜 비침(±10%) */      /* 483번: 시선 두께 — 빛이 여러 번 흩어지며 지나는 두꺼운 천(겉지 · 생활 암막)에서 나오는 빛은 정면이 밝고 비스듬할수록 어두움(Eddington 근사: 밝기 ∝ 1 + 1.5 cosθ — 비스듬히 보면 천 속 더 얕은 층만 보임). 방에 뿜는 빛 총량이 같게 (2 + 3 cosθ) ÷ 4로 맞춤(정면 1.25 · 60° 0.875 · 옆 0.5) — 480의 '어느 쪽에서 봐도 같은 밝기'를 바꿈. 커튼 면광원 · 장부 천 밝기(빛 셈)는 그대로, 보이는 밝기만 — 주름 골 옆면이 마루보다 어두워 역광 커튼 주름이 살아남. 속지(얇은 천)는 따로 그대로 */      /* 천 고침: 천 면 휘도 = 원단 ②(uBacklit) × 천 뒤에 닿는 빛 ÷ π(uClothLum — 장부 cloth.lum) × 주름 면 각도 — 곧은 해(달 · 가로등) 몫 uClothSunW.w는 천 뒷면이 해를 보는 cos ÷ 평평한 천의 cos(kB — 해 반대로 돈 주름 면 · 골은 어둡게), 하늘 몫은 천 뒷면이 창 밖 반구를 보는 몫 (1 + cos) ÷ 2 × 주름 골 가림 cavAO(kS)와 창 가장자리 반그림자(fabWinSky). 보는 쪽 각도(fPas)는 걷음 — 천을 지나 퍼진 빛은 어느 쪽에서 봐도 같은 밝기(람베르트). 빛 색은 천 색 쪽(fTint, 밝기 1로 맞춤) — 전에는 천 반사 색 밝기 × 옛 배수 1.60 × 그림 값 bk */
             '}'
           );
         } else {
@@ -1172,7 +1176,7 @@
       var lU = {
         uFabOff: { value: new THREE.Vector2() }, uWinRects: { value: mkEmptyWins() }, uWinBars: { value: [1, 1, 1, 1, 1, 1] },
         uCoveA: { value: new THREE.Vector3(0, 99, 0) }, uCoveB: { value: new THREE.Vector3(0, 99, 0) },
-        uBacklit: { value: l.backlit }, uHemY: { value: fOpts.hemY != null ? fOpts.hemY : -10.0 },
+        uFabLook: { value: new THREE.Vector4(l.look[0], l.look[1], l.look[2], l.look[3]) }, uBacklit: { value: l.backlit }, uHemY: { value: fOpts.hemY != null ? fOpts.hemY : -10.0 },
         uSheerFold: { value: isSh ? 1.0 : 0.0 }, uScatterEdge: { value: isSh ? 0.16 : 0.06 },
         uFoldAOStr: { value: hasAO ? 0.90 : 0.0 }, uVelvetCore: { value: cl(vel01 * 0.48, 0.0, 0.62) },
         uSilkLuster: { value: silkL }, uSilkSharp: { value: silkS }, uSilkAniso: { value: silkA },
@@ -1217,14 +1221,14 @@
       var lU = {
         uFabOff: { value: new THREE.Vector2() }, uWinRects: { value: mkEmptyWins() }, uWinBars: { value: [1, 1, 1, 1, 1, 1] },
         uCoveA: { value: new THREE.Vector3(0, 99, 0) }, uCoveB: { value: new THREE.Vector3(0, 99, 0) },
-        uBacklit: { value: 0.45 }, uHemY: { value: -10.0 }, uSheerFold: { value: 0.0 }, uScatterEdge: { value: 0.08 },
+        uFabLook: { value: new THREE.Vector4(0.4, 1, 1, 0.0) }, uBacklit: { value: rec.light.combiSheerBk }, uHemY: { value: -10.0 }, uSheerFold: { value: 0.0 }, uScatterEdge: { value: 0.08 },
         uFoldAOStr: { value: 0.0 }, uVelvetCore: { value: 0.0 }, uSilkLuster: { value: 0.0 }, uSilkSharp: { value: 0.5 },
         uSilkAniso: { value: 0.0 }, uIsGapSheer: { value: 0.0 }, uMacroBreak: { value: 0.0 }, uPrivacyDiff: { value: 0.0 },
         uSlatTilt: { value: 0.0 }, uSheerGather: { value: 1.0 },
         uSheerOptMode: { value: 0.0 }, uSheerBlurLvl: { value: 0.0 }
       };
       attachHook(mat, lU, false, false, false);
-      mat.userData.pbrBaseBacklit = 0.45;
+      mat.userData.pbrBaseBacklit = rec.light.combiSheerBk;      // 485번: 원단표 blind.sheer ②(전엔 0.45 고정)
       mat.userData.pbrManaged = true;
       mat.userData.matKind = 'fabric';
       return mat;
