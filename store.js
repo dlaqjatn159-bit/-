@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['store.js']='20261518';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['store.js']='20261519';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // store.js — 저장 핵심(코드 정리 2단계 · 문서 #1021 · AI 할 일 #274)
 //  앱이 이 기기(브라우저 저장소)에 남기는 것은 모두 여기 한 곳을 지나갑니다. 다른 파일은 localStorage를 직접 부르지 않고 RedamStore만 부릅니다.
 //  get · set · remove는 브라우저 저장소를 그대로 부릅니다(실패하면 예전처럼 오류가 그대로 나감 — 부르는 쪽의 try가 받음). 동작은 정리 전과 같습니다.
@@ -34,6 +34,7 @@
     redam_history_v1: { 뜻: '지난 상담 기록', 팩: 'history(파일 백업에만 — 서버엔 상담마다 /app/consult로 따로)', 서버: false },
     redam_draft_v1: { 뜻: '작성 중인 상담 자동 저장', 팩: '안 담음(하던 것 — 저장하면 기록으로 들어감)', 서버: false },
     redam_consult_queue_v1: { 뜻: '서버에 못 보낸 상담(같은 상담은 마지막 것 하나)', 팩: '안 담음(보내면 비워짐)', 서버: false },
+    redam_room_sync_queue_v1: { 뜻: '서버에 못 보낸 공용 방 모형(일시 끊김 보호, 490번)', 팩: '안 담음(보내면 비워짐)', 서버: false },
     // ── 이 기기에만 (일부러) ──
     redam_pin_v1: { 뜻: '직원 화면 PIN(해시)', 팩: '안 담음(기기마다)', 서버: false },
     redam_lock_min_v1: { 뜻: '직원 화면 잠금 시간', 팩: '안 담음(기기마다)', 서버: false },

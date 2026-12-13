@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-model.js']='20261518';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room-model.js']='20261519';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 /* ==========================================================================
    Re.dam 공용 방 모형 핵심 모듈 (room-model.js · 489번 · 문서 #1186 · 결정 #782~#784)
    - 서버 공간 표 · 폰 실측 · 탭 공간 화면 · 입체 방 · 견적 품목이 공유하는 규격 판 2.

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261518';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261519';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -217,6 +217,7 @@
             measuredColor: r.measuredColor || null,      // 직원 화면 "방 색 재기"로 잰 벽·바닥 색 (room-color.js)
             panes: r.panes ? JSON.parse(JSON.stringify(r.panes)) : null,      // 216번: 크기 화면에서 넣은 블라인드 나눔
             room3d: r.room3d || null,      // 258번: 입체 방(금액과 무관)
+            serverId: r.serverId || null, serverUpdatedAt: r.serverUpdatedAt || null, roomModel: r.roomModel ? JSON.parse(JSON.stringify(r.roomModel)) : null,      // 490번: 공용 방 모형 · 서버 공간 id 보존
             boxTops: (typeof normalizeBoxTops === 'function' ? normalizeBoxTops(r.boxTops) : (Array.isArray(r.boxTops) ? r.boxTops.slice() : null)),      // 401번(#242)
             ...(r.boxTopsCleared ? { boxTopsCleared: true } : {}),
             width: r.width || null, height: r.height || null, spaceWidth: Number(r.spaceWidth) || null, spaceHeight: Number(r.spaceHeight) || null, sizeMode: r.sizeMode || null, colorSrc: r.colorSrc || null, cardParts: r.cardParts || null, linkDir: r.linkDir || null, windowDir: windowDirOf(r.windowDir),      // 공간 추가 때 정한 크기·색 출처 (중심 화면)
@@ -2380,6 +2381,13 @@
             if (d.phoneComp && !room.planComp) { room.planComp = d.phoneComp; room.planPicked = true; room.compOk = false; }      // 259번: 폰에서 들은 구성 — 상품을 다 뺀 공간(215번)처럼 구성 화면에 회색 칸으로 미리, 누르면 확정 · 다른 칸도 그대로
             if (d.room3d) { room.room3d = d.room3d; if (window.RedamRoom3D && window.RedamRoom3D.resign) window.RedamRoom3D.resign(room.room3d, room, []); }      // 263번: 지은 입체 방 — 공간 화면의 '입체 방' 단추가 이어서 엶
             if (d.boxTops) room.boxTops = (typeof normalizeBoxTops === 'function') ? normalizeBoxTops(d.boxTops) : d.boxTops.slice();      // 401번(#242)
+            if (d.buildPm && d.buildPm.id) room.serverId = d.buildPm.id;      // 490번: 서버 공간 고유 번호 연결
+            if (d.buildPm && d.buildPm.고친때) room.serverUpdatedAt = d.buildPm.고친때;
+            if (window.RedamRoomModel) {
+                room.roomModel = (d.buildPm && d.buildPm.방모형)
+                    ? window.RedamRoomModel.normalizeRoomModel(d.buildPm.방모형)
+                    : window.RedamRoomModel.fromLegacyRoom(room, { id: room.serverId || null, 고친때: room.serverUpdatedAt || null });
+            }
             room.id = newRoomId();
             state.roomsCart.push(room);
             state.activeSpaceId = room.id;
@@ -3172,6 +3180,7 @@
                     spaceWidth: Number(r.spaceWidth) || null, spaceHeight: Number(r.spaceHeight) || null, sizeMode: r.sizeMode || null,
                     panes: r.panes ? JSON.parse(JSON.stringify(r.panes)) : null,      // 216번
                     room3d: r.room3d || null,      // 258번: 입체 방
+                    serverId: r.serverId || null, serverUpdatedAt: r.serverUpdatedAt || null, roomModel: r.roomModel ? JSON.parse(JSON.stringify(r.roomModel)) : null,      // 490번: 공용 방 모형 · 서버 공간 id 보존
                     boxTops: (typeof normalizeBoxTops === 'function' ? normalizeBoxTops(r.boxTops) : (Array.isArray(r.boxTops) ? r.boxTops.slice() : null)),      // 401번(#242)
                     ...(r.boxTopsCleared ? { boxTopsCleared: true } : {}),
                     colorSrc: r.colorSrc || null, cardParts: r.cardParts || null, linkDir: r.linkDir || null, windowDir: windowDirOf(r.windowDir),
@@ -3303,6 +3312,7 @@
                 spaceWidth: r.spaceWidth || null, spaceHeight: r.spaceHeight || null, sizeMode: r.sizeMode || null,
                 panes: r.panes || null,      // 216번
                 room3d: r.room3d || null,      // 258번: 입체 방
+                serverId: r.serverId || null, serverUpdatedAt: r.serverUpdatedAt || null, roomModel: r.roomModel ? JSON.parse(JSON.stringify(r.roomModel)) : null,      // 490번: 공용 방 모형 · 서버 공간 id 보존
                 boxTops: (typeof normalizeBoxTops === 'function' ? normalizeBoxTops(r.boxTops) : (Array.isArray(r.boxTops) ? r.boxTops.slice() : null)),      // 401번(#242)
                 ...(r.boxTopsCleared ? { boxTopsCleared: true } : {}),
                 colorSrc: r.colorSrc || null, cardParts: r.cardParts || null, linkDir: r.linkDir || null, windowDir: windowDirOf(r.windowDir),

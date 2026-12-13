@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261518';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261519';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261518';
+const REDAM_BUILD = '20261519';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'color-core.js', 'light-core.js', 'data.js', 'fabric-traits.js', 'fabric-db.js', 'recommend.js', 'fabric-photos.js', 'fabric-colors.js', 'color-plan.js', 'redam-no.js', 'room-model.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'weave-list.js', 'mat3d.js', 'light3d.js', 'furn3d.js', 'outside3d.js', 'room3d-light.js', 'room3d-curtain.js', 'room3d-build.js', 'room3d-furniture.js', 'room3d-panel.js', 'room3d-camera.js', 'room3d-input.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js', 'store.js'];      // 409·420·489번: 입체 방 · 공용 방 모형(room-model.js) 버전 확인 목록
     const reg = window.REDAM_FILES || {};
@@ -48,6 +48,7 @@ window.onload = function() {
     restoreDraftOnLoad();
     initTicketNoteInput();
     initNotionLedgerInputs(); flushNotionLedger(); window.addEventListener('online', flushNotionLedger);      // 201번: 모아 둔 장부 금액 보내기
+    if (window.redamRoomSync) { redamRoomSync.flush(); window.addEventListener('online', () => redamRoomSync.flush()); window.addEventListener('offline', () => redamRoomSync.emit()); }      // 490번: 일시 끊김 방 모형 대기열 복귀 재전송
     redamAppResults(); window.addEventListener('redam-store', redamAppResults);      // 330번: 안드로이드 앱이 뒤에서 보낸 결과(앱이 보낼 때마다 'redam-store' 알림)
     if (window.redamPackSync) redamPackSync.init();      // 301번: 원단 목록 동기화 시작
     if (window.redamBooking) window.redamBooking.initSettings();      // 202번: 시공 날짜 잡기 설정 칸 채우기
@@ -1215,7 +1216,8 @@ const redamVisit = (() => {
         photos.forEach(p => { if (p.기기) cnt[p.기기] = (cnt[p.기기] || 0) + 1; });
         const device = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '';      // 여러 기기면 가장 많은 것
         const measures = ((r && r.ok && Array.isArray(r.실측)) ? r.실측 : []).filter(m => m && String(m.이름 || '').trim());
-        return { phone, today: !own.length, photos, device, measures };
+        const jobId = (r && r.ok && r.일 && Number(r.일.id) > 0) ? Number(r.일.id) : null;      // 490번: 서버 작업 건 id
+        return { phone, jobId, today: !own.length, photos, device, measures };
     }
     function ask() {
         const phone = phoneNow();
@@ -1262,6 +1264,141 @@ const redamVisit = (() => {
     return { ask, now, label, image };
 })();
 window.redamVisit = redamVisit;
+
+// ---- 490번(결정 #782 · #785): 공용 방 모형(판 2) 서버 연동 + 일시 끊김 보호 ----
+// /app/rooms(읽기) · /app/rooms/save(쓰기, 수정 시각 409 충돌 보호).
+// 인터넷이 잠시 끊기면 RedamStore 임시 대기열(redam_room_sync_queue_v1)에 보관했다가 online 복귀 시 자동 재전송.
+const redamRoomSync = (() => {
+    const QKEY = 'redam_room_sync_queue_v1';
+    let flushing = false;
+    const phoneNow = () => String(((document.getElementById('custPhone') || {}).value) || '').replace(/\D/g, '');
+    const jobNow = (p) => {
+        const v = window.redamVisit && window.redamVisit.now();
+        if (v && v.jobId) return v.jobId;
+        return (window.redamToday && p) ? window.redamToday.job(p) : null;
+    };
+    function loadQueue() {
+        try {
+            const raw = RedamStore.get(QKEY);
+            const arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+        } catch (e) { return []; }
+    }
+    function saveQueue(arr) {
+        try {
+            if (!arr.length) RedamStore.remove(QKEY);
+            else RedamStore.set(QKEY, JSON.stringify(arr.slice(-30)));
+        } catch (e) {}
+    }
+    function status() {
+        return { offline: navigator.onLine === false, pending: loadQueue().length };
+    }
+    function emit() {
+        setTimeout(() => { try { document.dispatchEvent(new CustomEvent('redam-sync-state', { detail: status() })); } catch (e) {} }, 0);
+    }
+    function enqueue(payload) {
+        const q = loadQueue().filter(x => !(x && x.key === payload.key));
+        q.push(payload);
+        saveQueue(q);
+        emit();
+    }
+    async function fetchRooms(opts) {
+        const o = opts || {};
+        const phone = o.phone || phoneNow();
+        const job = o.jobId || jobNow(phone);
+        if ((!phone && !job) || !notionLedgerRelay() || navigator.onLine === false) return { ok: false, reason: 'offline', rooms: [] };
+        try {
+            const res = await redamServerFetch('/app/rooms', { method: 'POST', body: JSON.stringify({ phone, 일: job }) });
+            const j = await res.json();
+            if (!res.ok || !j || !j.ok) return { ok: false, reason: (j && j.reason) || 'err', error: j && j.오류, rooms: [] };
+            const RM = window.RedamRoomModel;
+            const list = (Array.isArray(j.공간) ? j.공간 : []).map((row, idx) => {
+                const model = row.방모형
+                    ? (RM ? RM.normalizeRoomModel(row.방모형, j.공통) : row.방모형)
+                    : (RM ? RM.fromLegacyPhoneMeasure(Object.assign({ 이름: row.이름 }, row.실측 || {}), { id: row.id, 작업건Id: j.일 && j.일.id, 순서: row.순서 || (idx + 1), 고친때: row.고친때 }) : null);
+                if (model && model.meta) {
+                    model.meta.id = row.id;
+                    model.meta.고친때 = row.고친때 || model.meta.고친때;
+                }
+                return { id: row.id, name: row.이름, order: row.순서 || (idx + 1), updatedAt: row.고친때 || null, model, legacy: row.실측 || null };
+            });
+            return { ok: true, jobId: j.일 && j.일.id, common: j.공통 || null, rooms: list };
+        } catch (e) {
+            return { ok: false, reason: 'network', rooms: [] };
+        }
+    }
+    async function sendSave(body) {
+        const res = await redamServerFetch('/app/rooms/save', { method: 'POST', body: JSON.stringify(body) });
+        let j = null;
+        try { j = await res.json(); } catch (e) {}
+        if (res.status === 409 || (j && j.reason === 'stale')) {
+            return { ok: false, stale: true, error: (j && j.오류) || '다른 기기에서 더 나중에 수정되었습니다.' };
+        }
+        if (!res.ok || !j || !j.ok) {
+            return { ok: false, reason: (j && j.reason) || 'err', error: j && j.오류 };
+        }
+        return { ok: true, data: j };
+    }
+    async function saveRooms(opts) {
+        const o = opts || {};
+        const phone = o.phone || phoneNow();
+        const job = o.jobId || jobNow(phone);
+        const list = Array.isArray(o.rooms) ? o.rooms : [];
+        if (!list.length) return { ok: false, reason: 'empty' };
+        const body = {
+            phone,
+            일: job,
+            부분저장: o.partial !== false,
+            공간: list.map((m, i) => ({
+                id: (m && m.meta && m.meta.id) || null,
+                이름: (m && m.meta && m.meta.이름) || '공간',
+                순서: (m && m.meta && m.meta.순서) || (i + 1),
+                기준고친때: (m && m.meta && m.meta.고친때) || null,
+                방모형: m
+            }))
+        };
+        if (o.common !== undefined) body.공통 = o.common;
+        const qKey = `${job || phone}:${body.공간.map(x => x.id || x.이름).join(',')}`;
+        if (!notionLedgerRelay() || navigator.onLine === false) {
+            enqueue({ key: qKey, at: Date.now(), body });
+            return { ok: false, queued: true, reason: 'offline' };
+        }
+        try {
+            const r = await sendSave(body);
+            if (r.ok || r.stale || r.reason === 'preview' || r.reason === 'bad') {
+                const rest = loadQueue().filter(x => x && x.key !== qKey);
+                saveQueue(rest);
+                emit();
+                return r;
+            }
+            enqueue({ key: qKey, at: Date.now(), body });
+            return { ok: false, queued: true, reason: r.reason || 'err' };
+        } catch (e) {
+            enqueue({ key: qKey, at: Date.now(), body });
+            return { ok: false, queued: true, reason: 'network' };
+        }
+    }
+    async function flush() {
+        if (flushing || !notionLedgerRelay() || navigator.onLine === false) { emit(); return; }
+        const q = loadQueue();
+        if (!q.length) { emit(); return; }
+        flushing = true;
+        const remain = [];
+        for (const item of q) {
+            try {
+                const r = await sendSave(item.body);
+                if (!r.ok && !r.stale && r.reason !== 'preview' && r.reason !== 'bad') remain.push(item);
+            } catch (e) {
+                remain.push(item);
+            }
+        }
+        saveQueue(remain);
+        flushing = false;
+        emit();
+    }
+    return { fetchRooms, saveRooms, flush, status, emit };
+})();
+window.redamRoomSync = redamRoomSync;
 
 // ---- 311번(AI 할 일 #124 · 메모함 #76): 시작 화면 '오늘 예정인 곳' (리담 서버 /app/today · /app/guest) ----
 // 목록 줄에는 시간 · 상담/실측 · 단지(없으면 동네)만 — 손님과 같이 보는 화면이라 성함 · 연락처는 고른 뒤 하나만 받음(메모리에만, 기기에 저장 안 함)
