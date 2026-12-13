@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261516';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261517';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // mat3d.js — 입체 방 통합 실내 재질 공장 (425번 · 문서 #1014 1단계)
 //  천(겉지·속지·롤·콤비·우드·알루) · 벽/천장 · 바닥 · 가구/가전 · 건축 부자재 5종을 종류별 한 곳에서 생성한다.
 //  천 재질은 MeshPhysicalMaterial 표준 sheen(원단 실측 MEASURED / f.optics 연동) + ΔE≈0 선형 밉맵 타일 + 418번 속지 광학 투과를 통합한다.
@@ -960,7 +960,7 @@
           'float fabMacroWave(vec3 wp) { return sin(wp.x * 7.3 + wp.y * 2.1) * cos(wp.y * 5.7 - wp.x * 3.1) * 0.5 + 0.5; }'
         ].join('\n');
 
-        var fs = fHead + (isSheer ? '\n#define REDAM_KEEP\nvec3 redamKeep = vec3(0.0);' : '') + '\nfloat rdmLa = 0.0;\n' + shader.fragmentShader;      /* 484번: rdmLa = 국소 눈 맞춤 기준 밝기(창가림 천 뒷빛 갈래만 채움, 0이면 지금 화면 곡선 그대로) */      // 밤 고침: 속지만 — 속지를 지나 보이는 창밖 빛(아래 redamKeep)을 밤 색 빠짐(light3d.js NITE_GLSL)에서 뺌
+        var fs = fHead + (isSheer ? '\n#define REDAM_KEEP\nvec3 redamKeep = vec3(0.0);' : '') + '\nfloat rdmLa = 0.0; float rdmK = 0.6; float rdmCeil = 0.0; float rdmPow = 1.0;\n' + shader.fragmentShader;      /* 484번: rdmLa = 국소 눈 맞춤 기준 밝기(창가림 천 뒷빛 갈래만 채움, 0이면 지금 화면 곡선 그대로) */      // 밤 고침: 속지만 — 속지를 지나 보이는 창밖 빛(아래 redamKeep)을 밤 색 빠짐(light3d.js NITE_GLSL)에서 뺌
         var mapPatch = ['#include <map_fragment>', 'if (uMacroBreak > 0.001) { diffuseColor.rgb *= (1.0 + (fabMacroWave(vFabWorldPos) - 0.5) * uMacroBreak); }', 'if (uFabT > 0.001) { float rI = clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02, 0.98), rS = rI * uReflK, kW = (rS + uFabT * uFabT * uWallRho / max(1.0 - rS * uWallRho, 0.05)) / rI; diffuseColor.rgb *= mix(kW, uReflK, fabWinMask(vFabLocalXY, uScatterEdge)); }'];      /* 천 고침: 창 앞(뒤가 어두운 창) 천 한 겹 = 한 겹 반사율 R(fabReflK) · 벽 앞 천 = 천을 지난 빛이 벽에서 되돌아와 다시 천을 지나는 몫까지(쿠벨카-뭉크 받침 식 R + T²ρ벽 ÷ (1 − Rρ벽) — 넥스 라이트 베이지 · 흰 벽 0.87이면 측색의 1.1배) */
         if (isSheer) {
           mapPatch.push(
@@ -1043,7 +1043,7 @@
             '  float fPas = mix(0.52, 1.12, pow(pNdv, 0.75)) * (0.65 + 0.35 * cavAO);',
             '  vec3 fTint = mix(vec3(1.0), diffuseColor.rgb / max(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), 0.08), 0.62);',
             '  vec3 nWf = inverseTransformDirection(pN, viewMatrix); float kB = max(dot(nWf, uClothSunW.xyz), 0.0) / max(uClothWin.w, 0.05), kS = clamp(0.5 + 0.5 * dot(nWf, uClothWin.xyz), 0.0, 1.0) * (0.65 + 0.35 * cavAO);',
-            '  rdmLa = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)) + dot(uClothLum, vec3(0.2126, 0.7152, 0.0722)) * uBacklit * (uClothSunW.w * wMask + (1.0 - uClothSunW.w) * fabWinSky(vFabLocalXY)) * hPas * (0.5 + 0.75 * abs(dot(normalize((viewMatrix * vec4(uClothWin.xyz, 0.0)).xyz), pV)));',      /* 484번: 국소 눈 맞춤 기준 = 앞에서 받은 빛(그대로) + 편 천 뒷빛(주름 면 각도 kB · kS · 결 두께 몫을 빼고, 보는 각도는 편 천(창 방향 면)으로 셈 — 기준 방 계산기의 천 밝기와 같은 기준, 창 테두리 · 밑단처럼 천천히 바뀌는 몫만 남김) */
+            '  rdmLa = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)) + dot(uClothLum, vec3(0.2126, 0.7152, 0.0722)) * uBacklit * (uClothSunW.w * wMask + (1.0 - uClothSunW.w) * fabWinSky(vFabLocalXY)) * hPas * (0.5 + 0.75 * abs(dot(normalize((viewMatrix * vec4(uClothWin.xyz, 0.0)).xyz), pV)));' + (hasFoldAO ? '' : ' rdmCeil = 0.90; rdmPow = 0.32;'),      /* 488번: 주름 없는 평평한 창가림(콤비 막힌·비치는 띠 · 롤)은 정면 밝기가 곡선 어깨 꼭대기(245+)에 쏠려 흰 포화 · 색 바램이 생기므로 문턱(0.90) 위에서 국소 노출 순응(0.32) 적용. 주름 겉지(hasFoldAO 있음)는 rdmCeil 0 그대로 */      /* 484번: 국소 눈 맞춤 기준 = 앞에서 받은 빛(그대로) + 편 천 뒷빛(주름 면 각도 kB · kS · 결 두께 몫을 빼고, 보는 각도는 편 천(창 방향 면)으로 셈 — 기준 방 계산기의 천 밝기와 같은 기준, 창 테두리 · 밑단처럼 천천히 바뀌는 몫만 남김) */
             '  outgoingLight += fTint / max(dot(fTint, vec3(0.2126, 0.7152, 0.0722)), 0.05) * uClothLum * uBacklit * (kB * uClothSunW.w * wMask + kS * (1.0 - uClothSunW.w) * fabWinSky(vFabLocalXY)) * hPas * wvThin * ((uFabLook.x + (1.0 - uFabLook.x) * pow(pNdv, uFabLook.y)) / (uFabLook.x + 2.0 * (1.0 - uFabLook.x) / (uFabLook.y + 2.0))) * (1.0 - 0.10 * uFabLook.w * rdmSlub(vFabLocalXY));',      /* 485번: 보는 각도 곡선을 원단별로 — v + (1 − v) cosθ^γ를 방에 뿜는 빛 총량이 같게 v + 2(1 − v) ÷ (γ + 2)로 나눔. 일반 겉지 v 0.4 · γ 1(= 483 (2 + 3cosθ) ÷ 4 그대로), 생활 암막 v 0.34 · γ 1.3(두꺼운 천 — 비스듬한 면이 더 어두움, 웹 제미나이 조사 짐작 값). 린넨 결: 굵은 실 마디는 덜 비침(±10%) */      /* 483번: 시선 두께 — 빛이 여러 번 흩어지며 지나는 두꺼운 천(겉지 · 생활 암막)에서 나오는 빛은 정면이 밝고 비스듬할수록 어두움(Eddington 근사: 밝기 ∝ 1 + 1.5 cosθ — 비스듬히 보면 천 속 더 얕은 층만 보임). 방에 뿜는 빛 총량이 같게 (2 + 3 cosθ) ÷ 4로 맞춤(정면 1.25 · 60° 0.875 · 옆 0.5) — 480의 '어느 쪽에서 봐도 같은 밝기'를 바꿈. 커튼 면광원 · 장부 천 밝기(빛 셈)는 그대로, 보이는 밝기만 — 주름 골 옆면이 마루보다 어두워 역광 커튼 주름이 살아남. 속지(얇은 천)는 따로 그대로 */      /* 천 고침: 천 면 휘도 = 원단 ②(uBacklit) × 천 뒤에 닿는 빛 ÷ π(uClothLum — 장부 cloth.lum) × 주름 면 각도 — 곧은 해(달 · 가로등) 몫 uClothSunW.w는 천 뒷면이 해를 보는 cos ÷ 평평한 천의 cos(kB — 해 반대로 돈 주름 면 · 골은 어둡게), 하늘 몫은 천 뒷면이 창 밖 반구를 보는 몫 (1 + cos) ÷ 2 × 주름 골 가림 cavAO(kS)와 창 가장자리 반그림자(fabWinSky). 보는 쪽 각도(fPas)는 걷음 — 천을 지나 퍼진 빛은 어느 쪽에서 봐도 같은 밝기(람베르트). 빛 색은 천 색 쪽(fTint, 밝기 1로 맞춤) — 전에는 천 반사 색 밝기 × 옛 배수 1.60 × 그림 값 bk */
             '}'
           );
@@ -1081,7 +1081,10 @@
             '  vec3 fabFront = outgoingLight * pleatDip;',
             '  float effA = clamp(diffuseColor.a * mix(1.0, mix(0.55, 1.22, wvH), uWeaveT), 0.05, 0.985);',
             '  outgoingLight = mix(bgVeiled, fabFront, effA) + fwdScatter * (0.35 + 0.65 * effA);',
-            '  redamKeep = bgVeiled * (1.0 - effA) + fwdScatter * (0.35 + 0.65 * effA);',      // 밤 고침: 속지 뒤 그림(창밖 · 창틀)이 비쳐 보이는 몫 + 창밖 빛이 천을 지나 앞으로 퍼진 몫(천 색 fabTint가 이미 곱해짐) — 방 불 끈 밤 색 빠짐에서 뺌(낮 · 방 불 켬은 안 씀)
+            '  redamKeep = bgVeiled * (1.0 - effA) + fwdScatter * (0.35 + 0.65 * effA);',      /* 488번: 아래 편 속지 기준 rdmLa는 창밖 풍경(bgVeiled · bg2)을 화소 그대로 넣어 풍경 대비가 바뀌지 않게 하고 주름 각도(flTrans · pleatDip)만 편 천 기준으로 치환. 1층 outgoingLight · redamKeep은 그대로 */
+            '  float shFlN = clamp(abs(dot(normalize((viewMatrix * vec4(uClothWin.xyz, 0.0)).xyz), sV)), 0.16, 1.0), shFlT = pow(shFlN, 0.85), shDip0 = mix(1.0, mix(0.68, 1.06, shFlT), litGate * (0.35 + 0.45 * blAmt));',
+            '  vec3 shFlat = mix(bgVeiled, fabFront / max(pleatDip, 0.1) * shDip0, effA) + fwdScatter / max(flTrans, 0.05) * shFlT * (0.35 + 0.65 * effA);',
+            '  rdmLa = dot(shFlat, vec3(0.2126, 0.7152, 0.0722)); rdmK = 0.42; rdmCeil = 1.10; rdmPow = 0.35;',
             '  diffuseColor.a = 1.0;',
             '} else if (dayStr > 0.02) {',
             '  float flTrans = pow(sNdv, 0.90) * (0.48 + 0.52 * sCav);',
@@ -1113,9 +1116,20 @@
           '#if defined( TONE_MAPPING )',
           'if (rdmLa > 1e-6) {',
           '  float rdmLp = max(dot(rdmIn, vec3(0.2126, 0.7152, 0.0722)), 1e-6), rdmR = clamp(rdmLp / rdmLa, 0.05, 20.0);',
-          '  vec3 rdmB = toneMapping(rdmIn / rdmR);',
-          '  float rdmTm = max(dot(rdmB, vec3(0.2126, 0.7152, 0.0722)), 1e-4), rdmA = max(0.90, rdmTm), rdmO = rdmR <= 1.0 ? rdmTm * pow(rdmR, 0.6) : rdmTm + (rdmA - rdmTm) * (1.0 - exp(-rdmTm * (rdmR - 1.0) / max(rdmA - rdmTm, 1e-4)));',
-          '  if (rdmTm > 0.62) gl_FragColor.rgb = rdmB * (rdmO / rdmTm);',
+          '  if (rdmCeil <= 0.0) {',
+          '    vec3 rdmB = toneMapping(rdmIn / rdmR);',
+          '    float rdmTm = max(dot(rdmB, vec3(0.2126, 0.7152, 0.0722)), 1e-4), rdmA = max(0.90, rdmTm), rdmO = rdmR <= 1.0 ? rdmTm * pow(rdmR, 0.6) : rdmTm + (rdmA - rdmTm) * (1.0 - exp(-rdmTm * (rdmR - 1.0) / max(rdmA - rdmTm, 1e-4)));',
+          '    if (rdmTm > 0.62) gl_FragColor.rgb = rdmB * (rdmO / rdmTm);',
+          '  } else {',
+          '    float rdmE = rdmLa * toneMappingExposure, rdmW = smoothstep(rdmCeil * 0.85, rdmCeil * 1.15, rdmE);',
+          '    if (rdmW > 0.0) {',
+          '      float rdmG = rdmE > rdmCeil ? pow(rdmCeil / rdmE, 1.0 - rdmPow) : 1.0;',
+          '      vec3 rdmB = toneMapping((rdmIn / rdmR) * rdmG);',
+          '      float rdmTm = max(dot(rdmB, vec3(0.2126, 0.7152, 0.0722)), 1e-4), rdmOrig = max(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 1e-4), rdmA = max(0.90, rdmTm);',
+          '      float rdmO = rdmR <= 1.0 ? min(rdmOrig, rdmTm * pow(rdmR, rdmK)) : min(rdmOrig, rdmTm + (rdmA - rdmTm) * (1.0 - exp(-rdmTm * (rdmR - 1.0) / max(rdmA - rdmTm, 1e-4))));',
+          '      gl_FragColor.rgb = mix(gl_FragColor.rgb, rdmB * (rdmO / rdmTm), rdmW);',
+          '    }',
+          '  }',
           '}',
           '#endif'
         ].join('\n'));      /* 484번: 국소 눈 맞춤(2층) — 사람 눈이 밝은 창가림을 볼 때 그 천 밝기에 맞추듯, 창가림 화소만: 바탕(편 천 밝기 rdmLa, 색은 그 화소 색 그대로)은 지금 화면 곡선으로 옮겨(rdmTm — 창 앞 · 벽 앞 · 가장자리 같은 바탕 밝기 차이는 지금 그대로), 결(rdmR = 화소 ÷ 바탕)은 평균보다 어두운 골은 실제 비를 지각 밝기 쪽으로 누그러뜨려(rdmTm × rdmR^0.6 — 지금은 곡선이 골까지 눌러 화면에서 5% 차이, 비 그대로면 골이 회색 줄처럼 짙음), 평균보다 밝은 마루는 rdmA(화면 0.90 = 244, 바탕이 그보다 밝으면 바탕) 쪽으로 부드럽게 멈춤(기울기 1에서 시작하는 지수 곡선 — 255로 붙지 않음). 바탕이 곡선이 아직 안 누르는 밝기(0.62 = 화면 약 207 아래 — 밤 · 그늘 진 천)면 지금 곡선 그대로(밤 색 빠짐 포함). 평평한 천(롤 · 콤비 막힌 띠)은 결이 1 안팎이라 지금과 같음. 화면 흐림 패스 없음(재질 경계에서 끊겨 후광 없음) · 벽 · 바닥 · 가구 · 속지 · 날개 화소는 rdmLa 0이라 그대로. 원래 화면 곡선 줄(#include <tonemapping_fragment>)은 그대로 두고 앞뒤에만 붙임 — light3d.js가 같은 줄 앞뒤에 밤 색 빠짐을 붙이므로(바꿔치면 커튼에서 밤 색 빠짐이 빠짐) */
