@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261515';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light-core.js']='20261516';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light-core.js — 빛 핵심 (문서 #1021 코드 정리 2단계 · 문서 #1030 · AI 할 일 #274)
 //  빛 색(색온도 → 색)과 밝기 맞춤(노출), 창으로 든 빛의 양(빛 장부 — 빛 장부 A · 결정 #747 ①)을 이 한 곳에서만 정합니다.
 //  입체 방(light3d.js)과 최종 제안 '밤에는' 그림(ticket.js)은 공식을 따로 갖지 않고 window.RedamLight를 부릅니다(새 공식 금지 — 문서 #1021 '다시 누더기가 안 되게').
@@ -40,7 +40,7 @@
     lampHemi: 2.0, coveHemi: 0.6,                       // 천장등 · 간접등이 방 전체에 퍼뜨리는 빛
     ceilDir: 0.3, coveGlow: 1.22,                       // 천장등 곧은 빛(약하게 — 바닥만 밝아지지 않게) · 간접등 띠 빛
     lampGround: 0.75,                                   // 조명이 벽 · 바닥에서 되비쳐 아래에서 올라오는 빛(조명 색 × 이만큼)
-    dayK: 1.9 * Math.pow(0.70, EYE_A - 0.5), aS: EYE_A, sunW: 1, aW: 0,      // 햇빛에 맞춘 눈 — 빛 장부 G2: 지수는 위 EYE_A 한 곳. dayK는 해가 안 드는 맑은 북향 방(눈이 세는 빛 0.70 — G1 기준)의 눈이 지수와 상관없이 전과 같게(1.9 × 0.70^(지수 − 0.5)). sunW 0.3 → 1: 눈 칸 sunEye가 이제 방에 퍼진 햇빛 전부(아래 bounceAll)라 하늘빛과 같은 무게로 셈(밤 눈은 NITE.eye.sunW 0.3 그대로)
+    dayK: 1.9 * Math.pow(0.70, EYE_A - 0.5), aS: EYE_A, aN: 0.45, sunW: 1, aW: 0,      /* 487번: aN = 해 안 드는 방(흰 벽 상한이 안 걸림)에서 커튼을 쳐 어두워진 만큼 눈이 더 열리는 지수(부분 순응, 사장님 12-13 0.45 확정) — 해 드는 방은 aS 그대로 */      // 햇빛에 맞춘 눈 — 빛 장부 G2: 지수는 위 EYE_A 한 곳. dayK는 해가 안 드는 맑은 북향 방(눈이 세는 빛 0.70 — G1 기준)의 눈이 지수와 상관없이 전과 같게(1.9 × 0.70^(지수 − 0.5)). sunW 0.3 → 1: 눈 칸 sunEye가 이제 방에 퍼진 햇빛 전부(아래 bounceAll)라 하늘빛과 같은 무게로 셈(밤 눈은 NITE.eye.sunW 0.3 그대로)
     lampK: 1.25, aL: 0.3, coveShare: 0, mixP: 1.4,      // 조명에 맞춘 눈 · 둘이 더해질 때 — 간접등은 눈이 안 맞추고 그대로 더해짐(12-09 사장님, 커튼박스 위가 날아가도 실제와 같음)
     lo: 0.2, hi: 6, white: 0.76,      /* 빛 장부 G2 + 눈 고침(해 드는 방): white = 흰 벽(기준 반사율 NITE.eye.rho 0.83)이 화면 곡선 앞에서 넘지 않을 값 — three.js Neutral 곡선이 밝은 쪽을 누르기 시작하는 0.76(StartCompression 0.8 − 0.04). 해를 실제 크기(G2)로 키우면 해 드는 방의 흰 벽 · 천장이 곡선 어깨(1.4~1.6)에 올라 모두 같은 흰색으로 날아갔음 — 가장 밝은 흰 면은 흰색으로 보이고 그보다 밝은 것(햇빛 자국 · 해 받은 천 · 창)만 빛나 보이게(Gilchrist 1999 가장 밝은 면 = 흰색 · Reinhard 2002 흰 점). 북향 · 흐림 · 해 안 드는 방은 이 상한에 안 닿아 그대로. lo 0.8 → 0.2: 해 드는 방의 눈은 이 상한이 정하고(12월 남향 13:30 맑음 약 0.40 · 속지 친 방 약 0.29), lo는 안전 바닥만. 밤 · 방 불 켠 눈(1 안팎)은 닿지 않음 */
     skyTint: '#f5f8fd', skyMix: 0.72, skyMixCloudy: 0.78      // 434번: 낮 자연광 그대로(살구·노란기 제거 — 맑은 낮 하늘 확산광, 필요 시 실내등 켜기)
@@ -73,7 +73,7 @@
       var wr = st.winRatio > 0 ? st.winRatio : 0.33;
       eDay = S.dayK * Math.pow(day, -S.aS) * Math.pow(wr / 0.4, -S.aW);
       if (S.white > 0) eDay = Math.min(eDay, S.white * Math.PI / (NITE.eye.rho * MAPP * day));
-      if (S.white > 0 && st.dayOpen > day) { var dO = st.dayOpen, eO = Math.min(S.dayK * Math.pow(dO, -S.aS) * Math.pow(wr / 0.4, -S.aW), S.white * Math.PI / (NITE.eye.rho * MAPP * dO)); eDay = Math.min(eDay, eO * Math.pow(dO / day, S.aS)); }      /* 482번: 부분 순응 — 눈은 커튼을 다 걷은 방(dayOpen)에 맞춘 눈 eO에서, 커튼을 쳐 어두워진 만큼 지수 aS(0.6 — 사장님 판정 G2)만큼만 더 열림(440번 '커튼을 쳐도 다시 열리지 않음'의 뜻). 흰 벽 상한은 다 걷은 방에만 걸려, 전에는 해 드는 방에서 커튼을 쳐도 눈이 방 밝기를 끝까지 되살려 다 걷음 · 속지 · 겉지가 화면에서 같아 보였음. 다 걷은 방 · 해 안 드는 방(상한 안 걸림)은 그대로 */      /* 눈 고침: 흰 벽 화면 상한 — 흰 벽 화소 = 반사율 × 방 평균 퍼진 빛(눈이 세는 빛 × MAPP) ÷ π(G2 단위 맞춤과 같은 셈). 눈이 세는 빛이 기준(0.70)의 약 1.1배를 넘는 해 드는 방에서만 닿음 */
+      if (S.white > 0 && st.dayOpen > day) { var dO = st.dayOpen, eF = S.dayK * Math.pow(dO, -S.aS) * Math.pow(wr / 0.4, -S.aW), eW = S.white * Math.PI / (NITE.eye.rho * MAPP * dO), eO = Math.min(eF, eW), wq = cl((eF / eW - 0.8) / 0.45, 0, 1); wq = wq * wq * (3 - 2 * wq); eDay = Math.min(eDay, eO * Math.pow(dO / day, S.aN + (S.aS - S.aN) * wq)); }      /* 487번: 해 안 드는 방(북향 · 흐린 날 — 흰 벽 상한 eW가 안 걸려 eO = eF)은 전엔 같은 지수 aS라 커튼을 치면 눈이 끝까지 열려(북향 겉지 노출 2.27 → 5.61) 커튼이 해 드는 남향만큼 밝았음 → 지수 aN만큼만 더 열림. 상한이 걸리는 정도(eF ÷ eW 0.8 ~ 1.25)로 aN ↔ aS를 부드럽게 이음(해 드는 방 · 다 걷은 방 · 밤은 그대로) */      /* 482번: 부분 순응 — 눈은 커튼을 다 걷은 방(dayOpen)에 맞춘 눈 eO에서, 커튼을 쳐 어두워진 만큼 지수 aS(0.6 — 사장님 판정 G2)만큼만 더 열림(440번 '커튼을 쳐도 다시 열리지 않음'의 뜻). 흰 벽 상한은 다 걷은 방에만 걸려, 전에는 해 드는 방에서 커튼을 쳐도 눈이 방 밝기를 끝까지 되살려 다 걷음 · 속지 · 겉지가 화면에서 같아 보였음. 다 걷은 방 · 해 안 드는 방(상한 안 걸림)은 그대로 */      /* 눈 고침: 흰 벽 화면 상한 — 흰 벽 화소 = 반사율 × 방 평균 퍼진 빛(눈이 세는 빛 × MAPP) ÷ π(G2 단위 맞춤과 같은 셈). 눈이 세는 빛이 기준(0.70)의 약 1.1배를 넘는 해 드는 방에서만 닿음 */
     }
     var lamp = br * S.lampMul * ((st.onv || 0) + S.coveShare * (st.covev || 0));
     if (lamp > 0.02) eLamp = S.lampK * Math.pow(lamp, -S.aL);
