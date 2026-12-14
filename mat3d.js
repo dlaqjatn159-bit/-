@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261525';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261526';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // mat3d.js — 입체 방 통합 실내 재질 공장 (425번 · 문서 #1014 1단계)
 //  천(겉지·속지·롤·콤비·우드·알루) · 벽/천장 · 바닥 · 가구/가전 · 건축 부자재 5종을 종류별 한 곳에서 생성한다.
 //  천 재질은 MeshPhysicalMaterial 표준 sheen(원단 실측 MEASURED / f.optics 연동) + ΔE≈0 선형 밉맵 타일 + 418번 속지 광학 투과를 통합한다.
@@ -1118,8 +1118,10 @@
           '  float rdmLp = max(dot(rdmIn, vec3(0.2126, 0.7152, 0.0722)), 1e-6), rdmR = clamp(rdmLp / rdmLa, 0.05, 20.0);',
           '  if (rdmCeil <= 0.0) {',
           '    vec3 rdmB = toneMapping(rdmIn / rdmR);',
-          '    float rdmTm = max(dot(rdmB, vec3(0.2126, 0.7152, 0.0722)), 1e-4), rdmA = max(0.90, rdmTm), rdmO = rdmR <= 1.0 ? rdmTm * pow(rdmR, 0.6) : rdmTm + (rdmA - rdmTm) * (1.0 - exp(-rdmTm * (rdmR - 1.0) / max(rdmA - rdmTm, 1e-4)));',
-          '    if (rdmTm > 0.62) gl_FragColor.rgb = rdmB * (rdmO / rdmTm);',
+          '    float rdmTm = max(dot(rdmB, vec3(0.2126, 0.7152, 0.0722)), 1e-4), rdmOrig = max(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 1e-4), rdmA = max(0.90, rdmTm);',
+          '    float rdmO = rdmR <= 1.0 ? min(rdmOrig, rdmTm * pow(rdmR, 0.6)) : min(rdmOrig, rdmTm + (rdmA - rdmTm) * (1.0 - exp(-rdmTm * (rdmR - 1.0) / max(rdmA - rdmTm, 1e-4))));',
+          '    float rdmW = smoothstep(0.58, 0.78, rdmTm);',
+          '    if (rdmW > 0.0) gl_FragColor.rgb = mix(gl_FragColor.rgb, rdmB * (rdmO / rdmTm), rdmW);',
           '  } else {',
           '    float rdmE = rdmLa * toneMappingExposure, rdmW = smoothstep(rdmCeil * 0.85, rdmCeil * 1.15, rdmE);',
           '    if (rdmW > 0.0) {',
