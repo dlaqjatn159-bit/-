@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['radiosity-a.js']='20261537';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['radiosity-a.js']='20261538';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // radiosity-a.js — 505번(4층): 방 크기·창문·벽/바닥 색 변화에 0.01~0.02초 만에 즉석 반응하는 2차 반사광(라디오시티) 굽기 엔진
 //  - 6면(창벽·오른벽·앞벽·왼벽·바닥·천장)을 G×G 패치로 나누어 형상계수를 계산하고,
 //    3가지 기저(창문 퍼짐 · 햇빛 바닥 튕김 · 천장등 튕김)를 3×2 아틀라스 텍스처로 1회 구운 뒤,

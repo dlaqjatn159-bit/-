@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261537';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261538';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -176,6 +176,7 @@
       'vec3 redamArE(vec3 v1, vec3 v2) { float x = dot(v1, v2), y = abs(x), a = 0.8543985 + (0.4965155 + 0.0145206 * y) * y, b = 3.4175940 + (4.1616724 + y) * y, v = a / b; float t = x > 0.0 ? v : 0.5 * inversesqrt(max(1.0 - x * x, 1e-7)) - v; return cross(v1, v2) * t; }',
       'void redamArPush(vec3 p, inout vec3 uF, inout vec3 uP, inout vec3 F, inout int cnt) { vec3 u = normalize(p); if (cnt == 0) { uF = u; } else { F += redamArE(uP, u); } uP = u; cnt++; }',
       'void redamArEdge(vec3 a, vec3 b, float da, float db, inout vec3 uF, inout vec3 uP, inout vec3 F, inout int cnt) { if (da > 0.0) redamArPush(a, uF, uP, F, cnt); if ((da > 0.0) != (db > 0.0)) redamArPush(a + (b - a) * (da / (da - db)), uF, uP, F, cnt); }',
+      'float redamArUp(vec3 c0, vec3 ea, vec3 eb, vec3 en) { if (en.y * en.y >= 0.25 * dot(en, en)) return 1.0; float tH = clamp(dot(-c0, ea) / max(dot(ea, ea), 1e-4), 0.0, 1.0); vec3 dRef = -c0 - ea * tH - eb * 0.5; if (dRef.y <= 0.0) return 1.0; float c2 = (dRef.x * dRef.x + dRef.z * dRef.z) / max(dot(dRef, dRef), 1e-6); return c2; }', /* 509번(1층): 커튼 면광원 상향 방사 각도 감쇠(하향 입사광 투과 지향성 · 커튼박스/상단 주름 가림 — 바닥 자국·바닥·눈높이 벽은 1.0 그대로) */
       'vec3 redamArea(vec3 P, vec3 N) {', '  vec3 s = vec3(0.0);', '  for (int j = 0; j < 4; j++) {', '    if (float(j) >= uRedamArN) break;',
       '    vec3 c0 = uRedamArP[j] - P;', '    if (dot(uRedamArE[j], c0) >= 0.0) continue;',
       '    vec3 ea = uRedamArA[j], eb = uRedamArB[j];', '    vec3 v0 = c0, v1 = c0 + ea, v2 = v1 + eb, v3 = c0 + eb;',
@@ -183,20 +184,21 @@
       '    if (d0 > 0.0 && d1 > 0.0 && d2 > 0.0 && d3 > 0.0) {',
       '      vec3 u0 = normalize(v0), u1 = normalize(v1), u2 = normalize(v2), u3 = normalize(v3);',
       '      vec3 F = redamArE(u0, u1) + redamArE(u1, u2) + redamArE(u2, u3) + redamArE(u3, u0);',
-      '      s += uRedamArL[j] * abs(dot(F, N));',
+      '      s += uRedamArL[j] * (abs(dot(F, N)) * redamArUp(c0, ea, eb, uRedamArE[j]));',
       '    } else if (d0 > 0.0 || d1 > 0.0 || d2 > 0.0 || d3 > 0.0) {',
       '      vec3 uF = vec3(0.0), uP = vec3(0.0), F = vec3(0.0); int cnt = 0;',
       '      redamArEdge(v0, v1, d0, d1, uF, uP, F, cnt); redamArEdge(v1, v2, d1, d2, uF, uP, F, cnt);',
       '      redamArEdge(v2, v3, d2, d3, uF, uP, F, cnt); redamArEdge(v3, v0, d3, d0, uF, uP, F, cnt);',
-      '      if (cnt >= 3) { F += redamArE(uP, uF); s += uRedamArL[j] * abs(dot(F, N)); }',
+      '      if (cnt >= 3) { F += redamArE(uP, uF); s += uRedamArL[j] * (abs(dot(F, N)) * redamArUp(c0, ea, eb, uRedamArE[j])); }',
       '    }', '  }', '  return s;', '}', ''].join('\n') : ['uniform float uRedamArN;', 'uniform vec3 uRedamArP[4];', 'uniform vec3 uRedamArA[4];', 'uniform vec3 uRedamArB[4];', 'uniform vec3 uRedamArL[4];',
       'vec3 redamArE(vec3 v1, vec3 v2) { float x = dot(v1, v2), y = abs(x), a = 0.8543985 + (0.4965155 + 0.0145206 * y) * y, b = 3.4175940 + (4.1616724 + y) * y, v = a / b; float t = x > 0.0 ? v : 0.5 * inversesqrt(max(1.0 - x * x, 1e-7)) - v; return cross(v1, v2) * t; }',
+      'float redamArUp(vec3 c0, vec3 ea, vec3 eb, vec3 en) { if (en.y * en.y >= 0.25 * dot(en, en)) return 1.0; float tH = clamp(dot(-c0, ea) / max(dot(ea, ea), 1e-4), 0.0, 1.0); vec3 dRef = -c0 - ea * tH - eb * 0.5; if (dRef.y <= 0.0) return 1.0; float c2 = (dRef.x * dRef.x + dRef.z * dRef.z) / max(dot(dRef, dRef), 1e-6); return c2; }',
       'vec3 redamArea(vec3 P, vec3 N) {', '  vec3 s = vec3(0.0);', '  for (int j = 0; j < 4; j++) {', '    if (float(j) >= uRedamArN) break;',
-      '    vec3 c0 = uRedamArP[j] - P, ea = uRedamArA[j], eb = uRedamArB[j];', '    if (dot(cross(ea, eb), -c0) <= 0.0) continue;',
+      '    vec3 c0 = uRedamArP[j] - P, ea = uRedamArA[j], eb = uRedamArB[j], en = cross(ea, eb);', '    if (dot(en, -c0) <= 0.0) continue;',
       '    vec3 V[4]; V[0] = c0; V[1] = c0 + ea; V[2] = c0 + ea + eb; V[3] = c0 + eb;', '    vec3 q[5]; int n = 0;',
       '    for (int i = 0; i < 4; i++) { vec3 a = V[i], b = V[(i + 1) % 4]; float da = dot(a, N), db = dot(b, N); if (da > 0.0) { q[n] = a; n++; } if ((da > 0.0) != (db > 0.0)) { q[n] = a + (b - a) * (da / (da - db)); n++; } }',
       '    if (n < 3) continue;', '    vec3 F = vec3(0.0);', '    for (int k = 0; k < 5; k++) { if (k >= n) break; F += redamArE(normalize(q[k]), normalize(q[(k + 1) % n])); }',
-      '    s += uRedamArL[j] * abs(dot(F, N));', '  }', '  return s;', '}', ''].join('\n');
+      '    s += uRedamArL[j] * (abs(dot(F, N)) * redamArUp(c0, ea, eb, en));', '  }', '  return s;', '}', ''].join('\n');
     var AR_MAIN = 'if (uRedamArN > 0.5) reflectedLight.indirectDiffuse += redamArea(vRedamWP, normalize(inverseTransformDirection(normal, viewMatrix))) * material.diffuseColor;\n';
     function setAreas(p, LB, gN) {      // 빛 장부 9b-2: 장부가 고른 면광원을 재질 고리에 — 바닥 자국 = 햇빛 색 × 바닥 색(밝기 1로 맞춤 — 크기는 장부 반사율), 천 면 = 햇빛 색. 밤에 눈이 더 맞춘 몫(gN)도 다른 빛처럼 곱함
       var A = LB && LB.room.areaOn ? LB.room.areas : null, G = p.areaGeo, n = A && G && G.list ? Math.min(4, A.length) : 0, fC = new THREE.Color(p.floorHex || '#C4A47C'), fY = Math.max(1e-4, 0.2126 * fC.r + 0.7152 * fC.g + 0.0722 * fC.b), sc = sunLight.color, k = gN > 1 ? gN : 1;
