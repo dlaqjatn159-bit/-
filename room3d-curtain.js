@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261531';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261532';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-curtain.js — 입체 방 커튼과 블라인드 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 커튼과 블라인드 함수 87개(겉커튼 주름 · 속커튼 비침 · 블라인드 살 · 콤비 · 레일 · 열고 닫기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -106,9 +106,13 @@
     var L = clamp(len, 0.28, 1.35);
     return R3E.mergeBoxesGeo([[0.0024, L, 0.0024, -0.005, -L / 2, 0], [0.0024, L, 0.0024, 0.005, -L / 2, 0], [0.013, 0.044, 0.013, 0, -L - 0.018, 0]]);
   }
-  function clothN(g) {      // 381번: 379번과 같은 값(삼각형 넓이만큼 더한 면 방향)을 숫자 배열로 바로 셈 — 여닫을 때마다 셈하므로 가볍게
-    if (!g || !g.index || !g.attributes.position || g.attributes.normal) return g;
-    var p = g.attributes.position.array, ix = g.index.array, n = new Float32Array(p.length), i, a, b, c, ux, uy, uz, vx, vy, vz, nx, ny, nz, l;
+  function clothN(g, force) {      // 381·503번(4층): 기존 normal 버퍼가 있으면 제자리 갱신(VBO 재할당 0)
+    if (!g || !g.index || !g.attributes.position) return g;
+    var exist = g.attributes.normal;
+    if (exist && !force) return g;
+    var p = g.attributes.position.array, ix = g.index.array, reuse = !!(exist && exist.array && exist.array.length === p.length);
+    var n = reuse ? exist.array : new Float32Array(p.length), i, a, b, c, ux, uy, uz, vx, vy, vz, nx, ny, nz, l;
+    if (reuse) n.fill(0);
     for (i = 0; i < ix.length; i += 3) {
       a = ix[i] * 3; b = ix[i + 1] * 3; c = ix[i + 2] * 3;
       ux = p[b] - p[a]; uy = p[b + 1] - p[a + 1]; uz = p[b + 2] - p[a + 2]; vx = p[c] - p[a]; vy = p[c + 1] - p[a + 1]; vz = p[c + 2] - p[a + 2];
@@ -116,7 +120,9 @@
       n[a] += nx; n[a + 1] += ny; n[a + 2] += nz; n[b] += nx; n[b + 1] += ny; n[b + 2] += nz; n[c] += nx; n[c + 1] += ny; n[c + 2] += nz;
     }
     for (i = 0; i < n.length; i += 3) { l = Math.sqrt(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; }
-    g.setAttribute('normal', new R3E.THREE.BufferAttribute(n, 3)); return g;
+    if (reuse) exist.needsUpdate = true;
+    else g.setAttribute('normal', new R3E.THREE.BufferAttribute(n, 3));
+    return g;
   }      // 379번: 커튼 천(겉지 · 속지)에 매끈한 면 방향 — 밤 천장 등빛에 주름 조각마다 가는 줄이 생기지 않게
   function mkDrape() {
     var d = { p: new Paint(false), pbrSig: '' };
@@ -286,7 +292,18 @@
     im.onerror = function () { R3E.BAKE.ask = Date.now() + 30000; };
     im.src = R3E.BAKE.url;
   }
-  function procCurtain(w, h, n, mode, dir, hem, isSheer, k0, runs) {
+  var _procBuf = { kCap: 0, vCap: 0, lamQ: null, rQ: null, abQ: null, bQ: null, uTopQ: null, uPinQ: null, xArr: null, zArr: null, aoArr: null };      // 503번(4층): 커튼 끌기 임시 배열 재사용 풀
+  function _ensureProcBuf(kLen, vLen) {
+    if (_procBuf.kCap < kLen) {
+      _procBuf.kCap = kLen;
+      _procBuf.lamQ = new Float64Array(kLen); _procBuf.rQ = new Float64Array(kLen); _procBuf.abQ = new Float64Array(kLen);
+      _procBuf.bQ = new Float64Array(kLen); _procBuf.uTopQ = new Float64Array(kLen); _procBuf.uPinQ = new Float64Array(kLen);
+      _procBuf.xArr = new Float64Array(kLen); _procBuf.zArr = new Float64Array(kLen);
+    }
+    if (_procBuf.vCap < vLen) { _procBuf.vCap = vLen; _procBuf.aoArr = new Float32Array(vLen); }
+    return _procBuf;
+  }
+  function procCurtain(w, h, n, mode, dir, hem, isSheer, k0, runs, reuseGeo, skipEdge) {      // 382·388·503번(4층): 계산 입체 커튼 + 버퍼 제자리 재사용
     var m = mode === 'nabi' ? 'nabi' : 'wave', isNabi = m === 'nabi';
     var mem = memNow(isSheer ? 's' : 'd'), lead = leadAmt(isSheer ? 's' : 'd');
     var cloth = isSheer ? shCloth() : (R3E.LAYER.drape && R3E.LAYER.drape.blackout === 'full' ? 'black' : 'linen');
@@ -305,7 +322,7 @@
     if (ds[ds.length - 1] < h - 1e-4) ds.push(h);
     var hr = -1;
     if (hem && h > hem + 0.25) { var dh = h - hem; for (hr = 0; hr < ds.length && ds[hr] < dh; hr++); ds.splice(hr, 0, dh, dh); }
-    var last = ds.length - 1, P = isNabi ? 24 : 18, K = n * P;
+    var last = ds.length - 1, P = isNabi ? 24 : 18, K = n * P, vCount = (last + 1) * (K + 1);
 
     // 형상기억 빼기: 아래로 갈수록 깊이가 풀리고 주름 뭉침 · 퍼짐이 자연스럽게 생김
     var relMap = { black: 0.50, linen: 0.38, thick: 0.34, chiffon: 0.28 };
@@ -321,8 +338,9 @@
       uTab[qi] = isNabi ? 0.5 * (0.42 * s + 0.58 * s * s * s) : 0.5 * s;
     }
 
-    // 388번(결정 #630): 각 열(q)의 국소 주름 폭 · 깊이 · 둥글기 미리 셈(주름 경계에서 매끄럽게 이어짐)
-    var lamQ = new Float64Array(K + 1), rQ = new Float64Array(K + 1), abQ = new Float64Array(K + 1), bQ = new Float64Array(K + 1), uTopQ = new Float64Array(K + 1), uPinQ = new Float64Array(K + 1);
+    // 388·503번: 각 열(q)의 국소 주름 폭 · 깊이 · 둥글기 미리 셈(재사용 풀 사용)
+    var sb = _ensureProcBuf(K + 1, vCount);
+    var lamQ = sb.lamQ, rQ = sb.rQ, abQ = sb.abQ, bQ = sb.bQ, uTopQ = sb.uTopQ, uPinQ = sb.uPinQ;
     for (var q0 = 0; q0 <= K; q0++) {
       var kk0 = Math.min(n - 1, Math.floor(q0 / P)), u0 = uTab[q0 - kk0 * P], lC = lamArr[kk0], lE = u0 < 0 ? lamNode[kk0] : lamNode[kk0 + 1], tt0 = Math.abs(u0) * 2;
       var lq = lC + (lE - lC) * (tt0 * tt0 * (3 - 2 * tt0)), rq = clamp(lq / L, 0.08, 0.92);
@@ -331,10 +349,13 @@
       uTopQ[q0] = Math.min(0.0135, lq * 0.155) / Math.max(1e-4, lq); uPinQ[q0] = Math.min(0.0038, lq * 0.048) / Math.max(1e-4, lq);
     }
 
-    var pos = new Float32Array((last + 1) * (K + 1) * 3);
-    var uv = new Float32Array((last + 1) * (K + 1) * 2);
-    var col = new Float32Array((last + 1) * (K + 1) * (isSheer ? 4 : 3));
-    var idx = [];
+    var curSig = last + '|' + K + '|' + (dir >= 0 ? 1 : -1) + '|' + (isSheer ? 1 : 0);
+    var colStride = isSheer ? 4 : 3;
+    var canReuse = !!(reuseGeo && reuseGeo.userData && reuseGeo.userData._curSig === curSig && reuseGeo.attributes && reuseGeo.attributes.position && reuseGeo.attributes.position.count === vCount && reuseGeo.attributes.uv && reuseGeo.attributes.aFoldAO && reuseGeo.attributes.color && reuseGeo.index);
+    var pos = canReuse ? reuseGeo.attributes.position.array : new Float32Array(vCount * 3);
+    var uv = canReuse ? reuseGeo.attributes.uv.array : new Float32Array(vCount * 2);
+    var col = canReuse ? reuseGeo.attributes.color.array : new Float32Array(vCount * colStride);
+    var foldAO = canReuse ? reuseGeo.attributes.aFoldAO.array : new Float32Array(vCount);
 
     for (var ri = 0; ri <= last; ri++) {
       var d = ds[ri], y = h / 2 - d;
@@ -346,6 +367,7 @@
       var rowMul = (1 - relAmt * wd) * (!mem && !isNabi ? (0.68 + 0.18 * (1 - wd)) : 1);
 
       var rowOff = ri * (K + 1);
+      var pleatRefM = Math.max(lamMax, isNabi ? 0.24 : 0.20), uvY = (y + h / 2) / 0.10;
       for (var q = 0; q <= K; q++) {
         var kk = Math.min(n - 1, Math.floor(q / P));
         var u = uTab[q - kk * P], theta = 2 * Math.PI * u, uGlobal = kk + 0.5 + u;
@@ -364,22 +386,22 @@
         if (isNabi && tTrans < 0.999) {
           var uW = uPinQ[q] + (uTopQ[q] - uPinQ[q]) * tTopPow, sig = Math.max(0.016, uW * 0.70);
           var zTip = ab * 0.94, flatDepth = ab * (0.14 + 0.64 * clamp(1 - rq2, 0, 1)), pinchPull = (0.45 + 0.35 * (1 - tTop)) * (1 - 0.45 * clamp(1 - rq2, 0, 1));
-          var lw = Math.exp(-Math.pow((u + uW) / sig, 2)), rw = Math.exp(-Math.pow((u - uW) / sig, 2));
-          var twoWings = Math.max(0, Math.min(1, lw + rw) - 0.35 * Math.exp(-Math.pow(u / Math.max(0.008, uW * 0.42), 2)) * (0.45 + 0.55 * tTop));
-          var fanW = Math.max(0.032, uPinQ[q] * 1.45 + (0.20 - uPinQ[q] * 1.45) * tTransPow);
-          var singleRidge = Math.exp(-Math.pow(u / fanW, 2));
+          var e1 = (u + uW) / sig, e2 = (u - uW) / sig, e3 = u / Math.max(0.008, uW * 0.42);
+          var lw = Math.exp(-(e1 * e1)), rw = Math.exp(-(e2 * e2));
+          var twoWings = Math.max(0, Math.min(1, lw + rw) - 0.35 * Math.exp(-(e3 * e3)) * (0.45 + 0.55 * tTop));
+          var fanW = Math.max(0.032, uPinQ[q] * 1.45 + (0.20 - uPinQ[q] * 1.45) * tTransPow), e4 = u / fanW, e5 = u * 4.0;
+          var singleRidge = Math.exp(-(e4 * e4));
           var wingProfile = singleRidge + (twoWings - singleRidge) * cleftFade;
           var flatZ = -flatDepth * (0.30 + 0.70 * 0.5 * (1 - Math.cos(theta)));
           var zHead = flatZ + (zTip - flatZ) * wingProfile;
-          var xHead = xPleat - lK * pinchPull * 0.095 * Math.sin(2 * Math.PI * u) * Math.exp(-Math.pow(u / 0.25, 2));
+          var xHead = xPleat - lK * pinchPull * 0.095 * Math.sin(2 * Math.PI * u) * Math.exp(-(e5 * e5));
           xLoc = xHead + (xw - xHead) * tTrans; zLoc = zHead + (zw - zHead) * tTrans;
         }
         var xShift = 0.28 * lq2 * nSh * irrW;
         var x = dir * (xLoc + xShift);
         var vi = rowOff + q;
         pos[vi * 3] = x; pos[vi * 3 + 1] = y; pos[vi * 3 + 2] = zLoc;
-        var pleatRefM = Math.max(lamMax, isNabi ? 0.24 : 0.20);
-        uv[vi * 2] = (uGlobal * pleatRefM) / 0.10; uv[vi * 2 + 1] = (y + h / 2) / 0.10;      /* 403번: 여닫아도 안 늘어나는 10cm 물리 타일 UV */
+        uv[vi * 2] = (uGlobal * pleatRefM) / 0.10; uv[vi * 2 + 1] = uvY;      /* 403번: 여닫아도 안 늘어나는 10cm 물리 타일 UV */
       }
 
       // 가로가 뒤로 되돌아가지 않게 펴서 주름 마루 칼날 · 흰 점을 막음 (388번: 뭉친 주름이 불어나지 않게 국소 주름 폭 기준)
@@ -426,8 +448,8 @@
     }
 
     // 기하적 골 차폐(AO): cos(atan(s)) = 1/sqrt(1 + s^2)로 빠르게 셈(여닫을 때 부드럽게)
-    var Wwin = R3E.PROC.win * Math.max(lam, lamMax * 0.7), xArr = new Float64Array(K + 1), zArr = new Float64Array(K + 1), sg = pos[K * 3] >= pos[0] ? 1 : -1;
-    var aoArr = new Float32Array((last + 1) * (K + 1)), aoSum = 0;
+    var Wwin = R3E.PROC.win * Math.max(lam, lamMax * 0.7), xArr = sb.xArr, zArr = sb.zArr, sg = pos[K * 3] >= pos[0] ? 1 : -1;
+    var aoArr = sb.aoArr, aoSum = 0;
     for (var ra = 0; ra <= last; ra++) {
       var oa = ra * (K + 1) * 3;
       for (var qa = 0; qa <= K; qa++) { xArr[qa] = sg * pos[oa + qa * 3]; zArr[qa] = pos[oa + qa * 3 + 2]; }
@@ -445,9 +467,8 @@
         aoArr[ra * (K + 1) + qb] = sky; aoSum += sky;
       }
     }
-    var aoMean = aoSum / aoArr.length, aoS = isSheer ? 0.16 : R3E.PROC.ao, avgTarget = isSheer ? 0.985 : 0.97;
+    var aoMean = aoSum / vCount, aoS = isSheer ? 0.16 : R3E.PROC.ao, avgTarget = isSheer ? 0.985 : 0.97;
     var normK = avgTarget / Math.max(0.4, 1 - aoS * (1 - aoMean));
-    var foldAO = new Float32Array((last + 1) * (K + 1));
 
     for (var rc = 0; rc <= last; rc++) {
       var dc = ds[rc], topSh = 1 - (isSheer ? 0.025 : R3E.PROC.boxSh) * (1 - sm01(dc / 0.14)), hemK = (hr >= 0 && rc > hr) ? R3E.HEMK : 1;
@@ -467,28 +488,47 @@
       }
     }
 
-    for (var r4 = 0; r4 < last; r4++) for (var q4 = 0; q4 < K; q4++) {
-      var a = r4 * (K + 1) + q4, b = a + K + 1;
-      if (dir >= 0) idx.push(a, b, a + 1, a + 1, b, b + 1); else idx.push(a, a + 1, b, a + 1, b + 1, b);      /* 403번: FrontSide 시 오른쪽 자락 CCW 법선 유지 */
-    }
-    var geo = new R3E.THREE.BufferGeometry();
-    geo.setAttribute('position', new R3E.THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('uv', new R3E.THREE.Float32BufferAttribute(uv, 2));
-    geo.setAttribute('aFoldAO', new R3E.THREE.Float32BufferAttribute(foldAO, 1));
-    geo.setAttribute('color', new R3E.THREE.Float32BufferAttribute(col, isSheer ? 4 : 3));
-    geo.setIndex(idx);
-
-    var e = 0.002, edge = [], fold = [], hemL = [], hemGeo = null, p, p1;
-    [0, last].forEach(function (rr) { for (var q5 = 0; q5 < K; q5++) { p = (rr * (K + 1) + q5) * 3; edge.push(pos[p], pos[p + 1], pos[p + 2] + e, pos[p + 3], pos[p + 4], pos[p + 5] + e); } });
-    [0, K].forEach(function (qq) { for (var rr = 0; rr < last; rr++) { p = (rr * (K + 1) + qq) * 3; p1 = ((rr + 1) * (K + 1) + qq) * 3; edge.push(pos[p], pos[p + 1], pos[p + 2] + e, pos[p1], pos[p1 + 1], pos[p1 + 2] + e); } });
-    if (hr >= 0) {
-      for (var q6 = 0; q6 < K; q6++) { p = (hr * (K + 1) + q6) * 3; hemL.push(pos[p], pos[p + 1], pos[p + 2] + e, pos[p + 3], pos[p + 4], pos[p + 5] + e); }
-      if (isSheer) {
-        var hp = [], hu = [], hc = [], hi = [], nr = last - hr;
-        for (var r5 = hr; r5 <= last; r5++) for (var q7 = 0; q7 <= K; q7++) { var vi2 = r5 * (K + 1) + q7; hp.push(pos[vi2 * 3], pos[vi2 * 3 + 1], pos[vi2 * 3 + 2] + 0.0012); hu.push(uv[vi2 * 2], uv[vi2 * 2 + 1]); hc.push(col[vi2 * 4], col[vi2 * 4 + 1], col[vi2 * 4 + 2], col[vi2 * 4 + 3]); }
-        for (var r6 = 0; r6 < nr; r6++) for (var q8 = 0; q8 < K; q8++) { var ha = r6 * (K + 1) + q8, hb = ha + K + 1; hi.push(ha, hb, ha + 1, ha + 1, hb, hb + 1); }
-        hemGeo = new R3E.THREE.BufferGeometry(); hemGeo.setAttribute('position', new R3E.THREE.Float32BufferAttribute(hp, 3)); hemGeo.setAttribute('uv', new R3E.THREE.Float32BufferAttribute(hu, 2)); hemGeo.setAttribute('color', new R3E.THREE.Float32BufferAttribute(hc, 4)); hemGeo.setIndex(hi);
+    var geo;
+    if (canReuse) {
+      geo = reuseGeo;
+      geo.attributes.position.needsUpdate = true;
+      geo.attributes.uv.needsUpdate = true;
+      geo.attributes.aFoldAO.needsUpdate = true;
+      geo.attributes.color.needsUpdate = true;
+      geo.boundingSphere = null; geo.boundingBox = null;
+    } else {
+      var idxLen = last * K * 6, idxArr = vCount <= 65535 ? new Uint16Array(idxLen) : new Uint32Array(idxLen), ip = 0;
+      for (var r4 = 0; r4 < last; r4++) for (var q4 = 0; q4 < K; q4++) {
+        var a = r4 * (K + 1) + q4, b = a + K + 1;
+        if (dir >= 0) { idxArr[ip++] = a; idxArr[ip++] = b; idxArr[ip++] = a + 1; idxArr[ip++] = a + 1; idxArr[ip++] = b; idxArr[ip++] = b + 1; }
+        else { idxArr[ip++] = a; idxArr[ip++] = a + 1; idxArr[ip++] = b; idxArr[ip++] = a + 1; idxArr[ip++] = b + 1; idxArr[ip++] = b; }      /* 403번: FrontSide 시 오른쪽 자락 CCW 법선 유지 */
       }
+      geo = new R3E.THREE.BufferGeometry();
+      geo.setAttribute('position', new R3E.THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new R3E.THREE.Float32BufferAttribute(uv, 2));
+      geo.setAttribute('aFoldAO', new R3E.THREE.Float32BufferAttribute(foldAO, 1));
+      geo.setAttribute('color', new R3E.THREE.Float32BufferAttribute(col, colStride));
+      geo.setIndex(new R3E.THREE.BufferAttribute(idxArr, 1));
+      geo.userData._curSig = curSig;
+    }
+
+    var e = 0.002, edge, fold = [], hemL, p, p1;
+    if (isSheer && skipEdge) {      // 503번(4층): PBR 속지는 shE가 숨겨져 있어 외곽 선 생성 생략
+      edge = [];
+    } else {
+      edge = new Float32Array((K * 2 + last * 2) * 6);
+      var ep = 0;
+      for (var q5 = 0; q5 < K; q5++) { p = q5 * 3; edge[ep++] = pos[p]; edge[ep++] = pos[p + 1]; edge[ep++] = pos[p + 2] + e; edge[ep++] = pos[p + 3]; edge[ep++] = pos[p + 4]; edge[ep++] = pos[p + 5] + e; }
+      for (var q5b = 0; q5b < K; q5b++) { p = (last * (K + 1) + q5b) * 3; edge[ep++] = pos[p]; edge[ep++] = pos[p + 1]; edge[ep++] = pos[p + 2] + e; edge[ep++] = pos[p + 3]; edge[ep++] = pos[p + 4]; edge[ep++] = pos[p + 5] + e; }
+      for (var rr = 0; rr < last; rr++) { p = (rr * (K + 1)) * 3; p1 = ((rr + 1) * (K + 1)) * 3; edge[ep++] = pos[p]; edge[ep++] = pos[p + 1]; edge[ep++] = pos[p + 2] + e; edge[ep++] = pos[p1]; edge[ep++] = pos[p1 + 1]; edge[ep++] = pos[p1 + 2] + e; }
+      for (var rr2 = 0; rr2 < last; rr2++) { p = (rr2 * (K + 1) + K) * 3; p1 = ((rr2 + 1) * (K + 1) + K) * 3; edge[ep++] = pos[p]; edge[ep++] = pos[p + 1]; edge[ep++] = pos[p + 2] + e; edge[ep++] = pos[p1]; edge[ep++] = pos[p1 + 1]; edge[ep++] = pos[p1 + 2] + e; }
+    }
+    if (hr >= 0) {
+      hemL = new Float32Array(K * 6);
+      var hp2 = 0;
+      for (var q6 = 0; q6 < K; q6++) { p = (hr * (K + 1) + q6) * 3; hemL[hp2++] = pos[p]; hemL[hp2++] = pos[p + 1]; hemL[hp2++] = pos[p + 2] + e; hemL[hp2++] = pos[p + 3]; hemL[hp2++] = pos[p + 4]; hemL[hp2++] = pos[p + 5] + e; }
+    } else {
+      hemL = [];
     }
     if (!isSheer && !(R3E.LAYER.drape && R3E.LAYER.drape.wide)) {
       for (var ks = n - R3E.BAKE.pleats; ks > 0; ks -= R3E.BAKE.pleats) {
@@ -496,10 +536,10 @@
         for (var r7 = 0; r7 < last; r7++) { p = (r7 * (K + 1) + qs4) * 3; p1 = ((r7 + 1) * (K + 1) + qs4) * 3; fold.push(pos[p], pos[p + 1], pos[p + 2] + e, pos[p1], pos[p1 + 1], pos[p1 + 2] + e); }
       }
     }
-    return { geo: geo, edge: edge, fold: fold, pin: [], hem: hemL, hemGeo: hemGeo, baked: isSheer };
+    return { geo: geo, edge: edge, fold: fold, pin: [], hem: hemL, hemGeo: null, baked: isSheer, reused: canReuse };      // 503번: 미사용 hemGeo 생성 생략(st.shH는 403번부터 숨김)
   }
-  function bakedRibbon(w, h, n, mode, dir, hem, runs) {
-    if (procOn()) return procCurtain(w, h, n, mode, dir, hem, false, 0, runs);      // 382번 · 388번: 기본은 새 입체 주름 + 실제 레일 러너 위치
+  function bakedRibbon(w, h, n, mode, dir, hem, runs, reuseGeo) {
+    if (procOn()) return procCurtain(w, h, n, mode, dir, hem, false, 0, runs, reuseGeo, false);      // 382·388·503번: 기본은 새 입체 주름 + 실제 레일 러너 위치 + 버퍼 재사용
     var B = R3E.BAKE; if (!bakeOn()) return null; if (!B.tab) { bakeLoad(); return null; }
     var lam = w / n, cloth = R3E.LAYER.drape && R3E.LAYER.drape.blackout === 'full' ? 'black' : 'linen', RR = R3E.BAKE.R;
     var r = clamp(lam / B.cloth, RR[0], RR[RR.length - 1]), ri = 0; while (ri < RR.length - 2 && r > RR[ri + 1]) ri++;
@@ -680,9 +720,9 @@
     return tx;
   }
   function shTex(kind) { if (!R3E.SHW.tx) R3E.SHW.tx = {}; if (!R3E.SHW.tx[kind]) R3E.SHW.tx[kind] = shTexMake(kind); return R3E.SHW.tx[kind]; }
-  function bakedSheer(w, h, n, dir, hem, k0, runs) {      // 속지 한 자락 — 나비주름 · 쉬폰으로 구운 표. 겉지 bakedRibbon과 같은 틀(밑단 두 겹 · 겹침 값이 더 있음)
+  function bakedSheer(w, h, n, dir, hem, k0, runs, reuseGeo, skipEdge) {      // 속지 한 자락 — 나비주름 · 쉬폰으로 구운 표. 겉지 bakedRibbon과 같은 틀(밑단 두 겹 · 겹침 값이 더 있음)
     if (R3E.SHOFF) return null;
-    if (procOn()) return procCurtain(w, h, n, R3E.C.spleat, dir, hem, true, k0, runs);      // 382번 · 388번: 기본은 새 입체 주름 + 실제 레일 러너 위치
+    if (procOn()) return procCurtain(w, h, n, R3E.C.spleat, dir, hem, true, k0, runs, reuseGeo, skipEdge);      // 382·388·503번: 기본은 새 입체 주름 + 실제 레일 러너 위치 + 버퍼 재사용
     var B = R3E.BAKE; if (!bakeOn()) return null; if (!B.tab) { bakeLoad(); return null; }
     var lam = w / n, RR = B.R, r = clamp(lam / B.cloth, RR[0], RR[RR.length - 1]), ri = 0; while (ri < RR.length - 2 && r > RR[ri + 1]) ri++;
     var spm = R3E.C.spleat === 'wave' ? 'wave|linen|' : 'nabi|' + shCloth() + '|';      // 373번(결정 #591): 속지 일반 주름 — 속지용으로 구운 일반 주름 표가 없어 겉지(린넨)의 일반 주름 표로(천 무게 · 겹침 · 결은 속지 그대로)
@@ -751,8 +791,8 @@
     }
     return { geo: geo, edge: edge, fold: pinL, pin: [], hem: hemL, hemGeo: hemGeo, baked: true };
   }
-  function bakedSheerR(dw, h, n, hem, runsR) {      // 걷힌 속지의 오른쪽 자락 — 거울로 뒤집지 않고, 다 쳤을 때 한 장의 오른쪽 절반과 같은 방향 · 같은 주름 차례로 짓는다(사장님 12-04: 다 닫을 때와 덜 닫을 때 오른쪽 주름이 좌우 반전돼 보임). 왼쪽 자락의 주름 n개 다음 차례부터(k0 = n)
-    var g = bakedSheer(dw, h, n, 1, hem, n, runsR); if (!g) return null;
+  function bakedSheerR(dw, h, n, hem, runsR, skipEdge) {      // 걷힌 속지의 오른쪽 자락 — 거울로 뒤집지 않고, 다 쳤을 때 한 장의 오른쪽 절반과 같은 방향 · 같은 주름 차례로 짓는다(사장님 12-04: 다 닫을 때와 덜 닫을 때 오른쪽 주름이 좌우 반전돼 보임). 왼쪽 자락의 주름 n개 다음 차례부터(k0 = n)
+    var g = bakedSheer(dw, h, n, 1, hem, n, runsR, null, skipEdge); if (!g) return null;
     function mv(arr) { for (var i = 0; i < arr.length; i += 3) arr[i] -= dw; return arr; }      // 0 → dw로 지은 것을 −dw → 0으로(ribbon2가 벌 폭만큼 오른쪽으로 옮긴다)
     mv(g.geo.attributes.position.array); if (g.hemGeo) mv(g.hemGeo.attributes.position.array);
     mv(g.edge); mv(g.fold); mv(g.hem);
@@ -884,8 +924,8 @@
     }
   }
   // 주름진 천 한 장 — 폭 w를 주름 n개로 나눠 앞뒤로 굽이치게 짓는다. dir: 바깥 끝에서 안쪽으로 가는 방향(+1 / -1)
-  function ribbon(w, h, n, A0, mode, dir, hem, dbl, runs) {
-    if (!dbl) { var bk = bakedRibbon(w, h, n, mode, dir, hem, runs); if (bk) return bk; } else { var bs = bakedSheer(w, h, n, dir, hem, 0, runs); if (bs) return bs; }      // #196 · 388번: 속지도 실제 레일 러너 위치
+  function ribbon(w, h, n, A0, mode, dir, hem, dbl, runs, reuseGeo, skipEdge) {
+    if (!dbl) { var bk = bakedRibbon(w, h, n, mode, dir, hem, runs, reuseGeo); if (bk) return bk; } else { var bs = bakedSheer(w, h, n, dir, hem, 0, runs, reuseGeo, skipEdge); if (bs) return bs; }      // #196 · 388 · 503번: 버퍼 재사용
     var nabi = mode === 'nabi', lam = w / n, q = lam < 0.03 ? 4 : (nabi ? 12 : 8), K = n * q;
     var pin = Math.min(0.09, h * 0.2), hw = Math.min(0.02, lam * 0.3), Ap = clamp(A0, 0.014, 0.035), e = 0.002;
     var ys = nabi ? [h / 2, h / 2 - pin, -h / 2] : [h / 2, -h / 2], y1 = ys[1], hr = -1;
@@ -934,7 +974,7 @@
     }
     return { geo: geo, edge: edge, fold: fold, pin: pinL, hem: hemL, hemGeo: hemGeo };
   }
-  function ribbon2(vw, h, n, A0, hem, dw, runs) {      // 양옆으로 걷힌 속지(19판 · 388번 · 419번) — 닫힐수록 가운데 맞물림(최대 1.8 cm씩 겹침) + 미세 Z 단차로 가운데 틈 차단
+  function ribbon2(vw, h, n, A0, hem, dw, runs, reuseGeo, skipEdge) {      // 양옆으로 걷힌 속지(19판 · 388 · 419 · 503번) — 닫힐수록 가운데 맞물림 + 버퍼 재사용
     var ov = 0.018 * (1 - clamp(Math.max(0, vw - 2 * dw) / 0.04, 0, 1)), dwE = dw + ov, zOff = ov > 1e-4 ? 0.0025 * (ov / 0.018) : 0;      // 419번: 마스터 캐리어 맞물림
     var runsL = runs, runsR = null;
     if (runs && runs.length === n + 1) {
@@ -946,21 +986,50 @@
       runsR = new Float64Array(n + 1);
       for (var rj = 0; rj <= n; rj++) runsR[rj] = dwE - runsL[n - rj];
     }
-    var a = ribbon(dwE, h, n, A0, 'wave', 1, hem, true, runsL), b = (a.baked && bakedSheerR(dwE, h, n, hem, runsR)) || ribbon(dwE, h, n, A0, 'wave', -1, hem, true, runsL);      // #196 · 388 · 419번
-    function shift(arr) { var o = arr.slice(), i; for (i = 0; i < o.length; i += 3) { o[i] += vw; o[i + 2] += zOff; } return o; }
-    function join(g1, g2) {
+    var skE = !!(skipEdge || ov > 0.001);
+    var a = ribbon(dwE, h, n, A0, 'wave', 1, hem, true, runsL, null, skE), b = (a.baked && bakedSheerR(dwE, h, n, hem, runsR, skE)) || ribbon(dwE, h, n, A0, 'wave', -1, hem, true, runsL, null, skE);      // #196 · 388 · 419 · 503번
+    function shift(arr) { if (!arr || !arr.length) return []; var o = new Float32Array(arr), i; for (i = 0; i < o.length; i += 3) { o[i] += vw; o[i + 2] += zOff; } return o; }
+    function joinF32(a1, a2) {
+      var n1 = a1 ? a1.length : 0, n2 = a2 ? a2.length : 0;
+      if (!n1 && !n2) return [];
+      var out = new Float32Array(n1 + n2);
+      if (n1) out.set(a1, 0);
+      if (n2) out.set(a2, n1);
+      return out;
+    }
+    var joinedReused = false;
+    function join(g1, g2, targetGeo) {
       if (!g1 || !g2) return null;
-      var p1 = g1.attributes.position.array, p2 = g2.attributes.position.array, n1 = p1.length / 3, n2 = p2.length / 3, P = new Float32Array(p1.length + p2.length), U = new Float32Array((n1 + n2) * 2), u1 = g1.attributes.uv.array, u2 = g2.attributes.uv.array, I = [], i, g = new R3E.THREE.BufferGeometry();
-      P.set(p1); P.set(p2, p1.length); for (i = p1.length; i < P.length; i += 3) { P[i] += vw; P[i + 2] += zOff; }
-      U.set(u1); U.set(u2, u1.length);
-      for (i = 0; i < g1.index.count; i++) I.push(g1.index.getX(i));
-      for (i = 0; i < g2.index.count; i++) I.push(g2.index.getX(i) + n1);
-      g.setAttribute('position', new R3E.THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new R3E.THREE.BufferAttribute(U, 2)); g.setIndex(I);
-      if (g1.attributes.aFoldAO && g2.attributes.aFoldAO) { var a1 = g1.attributes.aFoldAO.array, a2 = g2.attributes.aFoldAO.array, AA = new Float32Array(a1.length + a2.length); AA.set(a1); AA.set(a2, a1.length); g.setAttribute('aFoldAO', new R3E.THREE.BufferAttribute(AA, 1)); }
-      if (g1.attributes.color && g2.attributes.color) { var c1 = g1.attributes.color.array, c2 = g2.attributes.color.array, CC = new Float32Array(c1.length + c2.length); CC.set(c1); CC.set(c2, c1.length); g.setAttribute('color', new R3E.THREE.BufferAttribute(CC, g1.attributes.color.itemSize)); }
+      var p1 = g1.attributes.position.array, p2 = g2.attributes.position.array, n1 = p1.length / 3, n2 = p2.length / 3;
+      var u1 = g1.attributes.uv.array, u2 = g2.attributes.uv.array, c1n = g1.index.count, c2n = g2.index.count, i;
+      var hasAO = !!(g1.attributes.aFoldAO && g2.attributes.aFoldAO), hasCol = !!(g1.attributes.color && g2.attributes.color), colSz = hasCol ? g1.attributes.color.itemSize : 0;
+      var sig2 = n1 + '|' + n2 + '|' + c1n + '|' + c2n + '|' + (hasAO ? 1 : 0) + '|' + colSz;
+      var reuse = !!(targetGeo && targetGeo.userData && targetGeo.userData._cur2Sig === sig2 && targetGeo.attributes && targetGeo.attributes.position && targetGeo.attributes.position.count === n1 + n2 && targetGeo.index);
+      var g, P, U, AA, CC;
+      if (reuse) {
+        g = targetGeo; P = g.attributes.position.array; U = g.attributes.uv.array;
+        P.set(p1); P.set(p2, p1.length); for (i = p1.length; i < P.length; i += 3) { P[i] += vw; P[i + 2] += zOff; }
+        U.set(u1); U.set(u2, u1.length);
+        g.attributes.position.needsUpdate = true; g.attributes.uv.needsUpdate = true;
+        if (hasAO && g.attributes.aFoldAO) { AA = g.attributes.aFoldAO.array; AA.set(g1.attributes.aFoldAO.array); AA.set(g2.attributes.aFoldAO.array, g1.attributes.aFoldAO.array.length); g.attributes.aFoldAO.needsUpdate = true; }
+        if (hasCol && g.attributes.color) { CC = g.attributes.color.array; CC.set(g1.attributes.color.array); CC.set(g2.attributes.color.array, g1.attributes.color.array.length); g.attributes.color.needsUpdate = true; }
+        g.boundingSphere = null; g.boundingBox = null; joinedReused = true;
+      } else {
+        P = new Float32Array(p1.length + p2.length); U = new Float32Array((n1 + n2) * 2);
+        P.set(p1); P.set(p2, p1.length); for (i = p1.length; i < P.length; i += 3) { P[i] += vw; P[i + 2] += zOff; }
+        U.set(u1); U.set(u2, u1.length);
+        var idxArr = (n1 + n2) <= 65535 ? new Uint16Array(c1n + c2n) : new Uint32Array(c1n + c2n), ix1 = g1.index.array, ix2 = g2.index.array;
+        idxArr.set(ix1, 0);
+        for (i = 0; i < c2n; i++) idxArr[c1n + i] = ix2[i] + n1;
+        g = new R3E.THREE.BufferGeometry();
+        g.setAttribute('position', new R3E.THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new R3E.THREE.BufferAttribute(U, 2)); g.setIndex(new R3E.THREE.BufferAttribute(idxArr, 1));
+        if (hasAO) { var a1 = g1.attributes.aFoldAO.array, a2 = g2.attributes.aFoldAO.array; AA = new Float32Array(a1.length + a2.length); AA.set(a1); AA.set(a2, a1.length); g.setAttribute('aFoldAO', new R3E.THREE.BufferAttribute(AA, 1)); }
+        if (hasCol) { var c1 = g1.attributes.color.array, c2 = g2.attributes.color.array; CC = new Float32Array(c1.length + c2.length); CC.set(c1); CC.set(c2, c1.length); g.setAttribute('color', new R3E.THREE.BufferAttribute(CC, colSz)); }
+        g.userData._cur2Sig = sig2;
+      }
       g1.dispose(); g2.dispose(); return g;
     }
-    return { geo: join(a.geo, b.geo), edge: ov > 0.001 ? [] : a.edge.concat(shift(b.edge)), fold: a.fold.concat(shift(b.fold)), pin: [], hem: a.hem.concat(shift(b.hem)), hemGeo: join(a.hemGeo, b.hemGeo), baked: !!a.baked };
+    return { geo: join(a.geo, b.geo, reuseGeo), edge: skE ? [] : joinF32(a.edge, shift(b.edge)), fold: joinF32(a.fold, shift(b.fold)), pin: [], hem: joinF32(a.hem, shift(b.hem)), hemGeo: null, baked: !!a.baked, reused: joinedReused };
   }
   function bandGeo(w, h, list, shade, vShift) {      // 403·424번: 10cm 물리 타일 UV (vShift 지정 시 원단에 고정돼 감겨 올라감)
     var P = [], U = [], I = [], Cc = [], hasS = vShift != null;
@@ -1279,37 +1348,38 @@
       R3E.DZF = inBox ? Math.max(0.006, bxi.d - c.zd - 0.005) : 0;
       R3E.SHF = inBox ? Math.max(0.006, bxi.d - c.zs - 0.005) : 0;
       var pm = procOn() ? 1 : 0, bsk = R3E.C.sopen + '|' + od + '|' + shCloth() + '|' + shWeave() + '|' + pm + '|' + R3E.SHZ[0].toFixed(3) + '|' + R3E.SHF.toFixed(3), bok = R3E.C.open + '|' + od + '|' + c.pok + '|' + !!(R3E.LAYER.drape && R3E.LAYER.drape.blackout === 'full') + '|' + !!(R3E.LAYER.drape && R3E.LAYER.drape.wide) + '|' + pm + '|' + R3E.DZB.toFixed(3) + '|' + R3E.DZF.toFixed(3);      // 381·382·396·404번
-      if (full || st.bs !== bsk) { st.bs = bsk;      // 381번: 여닫을 때는 바뀐 겹만(겉커튼만 끌면 속커튼은 그대로)
-      var sr;
+      if (full || st.bs !== bsk) { st.bs = bsk;      // 381·503번(4층): 여닫을 때는 바뀐 겹만 + 지오메트리 제자리 재사용
+      var sr, skipShE = !full && !!(st.shE && !st.shE.visible);
       if (one) {      // 396번: 속커튼 한 장(정한 쪽으로 모음) — 기존 레일 러너 물리 그대로
         var sn1 = c.ns, swMax1 = Math.max(0.05, vw), swMin1 = Math.min(c.smin, swMax1 * 0.9), ssg = od === 'right' ? 1 : -1;
         st.sr = runnerStep(st.sr, sn1, sdw, swMin1, swMax1);
-        sr = ribbon(sdw, drawH, sn1, Math.min(0.016 + 0.012 * sgt, Math.max(0.006, c.zs - wallClear)), 'wave', -ssg, shem, true, st.sr.runs);
-        clothN(sr.geo); clothN(sr.hemGeo); setGeo(st.sh, sr.geo); st.shId.geometry = sr.geo; st.sh.position.set(vcx + ssg * vw / 2, drawCy, c.zs);
+        sr = ribbon(sdw, drawH, sn1, Math.min(0.016 + 0.012 * sgt, Math.max(0.006, c.zs - wallClear)), 'wave', -ssg, shem, true, st.sr.runs, st.sh.geometry, skipShE);
+        clothN(sr.geo, !!sr.reused); if (st.sh.geometry !== sr.geo) setGeo(st.sh, sr.geo); st.shId.geometry = sr.geo; st.sh.position.set(vcx + ssg * vw / 2, drawCy, c.zs);
       } else {
         var sn = Math.max(3, Math.round(c.ns / 2)), swMax = Math.max(0.05, Math.min(c.cw / 2, vw / 2)), swMin = Math.min(c.smin, swMax * 0.9);
         st.sr = runnerStep(st.sr, sn, sdw, swMin, swMax);
-        sr = R3E.C.sopen < 0.001 && !(!R3E.SHOFF && (procOn() || (bakeOn() && R3E.BAKE.tab))) ? ribbon(vw, drawH, c.ns, Math.min(0.016, Math.max(0.006, c.zs - wallClear)), 'wave', 1, shem, true) : ribbon2(vw, drawH, sn, Math.min(0.016 + 0.012 * sgt, Math.max(0.006, c.zs - wallClear)), shem, sdw, st.sr.runs);
-        clothN(sr.geo); clothN(sr.hemGeo); setGeo(st.sh, sr.geo); st.shId.geometry = sr.geo; st.sh.position.set(vcx - vw / 2, drawCy, c.zs);
+        sr = R3E.C.sopen < 0.001 && !(!R3E.SHOFF && (procOn() || (bakeOn() && R3E.BAKE.tab))) ? ribbon(vw, drawH, c.ns, Math.min(0.016, Math.max(0.006, c.zs - wallClear)), 'wave', 1, shem, true, null, st.sh.geometry, skipShE) : ribbon2(vw, drawH, sn, Math.min(0.016 + 0.012 * sgt, Math.max(0.006, c.zs - wallClear)), shem, sdw, st.sr.runs, st.sh.geometry, skipShE);
+        clothN(sr.geo, !!sr.reused); if (st.sh.geometry !== sr.geo) setGeo(st.sh, sr.geo); st.shId.geometry = sr.geo; st.sh.position.set(vcx - vw / 2, drawCy, c.zs);
       }
-      setLines(st.shF, sr.fold); setLines(st.shE, sr.edge);
-      setGeo(st.shH, new R3E.THREE.BufferGeometry()); setLines(st.shHL, sr.hem);
+      setLines(st.shF, sr.fold); if (!skipShE) setLines(st.shE, sr.edge);
+      if (st.shH.geometry.attributes && st.shH.geometry.attributes.position) setGeo(st.shH, new R3E.THREE.BufferGeometry());
+      setLines(st.shHL, sr.hem);
       shSync(st, vw, c, sr);      // 403번: 셰이더에서 10cm 시접 · Beer-Lambert 통합 처리
       }
       var dwDraw = Math.min(c.dw, one ? vw : vw / 2);
-      if (full || st.bo !== bok) { st.bo = bok;      // 381번: 겉커튼도 바뀔 때만
+      if (full || st.bo !== bok) { st.bo = bok;      // 381·503번: 겉커튼도 바뀔 때만 + 지오메트리 제자리 재사용
       if (one) {      // 396번: 겉커튼 한 장(주름 = 폭당 6개, 열면 정한 쪽으로 다 모임, 기존 레일 러너 물리 그대로)
         var dmin1 = Math.min(c.dmin, vw * 0.9), dsg = od === 'right' ? 1 : -1, dCur = od === 'right' ? st.r : st.l;
         st.dr = runnerStep(st.dr, c.n, dwDraw, dmin1, Math.max(0.05, vw));
-        var r1 = ribbon(dwDraw, drawH, c.n, c.A, R3E.C.pleat, -dsg, R3E.DHEMV > 0.03 ? R3E.HEM * R3E.DHEMV : 0, false, st.dr.runs);
-        clothN(r1.geo); setGeo(dCur.m, r1.geo); dCur.id.geometry = r1.geo; dCur.m.position.set(vcx + dsg * vw / 2, drawCy, c.zd); dCur.p.size(dwDraw, drawH, 11);
+        var r1 = ribbon(dwDraw, drawH, c.n, c.A, R3E.C.pleat, -dsg, R3E.DHEMV > 0.03 ? R3E.HEM * R3E.DHEMV : 0, false, st.dr.runs, dCur.m.geometry, false);
+        clothN(r1.geo, !!r1.reused); if (dCur.m.geometry !== r1.geo) setGeo(dCur.m, r1.geo); dCur.id.geometry = r1.geo; dCur.m.position.set(vcx + dsg * vw / 2, drawCy, c.zd); dCur.p.size(dwDraw, drawH, 11);
         setLines(dCur.f, r1.fold); setLines(dCur.e, r1.edge); setLines(dCur.pn, r1.pin); setLines(dCur.h, r1.hem);
       } else {
         var dmin2 = Math.min(c.dmin, (vw / 2) * 0.9);
         st.dr = runnerStep(st.dr, c.n, dwDraw, dmin2, Math.max(0.05, vw / 2));
         [[st.l, -1], [st.r, 1]].forEach(function (a) {
-          var d = a[0], sg = a[1], r = ribbon(dwDraw, drawH, c.n, c.A, R3E.C.pleat, -sg, R3E.DHEMV > 0.03 ? R3E.HEM * R3E.DHEMV : 0, false, st.dr.runs);
-          clothN(r.geo); setGeo(d.m, r.geo); d.id.geometry = r.geo; d.m.position.set(vcx + sg * vw / 2, drawCy, c.zd); d.p.size(dwDraw, drawH, 11);
+          var d = a[0], sg = a[1], r = ribbon(dwDraw, drawH, c.n, c.A, R3E.C.pleat, -sg, R3E.DHEMV > 0.03 ? R3E.HEM * R3E.DHEMV : 0, false, st.dr.runs, d.m.geometry, false);
+          clothN(r.geo, !!r.reused); if (d.m.geometry !== r.geo) setGeo(d.m, r.geo); d.id.geometry = r.geo; d.m.position.set(vcx + sg * vw / 2, drawCy, c.zd); d.p.size(dwDraw, drawH, 11);
           setLines(d.f, r.fold); setLines(d.e, r.edge); setLines(d.pn, r.pin); setLines(d.h, r.hem);
         });
       }

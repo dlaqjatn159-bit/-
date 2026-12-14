@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261531';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261532';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -154,7 +154,16 @@
       }
     }
 
+    var bounceFurDirty = true, bounceFurLines = null;      // 503번(4층): 가구 선 캐시(매 bounceBake traverse 제거)
+    var l5Mask = new THREE.Layers(); l5Mask.set(5);        // 503번(4층): 창 없는 면 Layer 5 생략용 Frustum 판정
+    var cubeFrustum = new THREE.Frustum(), tmpPV = new THREE.Matrix4();
+
     function markBounceDirty() { bounceDirty = true; }
+
+    function markSceneDirty() {      // 503번(4층): 메쉬·재질 구성 변경 시 GTAO/반사광 목록 캐시만 무효화
+      bounceFurDirty = true;
+      if (typeof gtao !== 'undefined' && gtao) { gtao.aoHookDirty = true; gtao.depthDirty = true; }
+    }
 
     function markShadowDirty() {
       shadowDirty = true;
@@ -294,9 +303,10 @@
       var bt0 = performance.now();
       if (!force && ctx && ctx.moving && bt0 - bounceT < Math.max(ctx.hasGlass ? 90 : 0, bounceMs * 4)) { if (!bounceLater) bounceLater = setTimeout(function () { bounceLater = 0; onNeedRender(); }, 100); return false; }      /* 빛 장부 9a: 건너뛴 뒤 그리기가 더 안 오면(커튼 끌기를 멈춘 때) 0.1초 뒤 한 장 더 — 그 장은 움직임이 아니라 6면을 꼭 찍음 */      // (450번 · 12-11 사장님 "창문 · 박스 생길 때 렉"): 짓는 움직임 중에는 창이 있으면 0.09초(또는 걸린 시간의 4배)에 한 번만 다시 찍음 — 움직임이 끝나는 장면에서 꼭 한 번 더 찍으니 멈춘 그림은 그대로
       ensureCube();
-      if (renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate) {      // 빛 장부 D1 보완: 해 그림자 지도를 먼저 새로 찍음 — 전에는 같은 틀의 본그림이 그림자를 새로 찍기 전에 6면을 찍어, 반사 지도에 바로 앞 장면(커튼 · 해 자리)의 햇빛 자국이 남았음(다음에 빛이 바뀔 때까지)
+      var areaSkipSun = !!(lastLedger && lastLedger.room.areaOn);
+      if (renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate && !areaSkipSun && sunLight.intensity > 0.001) {      // 503번(4층): 면광원(areaOn)이 켜져 반사 지도에서 해 빛을 0으로 끄는 동안에는 헛그리기 생략(본 패스가 그림자 1회 갱신) · 빛 장부 D1 보완
         var pRT0 = renderer.getRenderTarget(), pAF0 = renderer.getActiveCubeFace(), pML0 = renderer.getActiveMipmapLevel(), fc0 = cubeCam.children[0];
-        fc0.layers.set(0); renderer.setRenderTarget(cubeRT, 0); renderer.render(scene, fc0); renderer.setRenderTarget(pRT0, pAF0, pML0);      // 보이는 것 그대로(벽 · 천장을 켜기 전) 한 번 그려 그림자만 새로 — 그린 면은 아래 6면 찍기가 지우고 다시 그림. 그림자를 찍으면 needsUpdate가 저절로 꺼져 본그림이 또 찍지 않음
+        fc0.layers.set(0); renderer.setRenderTarget(cubeRT, 0); renderer.render(scene, fc0); renderer.setRenderTarget(pRT0, pAF0, pML0);
       }
       bounceDirty = false;
       bounceRebuilds++;
@@ -322,7 +332,14 @@
         for (var hi = 0; hi < ctx.hideObjs.length; hi++) setVis(ctx.hideObjs[hi], false);
       }
       if (ctx.furRoot) {
-        ctx.furRoot.traverse(function (o) { if (o.isLine && o.visible) setVis(o, false); });
+        if (bounceFurDirty || !bounceFurLines) {
+          bounceFurLines = [];
+          ctx.furRoot.traverse(function (o) { if (o.isLine) bounceFurLines.push(o); });
+          bounceFurDirty = false;
+        }
+        for (var fli = 0; fli < bounceFurLines.length; fli++) {
+          if (bounceFurLines[fli].visible) setVis(bounceFurLines[fli], false);
+        }
       }
 
       var prevEnv = scene.environment;
@@ -335,10 +352,39 @@
       renderer.getClearColor(tmpClr);
 
       scene.environment = null;
-      var sunBak = sunLight.intensity; if (lastLedger && lastLedger.room.areaOn) sunLight.intensity = 0;
+      var sunBak = sunLight.intensity; if (areaSkipSun) sunLight.intensity = 0;
       var spBak = ceilSpot.intensity; ceilSpot.intensity = 0;      /* 빛 장부 9b-3: 반사 지도는 방등 빛 판을 빼고 찍음 — 등 밑 밝은 바닥을 방 가운데 한 점이 보면 천장 · 벽이 지나치게 밝아짐(장부 lampLevels가 그 몫을 고른 빛 ρ̄ × 등빛으로) */      /* 빛 장부 9b-2(겹쳐 세기 — 9b2 지시서 표): 면광원을 켠 동안 반사 지도는 곧은 햇빛(바닥 자국 · 벽 자국)을 빼고 찍음 — 자국의 첫 되비침은 바닥 면광원 한 곳. 해 그림자는 위에서 먼저 새로 찍어 둠 */
       if (sharedU.uSheerOptOn) sharedU.uSheerOptOn.value = 0.0;
-      var shGlowBak = []; scene.traverse(function (o) { var m = o.isMesh ? o.material : null, U = m && !Array.isArray(m) && m.userData ? m.userData.pbrU : null; if (U && U.uSheerOptMode && U.uSheerOptMode.value > 0.5 && U.uBacklit) { shGlowBak.push([U.uBacklit, U.uBacklit.value]); U.uBacklit.value = 0.0; } if (o.isMesh && o.visible && o.userData.redamSpill) setVis(o, false); });      /* 빛 장부 F: 새는 빛 판(room3d-light.js ltSpOn)은 화면에만 — 찍은 뒤 visBak으로 되돌림 */      // 빛 장부 E(문서 #1108 라): 속지 뒷빛(햇빛 등 세기 그대로 · 해가 창에 안 들어도 빛나던 것)이 반사 지도에 찍혀 방을 또 밝히던 것을 뺌 — 속지가 방에 뿜는 빛은 장부(light-core.js sheerRoom)가 하늘빛 등에 한 번만. 화면의 속지 모습(광학 합성)은 그대로
+      var shGlowBak = [], l5List = null;
+      if (ctx && ctx.POOL) {      // 503번(4층): 전체 scene.traverse 대신 POOL에서 속지·새는 빛·Layer 5 대상만 직접 수집
+        l5List = [];
+        for (var pkB in ctx.POOL) {
+          var poB = ctx.POOL[pkB]; if (!poB) continue;
+          if (poB.sh && poB.sh.material && poB.sh.material.userData && poB.sh.material.userData.pbrU) {
+            var shUB = poB.sh.material.userData.pbrU;
+            if (shUB.uSheerOptMode && shUB.uSheerOptMode.value > 0.5 && shUB.uBacklit) {
+              shGlowBak.push([shUB.uBacklit, shUB.uBacklit.value]); shUB.uBacklit.value = 0.0;
+            }
+          }
+          if (poB.sp) {
+            for (var spi = 0; spi < poB.sp.length; spi++) {
+              if (poB.sp[spi] && poB.sp[spi].visible) setVis(poB.sp[spi], false);
+            }
+          }
+          if (poB.live) {
+            var cand5 = [poB.glRefl, poB.sh, poB.m2, poB.m4, poB.m];
+            for (var c5i = 0; c5i < cand5.length; c5i++) {
+              var cm5 = cand5[c5i];
+              if (!cm5 || !cm5.visible || !cm5.layers || !cm5.layers.test(l5Mask)) continue;
+              if (!cm5.geometry || !cm5.geometry.attributes || !cm5.geometry.attributes.position || cm5.geometry.attributes.position.count === 0) continue;
+              cm5.updateWorldMatrix(true, false);
+              l5List.push(cm5);
+            }
+          }
+        }
+      } else {
+        scene.traverse(function (o) { var m = o.isMesh ? o.material : null, U = m && !Array.isArray(m) && m.userData ? m.userData.pbrU : null; if (U && U.uSheerOptMode && U.uSheerOptMode.value > 0.5 && U.uBacklit) { shGlowBak.push([U.uBacklit, U.uBacklit.value]); U.uBacklit.value = 0.0; } if (o.isMesh && o.visible && o.userData.redamSpill) setVis(o, false); });
+      }
       renderer.shadowMap.needsUpdate = false;
       renderer.toneMapping = THREE.NoToneMapping;
       var niteBak = aoU.uRedamNite.value.x; aoU.uRedamNite.value.x = 0;      /* 빛 장부 밤: 반사 지도는 빛 단계 — 색 빠짐(눈 단계)은 빼고 찍음 */
@@ -361,8 +407,19 @@
         fc.layers.set(0);
         renderer.render(scene, fc);
         if (outside && hasGlass && !dkN) outside.render(renderer, fc, prevExp, true, cubeOutExp);
-        fc.layers.set(5);
-        renderer.render(scene, fc);
+        var needL5 = !l5List;      // 503번(4층): Layer 5 메쉬가 시야에 들어오는 면만 Layer 5 렌더(창 없는 면 생략)
+        if (l5List && l5List.length) {
+          fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
+          tmpPV.multiplyMatrices(fc.projectionMatrix, fc.matrixWorldInverse);
+          cubeFrustum.setFromProjectionMatrix(tmpPV);
+          for (var l5i = 0; l5i < l5List.length; l5i++) {
+            if (cubeFrustum.intersectsObject(l5List[l5i])) { needL5 = true; break; }
+          }
+        }
+        if (needL5) {
+          fc.layers.set(5);
+          renderer.render(scene, fc);
+        }
         fc.layers.set(0);
       }
       if (one) copyFaces();      // 빛 장부 9a
@@ -453,10 +510,13 @@
         var quadVS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
         // 8방향 × 3스텝 Horizon-based GTAO (min-diff 법선으로 모서리 아티팩트 차단, 원경/창 구멍 1.0)
+        // 503번(4층): 원근 역투영 4×4 행렬곱(화소당 29회) + 중복 깊이 읽기(25회)를 수학적 동일 선형 깊이 식(uProjXY/uProjZ)으로 치환
         gtao.aoMat = new THREE.ShaderMaterial({
           uniforms: {
             uDepth: { value: null },
             uInvProj: { value: new THREE.Matrix4() },
+            uProjXY: { value: new THREE.Vector4(1, 1, 0, 0) },
+            uProjZ: { value: new THREE.Vector3(0, 1, -1) },
             uInvRes: { value: new THREE.Vector2(1 / 512, 1 / 320) },
             uProjScale: { value: 300.0 },
             uRadius: { value: 0.68 },
@@ -471,7 +531,8 @@
           vertexShader: quadVS,
           fragmentShader: [
             'uniform sampler2D uDepth;',
-            'uniform mat4 uInvProj;',
+            'uniform vec4 uProjXY;',
+            'uniform vec3 uProjZ;',
             'uniform vec2 uInvRes;',
             'uniform float uProjScale;',
             'uniform float uRadius;',
@@ -491,25 +552,28 @@
             '      float fall = 1.0 - t / uRadius;', '      mh = max(mh, clamp((sqrt(t * t - r * r) - uBias) / t, 0.0, 1.0) * fall * (1.25 - 0.25 * fall));', '    }',
             '    occ += mh;', '  }', '  return occ / 8.0;', '}',
             'varying vec2 vUv;',
-            'vec3 getVP(vec2 uv) {',
-            '  float d = texture2D(uDepth, uv).r;',
-            '  vec4 p = uInvProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);',
-            '  return p.xyz / p.w;',
+            'vec3 getVP(vec2 uv, float d) {',
+            '  float invW = 1.0 / (d * uProjZ.x + uProjZ.y);',
+            '  return vec3((uv * uProjXY.xy + uProjXY.zw) * invW, uProjZ.z * invW);',
             '}',
+            'vec3 getVPUv(vec2 uv) { return getVP(uv, texture2D(uDepth, uv).r); }',
             'float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }',
             'void main() {',
             '  float d0 = texture2D(uDepth, vUv).r;',
             '  if (d0 >= 0.99995) { gl_FragColor = vec4(1.0); return; }',
-            '  vec3 P = getVP(vUv);',
-            '  vec3 Pl = getVP(clamp(vUv - vec2(uInvRes.x, 0.0), 0.001, 0.999));',
-            '  vec3 Pr = getVP(clamp(vUv + vec2(uInvRes.x, 0.0), 0.001, 0.999));',
-            '  vec3 Pb = getVP(clamp(vUv - vec2(0.0, uInvRes.y), 0.001, 0.999));',
-            '  vec3 Pt = getVP(clamp(vUv + vec2(0.0, uInvRes.y), 0.001, 0.999));',
+            '  vec3 P = getVP(vUv, d0);',
+            '  vec3 Pl = getVPUv(clamp(vUv - vec2(uInvRes.x, 0.0), 0.001, 0.999));',
+            '  vec3 Pr = getVPUv(clamp(vUv + vec2(uInvRes.x, 0.0), 0.001, 0.999));',
+            '  vec3 Pb = getVPUv(clamp(vUv - vec2(0.0, uInvRes.y), 0.001, 0.999));',
+            '  vec3 Pt = getVPUv(clamp(vUv + vec2(0.0, uInvRes.y), 0.001, 0.999));',
             '  vec3 dPx = abs(Pr.z - P.z) < abs(P.z - Pl.z) ? (Pr - P) : (P - Pl);',
             '  vec3 dPy = abs(Pt.z - P.z) < abs(P.z - Pb.z) ? (Pt - P) : (P - Pb);',
             '  vec3 N = normalize(cross(dPx, dPy));',
             '  float pxRad = clamp(uRadius * uProjScale / max(0.35, -P.z), 5.0, 46.0);',
             '  float ang0 = ign(gl_FragCoord.xy) * 6.2831853;',
+            '  mat3 camR = mat3(uCamW);',
+            '  vec3 WP = (uCamW * vec4(P, 1.0)).xyz;',
+            '  float maxD2 = uRadius * uRadius * 1.45;',
             '  float occ = 0.0;',
             '  for (int i = 0; i < 8; i++) {',
             '    float a = ang0 + float(i) * 0.78539816;',
@@ -521,11 +585,11 @@
             '      if (suv.x < 0.002 || suv.x > 0.998 || suv.y < 0.002 || suv.y > 0.998) continue;',
             '      float sd = texture2D(uDepth, suv).r;',
             '      if (sd >= 0.99995) continue;',
-            '      vec3 S = getVP(suv);',
-            '      if (uBoxOn > 0.5 && redamShell((uCamW * vec4(S, 1.0)).xyz)) continue;',      // 빛 장부 9b-1: 벽 · 바닥 · 천장은 방 모양 그늘(redamBoxOcc)이 셈
+            '      vec3 S = getVP(suv, sd);',
             '      vec3 diff = S - P;',
             '      float dist2 = dot(diff, diff);',
-            '      if (dist2 < 0.0001 || dist2 > uRadius * uRadius * 1.45) continue;',
+            '      if (dist2 < 0.0001 || dist2 > maxD2) continue;',
+            '      if (uBoxOn > 0.5 && redamShell(WP + camR * diff)) continue;',      // 빛 장부 9b-1: 벽 · 바닥 · 천장은 방 모양 그늘(redamBoxOcc)이 셈
             '      float dist = sqrt(dist2);',
             '      float elev = (dot(diff, N) - uBias) / dist;',
             '      float fall = 1.0 - clamp(dist / uRadius, 0.0, 1.0);',
@@ -534,42 +598,38 @@
             '    occ += maxH;',
             '  }',
             '  float oc = occ / 8.0;',
-            '  if (uBoxOn > 0.5) { float ob = redamBoxOcc((uCamW * vec4(P, 1.0)).xyz, normalize(mat3(uCamW) * N)); oc = oc + ob - oc * ob; }',      // 빛 장부 9b-1: 방 모양 그늘 + 가구 그늘(겹치면 한 번만)
+            '  if (uBoxOn > 0.5) { float ob = redamBoxOcc(WP, normalize(camR * N)); oc = oc + ob - oc * ob; }',      // 빛 장부 9b-1: 방 모양 그늘 + 가구 그늘(겹치면 한 번만)
             '  float ao = 1.0 - oc * 1.45;',
             '  ao = clamp(pow(clamp(ao, 0.0, 1.0), uPow), uMinAo, 1.0);',
             // #275: 간접등이 켜지면 천장에서 60 cm 안 띠는 그 빛이 밝히는 곳 — 그늘을 걷음(전에는 간접등 번짐을 그늘이 도로 덮음)
-            '  float wy = (uCamW * vec4(P, 1.0)).y;',
-            '  ao = mix(ao, 1.0, uCoveK * smoothstep(uCeilY - 0.6, uCeilY - 0.15, wy));',
+            '  ao = mix(ao, 1.0, uCoveK * smoothstep(uCeilY - 0.6, uCeilY - 0.15, WP.y));',
             '  gl_FragColor = vec4(ao, ao, ao, 1.0);',
             '}'
           ].join('\n'),
           depthTest: false, depthWrite: false, toneMapped: false
         });
 
-        // 깊이 인식 양방향 블러(Bilateral Blur) — 가구·창틀 윤곽 보존
+        // 깊이 인식 양방향 블러(Bilateral Blur) — 가구·창틀 윤곽 보존 (503번: 선형 깊이 식 uProjZ 치환)
         gtao.blurMat = new THREE.ShaderMaterial({
           uniforms: {
             uTex: { value: null },
             uDepth: { value: null },
             uDir: { value: new THREE.Vector2(1 / 512, 0) },
-            uInvProj: { value: new THREE.Matrix4() }
+            uInvProj: { value: new THREE.Matrix4() },
+            uProjZ: { value: new THREE.Vector3(0, 1, -1) }
           },
           vertexShader: quadVS,
           fragmentShader: [
             'uniform sampler2D uTex;',
             'uniform sampler2D uDepth;',
             'uniform vec2 uDir;',
-            'uniform mat4 uInvProj;',
+            'uniform vec3 uProjZ;',
             'varying vec2 vUv;',
-            'float viewZ(vec2 uv) {',
-            '  float d = texture2D(uDepth, uv).r;',
-            '  vec4 p = uInvProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);',
-            '  return p.z / p.w;',
-            '}',
+            'float viewZ(float d) { return uProjZ.z / (d * uProjZ.x + uProjZ.y); }',
             'void main() {',
             '  float d0 = texture2D(uDepth, vUv).r;',
             '  if (d0 >= 0.99995) { gl_FragColor = vec4(1.0); return; }',
-            '  float z0 = viewZ(vUv);',
+            '  float z0 = viewZ(d0);',
             '  float c = texture2D(uTex, vUv).r;',
             '  float sum = c * 0.28, wsum = 0.28;',
             '  float wts[3]; wts[0] = 0.22; wts[1] = 0.10; wts[2] = 0.04;',
@@ -577,7 +637,7 @@
             '    float k = float(i);',
             '    vec2 u1 = clamp(vUv + uDir * k, 0.002, 0.998);',
             '    vec2 u2 = clamp(vUv - uDir * k, 0.002, 0.998);',
-            '    float dz1 = abs(viewZ(u1) - z0), dz2 = abs(viewZ(u2) - z0);',
+            '    float dz1 = abs(viewZ(texture2D(uDepth, u1).r) - z0), dz2 = abs(viewZ(texture2D(uDepth, u2).r) - z0);',
             '    float g1 = wts[i - 1] * exp(-dz1 * dz1 * 280.0);',
             '    float g2 = wts[i - 1] * exp(-dz2 * dz2 * 280.0);',
             '    sum += texture2D(uTex, u1).r * g1 + texture2D(uTex, u2).r * g2;',
@@ -716,8 +776,7 @@
       ensureGTAO(aoW, aoH);
 
       // 1) 깊이 전용 패스: 방 불투명 면만(그림자 차단판 · 창 스텐실 판 · 투명/depthWrite=false 판 · UI 선 모두 제외)
-      //  #275: 재질을 하나로 덮어쓰지 않고 면마다 원래 앞/뒤 면을 따름 — 전에는 모두 양면으로 그려, 위에서 볼 때 화면엔 없는 천장 판이
-      //  깊이에 끼어 소파 · 식탁 위가 잘린 듯 비고 그 경계에 허공 그늘이 생겼다(12-09 재현). 구멍 난 재질(alphaTest)은 구멍도 따름.
+      //  #275: 재질을 하나로 덮어쓰지 않고 면마다 원래 앞/뒤 면을 따름 · 503번(4층): 매 장 scene.traverse 대신 평탄 목록 캐시 재사용
       var hid = [], swapped = [];
       function skipMat(m) { return !m || m.visible === false || m.depthWrite === false || m.colorWrite === false || (m.transparent && m.opacity < 0.85); }
       function depthOf(m) {
@@ -730,20 +789,35 @@
         }
         return gtao.depthMats[m.side === THREE.BackSide ? 1 : m.side === THREE.DoubleSide ? 2 : 0];
       }
-      scene.traverse(function (o) {
-        if (!o.visible) return;
-        if (o.isLine || o.isPoints || o.isSprite) { o.visible = false; hid.push(o); return; }
-        if (o.isMesh) {
-          var m = o.material, dm;
-          if (Array.isArray(m)) {
-            var arr = m.map(function (x) { return depthOf(x) || gtao.depthSkip; });
-            if (arr.every(function (x) { return x === gtao.depthSkip; })) { o.visible = false; hid.push(o); return; }
-            swapped.push([o, m]); o.material = arr;
-          } else if (!(dm = depthOf(m))) {
-            o.visible = false; hid.push(o);
-          } else { swapped.push([o, m]); o.material = dm; }
+      function resolveDepthMat(m) {
+        if (Array.isArray(m)) {
+          var arr = m.map(function (x) { return depthOf(x) || gtao.depthSkip; });
+          return arr.every(function (x) { return x === gtao.depthSkip; }) ? null : arr;
         }
-      });
+        return depthOf(m);
+      }
+      var dSig = ctx.sceneSig || '';
+      if (highQuality || gtao.depthDirty !== false || dSig !== gtao.lastDepthSig || !gtao.depthMeshes) {
+        var dLines = [], dMeshes = [];
+        scene.traverse(function (o) {
+          if (o.isLine || o.isPoints || o.isSprite) { dLines.push(o); return; }
+          if (o.isMesh) { var om = o.material; dMeshes.push({ o: o, m: om, dm: resolveDepthMat(om) }); }
+        });
+        gtao.depthLines = dLines; gtao.depthMeshes = dMeshes;
+        gtao.depthDirty = false; gtao.lastDepthSig = dSig;
+      }
+      var dlArr = gtao.depthLines, dmArr = gtao.depthMeshes;
+      for (var li = 0; li < dlArr.length; li++) {
+        var lo = dlArr[li];
+        if (lo.visible) { lo.visible = false; hid.push(lo); }
+      }
+      for (var mi = 0; mi < dmArr.length; mi++) {
+        var ent = dmArr[mi], mo = ent.o;
+        if (!mo.visible) continue;
+        if (mo.material !== ent.m) { ent.m = mo.material; ent.dm = resolveDepthMat(ent.m); }
+        if (!ent.dm) { mo.visible = false; hid.push(mo); }
+        else { swapped.push(ent); mo.material = ent.dm; }
+      }
       if (ctx.hemDim && ctx.hemDim.visible) { ctx.hemDim.visible = false; hid.push(ctx.hemDim); }
 
       var prevOvr = scene.overrideMaterial;
@@ -763,14 +837,17 @@
       renderer.render(scene, cam);
 
       scene.overrideMaterial = prevOvr;
-      for (var si = swapped.length - 1; si >= 0; si--) swapped[si][0].material = swapped[si][1];
+      for (var si = swapped.length - 1; si >= 0; si--) swapped[si].o.material = swapped[si].m;
       for (var i = hid.length - 1; i >= 0; i--) hid[i].visible = true;
 
       // 2) Horizon GTAO 계산
       gtao.invProj.copy(cam.projectionMatrix).invert();
+      var pe = gtao.invProj.elements;
       var projScale = aoH / (2.0 * Math.tan((cam.fov || 28) * Math.PI / 360));
       gtao.aoMat.uniforms.uDepth.value = gtao.depthRT.depthTexture;
       gtao.aoMat.uniforms.uInvProj.value.copy(gtao.invProj);
+      gtao.aoMat.uniforms.uProjXY.value.set(2 * pe[0], 2 * pe[5], pe[12] - pe[0], pe[13] - pe[5]);
+      gtao.aoMat.uniforms.uProjZ.value.set(2 * pe[11], pe[15] - pe[11], pe[14]);
       gtao.aoMat.uniforms.uInvRes.value.set(1 / aoW, 1 / aoH);
       gtao.aoMat.uniforms.uProjScale.value = projScale;
       gtao.aoMat.uniforms.uRadius.value = gtao.radius;      // #275
@@ -788,6 +865,7 @@
       // 3) 깊이 인식 양방향 블러 (가로 + 세로)
       gtao.blurMat.uniforms.uDepth.value = gtao.depthRT.depthTexture;
       gtao.blurMat.uniforms.uInvProj.value.copy(gtao.invProj);
+      gtao.blurMat.uniforms.uProjZ.value.set(2 * pe[11], pe[15] - pe[11], pe[14]);
       gtao.quadMesh.material = gtao.blurMat;
       var bSrc = gtao.aoRT;      // #275: 번짐 폭(blur) · 번짐 횟수(blurPasses) — 부드러운 후보용
       for (var bp = 0; bp < (fast ? 1 : Math.max(1, gtao.blurPasses | 0)); bp++) {
@@ -820,7 +898,12 @@
 
     // frame() 시작부에서 호출 — 움직이면 0ms로 걷고 200ms 뒤 예약, 준비되면 1회 베이크 + 260ms 페이드인 진행
     function prepareGTAO(ctx) {
-      scene.traverse(aoHookObj);      // 빛 장부 D2: 새로 생긴 재질에도 그늘 고리(이미 건 재질은 건너뜀 — 처음 그릴 때 한 번만 다시 짬)
+      var hSig = ctx.sceneSig || '';
+      if (gtao.aoHookDirty !== false || hSig !== gtao.lastHookSig) {      // 503번(4층): 씬 구성·재질 변경 시에만 그늘 고리 순회(회전 중 0회)
+        scene.traverse(aoHookObj);
+        gtao.aoHookDirty = false;
+        gtao.lastHookSig = hSig;
+      }
       if (!gtao.enabled || ctx.quick) {
         if (gtao.alpha > 0) gtao.alpha = 0;
         return { active: false, fading: false, alpha: 0 };
@@ -1056,6 +1139,8 @@
       for (var dk in gtao.depthAT) gtao.depthAT[dk].dispose();
       gtao.depthAT = {};
       gtao.baked = false; gtao.needBake = false; gtao.alpha = 0; gtao.lastSig = '';
+      gtao.depthLines = null; gtao.depthMeshes = null; gtao.depthDirty = true; gtao.aoHookDirty = true; gtao.lastDepthSig = ''; gtao.lastHookSig = '';
+      bounceFurDirty = true; bounceFurLines = null;
       if (aoU && aoU.uRedamAOK) aoU.uRedamAOK.value = 0;
       if (envRT) { envRT.dispose(); envRT = null; scene.environment = null; }
       bounceDirty = true;
@@ -1068,6 +1153,8 @@
 
     function disposeAll() {
       disposeGTAOResources();
+      gtao.depthLines = null; gtao.depthMeshes = null; gtao.depthDirty = true; gtao.aoHookDirty = true; gtao.lastDepthSig = ''; gtao.lastHookSig = '';
+      bounceFurDirty = true; bounceFurLines = null;
       if (envRT) { envRT.dispose(); envRT = null; scene.environment = null; }
       if (cubeRT) { cubeRT.dispose(); cubeRT = null; }
       if (pmrem) { pmrem.dispose(); pmrem = null; }
@@ -1084,6 +1171,7 @@
       shadowRes: shadowRes,
       syncLights: syncLights, getLedger: function () { return lastLedger; },      // 빛 장부 A: 마지막 빛 장부(시험 도구 · 눈 맞춤 확인용)
       markBounceDirty: markBounceDirty,
+      markSceneDirty: markSceneDirty,      // 503번(4층): 씬 목록 캐시 무효화
       markShadowDirty: markShadowDirty,
       updateBounceEnv: updateBounceEnv,
       setDragging: setDragging,
