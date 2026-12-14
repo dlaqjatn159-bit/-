@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261532';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261533';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -2991,7 +2991,7 @@
     if (raf) { cancelAnimationFrame(raf); raf = 0; } OPDUE = false; if (SUN.later) { clearTimeout(SUN.later); SUN.later = 0; }      // 381번: 기다리던 여닫기 · 해 지도도 푼다
     tweens.length = 0; clearTimeout(advT); if (NUDGE) { clearTimeout(NUDGE.t); NUDGE = null; } if (drag) endDrag(); PINCH.clear(); pinch0 = null; glideId++; GT = null; BEAT = false;
     if (RO) RO.disconnect(); else window.removeEventListener('resize', resize);
-    for (var pk in POOL) { var po = POOL[pk]; if (!po) continue; ['l', 'r'].forEach(function (sd) { var d = po[sd]; if (d && d.m && d.m.material !== d.p.mat) { d.m.material = d.p.mat; d.pbrSig = ''; } }); if (po.sh && po.sh.material !== po.shBase) { po.sh.material = po.shBase; po.shPbrSig = ''; } if (po.m && po.m.material !== po.p.mat) po.m.material = po.p.mat; if (po.sm && po.sm.material !== po.ps.mat) po.sm.material = po.ps.mat; if (po.mat2 && po.mat2 !== po.mat2Base) { po.mat2 = po.mat2Base; po.m2.material = po.mat2; po.m4.material = po.mat2; } po.pbrSig = ''; po.pbrBandSig = ''; }      // 502번(4층): 원단 재질은 FAB_MAT_CACHE(LRU)에 보관해 재열기·3방 촬영 시 셰이더 재컴파일 방지
+    for (var pk in POOL) { var po = POOL[pk]; if (!po || po.kind === 'glass') continue; ['l', 'r'].forEach(function (sd) { var d = po[sd]; if (d && d.m && d.p && d.m.material !== d.p.mat) { d.m.material = d.p.mat; d.pbrSig = ''; } }); if (po.sh && po.shBase && po.sh.material !== po.shBase) { po.sh.material = po.shBase; po.shPbrSig = ''; } if (po.m && po.p && po.m.material !== po.p.mat) po.m.material = po.p.mat; if (po.sm && po.ps && po.sm.material !== po.ps.mat) po.sm.material = po.ps.mat; if (po.mat2 && po.mat2Base && po.mat2 !== po.mat2Base) { po.mat2 = po.mat2Base; po.m2.material = po.mat2; po.m4.material = po.mat2; } po.pbrSig = ''; po.pbrBandSig = ''; }      // 502·504번(4층): 원단 재질은 FAB_MAT_CACHE(LRU)에 보관(유리창 객체 제외·속성 가드)
     PBR_OPT.resetSession();      // 502번(4층): 셰이더·고정 RT·텍스처 캐시 유지, 세션 상태·타이머·임시 자원만 정리
   }
   function info() { var m = renderer.info.memory; return { geometries: m.geometries, textures: m.textures, programs: (renderer.info.programs || []).length, raf: !!raf, tweens: tweens.length, alive: ALIVE, furs: furRoot.children.length }; }
