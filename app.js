@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261528';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261529';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261528';
+const REDAM_BUILD = '20261529';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'color-core.js', 'light-core.js', 'data.js', 'fabric-traits.js', 'fabric-db.js', 'recommend.js', 'fabric-photos.js', 'fabric-colors.js', 'color-plan.js', 'redam-no.js', 'room-model.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'direct-pick.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'weave-list.js', 'mat3d.js', 'light3d.js', 'furn3d.js', 'outside3d.js', 'room3d-light.js', 'room3d-curtain.js', 'room3d-build.js', 'room3d-furniture.js', 'room3d-panel.js', 'room3d-camera.js', 'room3d-input.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js', 'store.js'];      // 409·420·489·499번: 입체 방 · 공용 방 모형 · 원단 바로 고르기 버전 확인 목록
     const reg = window.REDAM_FILES || {};
@@ -130,10 +130,10 @@ function handleBack() {
     if (window.concierge && window.concierge.isSeeking && window.concierge.isSeeking()) return false;     // "찾는 중" 화면은 끝날 때까지 기다림
     if (window.redamFlow && window.redamFlow.isOpen()) { window.redamFlow.back(); return false; }      // 333번: 계약 흐름 = 한 단계 뒤로(첫 단계면 닫고 견적서로)
     if (document.getElementById('bookPanel') && window.redamBooking) { window.redamBooking.close(); return false; }      // 203번: 시공 날짜 잡기 = ← 견적서와 같음
+    if (visible('directPickOverlay') && window.concierge && window.concierge.closeDirectPick) { window.concierge.closeDirectPick(); return false; }      // 499·500번: 입체 방 위에 뜬 원단 바로 고르기 먼저 닫기
     if (window.RedamRoom3D && window.RedamRoom3D.isOpen()) { window.RedamRoom3D.back(); return false; }      // 258번: 입체 방 = 머리의 '뒤로'와 같음(측정에서 누르면 닫힘)
     if (visible('roomColorOverlay')) { RoomColor.leave(); return false; }      // 343번: 사진 · 점이 있으면 먼저 물음 = [닫기]와 같음
     if (visible('roomColorCust')) { RoomColor.cancelCustomer(); return false; }        // 고객 화면 색 재기 = ← 와 같음
-    if (visible('directPickOverlay') && window.concierge && window.concierge.closeDirectPick) { window.concierge.closeDirectPick(); return false; }      // 499번: 원단 바로 고르기 = ← 와 같음
     if (visible('spaceMore')) { if (spaceMore && spaceMore.sheet) { spaceMore.sheet = null; renderSpaceMore(); } else spaceMoreLeave(); return false; }     // 중심 화면 › 더 보기 · 343번: 후보를 담았으면 먼저 물음(← 와 같음)
     if (visible('ticketModal')) { closeTicketModal(); return false; }
     if (closeFinderSlots()) return false;
@@ -868,6 +868,7 @@ function collectConsultation() {
             pointWant: (typeof pointWantRecord === 'function' && r.measuredColor) ? pointWantRecord(r) : null,      // 포인트 원하는 자리와 실제 얼굴의 비틂 (195번, 구색 신호 · 화면엔 안 씀)
             panes: r.panes || null,      // 216번 (품목의 panes는 아래 curtains 통째 복사에 들어감)
             room3d: r.room3d || null,      // 258번: 입체 방(창 · 박스 · 가구 · 고른 모양) — 금액과 무관
+            compareSlots: Array.isArray(r.compareSlots) ? JSON.parse(JSON.stringify(r.compareSlots)) : null,      // 500번: 입체 방 비교 후보(최대 3안)
             boxTops: (typeof normalizeBoxTops === 'function' ? normalizeBoxTops(r.boxTops) : (r.boxTops || null)),      // 401번(#242 · 결정 #665): 커튼박스 높이 3~5곳
             ...(r.boxTopsCleared ? { boxTopsCleared: true } : {}),
             width: r.width || null, height: r.height || null, spaceWidth: r.spaceWidth || null, spaceHeight: r.spaceHeight || null, sizeMode: r.sizeMode || null, colorSrc: r.colorSrc || null, cardParts: r.cardParts || null, linkDir: r.linkDir || null, windowDir: windowDirOf(r.windowDir),      // 중심 화면: 공간 추가 때 정한 크기·색 출처
@@ -3215,6 +3216,7 @@ window.syncFromExternalRooms = function(newRooms, newInstallFee) {
                 altLine: r.altLine ? JSON.parse(JSON.stringify(r.altLine)) : null, lineNo: r.lineNo || 1, pickPending: !!r.pickPending, altBuilding: !!r.altBuilding,      // 둘째 줄 후보 (169번: 직원 화면을 다녀와도 남게)
                 panes: r.panes ? JSON.parse(JSON.stringify(r.panes)) : null,      // 216번
                 room3d: r.room3d || null,      // 258번: 입체 방
+                compareSlots: Array.isArray(r.compareSlots) ? JSON.parse(JSON.stringify(r.compareSlots)) : null,      // 500번: 입체 방 비교 후보(최대 3안)
                 boxTops: (typeof normalizeBoxTops === 'function' ? normalizeBoxTops(r.boxTops) : (r.boxTops || null)),      // 401번(#242)
                 ...(r.boxTopsCleared ? { boxTopsCleared: true } : {}),
                 width: r.width || null, height: r.height || null, spaceWidth: Number(r.spaceWidth) || null, spaceHeight: Number(r.spaceHeight) || null, sizeMode: r.sizeMode || null, colorSrc: r.colorSrc || null, cardParts: r.cardParts || null, linkDir: r.linkDir || null, windowDir: windowDirOf(r.windowDir),

@@ -3997,5 +3997,15 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .dp-card-lab { margin-top: 4px; padding-top: 4px; border-top: 0.5px solid rgba(42, 39, 35, 0.14); font-size: 11px; color: #7c756d; }
 .dp-empty { grid-column: 1 / -1; padding: 48px 20px; text-align: center; color: #524d47; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .dp-more-note { grid-column: 1 / -1; padding: 12px; text-align: center; font-size: 13px; color: #524d47; }
+/* 500번(시안 3판): 입체 방 위 원단 고르기 — 왼쪽 하단 버튼 숨기고 오른쪽 하단 고정 띠에 실행 버튼 배치 */
+.dp-overlay.is-3d .dp-foot { display: none; }
+.dp-overlay.is-3d .dp-main { padding-bottom: 0; }
+.dp-overlay.is-3d .dp-grid { padding-bottom: 14px; }
+.dp-main-foot { margin: 0 -28px 0; padding: 14px 28px 18px; border-top: 1px solid rgba(42, 39, 35, 0.14); background: #f7f5f1; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; }
+.dp-foot-summary { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.dp-foot-sw { width: 28px; height: 28px; flex: none; border: 0.5px solid rgba(42, 39, 35, 0.28); background: repeating-linear-gradient(135deg, rgba(42, 39, 35, 0.16) 0 1px, transparent 1px 7px); }
+.dp-foot-tx { font-size: 15px; color: #2a2723; min-width: 0; word-break: keep-all; }
+.dp-foot-tx .muted { color: #57524c; font-size: 14px; }
+.dp-main-foot .dp-primary { width: auto; min-width: 248px; padding: 0 22px; flex: none; }
 
 

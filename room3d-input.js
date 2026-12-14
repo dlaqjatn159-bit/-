@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-input.js']='20261528';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-input.js']='20261529';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-input.js — 입체 방 손 조작 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 손 조작 함수 36개(누르기 · 끌기 · 손잡이 옮기기 · 1 cm 단추 · 두 손가락 · 글쇠 · 고르기 · 다음 차례 · 되돌리기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -15,10 +15,10 @@
     unpack(s); R3E.SCN_FLR[scnNow()] = flrNow(); R3E.applySash(); R3E.syncOutside(true); settleStep(); R3E.S.q = firstOpen(R3E.S.step);
     R3E.refit(); R3E.layout(); R3E.sharesDirty = true; render();
   }
-  function curNext() {      // 고르기의 다음 — 이중 커튼은 겉커튼 → 속커튼, 마지막은 완료(공간 화면으로)
+  function curNext() {      // 고르기의 다음 — 이중 커튼은 겉커튼 → 속커튼, 비교 모드(500번)는 원터치 즉시 확정
     if (!R3E.partDone()) return;
-    if (kindNow() === 'double' && R3E.S.part === 'drape') { keep(); R3E.S.part = 'sheer'; R3E.S.cmp = false; R3E.S.night = false; render(); return; }
-    finish(true);      // 258번: 완료 — 앱의 공간 화면으로
+    if (!(R3E.CMP && R3E.CMP.on) && kindNow() === 'double' && R3E.S.part === 'drape') { keep(); R3E.S.part = 'sheer'; R3E.S.cmp = false; R3E.S.night = false; render(); return; }
+    finish(true);      // 258·500번: 완료 — 앱의 공간 화면으로
   }
   // ───── 보는 자리 ─────
   function boxWall() {      // 손잡이를 붙일 커튼박스의 벽 — 재기에서는 고른 창의 벽, 고르기에서는 고른 커튼(블라인드)의 벽
@@ -176,9 +176,9 @@
     keep();
     var a;
     if (kind !== 'kind') R3E.S.kopen = false;
-    if (kind === 'kind') {      // 구성 바꾸기(17판, 결정 #404) — 네 구성 가운데 하나. 고른 원단은 구성을 바꿔도 남는다(결정 #395). 새로 걸린 겹을 고르게 된다
+    if (kind === 'kind') {      // 구성 바꾸기(17판, 결정 #404 · 500번) — 네 구성 가운데 하나. 고른 원단은 구성을 바꿔도 남는다(결정 #395). 새로 걸린 겹을 고르게 된다
       var k0 = kindNow(); R3E.S.kopen = false;
-      if (key !== k0) { R3E.A.kind = key; R3E.S.part = key === 'sheer' || (key === 'double' && k0 === 'drape') ? 'sheer' : 'drape'; if (R3E.S.part === 'sheer') { R3E.S.cmp = R3E.C.sf == null; R3E.S.night = false; } }
+      if (key !== k0) { R3E.A.kind = key; R3E.S.part = key === 'sheer' || (key === 'double' && k0 === 'drape') ? 'sheer' : 'drape'; if (R3E.S.part === 'sheer') { R3E.S.cmp = R3E.C.sf == null; R3E.S.night = false; } if (R3E.CMP && R3E.CMP.on) R3E.cmpSyncComp(key); }
     }
     else if (kind === 'bkind') { R3E.A.bkind = key; if (R3E.BK[key].band) R3E.C.slit = R3E.C.slit > 0.01 && R3E.C.slit < 1.99 ? 1 : 0; else if (!R3E.SLAT[key]) R3E.C.slit = Math.min(R3E.C.slit, 1); R3E.SLID++; R3E.SLV = R3E.C.slit; R3E.layout(); }      // 블라인드 종류 — 방의 블라인드가 그 종류로 다시 그려진다(콤비에는 '반쯤'이 없다)
     else if (kind === 'slit') { R3E.C.slit = +key; R3E.slitGo(); }      // 빛 조절(18판) — 살이 돌아가고 · 띠가 밀려 간다
@@ -217,6 +217,7 @@
       if (key === 'blind') { if (kn !== 'blind') R3E.A.kind = 'blind'; R3E.S.part = 'drape'; }
       else if (key === 'drape') { if (!hasD) R3E.A.kind = hasS ? 'double' : 'drape'; R3E.S.part = 'drape'; }
       else { if (!hasS) R3E.A.kind = hasD ? 'double' : 'sheer'; R3E.S.part = 'sheer'; R3E.S.cmp = R3E.C.sf == null; R3E.S.night = false; }      // 속커튼은 낮에 본다 — 밤은 겉커튼의 몫(사장님 원칙)
+      if (R3E.CMP && R3E.CMP.on && kindNow() !== kn) R3E.cmpSyncComp(kindNow());      // 500번
     }
     R3E.sharesDirty = true; render();
   }

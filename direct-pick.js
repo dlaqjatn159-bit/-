@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['direct-pick.js']='20261528';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['direct-pick.js']='20261529';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // direct-pick.js — 상담의 두 문 1단계: 질문 건너뛰고 구성 + 원단(리담 코드 · 책자 자리 코드 · 필터) 바로 고르기 (499번 · 결정 #790 · #791)
 //  - 손님 화면 보안 원칙(결정 #435 · #554): 공장 책자 이름 · 원단명 · 가격은 검색과 화면 어디에도 노출하지 않음
 //  - concierge.js · space.js 다음에 읽힘
@@ -291,6 +291,26 @@
         const btnSave = ov.querySelector('#dpDoneSpace');
         if (btn3d) btn3d.disabled = !filled;
         if (btnSave) btnSave.disabled = !filled;
+        if (dp.live3d) {      // 500번: 입체 방 위 원단 고르기 — 오른쪽 하단 고정 띠 요약 · 실행 버튼 갱신
+            const sumEl = ov.querySelector('#dpFootSummary');
+            const applyBtn = ov.querySelector('#dpLiveApply');
+            const applyTxt = ov.querySelector('#dpLiveApplyTxt');
+            const compNm = (cz.COMP_NAMES && cz.COMP_NAMES[dp.comp]) || dp.comp;
+            const pickedList = slots.map(k => dp.items[k]).filter(Boolean);
+            const mainIt = pickedList[0] || null;
+            if (sumEl) {
+                sumEl.innerHTML = `<span class="dp-foot-sw" style="${mainIt && mainIt.hex ? 'background:' + esc(mainIt.hex) : ''}"></span>`
+                    + `<span class="dp-foot-tx">${esc(compNm)} · `
+                    + (pickedList.length ? esc(pickedList.map(x => x.colorLabel).join(' + ')) : '<span class="muted">오른쪽에서 원단을 골라 주세요</span>')
+                    + `</span>`;
+            }
+            if (applyBtn) applyBtn.disabled = !filled;
+            if (applyTxt) {
+                applyTxt.textContent = dp.live3d.mode === 'add'
+                    ? `안 ${dp.live3d.candNo} 추가해 비교하기`
+                    : `안 ${dp.live3d.candNo}에 바로 걸기`;
+            }
+        }
     }
 
     function renderChips(ov) {
@@ -307,8 +327,14 @@
         const ov = ensureOverlay();
         const r = roomById(dp && dp.roomId);
         if (!ov || !dp || !r) { closeDirectPick(); return; }
-        ov.querySelector('#dpBackName').textContent = r.name || '공간';
-        ov.querySelector('#dpRoomName').textContent = r.name || '공간';
+        const is3d = !!dp.live3d;
+        ov.classList.toggle('is-3d', is3d);
+        const mainFoot = ov.querySelector('#dpMainFoot');
+        if (mainFoot) mainFoot.hidden = !is3d;
+        ov.querySelector('#dpBackName').textContent = is3d ? '입체 방으로 돌아가기' : (r.name || '공간');
+        ov.querySelector('#dpRoomName').textContent = is3d
+            ? `${r.name || '공간'} · 안 ${dp.live3d.candNo} ${dp.live3d.mode === 'add' ? '추가' : '원단 바꾸기'}`
+            : (r.name || '공간');
         ov.querySelector('#dpRoomMeta').textContent = roomMetaText(r);
         const qIn = ov.querySelector('#dpQuery');
         if (qIn && qIn.value !== dp.query) qIn.value = dp.query;
@@ -369,26 +395,44 @@
         return cObj;
     }
 
-    function applyDirectPick(open3d) {
-        if (!dp) return;
-        const r = roomById(dp.roomId);
-        if (!r) { closeDirectPick(); return; }
-        const slots = COMP_SLOTS[dp.comp] || ['drape'];
-        const chosenKinds = slots.filter(k => !!dp.items[k]);
-        if (!chosenKinds.length) return;
+    function normCompCode(c) {      // 500번: room3d 구성(drape/sheer/blind) ↔ 앱 구성(drape_only/sheer_only/blind_only) 정규화
+        if (c === 'drape') return 'drape_only';
+        if (c === 'sheer') return 'sheer_only';
+        if (c === 'blind') return 'blind_only';
+        return COMP_SLOTS[c] ? c : 'double';
+    }
+
+    function applyDirectItemsToRoom(r, rawComp, rawItems) {      // 500번: 입체 방 확정 · 바로 고르기 공용 — 구성과 원단을 품목/견적에 반영(기존 옵션 보존)
+        if (!r || !rawItems) return false;
+        const comp = normCompCode(rawComp);
+        const slots = COMP_SLOTS[comp] || ['drape'];
+        const chosenKinds = slots.filter(k => rawItems[k] && rawItems[k].fabricId);
+        if (!chosenKinds.length) return false;
 
         const prevByKind = {};
         (r.curtains || []).forEach(c => { if (c && c.presetType) prevByKind[c.presetType] = c; });
 
-        const nextCurtains = chosenKinds.map((k, i) => buildCurtainItem(r, k, dp.items[k], i, prevByKind[k] || null));
+        const nextCurtains = chosenKinds.map((k, i) => {
+            const src = rawItems[k];
+            const chosen = { fabricId: src.fabricId, color: src.color != null ? src.color : (src.colorName || '') };
+            return buildCurtainItem(r, k, chosen, i, prevByKind[k] || null);
+        });
         r.curtains = nextCurtains;
         r.subtotal = nextCurtains.reduce((s, c) => s + ((c.calc && (c.calc.curtainSubtotal || c.calc.sellingPrice)) || 0), 0);
         r.isConfigured = true;
         r.compOk = true;
-        r.planComp = dp.comp;
+        r.planComp = comp;
         r.planPicked = true;
         r.altBuilding = false;
         r.pickVia = 'direct';
+        return true;
+    }
+
+    function applyDirectPick(open3d) {
+        if (!dp) return;
+        const r = roomById(dp.roomId);
+        if (!r) { closeDirectPick(); return; }
+        if (!applyDirectItemsToRoom(r, dp.comp, dp.items)) return;
 
         if (typeof cz.syncRoomModelAndSave === 'function') cz.syncRoomModelAndSave(r);
         if (typeof cz.syncToV1MasterRooms === 'function') cz.syncToV1MasterRooms();
@@ -464,6 +508,10 @@
             +     '</div>'
             +   '</div>'
             +   '<div class="dp-grid" id="dpGrid"></div>'
+            +   '<div class="dp-main-foot" id="dpMainFoot" hidden>'
+            +     '<div class="dp-foot-summary" id="dpFootSummary"></div>'
+            +     '<button type="button" class="dp-primary font-serif-kr" id="dpLiveApply" data-dp-act="applyLive"><span id="dpLiveApplyTxt">입체 방에 바로 걸기</span><span>→</span></button>'
+            +   '</div>'
             + '</main>';
 
         ov.addEventListener('click', ev => {
@@ -545,6 +593,24 @@
                 renderGrid(ov);
                 return;
             }
+            if (act === 'applyLive') {      // 500번: 입체 방 닫지 않고 바로 걸기 · 비교 안 추가
+                if (!dp || !dp.live3d) return;
+                const slots = COMP_SLOTS[dp.comp] || ['drape'];
+                if (!slots.some(k => !!dp.items[k])) return;
+                const cb = dp.live3d.onApply;
+                const payload = {
+                    comp: dp.comp,
+                    activeSlot: dp.activeSlot,
+                    items: {
+                        drape: dp.items.drape ? { fabricId: dp.items.drape.fabricId, colorName: dp.items.drape.color || '' } : null,
+                        sheer: dp.items.sheer ? { fabricId: dp.items.sheer.fabricId, colorName: dp.items.sheer.color || '' } : null,
+                        blind: dp.items.blind ? { fabricId: dp.items.blind.fabricId, colorName: dp.items.blind.color || '' } : null
+                    }
+                };
+                closeDirectPick();
+                if (typeof cb === 'function') cb(payload);
+                return;
+            }
             if (act === 'apply3d') { applyDirectPick(true); return; }
             if (act === 'apply') { applyDirectPick(false); return; }
             if (act === 'recommend') {
@@ -612,15 +678,60 @@
         openDirectPick(rid, focus, true);
     }
 
+    function openDirectPickFor3D(opts) {      // 500번(결정 #791 2-1): 입체 방을 닫지 않고 그 위에서 원단 교체 · 비교 안 추가
+        if (!opts) return;
+        const r = roomById(opts.roomId != null ? opts.roomId : cz.state.activeSpaceId);
+        if (!r) return;
+        const catalog = buildCatalog(r);
+        const comp = normCompCode(opts.comp || 'double');
+        const items = {};
+        const srcItems = opts.items || {};
+        ['drape', 'sheer', 'blind'].forEach(k => {
+            const ref = srcItems[k];
+            if (!ref || !ref.fabricId) return;
+            const col = ref.colorName != null ? ref.colorName : (ref.color || '');
+            const found = catalog.find(e => e.cat === k && e.fabricId === ref.fabricId && e.color === col)
+                || catalog.find(e => e.cat === k && e.fabricId === ref.fabricId);
+            if (found) items[k] = found;
+        });
+        const slots = COMP_SLOTS[comp] || ['drape'];
+        const focusSlot = opts.focusSlot;
+        const activeSlot = (focusSlot && slots.includes(focusSlot)) ? focusSlot : (slots.find(k => !items[k]) || slots[0]);
+
+        dp = {
+            roomId: r.id,
+            fromFlow: false,
+            live3d: {
+                mode: opts.mode === 'add' ? 'add' : 'replace',
+                candNo: Number(opts.candNo) || 1,
+                onApply: opts.onApply
+            },
+            comp,
+            activeSlot,
+            items,
+            query: '',
+            filters: new Set(),
+            sort: 'fit',
+            showLab: false,
+            catalog
+        };
+
+        const ov = ensureOverlay();
+        ov.hidden = false;
+        renderAll();
+    }
+
     function closeDirectPick() {
         const ov = document.getElementById('directPickOverlay');
-        if (ov) ov.hidden = true;
+        if (ov) { ov.hidden = true; ov.classList.remove('is-3d'); }
         dp = null;
     }
 
+    cz.applyDirectItemsToRoom = applyDirectItemsToRoom;
     if (window.concierge) {
         window.concierge.openDirectPick = openDirectPick;
         window.concierge.openDirectPickFromFlow = openDirectPickFromFlow;
+        window.concierge.openDirectPickFor3D = openDirectPickFor3D;
         window.concierge.closeDirectPick = closeDirectPick;
     }
 })();

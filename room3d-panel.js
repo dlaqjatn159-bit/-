@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261528';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261529';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-panel.js — 입체 방 화면 글 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 화면 글 함수 65개(오른쪽 판 · 아래 띠 · 물음 칸 · 숫자 칸 · 마감 칸 · 창밖 · 층 · 샤시 고르기 · 달 · 시간 바퀴 · 손님 화면 글)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -279,7 +279,12 @@
     if (hp) h += '<button type="button" class="srow' + (on ? ' on' : '') + '" data-view="hem" aria-pressed="' + on + '" aria-label="' + nm + '" title="' + nm + '"><span class="k" data-nm="gk">' + hp.k + '</span><span class="v"><span data-nm="g">' + hp.v + '</span>&nbsp;cm</span><i class="ti">' + R3E.TI.zoom + '</i></button>';
     return h;
   }
-  function partDone() { var k = kindNow(); return !!k && roomReady() && (k !== 'blind' || !!R3E.BK[bkNow()]); }      // 258번: 원단은 앱에서 고른 것 — 방이 지어지면 끝낼 수 있다      // 블라인드는 종류를 골라야 끝난다('잘 모르겠어요'는 방에서 걸어 보고 고른다)
+  function partDone() {
+    var k = kindNow();
+    if (!k || !roomReady() || (k === 'blind' && !R3E.BK[bkNow()])) return false;
+    if (R3E.CMP && R3E.CMP.on) return R3E.cmpSlotReady(R3E.CMP.list[R3E.CMP.idx]);      // 500번: 비교 모드에서는 현재 안에 원단이 최소 1개 이상 걸려 있어야 확정 가능
+    return true;
+  }
   function layChip(key, name, cur) { return '<button type="button" class="chip nd' + (cur ? ' on' : '') + '" data-chip="layer" data-key="' + key + '"><span class="tx"><span class="nm">' + name + '</span></span></button>'; }
   // ───── 296번: 마무리(원단을 고른 뒤 앱이 엶, 결정 #493) — 선택에서 시작, 겉지는 주름 · 폭 수 대신 형상기억 · 리담 핏, 고를 때 본 후보를 눌러 바꿔 건다 ─────
   function finSetup(F) {
@@ -346,8 +351,56 @@
         + (R3E.OPTS && typeof R3E.OPTS.onCompare === 'function' ? '<button type="button" class="bside" data-bside="' + ly + '"><span>나란히 보기 →</span></button>' : '')
         + '</div>';
     }
-    return '<div class="hung">' + sw + '<span class="tx"><span class="nm">' + (f && f.name ? esc(f.name) : '아직 원단을 고르지 않았습니다') + '</span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + shelf + '</span></div>'
-      + cmp + finCands(ly) + '<div class="pdoor"><button type="button" class="act next quiet" data-gofab="' + ly + '"><span>원단 바꾸기 →</span></button></div>';      // 296·422번
+    var hasFab = !!(f && f.name);
+    var lyKo = ly === 'sheer' ? '속커튼' : (ly === 'blind' ? '블라인드' : '겉커튼');
+    var doorHtml = (R3E.CMP && R3E.CMP.on)
+      ? '<div class="pdoor is-cmp"><button type="button" class="pdoor-swap' + (hasFab ? '' : ' is-urgent') + '" data-gofab="' + ly + '"><span>' + (hasFab ? '다른 원단으로 바꾸기' : lyKo + ' 원단 고르기') + '</span><span aria-hidden="true">→</span></button></div>'
+      : '<div class="pdoor"><button type="button" class="act next quiet" data-gofab="' + ly + '"><span>원단 바꾸기 →</span></button></div>';
+    return '<div class="hung">' + sw + '<span class="tx"><span class="nm">' + (hasFab ? esc(f.name) : '아직 ' + lyKo + ' 원단을 고르지 않았습니다') + '</span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + shelf + '</span></div>'
+      + cmp + finCands(ly) + doorHtml;      // 296·422·500번
+  }
+  function paintCands() {      // 500번(결정 #791 2-1 · 시안 3판): 비교 후보 세로 목록(전환 · 각 줄 빼기 × · 아래 + 비교할 안 추가)
+    var el = R3E.candsEl;
+    if (!el) return;
+    var on = !!(R3E.CMP && R3E.CMP.on && R3E.S.step === 'cur' && roomReady());
+    if (!on) {
+      if (R3E.candsSig !== '') { R3E.candsSig = ''; el.innerHTML = ''; }
+      el.hidden = true;
+      return;
+    }
+    var COMP_KO = { double: '이중 커튼', drape: '겉커튼만', sheer: '속커튼만', blind: '블라인드' };
+    var list = R3E.CMP.list || [], active = R3E.CMP.idx;
+    var h = '<div class="cands-head"><span>비교 후보</span><span>' + list.length + ' / 3</span></div><div class="cands-list" role="tablist" aria-label="비교 후보">';
+    h += list.map(function (slot, i) {
+      var isOn = i === active;
+      var fd = slot.items.drape ? R3E.cmpResolveFab('drape', slot.items.drape) : null;
+      var fs = slot.items.sheer ? R3E.cmpResolveFab('sheer', slot.items.sheer) : null;
+      var fb = slot.items.blind ? R3E.cmpResolveFab('blind', slot.items.blind) : null;
+      var sw = '';
+      if (slot.comp === 'blind') {
+        sw = '<span class="cand-sw-wrap"><i class="cand-sw-blind" style="background-color:' + (fb && fb.hex ? fb.hex : '#e4dfd7') + '"></i></span>';
+      } else if (slot.comp === 'double') {
+        sw = '<span class="cand-sw-wrap"><i class="cand-sw-main" style="background:' + (fd && fd.hex ? fd.hex : '#e4dfd7') + '"></i><i class="cand-sw-sub" style="background:' + (fs && fs.hex ? fs.hex : '#f4f2ed') + '"></i></span>';
+      } else if (slot.comp === 'drape') {
+        sw = '<span class="cand-sw-wrap"><i class="cand-sw-main" style="background:' + (fd && fd.hex ? fd.hex : '#e4dfd7') + '"></i></span>';
+      } else {
+        sw = '<span class="cand-sw-wrap"><i class="cand-sw-main" style="background:' + (fs && fs.hex ? fs.hex : '#f4f2ed') + '"></i></span>';
+      }
+      var mainF = slot.comp === 'blind' ? fb : (slot.comp === 'sheer' ? fs : fd);
+      var subTxt = mainF && (mainF.colorLabel || mainF.name) ? (mainF.colorLabel || mainF.name) : '원단 미선택';
+      return '<div class="cand-row">'
+        + '<button type="button" class="cand-tab' + (isOn ? ' on' : '') + '" role="tab" aria-selected="' + isOn + '" data-cand="' + i + '">'
+        + '<span class="cand-no">' + (isOn ? '<i class="cand-dot" aria-hidden="true"></i>' : '') + '<span>안 ' + (i + 1) + '</span></span>'
+        + sw
+        + '<span class="cand-desc"><span class="cand-kind">' + (COMP_KO[slot.comp] || '') + '</span><span class="cand-sub">' + esc(subTxt) + '</span></span>'
+        + '</button>'
+        + (list.length > 1 ? '<button type="button" class="cand-del" data-delcand="' + i + '" aria-label="안 ' + (i + 1) + ' 빼기" title="안 ' + (i + 1) + ' 빼기">×</button>' : '')
+        + '</div>';
+    }).join('');
+    if (list.length < 3) h += '<button type="button" class="cand-add" id="r3d-cand-add">+ 비교할 안 추가</button>';
+    h += '</div>';
+    el.hidden = false;
+    if (h !== R3E.candsSig) { R3E.candsSig = h; el.innerHTML = h; }
   }
   function paintTray() {
     var h = '', lay = '', kh = '', it = selItem(), b, k = kindNow(), sm = R3E.sheerMode(), cur = R3E.S.step === 'cur' && roomReady() && !!k;
@@ -413,7 +466,16 @@
       sh += R3E.GAP + '<button type="button" class="act" id="r3d-remove"><span>빼기</span></button>';
     }
     if (sh !== R3E.shapeSig) { R3E.shapeSig = sh; R3E.shape.innerHTML = sh; R3E.shape.hidden = !sh; }
-    R3E.nextBtn.firstChild.textContent = k === 'double' && R3E.S.part === 'drape' ? '다음 →' : R3E.FIN ? R3E.HOST.name + ' 마치기 →' : '완료 →';      // 296번: 마무리면 '○○ 마치기'      // 이중 커튼은 겉커튼 다음에 속커튼, 마지막은 완료 — 공간 화면으로
+    paintCands();      // 500번: 비교 후보 세로 목록 갱신
+    var isCmp = !!(R3E.CMP && R3E.CMP.on);
+    R3E.nextBtn.classList.toggle('is-cmp-ok', isCmp);
+    if (isCmp) {
+      var COMP_KO2 = { double: '이중 커튼', drape: '겉커튼만', sheer: '속커튼만', blind: '블라인드' };
+      var cLbl = COMP_KO2[k] || '';
+      R3E.nextBtn.firstChild.textContent = (R3E.CMP.list.length > 1 ? '안 ' + (R3E.CMP.idx + 1) + ' 확정' : '이대로 확정') + (cLbl ? ' (' + cLbl + ')' : '') + ' →';
+    } else {
+      R3E.nextBtn.firstChild.textContent = k === 'double' && R3E.S.part === 'drape' ? '다음 →' : R3E.FIN ? R3E.HOST.name + ' 마치기 →' : '완료 →';      // 296번: 마무리면 '○○ 마치기'      // 이중 커튼은 겉커튼 다음에 속커튼, 마지막은 완료 — 공간 화면으로
+    }
     R3E.nextBtn.classList.toggle('off', !partDone());
   }
   // ───── 오른쪽 장 — 들은 말과 지금 묻는 것 ─────

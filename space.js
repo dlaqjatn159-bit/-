@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261528';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261529';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // space.js — 고객 화면 중심 화면(1-Space): 왼쪽 기둥·공간 칸 그리기·한 톤 밝게/진하게·원단 바꾸기·알림·수정하기 화면 (130-4④에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -758,7 +758,8 @@
         const f = getLiveDb().find(x => x.id === c.fabricId) || null;
         const st = (f && typeof blindStripeMm === 'function') ? blindStripeMm(f) : null;      // 콤비 띠 폭 "85/60mm" (59번)
         const prev = (!noPrev && c.budgetPrev && c.budgetPrev.fabricId) ? room3dFabricOf({ fabricId: c.budgetPrev.fabricId, colorName: c.budgetPrev.colorName || '', presetType: c.presetType }, true) : null;      // 422번(결정 #679): 실속 원단 교체 전 원래 원단
-        return { id: c.fabricId, colorName: c.colorName || '', name: shortFabName(c.fabricId, c.colorName) || '', shelf: (typeof redamShelfCode === 'function' ? redamShelfCode(c.fabricId, c.colorName) : ''), hex: colorFillOf(c.fabricId, c.colorName), weave: (typeof fabricColorOf === 'function' && (fabricColorOf(c.fabricId, c.colorName) || {}).weave) || null /* 375번: 실이 섞인 원단의 무늬 — 입체 방이 그림 */, pat: (typeof fabricColorOf === 'function' && (fabricColorOf(c.fabricId, c.colorName) || {}).pat) || null /* 385번: 무늬 모양(콤비 띠 · 알루미늄) */, density: (f && f.density) || null,
+        const colLbl = (typeof custColorName === 'function' ? custColorName(c.fabricId, c.colorName) : '') || shortFabName(c.fabricId, c.colorName) || '';      // 500번: 손님용 색 이름(공장 책자명 비노출)
+        return { id: c.fabricId, colorName: c.colorName || '', name: shortFabName(c.fabricId, c.colorName) || '', colorLabel: colLbl, shelf: (typeof redamShelfCode === 'function' ? redamShelfCode(c.fabricId, c.colorName) : ''), hex: colorFillOf(c.fabricId, c.colorName), weave: (typeof fabricColorOf === 'function' && (fabricColorOf(c.fabricId, c.colorName) || {}).weave) || null /* 375번: 실이 섞인 원단의 무늬 — 입체 방이 그림 */, pat: (typeof fabricColorOf === 'function' && (fabricColorOf(c.fabricId, c.colorName) || {}).pat) || null /* 385번: 무늬 모양(콤비 띠 · 알루미늄) */, density: (f && f.density) || null,
             blackout: !f ? null : (typeof blindKind === 'function' && blindKind(f)) ? (typeof blindLight === 'function' && blindLight(f) === 'full' ? 'full' : null) : (typeof blackoutLevel === 'function' ? blackoutLevel(f) : null),      // 293번: 입체 방의 빛 — 겉커튼은 빛 가림 네 단계, 블라인드는 암막 원단인지
             blindKind: (f && typeof blindKind === 'function') ? blindKind(f) : null, band: st ? [st.solid / 1000, st.sheer / 1000] : null,
             slat: (f && typeof blindSlatMm === 'function' && blindSlatMm(f)) ? blindSlatMm(f) / 1000 : null, wide: (f && f.specCm) ? f.specCm >= WIDE_SPEC_CM : null, prev };      /* 368·422번 */
@@ -789,13 +790,28 @@
     function openRoom3D(roomId) {
         const r = state.roomsCart.find(x => x.id === roomId);
         if (!r || !window.RedamRoom3D || window.RedamRoom3D.isOpen()) return;
-        window.RedamRoom3D.open({ room: r, items: r.isConfigured ? r.curtains : [], measure: room3dMeasure(r), fabricOf: room3dFabricOf, onCompare: (ly, curF, prevF) => openBudgetSideCompare(roomId, ly, curF, prevF), onClose: res => room3dDone(roomId, res) });
+        const cmpOpt = {      // 500번(결정 #791 2-1): 입체 방 안에서 후보 3개 · 구성 비교 & 즉시 원단 교체
+            slots: Array.isArray(r.compareSlots) ? r.compareSlots : null,
+            resolveFabric: (ly, ref) => (ref && ref.fabricId) ? room3dFabricOf({ presetType: ly, fabricId: ref.fabricId, colorName: ref.colorName || '' }, true) : null,
+            openPicker: req => {
+                if (window.concierge && typeof window.concierge.openDirectPickFor3D === 'function') {
+                    window.concierge.openDirectPickFor3D(Object.assign({ roomId: r.id }, req));
+                }
+            }
+        };
+        window.RedamRoom3D.open({ room: r, items: r.isConfigured ? r.curtains : [], measure: room3dMeasure(r), fabricOf: room3dFabricOf, compare: cmpOpt, onCompare: (ly, curF, prevF) => openBudgetSideCompare(roomId, ly, curF, prevF), onClose: res => room3dDone(roomId, res) });
     }
     function room3dDone(roomId, res) {      // 입체 방을 닫으면 — 완료(done)면 품목에 넣고 금액을 다시 셈, 아니면 room3d만 남김
         const r = state.roomsCart.find(x => x.id === roomId);
         if (!r || !res) return;
         if (res.pack) r.room3d = res.pack;      // 창 · 커튼박스 · 가구 · 고른 모양(주름 · 겉지 밑단 · 블라인드 줄 · 다는 곳 · 등) — 금액과 무관, 저장 · 불러오기에 같이 다님
+        if (res.compare && Array.isArray(res.compare.slots)) {      // 500번: 담아 둔 비교 후보(최대 3안)는 뒤로 나가도 기억
+            r.compareSlots = JSON.parse(JSON.stringify(res.compare.slots));
+        }
         let touched = false;
+        if (res.done && res.compare && res.compare.active && typeof cz.applyDirectItemsToRoom === 'function') {      // 500번: 확정 안의 구성 · 원단을 공간 품목에 반영(기존 옵션 보존)
+            if (cz.applyDirectItemsToRoom(r, res.compare.active.comp, res.compare.active.items)) touched = true;
+        }
         if (res.done && res.layers) {
             // 크기 — 앱의 '수정하기' 저장(saveRoomEdit)과 같은 길: 공간 크기(r.width · height, 전체로 잰 공간이면 spaceWidth · Height도)를 바꾸고 공간의 모든 품목에 같은 크기
             const pick = ['drape', 'sheer', 'blind'].map(k => ({ k, L: res.layers[k], c: r.curtains.find(x => x.presetType === k) })).find(o => o.L && o.c && (o.L.dw || o.L.dh));
