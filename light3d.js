@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261533';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261534';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -64,11 +64,17 @@
     [skyHemi, sunLight, ceilMainLight, ceilSpot].forEach(function (l) { l.layers.enable(5); });
     sunLight.shadow.camera.layers.enable(5);      // 434번: Layer 5 속커튼이 바닥 직사광선 그림자(비침 단계별 차광)를 드리우도록 허용
 
+    var BAKE_A = !/[?&]bakeA=0\b/.test((global.location && global.location.search) || '');      // 505번(4층): 즉석 2차 반사광 굽기(?bakeA=0이면 기존 6면 큐브맵)
+    var DRAG_OPT = BAKE_A && !/[?&]dragOpt=0\b/.test((global.location && global.location.search) || '');
+    var radA = (BAKE_A && global.RedamRadiosityA) ? global.RedamRadiosityA.create(THREE) : null;
+    var radState = { W: 4.2, D: 3.6, H: 2.4, wins: [], wallHex: '#EEEAE4', floorHex: '#C4A47C', ceilHex: '#EEEAE4', areaGeo: null, rm: 0.6, envInt: 1.0, furnGain: 1.0 };
+    var staticCubeRT = null, staticEnvRT = null, staticEnvKey = '';
+
     // ─── 실제 방 CubeCamera → PMREM 반사광 시스템 ───
     var CUBE_RES = 128;
     var pmrem = null, cubeRT = null, cubeCam = null, envRT = null;
     var bounceDirty = true, bounceRebuilds = 0, lastLightSig = '', lastExp = { roomExp: 1.02, outExp: 1.00, envInt: 1.0 };
-    var dragging = false, shadowDirty = false, lastSyncArgs = null, lastLedger = null;      // 빛 장부 A: 마지막 빛 장부(getLedger로 읽음)
+    var dragging = false, shadowDirty = false, shadowMarks = 0, lastSyncArgs = null, lastLedger = null;      // 빛 장부 A: 마지막 빛 장부(getLedger로 읽음)
     var tmpClr = new THREE.Color();
 
     // 빛 장부 D2(문서 #1113 새로 찾은 1 · 한계 5): 구석 그늘은 사방에서 오는 넓은 빛이 덜 들어서 생김 → '퍼진 빛 몫'(three.js indirectDiffuse = 하늘빛 등 + 반사 지도)에만 곱함.
@@ -99,19 +105,58 @@
       '    vec3 p = (uRedamWinM[j] * vec4(vRedamWP, 1.0)).xyz, d = uRedamWinD[j];', '    if (d.z > -1e-4 || p.z <= 0.0) continue;',
       '    vec2 q = p.xy - (p.z / d.z) * d.xy;', '    if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) continue;',
       '    float tq = texture2D(uRedamWinTex, vec2(q.x, (clamp(q.y, 0.03125, 0.96875) + float(j)) * 0.25)).r;', '    return clamp((0.004625 + 0.035 * (1.0 - tq) * step(0.02, tq)) * (-p.z / d.z) / uRedamSunTx, 0.6, 9.0);', '  }', '  return r0;', '}', ''].join('\n');
+    var RAD_GLSL = [      // 505번(4층): 방 벽·바닥·천장 3기저 즉석 2차 반사광 아틀라스 조회
+      'uniform sampler2D uRadTex0;', 'uniform sampler2D uRadTex1;', 'uniform sampler2D uRadTex2;',
+      'uniform vec3 uRadW0;', 'uniform vec3 uRadW1;', 'uniform vec3 uRadW2;',
+      'uniform vec3 uRadHalf;', 'uniform float uRadGrid;', 'uniform float uRadSurfK;',
+      'varying vec3 vRedamWN;',
+      'vec3 redamRadIrradiance() {',
+      '  vec3 n = abs(vRedamWN); vec3 wp = vRedamWP;',
+      '  float f = 0.0; vec2 uv = vec2(0.5);',
+      '  float w2 = max(0.2, uRadHalf.x * 2.0), h1 = max(0.2, uRadHalf.y), d2 = max(0.2, uRadHalf.z * 2.0);',
+      '  if (n.y >= n.x && n.y >= n.z) {',
+      '    f = vRedamWN.y >= 0.0 ? 4.0 : 5.0;',
+      '    uv = vec2(wp.x / w2 + 0.5, wp.z / d2 + 0.5);',
+      '  } else if (n.z >= n.x) {',
+      '    if (vRedamWN.z >= 0.0) { f = 0.0; uv = vec2(wp.x / w2 + 0.5, wp.y / h1); }',
+      '    else { f = 2.0; uv = vec2(-wp.x / w2 + 0.5, wp.y / h1); }',
+      '  } else {',
+      '    if (vRedamWN.x < 0.0) { f = 1.0; uv = vec2(wp.z / d2 + 0.5, wp.y / h1); }',
+      '    else { f = 3.0; uv = vec2(-wp.z / d2 + 0.5, wp.y / h1); }',
+      '  }',
+      '  float pad = 0.5 / max(2.0, uRadGrid);',
+      '  uv = clamp(uv, vec2(pad), vec2(1.0 - pad));',
+      '  float col = mod(f, 3.0); float row = floor(f / 3.0);',
+      '  vec2 aUv = vec2((col + uv.x) / 3.0, (row + uv.y) / 2.0);',
+      '  return max(texture2D(uRadTex0, aUv).rgb * uRadW0 + texture2D(uRadTex1, aUv).rgb * uRadW1 + texture2D(uRadTex2, aUv).rgb * uRadW2, vec3(0.0));',
+      '}', ''
+    ].join('\n');
     function aoHook(m) {
       if (!m || !m.isMeshStandardMaterial || m.userData.rAO === m.onBeforeCompile || m.depthWrite === false || m.colorWrite === false || (m.transparent && m.opacity < 0.85)) return;
       var f0 = m.onBeforeCompile, key0 = m.customProgramCacheKey(), win = m.userData.matKind !== 'fabric' && !m.userData.redamCloth;      // 빛 장부 D3: 천 · 블라인드 자신(mat3d.js 천 재질 · room3d-curtain.js redamCloth 표시)은 창 투과 지도를 안 곱함 — 지도는 천을 지나간 빛이 닿는 곳에, 천 자신의 밝기는 장부 천 밝기 숫자로 묶을 F 몫
+      var isRadSurf = !!(radA && m.userData.redamRoomSurf);
+      var radSurfK = m.envMapIntensity != null ? m.envMapIntensity : 0.48;
       m.onBeforeCompile = function (sh, r) {
         if (f0) f0.call(this, sh, r);
         sh.uniforms.uRedamAO = aoU.uRedamAO; sh.uniforms.uRedamAOInv = aoU.uRedamAOInv; sh.uniforms.uRedamAOK = aoU.uRedamAOK; sh.uniforms.uRedamNite = aoU.uRedamNite; sh.uniforms.uRedamTint = aoU.uRedamTint; if (win) { sh.uniforms.uRedamWinN = winU.uRedamWinN; sh.uniforms.uRedamWinM = winU.uRedamWinM; sh.uniforms.uRedamWinD = winU.uRedamWinD; sh.uniforms.uRedamWinTex = winU.uRedamWinTex; }      // 빛 장부 D3(천 재질은 빼고 — 아래 win)
         sh.uniforms.uRedamArN = arU.uRedamArN; sh.uniforms.uRedamArP = arU.uRedamArP; sh.uniforms.uRedamArA = arU.uRedamArA; sh.uniforms.uRedamArB = arU.uRedamArB; sh.uniforms.uRedamArL = arU.uRedamArL;      // 빛 장부 9b-2: 면광원(천 재질도 받음)
         sh.uniforms.uRedamAOS = aoU.uRedamAOS; sh.uniforms.uRedamEmK = aoU.uRedamEmK; if (win) sh.uniforms.uRedamSunTx = sunTxU;      // 빛 장부 9b-1: 구석 그늘 둘레 넓혀 찍은 몫 · 해 그림자 거리 흐림
-        sh.fragmentShader = AR_GLSL + (win ? '' : 'varying vec3 vRedamWP;\n') + 'uniform sampler2D uRedamAO;\nuniform vec2 uRedamAOInv;\nuniform float uRedamAOK;\nuniform float uRedamAOS;\nuniform vec4 uRedamNite;\nuniform vec3 uRedamTint;\nuniform float uRedamEmK;\n#define REDAM_NITE\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', NITE_GLSL + '\n#include <tonemapping_fragment>\n' + NITE_GLSL2).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= 1.0 - uRedamEmK * step(abs(totalEmissiveRadiance.r - totalEmissiveRadiance.g) + abs(totalEmissiveRadiance.g - totalEmissiveRadiance.b), 1e-4);').replace('#include <aomap_fragment>', AR_MAIN + '#include <aomap_fragment>\n\tif (uRedamAOK > 0.002) reflectedLight.indirectDiffuse *= pow(mix(1.0, texture2D(uRedamAO, (gl_FragCoord.xy * uRedamAOInv - 0.5) * uRedamAOS + 0.5).r, uRedamAOK), 2.2);');
-        sh.vertexShader = 'varying vec3 vRedamWP;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\n\tvRedamWP = worldPosition.xyz;\n#else\n\tvRedamWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif');      // 빛 장부 D3: 방 자리(창 투과 지도용)
+        if (isRadSurf) {
+          var ru = radA.uniforms;
+          sh.uniforms.uRadTex0 = ru.uRadTex0; sh.uniforms.uRadTex1 = ru.uRadTex1; sh.uniforms.uRadTex2 = ru.uRadTex2;
+          sh.uniforms.uRadW0 = ru.uRadW0; sh.uniforms.uRadW1 = ru.uRadW1; sh.uniforms.uRadW2 = ru.uRadW2;
+          sh.uniforms.uRadHalf = ru.uRadHalf; sh.uniforms.uRadGrid = ru.uRadGrid;
+          sh.uniforms.uRadSurfK = { value: radSurfK };
+        }
+        var fs = AR_GLSL + (win ? '' : 'varying vec3 vRedamWP;\n') + 'uniform sampler2D uRedamAO;\nuniform vec2 uRedamAOInv;\nuniform float uRedamAOK;\nuniform float uRedamAOS;\nuniform vec4 uRedamNite;\nuniform vec3 uRedamTint;\nuniform float uRedamEmK;\n#define REDAM_NITE\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', NITE_GLSL + '\n#include <tonemapping_fragment>\n' + NITE_GLSL2).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= 1.0 - uRedamEmK * step(abs(totalEmissiveRadiance.r - totalEmissiveRadiance.g) + abs(totalEmissiveRadiance.g - totalEmissiveRadiance.b), 1e-4);').replace('#include <aomap_fragment>', AR_MAIN + '#include <aomap_fragment>\n\tif (uRedamAOK > 0.002) reflectedLight.indirectDiffuse *= pow(mix(1.0, texture2D(uRedamAO, (gl_FragCoord.xy * uRedamAOInv - 0.5) * uRedamAOS + 0.5).r, uRedamAOK), 2.2);');
+        if (isRadSurf) {
+          fs = RAD_GLSL + fs.replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', 'iblIrradiance += redamRadIrradiance() * uRadSurfK;'));
+        }
+        sh.fragmentShader = fs;
+        sh.vertexShader = 'varying vec3 vRedamWP;\n' + (isRadSurf ? 'varying vec3 vRedamWN;\n' : '') + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\n\tvRedamWP = worldPosition.xyz;\n#else\n\tvRedamWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif' + (isRadSurf ? '\n\tvRedamWN = normalize(mat3(modelMatrix) * objectNormal);' : ''));      // 빛 장부 D3: 방 자리(창 투과 지도용) + 505번 법선
         if (win) sh.fragmentShader = WIN_GLSL + sh.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('directionalLightShadow = directionalLightShadows[ i ];', 'directionalLightShadow = directionalLightShadows[ i ];\n\t\t#if UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= redamWinT();\n\t\tdirectionalLightShadow.shadowRadius = redamSunR(directionalLightShadow.shadowRadius);\n\t\t#endif'));      // 빛 장부 D3: 그림자 드리우는 등은 햇빛 등 하나(0번) — 커튼 면을 곧게 지나는 몫만큼
       };
-      m.customProgramCacheKey = function () { return key0 + '|redamAO|A' + (win ? '|W' : ''); };      // 빛 장부 9b-2: |A 면광원
+      m.customProgramCacheKey = function () { return key0 + '|redamAO|A' + (win ? '|W' : '') + (isRadSurf ? '|RAD' : ''); };      // 빛 장부 9b-2: |A 면광원 · 505번 |RAD
       m.userData.rAO = m.onBeforeCompile; m.needsUpdate = true;
     }
     var sunTxU = { value: 0 };      // 빛 장부 9b-1: 해 그림자 지도 한 칸 크기(m) — 해 그림자 거리 흐림(redamSunR)
@@ -167,6 +212,7 @@
 
     function markShadowDirty() {
       shadowDirty = true;
+      shadowMarks++;
       if (!dragging) renderer.shadowMap.needsUpdate = true;
     }
 
@@ -279,9 +325,44 @@
         sd ? (sd.x.toFixed(2) + ',' + sd.y.toFixed(2) + ',' + sd.z.toFixed(2)) : '',
         isNite ? [p.scn, String(p.nlCol), Math.round(Math.log(gN) * 10)].join(',') : ''      /* 빛 장부 밤: 창밖 풍경 · 가로등 색 · 눈 몫(10%마다)이 바뀌면 반사 지도 다시 */
       ].join('|');
-      if (sig !== lastLightSig || p.forceEnv || !envRT) {
+      if (sig !== lastLightSig || p.forceEnv || (!radA && !envRT) || (radA && !staticEnvRT)) {
         lastLightSig = sig;
         bounceDirty = true;
+      }
+      if (radA) {      // 505번(4층): 커튼/시간/원단 변경 시 텍스처 재촬영 없이 3기저 가중치만 즉시 갱신
+        var rm = p.bounce && p.bounce.rm != null ? cl(p.bounce.rm, 0.05, 0.92) : 0.60;
+        var kRad = 1.85, kPatch = 0.90;
+        var sR = 0.5 * (skyHemi.color.r + skyHemi.groundColor.r), sG = 0.5 * (skyHemi.color.g + skyHemi.groundColor.g), sB = 0.5 * (skyHemi.color.b + skyHemi.groundColor.b);
+        var roomA = (p.bounce && p.bounce.A > 0) ? p.bounce.A : 0;
+        var patchFa = 0, curtSunFa = 0, curtSkyFa = 0;
+        if (LB.room.areaOn && LB.room.areas && roomA > 0) {
+          for (var ai = 0; ai < LB.room.areas.length; ai++) {
+            var q = LB.room.areas[ai];
+            if (q.k === 'p') patchFa += (q.f / roomA) * gN;
+            else {
+              var qFs = q.fs || 0;
+              curtSunFa += ((q.f - qFs) / roomA) * gN;
+              curtSkyFa += (qFs / roomA) * gN;
+            }
+          }
+        } else if (!isNite && sunLight.intensity > 0.001) {
+          patchFa = sunLight.intensity * 0.15;
+        }
+        var lampPart = isNite ? ((LV.nightHemi || 0) * gN) : ((LV.dayHemi || 0) * gN);
+        var ceilDirPart = (LV.dir || 0) * 0.5 * gN;
+        var skyOnly = Math.max(0, skyHemi.intensity - lampPart);
+        var winSky = skyOnly + curtSkyFa;
+        var winSun = curtSunFa;
+        var eScale = lastExp.envInt * rm * kRad;
+        var w0 = [(sR * winSky + sunLight.color.r * winSun) * eScale, (sG * winSky + sunLight.color.g * winSun) * eScale, (sB * winSky + sunLight.color.b * winSun) * eScale];
+        var w1 = [sunLight.color.r * patchFa * eScale * kPatch, sunLight.color.g * patchFa * eScale * kPatch, sunLight.color.b * patchFa * eScale * kPatch];
+        var w2 = [lCol.r * (lampPart + ceilDirPart) * eScale, lCol.g * (lampPart + ceilDirPart) * eScale, lCol.b * (lampPart + ceilDirPart) * eScale];
+        radA.updateWeights(w0, w1, w2);
+        radState.wallHex = wHex; radState.floorHex = fHex; radState.ceilHex = wHex;
+        radState.W = W; radState.D = D; radState.H = H;
+        radState.areaGeo = p.areaGeo || null; radState.rm = rm; radState.envInt = lastExp.envInt;
+        radState.furnGain = cl(winSky + winSun + patchFa + lampPart + ceilDirPart, 0.001, 20.0);
+        if ('environmentIntensity' in scene) scene.environmentIntensity = lastExp.envInt * radState.furnGain;
       }
     }
 
@@ -298,7 +379,50 @@
       for (var f = 0; f < 6; f++) { renderer.setRenderTarget(cubeRT, f); renderer.render(faceCp.scene, faceCp.cam); }
       faceCp.mat.uniforms.tSrc.value = null;
     }
+    function ensureStaticEnv(wHex, fHex, cHex) {      // 505번(4층): 가구용 경량 정적 PMREM 환경 지도(벽·바닥·천장 16px)
+      if (!pmrem) pmrem = new THREE.PMREMGenerator(renderer);
+      var key = wHex + '|' + fHex + '|' + cHex;
+      if (staticEnvRT && staticEnvKey === key) return false;
+      if (!staticCubeRT) {
+        staticCubeRT = new THREE.WebGLCubeRenderTarget(16, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+      }
+      var prevRT = renderer.getRenderTarget(), prevAF = renderer.getActiveCubeFace(), prevML = renderer.getActiveMipmapLevel();
+      var prevAlpha = renderer.getClearAlpha();
+      renderer.getClearColor(tmpClr);
+      var invPi = 1 / Math.PI;
+      var wCol = new THREE.Color(wHex).multiplyScalar(invPi);
+      var fCol = new THREE.Color(fHex).multiplyScalar(invPi);
+      var cCol = new THREE.Color(cHex).multiplyScalar(invPi);
+      var faceCols = [wCol, wCol, cCol, fCol, wCol, wCol];
+      for (var f = 0; f < 6; f++) {
+        renderer.setRenderTarget(staticCubeRT, f);
+        renderer.setClearColor(faceCols[f], 1);
+        renderer.clear(true, false, false);
+      }
+      renderer.setRenderTarget(prevRT, prevAF, prevML);
+      renderer.setClearColor(tmpClr, prevAlpha);
+      var nextStatic = pmrem.fromCubemap(staticCubeRT.texture);
+      if (staticEnvRT) staticEnvRT.dispose();
+      staticEnvRT = nextStatic;
+      staticEnvKey = key;
+      scene.environment = staticEnvRT.texture;
+      return true;
+    }
+
     function updateBounceEnv(ctx, force) {
+      if (radA) {      // 505번(4층): 6면 큐브맵 촬영 대신 즉석 2차 반사광 아틀라스 갱신(불변 시 0ms)
+        if (!force && dragging) return false;
+        var rW = (ctx && ctx.W) || radState.W, rD = (ctx && ctx.D) || radState.D, rH = (ctx && ctx.H) || radState.H;
+        var rWins = (ctx && ctx.WINS) || radState.wins;
+        var wHx = (ctx && ctx.wallHex) || radState.wallHex;
+        var fHx = (ctx && ctx.floorHex) || radState.floorHex;
+        var cHx = (ctx && ctx.ceilHex) || wHx;
+        ensureStaticEnv(wHx, fHx, cHx);
+        if ('environmentIntensity' in scene) scene.environmentIntensity = (radState.envInt || lastExp.envInt) * (radState.furnGain || 1.0);
+        radA.bake({ W: rW, D: rD, H: rH, wins: rWins, wallHex: wHx, floorHex: fHx, ceilHex: cHx, areaGeo: radState.areaGeo });
+        bounceDirty = false;
+        return true;
+      }
       if (!force && (!bounceDirty || dragging)) return false;
       var bt0 = performance.now();
       if (!force && ctx && ctx.moving && bt0 - bounceT < Math.max(ctx.hasGlass ? 90 : 0, bounceMs * 4)) { if (!bounceLater) bounceLater = setTimeout(function () { bounceLater = 0; onNeedRender(); }, 100); return false; }      /* 빛 장부 9a: 건너뛴 뒤 그리기가 더 안 오면(커튼 끌기를 멈춘 때) 0.1초 뒤 한 장 더 — 그 장은 움직임이 아니라 6면을 꼭 찍음 */      // (450번 · 12-11 사장님 "창문 · 박스 생길 때 렉"): 짓는 움직임 중에는 창이 있으면 0.09초(또는 걸린 시간의 4배)에 한 번만 다시 찍음 — 움직임이 끝나는 장면에서 꼭 한 번 더 찍으니 멈춘 그림은 그대로
@@ -465,8 +589,11 @@
       alpha: 0,
       fadeT0: 0,
       lastSig: '',
+      lastStaticSig: '',
+      curtDirty: false,
       bakes: 0,
       lastBakeMs: 0,
+      totalBakeMs: 0,
       w: 0, h: 0,
       depthRT: null, aoRT: null, blurRT: null, finalRT: null,
       quadScene: null, quadCam: null, quadMesh: null, quadGeo: null,
@@ -494,7 +621,7 @@
       if (gtao.compMat) { gtao.compMat.dispose(); gtao.compMat = null; }
       gtao.quadScene = gtao.quadCam = gtao.quadMesh = null;
       gtao.w = gtao.h = 0;
-      gtao.baked = false; gtao.needBake = false; gtao.alpha = 0; gtao.lastSig = '';
+      gtao.baked = false; gtao.needBake = false; gtao.alpha = 0; gtao.lastSig = ''; gtao.lastStaticSig = ''; gtao.curtDirty = false;
     }
 
     function ensureGTAO(targetW, targetH) {
@@ -721,6 +848,7 @@
       if (gtao.timer) { clearTimeout(gtao.timer); gtao.timer = 0; }
       gtao.needBake = false;
       gtao.baked = false;
+      gtao.curtDirty = false;
       gtao.alpha = 0;
     }
 
@@ -892,6 +1020,7 @@
       gtao.needBake = false;
       gtao.bakes++;
       gtao.lastBakeMs = +(performance.now() - t0).toFixed(1);
+      gtao.totalBakeMs = +(gtao.totalBakeMs + gtao.lastBakeMs).toFixed(1);
       aoU.uRedamAO.value = gtao.finalRT.texture; aoU.uRedamAOInv.value.set(1 / dbW, 1 / dbH);      // 빛 장부 D2: 재질이 화면 자리(gl_FragCoord ÷ 그리기 크기)로 읽음
       return gtao.finalRT.texture;
     }
@@ -912,17 +1041,26 @@
       if (ctx.ceilY != null) gtao.ceilY = +ctx.ceilY;      // #275
       gtao.coveK = cl(+ctx.coveK || 0, 0, 1);
       gtao.box = ctx.roomW > 0 && ctx.roomD > 0 ? { w: +ctx.roomW, d: +ctx.roomD } : null;      // 빛 장부 9b-1: 방 모양 구석 그늘
-      var sig = [
+      var sigStatic = [
         gtao.ceilY.toFixed(2), gtao.coveK.toFixed(2),
         cam.position.x.toFixed(3), cam.position.y.toFixed(3), cam.position.z.toFixed(3),
         cam.quaternion.x.toFixed(4), cam.quaternion.y.toFixed(4), cam.quaternion.z.toFixed(4), cam.quaternion.w.toFixed(4),
-        (cam.fov || 28).toFixed(2), ctx.w, ctx.h, bounceRebuilds, ctx.sceneSig || ''
+        (cam.fov || 28).toFixed(2), ctx.w, ctx.h, bounceRebuilds, hSig
       ].join('|');
+      var sig = ctx.curtSig ? (sigStatic + '|' + ctx.curtSig) : sigStatic;
 
       var moving = dragging || !!ctx.moving;
+      if (DRAG_OPT && !moving && ctx.curtMoving && gtao.baked && sigStatic === gtao.lastStaticSig) {      // 505번(4층): 커튼 끌기 중 구석 그늘 재굽기 생략(직전 그늘 유지 후 정지 시 1회 마감)
+        gtao.curtDirty = true;
+        gtao.lastSig = sigStatic + '|curtDirty';
+        gtao.alpha = 1.0;
+        return { active: true, fading: false, alpha: 1.0 };
+      }
       if (gtao.live && (moving || sig !== gtao.lastSig)) {      // #284: 움직이는 동안에도 그늘을 남김 — 이 장면 자리로 다시 굽고 바로 곱함
         var nowL = ctx.now || performance.now();
+        gtao.lastStaticSig = sigStatic;
         gtao.lastSig = sig;
+        gtao.curtDirty = false;
         if (gtao.timer) { clearTimeout(gtao.timer); gtao.timer = 0; }
         if (!gtao.baked || nowL - gtao.liveT >= gtao.liveMs) {
           var tL = performance.now();
@@ -935,6 +1073,7 @@
         return { active: true, fading: false, alpha: 1.0 };
       }
       if (moving || sig !== gtao.lastSig) {
+        gtao.lastStaticSig = sigStatic;
         gtao.lastSig = sig;
         cancelGTAO();
         if (!moving) scheduleGTAO();
@@ -948,6 +1087,9 @@
 
       if (gtao.needBake) {
         var keepA = gtao.live && gtao.baked;      // #284: 이미 그늘이 보이는 중이면 다시 구워도 스르르 없이 그대로
+        gtao.lastStaticSig = sigStatic;
+        gtao.lastSig = sig;
+        gtao.curtDirty = false;
         bakeGTAO(ctx, false);
         gtao.fadeT0 = ctx.now || performance.now();
         gtao.alpha = (ctx.calm || keepA) ? 1.0 : 0.02;
@@ -1138,11 +1280,12 @@
       if (bounceLater) { clearTimeout(bounceLater); bounceLater = 0; }
       for (var dk in gtao.depthAT) gtao.depthAT[dk].dispose();
       gtao.depthAT = {};
-      gtao.baked = false; gtao.needBake = false; gtao.alpha = 0; gtao.lastSig = '';
+      gtao.baked = false; gtao.needBake = false; gtao.alpha = 0; gtao.lastSig = ''; gtao.lastStaticSig = ''; gtao.curtDirty = false;
       gtao.depthLines = null; gtao.depthMeshes = null; gtao.depthDirty = true; gtao.aoHookDirty = true; gtao.lastDepthSig = ''; gtao.lastHookSig = '';
       bounceFurDirty = true; bounceFurLines = null;
       if (aoU && aoU.uRedamAOK) aoU.uRedamAOK.value = 0;
       if (envRT) { envRT.dispose(); envRT = null; scene.environment = null; }
+      if (staticEnvRT) { staticEnvRT.dispose(); staticEnvRT = null; staticEnvKey = ''; }
       bounceDirty = true;
       bounceT = 0;
       lastLightSig = '';
@@ -1153,9 +1296,12 @@
 
     function disposeAll() {
       disposeGTAOResources();
-      gtao.depthLines = null; gtao.depthMeshes = null; gtao.depthDirty = true; gtao.aoHookDirty = true; gtao.lastDepthSig = ''; gtao.lastHookSig = '';
+      gtao.depthLines = null; gtao.depthMeshes = null; gtao.depthDirty = true; gtao.aoHookDirty = true; gtao.lastDepthSig = ''; gtao.lastHookSig = ''; gtao.lastStaticSig = ''; gtao.curtDirty = false;
       bounceFurDirty = true; bounceFurLines = null;
       if (envRT) { envRT.dispose(); envRT = null; scene.environment = null; }
+      if (staticEnvRT) { staticEnvRT.dispose(); staticEnvRT = null; staticEnvKey = ''; }
+      if (staticCubeRT) { staticCubeRT.dispose(); staticCubeRT = null; }
+      if (radA) { radA.dispose(); }
       if (cubeRT) { cubeRT.dispose(); cubeRT = null; }
       if (pmrem) { pmrem.dispose(); pmrem = null; }
       cubeCam = null;
@@ -1192,10 +1338,14 @@
       disposeAll: disposeAll,
       stats: function () {
         return {
-          mode: 'cube_pmrem',
+          mode: radA ? 'radiosity_a' : 'cube_pmrem',
+          bakeA: !!radA,
+          dragOpt: DRAG_OPT,
+          radStats: radA ? radA.stats() : null,
           cubeRes: CUBE_RES,
           shadowRes: shadowRes,
           bounceRebuilds: bounceRebuilds, bounceOne: bounceOne,      // 빛 장부 9a: 그중 한 면만 찍어 옮긴 횟수
+          shadowMarks: shadowMarks,
           bounceDirty: bounceDirty,
           dragging: dragging,
           roomExp: lastExp.roomExp,
@@ -1206,6 +1356,7 @@
           gtaoAlpha: +gtao.alpha.toFixed(3),
           gtaoBakes: gtao.bakes,
           gtaoBakeMs: gtao.lastBakeMs,
+          gtaoTotalBakeMs: gtao.totalBakeMs,
           gtaoLive: gtao.live, gtaoLiveBakes: gtao.liveBakes, gtaoLiveBakeMs: gtao.liveBakeMs,      // #284
           gtaoRes: [gtao.w, gtao.h],
           gtaoAllocated: !!gtao.depthRT,

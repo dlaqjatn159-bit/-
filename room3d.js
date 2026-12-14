@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261533';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261534';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -609,6 +609,10 @@
     get CB() { return CB; },
     get CGAP() { return CGAP; },
     get CURGAP() { return CURGAP; },
+    get CURT_FAST() { return CURT_FAST; },
+    get DRAG_OPT() { return DRAG_OPT; },
+    get noteCurtDrag() { return noteCurtDrag; },
+    get flushCurtFast() { return flushCurtFast; },
     get DELTA() { return DELTA; },
     get BLC() { return BLC; },      // 438번: 폰 실측에서 나눈 블라인드(창 차례마다 { w: [장 폭 m], side: [손잡이] } · 없으면 null)
     get DHEMV() { return DHEMV; }, set DHEMV(v) { DHEMV = v; },
@@ -1784,10 +1788,10 @@
   }
 
   var slab = mesh(modelMat), slabE = lines(); slab.add(slabE); scene.add(slab);
-  var floorP = new Paint(false), floorM = mesh(floorP.mat), floorE = lines(), floorId = mesh(idMat(2), 1);
+  var floorP = new Paint(false), floorM = mesh(floorP.mat), floorE = lines(), floorId = mesh(idMat(2), 1); floorP.mat.userData.redamRoomSurf = true;
   floorM.receiveShadow = true;
   floorM.rotation.x = floorId.rotation.x = -Math.PI / 2; floorM.position.y = floorId.position.y = 0.001; floorM.add(floorE); scene.add(floorM, floorId);
-  var ceilP = new Paint(false, { wall: true, ceil: true }), ceil = mesh(ceilP.mat), ceilE = lines(), ceilId = mesh(idMat(1), 1);
+  var ceilP = new Paint(false, { wall: true, ceil: true }), ceil = mesh(ceilP.mat), ceilE = lines(), ceilId = mesh(idMat(1), 1); ceilP.mat.userData.redamRoomSurf = true;
   ceil.receiveShadow = true;
   ceil.rotation.x = ceilId.rotation.x = Math.PI / 2; ceil.add(ceilE); scene.add(ceil, ceilId);
   var roofShMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });      // 405번: 카메라에는 투명하지만 천장·숨겨진 벽도 햇빛 그림자를 막아 창문으로만 빛이 들게
@@ -1796,7 +1800,7 @@
 
   var moldMat = PBR_OPT.arch('mold', '#F8F6F2');      // 408·425번: 통합 재질 공장
   var WALLS = [0, 1, 2, 3].map(function () {      // 0 창 벽(뒤) · 1 오른쪽 · 2 앞 · 3 왼쪽
-    var w = { vis: new THREE.Group(), p: new Paint(false, { wall: true }), n: new THREE.Vector3(), pos: new THREE.Vector3() };
+    var w = { vis: new THREE.Group(), p: new Paint(false, { wall: true }), n: new THREE.Vector3(), pos: new THREE.Vector3() }; w.p.mat.userData.redamRoomSurf = true;
     w.body = mesh(wallMat); w.body.castShadow = false; w.body.receiveShadow = true; w.bodyE = lines(); w.body.add(w.bodyE);
     w.shBody = mesh(roofShMat); w.shBody.castShadow = true; w.shBody.receiveShadow = false; w.shBody.renderOrder = -1;
     w.face = mesh(w.p.mat); w.face.receiveShadow = true; w.faceE = lines(); w.face.add(w.faceE);
@@ -2435,7 +2439,7 @@
   var OUTWARM = false;      // 450번 창밖 무대 세트를 미리 한 번 그렸나
   function frame(now) {
     var opMv = OPDUE;      // 빛 장부 9a(탭 재기 '커튼 여닫기'): 커튼 손잡이를 끄는 장 — 아래 반사 지도 6면 찍기에 짓는 움직임(450번)과 같은 간격
-    if (OPDUE) { OPDUE = false; if (ALIVE) { openGeo(); syncOpen(); paintUI(); } }
+    if (OPDUE) { OPDUE = false; if (ALIVE) { IN_OPDUE = true; try { openGeo(); syncOpen(); paintUI(); } finally { IN_OPDUE = false; } } }
     raf = 0; if (tweens.length) SUN.dirty = true;
     for (var i = tweens.length - 1; i >= 0; i--) {
       var t = tweens[i], k = Math.min(1, (now - t.t0) / t.dur);
@@ -2452,11 +2456,13 @@
     }
     var dragMv = !!(drag && (drag.type === 'fur' || drag.type === 'win') && drag.moved);
     var shMv = tweens.length > 0 || opMv || dragMv;
-    PBR_OPT.updateBounceEnv({ H: R.H, WALLS: WALLS, WG: WG, ceil: ceil, POOL: POOL, furRoot: furRoot, hemDim: hemDim, dimW: dimW, dimD: dimD, outside: outReady, hasGlass: hasGl, moving: shMv }, !!QUICK);      // 450·502·503번 moving + POOL 직접 순회
+    PBR_OPT.updateBounceEnv({ W: R.W * FL.w, D: R.D * FL.d, H: R.H, WINS: WINS, wallHex: surfHex('wall'), floorHex: surfHex('floor'), WALLS: WALLS, WG: WG, ceil: ceil, POOL: POOL, furRoot: furRoot, hemDim: hemDim, dimW: dimW, dimD: dimD, outside: outReady, hasGlass: hasGl, moving: shMv }, !!QUICK);      // 450·502·503·505번 moving + POOL 직접 순회 + 해법 A
     var sheerBgSig = [scnNow(), flrNow(), (+LT.out || 0).toFixed(3), (+LT.wxv || 0).toFixed(2), (+moDraw()).toFixed(2), (+hrDraw()).toFixed(2), (+LT.onv || 0).toFixed(3), (+LT.covev || 0).toFixed(3), (+LT.brv || 0).toFixed(2), (+LT.kv || 0).toFixed(2), A.dir, C.sash, C.rail ? 1 : 0, C.mold ? 1 : 0, C.ver ? 1 : 0, R.W, R.D, R.H, (+FL.w || 0).toFixed(3), (+FL.d || 0).toFixed(3), (+RISE.k || 0).toFixed(3), (+GLS.k || 0).toFixed(3), surfHex('wall'), surfHex('floor'), BOXES.map(function (b) { return (b.on ? 1 : 0) + ':' + (+b.k || 0).toFixed(2) + ':' + b.h + ':' + b.d; }).join(','), WINS.map(function (w) { return w.wall + ',' + (+w.x || 0).toFixed(2) + ',' + (+w.w || 0).toFixed(2) + ',' + (+w.sill || 0).toFixed(2) + ',' + (+w.top || 0).toFixed(2); }).join(';')].join('|');
     PBR_OPT.renderSheerBackdrop({ POOL: POOL, furRoot: furRoot, hemDim: hemDim, scene: scene, cam: cam, outside: outReady, hasGlass: hasGl, moving: shMv, bgSig: sheerBgSig });      // 418·420·503번: 속지 뒤 3D 샷시·난간·창밖 무대 세트 통째 흐림 패스(캐시 적중 시 0ms)
-    var gtaoSceneSig = [C.open.toFixed(3), C.sopen.toFixed(3), C.slit.toFixed(3), S.items.length, S.hideFur, kindNow(), V.t.toFixed(2), RISE.k.toFixed(2), S.items.map(function (o) { return o.x.toFixed(2) + ',' + o.z.toFixed(2) + ',' + (+o.rot || 0).toFixed(2) + ',' + o.w + ',' + o.d + ',' + o.h + (o.grow != null ? 'g' : ''); }).join(';')].join('|');      // #275: 가구 자리 · 돌림 · 크기가 바뀌어도 다시 찍음
-    var gtaoSt = PBR_OPT.prepareGTAO({ cam: cam, now: now, w: SW, h: SH, quick: !!QUICK, calm: !!CALM, moving: tweens.length > 0 || !!LT.flow || !!(drag && drag.type === 'look'), hemDim: hemDim, sceneSig: gtaoSceneSig, ceilY: R.H, coveK: LMP.coveK || 0, roomW: R.W * FL.w, roomD: R.D * FL.d });      /* 빛 장부 9b-1: 방 모양 구석 그늘(light3d.js redamBoxOcc) */      // 427번: 정지 200ms 뒤 1장 베이크 · 260ms 페이드인
+    var gtaoStaticSig = [S.items.length, S.hideFur, kindNow(), V.t.toFixed(2), RISE.k.toFixed(2), S.items.map(function (o) { return o.x.toFixed(2) + ',' + o.z.toFixed(2) + ',' + (+o.rot || 0).toFixed(2) + ',' + o.w + ',' + o.d + ',' + o.h + (o.grow != null ? 'g' : ''); }).join(';')].join('|');      // #275: 가구 자리 · 돌림 · 크기가 바뀌어도 다시 찍음
+    var gtaoCurtSig = [C.open.toFixed(3), C.sopen.toFixed(3), C.slit.toFixed(3)].join('|');
+    var curtMoving = !!(opMv || CURT_FAST || tweens.length > 0 || (drag && drag.type === 'grip' && (drag.id === 'co' || drag.id === 'cl')));
+    var gtaoSt = PBR_OPT.prepareGTAO({ cam: cam, now: now, w: SW, h: SH, quick: !!QUICK, calm: !!CALM, moving: tweens.length > 0 || !!LT.flow || !!(drag && drag.type === 'look'), curtMoving: curtMoving, curtSig: gtaoCurtSig, hemDim: hemDim, sceneSig: gtaoStaticSig, ceilY: R.H, coveK: LMP.coveK || 0, roomW: R.W * FL.w, roomD: R.D * FL.d });      /* 빛 장부 9b-1: 방 모양 구석 그늘(light3d.js redamBoxOcc) */      // 427번: 정지 200ms 뒤 1장 베이크 · 260ms 페이드인
     syncGtaoShadowAtten(gtaoSt.alpha * (gtaoSt.active ? PBR_OPT.gtaoShadowSwap() : 1));      // #275: 그늘이 좁으면 바닥 가짜 그림자를 그만큼 남김
     var expCfg = PBR_OPT.getExposure(), prevExp = expCfg.roomExp;
     renderer.toneMappingExposure = prevExp;
@@ -2474,6 +2480,11 @@
     renderer.render(scene, cam);      // 3패스: 유리 프레넬 반사 + 콤비 쉬어 띠 + 비침 롤 + 광학 속지
     cam.layers.set(0);
     renderer.autoClear = true;
+    if (CURT_FAST && curtFramePending) {      // 505번(4층): 커튼 끌기 멈춘 뒤 180ms 후 원본 주름·구석 그늘 100% 복원
+      curtFramePending = false;
+      clearCurtFastTimer();
+      curtFastTimer = setTimeout(function () { curtFastTimer = 0; flushCurtFast(); }, 180);
+    }
     if (tweens.length || gtaoSt.fading) invalidate();
   }
 
@@ -2482,7 +2493,31 @@
   var advT = 0;
   var BEAT = false;      // 색이 박자에 맞춰 들어가는 동안
 
-  var OPDUE = false;
+  var OPDUE = false, IN_OPDUE = false;
+  var DRAG_OPT = !/[?&]bakeA=0\b/.test((window.location && window.location.search) || '') && !/[?&]dragOpt=0\b/.test((window.location && window.location.search) || '');      // 505번(4층): 커튼 끌기 경량화(?dragOpt=0이면 끔)
+  var CURT_FAST = false, CURT_RESTORE = false, curtFastTimer = 0, curtFramePending = false, lastOpenGeoT = 0;
+  function clearCurtFastTimer() { if (curtFastTimer) { clearTimeout(curtFastTimer); curtFastTimer = 0; } }
+  function flushCurtFast() {
+    clearCurtFastTimer();
+    curtFramePending = false;
+    if (!CURT_FAST) return;
+    CURT_FAST = false;
+    if (ALIVE) { CURT_RESTORE = true; try { openGeo(); } finally { CURT_RESTORE = false; } paintUI(); invalidate(); }
+  }
+  function noteCurtDrag() {
+    if (!DRAG_OPT || CURT_RESTORE) return;
+    if (LT.snap || QUICK || CALM) {
+      clearCurtFastTimer(); curtFramePending = false; CURT_FAST = false;
+      return;
+    }
+    var nowT = performance.now();
+    var isMoving = !!(IN_OPDUE || OPDUE || tweens.length > 0 || (drag && drag.type === 'grip' && (drag.id === 'co' || drag.id === 'cl')) || (nowT - lastOpenGeoT < 1200));
+    lastOpenGeoT = nowT;
+    if (!isMoving) return;
+    CURT_FAST = true;
+    curtFramePending = true;
+    clearCurtFastTimer();
+  }
 
   var NUDGE = null;
   var drag = null, ghost = null, DRAGS = { surf: 1, type: 1, cand: 1, fab: 1 };      // 끌어다 놓을 수 있는 칩
@@ -2762,9 +2797,10 @@
     if (k === 'blind') out.blind = { dw: bd.w, dh: bd.h, woodRibbon: bkNow() === 'wood' && !!C.tape, wood35: bkNow() === 'wood' && !!C.slat35, woodRound: bkNow() === 'wood' && !!C.wround };      // 415번: 우드 옵션 3종 견적 연동
     return out;
   }
-  function settled() { return ALIVE && (!OUT3D || OUT3D.stats().ready) && !tweens.length && !raf && !PBR_OPT.mat3d.furnTexPending(); }      // 420·447번: 바깥 무대 · 가구 결 사진 준비 완료 확인
+  function settled() { return ALIVE && (!OUT3D || OUT3D.stats().ready) && !tweens.length && !raf && !curtFastTimer && !CURT_FAST && !PBR_OPT.mat3d.furnTexPending(); }      // 420·447·505번: 바깥 무대 · 가구 결 · 커튼 주름 복원 완료 확인
   var PHOTO_BUSY = false;
   function capturePhoto(opts) {      // 428번(문서 #1014 4단계 · 결정 #685): ~3000px 풀품질 정적 사진 촬영(UI·치수·선택선 제외, GTAO 강제 적용)
+    if (CURT_FAST) flushCurtFast();      // 505번(4층): 정지 촬영 시 원본 주름 복원 보장
     opts = opts || {};
     SUN.mv = false; syncOutside(true);
     scene.scale.set(FL.w, 1, FL.d); updateCam(); sunSync();
@@ -2775,7 +2811,7 @@
     try {
       res = PBR_OPT.captureHighResPhoto({
         cam: cam, w: SW, h: SH, longEdge: opts.longEdge || 3000, quality: opts.quality != null ? opts.quality : 0.94, bgHex: bgHex,
-        bounceCtx: { H: R.H, WALLS: WALLS, WG: WG, ceil: ceil, POOL: POOL, furRoot: furRoot, hemDim: hemDim, dimW: dimW, dimD: dimD, outside: outReady, hasGlass: hasGl },
+        bounceCtx: { W: R.W * FL.w, D: R.D * FL.d, H: R.H, WINS: WINS, wallHex: surfHex('wall'), floorHex: surfHex('floor'), WALLS: WALLS, WG: WG, ceil: ceil, POOL: POOL, furRoot: furRoot, hemDim: hemDim, dimW: dimW, dimD: dimD, outside: outReady, hasGlass: hasGl },
         outside: outReady, hasGlass: hasGl, hemDim: hemDim, hideObjs: [dimW, dimD, hemDim], lateMats: [LMP.mainHaloMat, LMP.coveHaloMat],
         renderSheerBackdrop: function (ow, oh, hr) { PBR_OPT.renderSheerBackdrop({ POOL: POOL, furRoot: furRoot, hemDim: hemDim, scene: scene, cam: cam, outside: outReady, hasGlass: hasGl, width: ow, height: oh, highRes: hr }); },
         onShadowAtten: function (a) { syncGtaoShadowAtten(a); },
@@ -2988,7 +3024,7 @@
     if (OUT3D) OUT3D.pause();
     LT.flow = null; SUN.mv = false; DN_DRAG = null; DN_SKIP = 0; dnClear(); tmWheelStopDrag(); clearTimeout(LOCK_T); LOCK_T = 0; var lk0 = $('lock'); if (lk0) lk0.classList.remove('pulse'); clearTimeout(NOTE_T); clearTimeout(NOTE_H); NOTE_T = NOTE_H = 0; var nt0 = $('note'); if (nt0) { nt0.classList.remove('on'); nt0.hidden = true; } if (TMP) tmOpen(false); if (LT.raf) { cancelAnimationFrame(LT.raf); LT.raf = 0; } if (LTH) { LTH.el.classList.remove('hold'); LTH = null; }      // 390번 · 391번 · 407번: 흐름 · 스와이프 · 휠 · 잠금 · 안내 정리
     SESSION++; ALIVE = false; LIVE = -1; ONFIN = null; GUEST = null; QUICK = false; QLT = false; FIN = null;
-    if (raf) { cancelAnimationFrame(raf); raf = 0; } OPDUE = false; if (SUN.later) { clearTimeout(SUN.later); SUN.later = 0; }      // 381번: 기다리던 여닫기 · 해 지도도 푼다
+    if (raf) { cancelAnimationFrame(raf); raf = 0; } OPDUE = false; IN_OPDUE = false; clearCurtFastTimer(); CURT_FAST = false; CURT_RESTORE = false; curtFramePending = false; lastOpenGeoT = 0; if (SUN.later) { clearTimeout(SUN.later); SUN.later = 0; }      // 381·505번: 기다리던 여닫기 · 끌기 경량화 · 해 지도도 푼다
     tweens.length = 0; clearTimeout(advT); if (NUDGE) { clearTimeout(NUDGE.t); NUDGE = null; } if (drag) endDrag(); PINCH.clear(); pinch0 = null; glideId++; GT = null; BEAT = false;
     if (RO) RO.disconnect(); else window.removeEventListener('resize', resize);
     for (var pk in POOL) { var po = POOL[pk]; if (!po || po.kind === 'glass') continue; ['l', 'r'].forEach(function (sd) { var d = po[sd]; if (d && d.m && d.p && d.m.material !== d.p.mat) { d.m.material = d.p.mat; d.pbrSig = ''; } }); if (po.sh && po.shBase && po.sh.material !== po.shBase) { po.sh.material = po.shBase; po.shPbrSig = ''; } if (po.m && po.p && po.m.material !== po.p.mat) po.m.material = po.p.mat; if (po.sm && po.ps && po.sm.material !== po.ps.mat) po.sm.material = po.ps.mat; if (po.mat2 && po.mat2Base && po.mat2 !== po.mat2Base) { po.mat2 = po.mat2Base; po.m2.material = po.mat2; po.m4.material = po.mat2; } po.pbrSig = ''; po.pbrBandSig = ''; }      // 502·504번(4층): 원단 재질은 FAB_MAT_CACHE(LRU)에 보관(유리창 객체 제외·속성 가드)
@@ -3122,9 +3158,10 @@
       furn3d: function () { return { ready: !!window.RedamFurn3D, active3d: S.items.filter(function (x) { return !!x.is3d; }).length, total: S.items.length, textures: PBR_OPT.mat3d.furnTexturesLoaded() }; },      // 409·425번 시험용
       ltB: function () { if (kindNow() !== 'blind') return null; var fb = ltFaceB(), bb = BB(), lk = ltLeaks(WINS[bb.j], bb), q = fb.slat ? ltSlat(ltSlatPh(), fb.kn) : null; return { kn: fb.kn, dark: fb.dark, face: fb.face, low: fb.low, pass: ltPassB(), leak: [lk.l, lk.r, lk.b], zo: bb.zo, inBox: bb.inBox, el: LT.el, slat: q, combi: fb.band ? combiPhase(bb) : null }; },
       lt: function () { return { out: LT.out, tg: LT.tg, mo: moNow(), mov: moDraw(), hr: tmNow(), hrv: hrDraw(), wx: LT.wx, wxv: LT.wxv, flowing: !!LT.flow, night: isNightNow(), on: ltIsOn(), onv: LT.onv, br: LT.br, brv: LT.brv, km: LT.km, cf: lmCf(), cove: !!LT.cove, covev: LT.covev, lmpOn: LMP.on, lmpN: LMP.on ? (LMP.mainE.length + LMP.coveE.length) : 0, mainN: LMP.mainE.length, coveN: LMP.coveE.length, touched: LT.touched, rate: LAYER.drape && LAYER.drape.hex && (kindNow() === 'double' || kindNow() === 'drape') ? 1 - ltDT(0) : null, k: LTK[LT.k], mul: ltMul(), pass: LT.pv, room: ltIn(), back: ltBack(), sun: ltSun(), skyEl: sunSky()[1], sunC: SUN.c.slice(), sunTCount: 0 }; }, ltSet: function (o) { if (o.el != null) { LT.el = clamp(+o.el, 5, 80); blindsGeo(); } if (o.on != null) { LT.on = !!o.on; LT.touched = true; } if (o.cf != null) { LT.cf = clamp(Math.round(+o.cf), 0, 4); LT.dirty = true; } if (o.cove != null) { LT.cove = !!o.cove; LT.dirty = true; } if (o.k != null) LT.k = clamp(o.k, 0, 5); if (o.br != null) { LT.br = LT.brv = clamp(Math.round(+o.br * 100) / 100, LTBR_MIN, LTBR_MAX); LT.dirty = true; } if (o.km != null) LT.km = o.km === 'b' ? 'b' : 'k'; if (o.wx != null) { LT.wx = LT.wxv = clamp(Math.round(+o.wx), 0, 2); LT.dirty = true; } if (o.mo != null) { LT.mo = clamp(Math.round(+o.mo), 1, 12); LT.dirty = true; } if (o.hr != null) { LT.hr = clamp(Math.round(+o.hr * 2) / 2, 0, 23.5); LT.dirty = true; if (!isNightAt(moNow(), LT.hr)) LT.dayHr = LT.hr; } if (o.flow) { tmGoTo(moNow(), tmNow(), false); return; } if (o.out != null && o.hr == null && o.wx == null) { LT.flow = null; LT.tg = LT.out = clamp(o.out, 0, 1); S.night = LT.tg <= NIGHT; LT.sig = ''; render(false); ltPaint(); return; } LT.tg = ltOutAt(moNow(), tmNow(), LT.wx); S.night = isNightNow(); LT.sig = ''; ltSnap(); ltPaint(); }, slit: function (v) { C.slit = v; slitGo(); }, snap: function () { return snapShot(); }, openTo: function (v, sv) { C.open = clamp(v, 0, 1); if (sv != null) C.sopen = clamp(sv, 0, 1); LT.snap = true; openGeo(); syncOpen(); paintUI(); LT.snap = false; },
-      slv: function () { return SLV; }, hemv: function () { return [HEMV, DHEMV]; }, lampv: function () { return LAMPV.slice(); }, setSpill: function (v) { LTSP = clamp(+v, 0, 1.5); ltAll(); invalidate(); }, gtao: function () { return PBR_OPT.light3d.stats(); }, setGtao: function (on) { PBR_OPT.setGtaoEnabled(on); LT.sig = ''; ltPaint(); }, capturePhoto: capturePhoto, isIdle: function () { return !raf && !tweens.length; }, undo: undo, undoN: function () { return UNDO.length; }, surfs: SURFS,
+      slv: function () { return SLV; }, hemv: function () { return [HEMV, DHEMV]; }, lampv: function () { return LAMPV.slice(); }, setSpill: function (v) { LTSP = clamp(+v, 0, 1.5); ltAll(); invalidate(); }, gtao: function () { return PBR_OPT.light3d.stats(); }, setGtao: function (on) { PBR_OPT.setGtaoEnabled(on); LT.sig = ''; ltPaint(); }, capturePhoto: capturePhoto, isIdle: function () { return !raf && !tweens.length && !curtFastTimer && !CURT_FAST; }, undo: undo, undoN: function () { return UNDO.length; }, surfs: SURFS,
       camY: function () { return cam.position.y; }, setEyeH: setEyeH, runners: function (gi) { var st = POOL['c' + (gi || 0)]; return st ? { d: st.dr && st.dr.u ? Array.from(st.dr.u) : null, s: st.sr && st.sr.u ? Array.from(st.sr.u) : null } : null; }, curVis: function (gi) { var st = POOL['c' + (gi || 0)]; return st ? { l: st.l.m.visible, r: st.r.m.visible, sh: st.sh.visible, gl: st.gl.visible, gr: st.gr.visible } : null; },
       pbr: function () { var s0 = POOL.c0, b0 = POOL.b0, dm = s0 && s0.l && s0.l.m.material, sm0 = s0 && s0.sh && s0.sh.material; return { engine: PBR_OPT.stats(), drapeMat: dm && dm.userData ? { managed: !!dm.userData.pbrManaged, physical: !!dm.isMeshPhysicalMaterial, sheen: dm.sheen || 0, sheenRoughness: dm.sheenRoughness || 0, tile: dm.userData.pbrTiles ? { dE: dm.userData.pbrTiles.deltaE, mean: dm.userData.pbrTiles.meanHex, target: dm.userData.pbrTiles.targetHex } : null } : null, sheerMat: sm0 && sm0.userData ? { managed: !!sm0.userData.pbrManaged, physical: !!sm0.isMeshPhysicalMaterial, sheen: sm0.sheen || 0, tile: sm0.userData.pbrTiles ? { dE: sm0.userData.pbrTiles.deltaE, mode: sm0.userData.pbrTiles.recipe.light.mode } : null } : null, blindMat: b0 && b0.m ? { managedM: !!(b0.m.material && b0.m.material.userData.pbrManaged), physicalM: !!(b0.m.material && b0.m.material.isMeshPhysicalMaterial), managedSM: !!(b0.sm.material && b0.sm.material.userData.pbrManaged) } : null }; },
+      layout: layout, render: render, openGeo: openGeo, syncOpen: syncOpen, openSoon: openSoon, curtFast: function () { return CURT_FAST; }, flushCurtFast: flushCurtFast,
       l2s: function (wall, x, y, z) { WG[wall].updateMatrixWorld(); var q = L2W(wall, x, y, z).clone().project(cam), r = stage.getBoundingClientRect(); return { x: r.left + (q.x * 0.5 + 0.5) * r.width, y: r.top + (-q.y * 0.5 + 0.5) * r.height }; } };
   }
   DEF = pack(true);

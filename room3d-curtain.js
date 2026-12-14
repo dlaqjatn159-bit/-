@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261533';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-curtain.js']='20261534';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-curtain.js — 입체 방 커튼과 블라인드 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 커튼과 블라인드 함수 87개(겉커튼 주름 · 속커튼 비침 · 블라인드 살 · 콤비 · 레일 · 열고 닫기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -316,13 +316,15 @@
     lamNode[0] = lamArr[0]; lamNode[n] = lamArr[n - 1];
     for (var rn = 1; rn < n; rn++) lamNode[rn] = 0.5 * (lamArr[rn - 1] + lamArr[rn]);
     var PIN = Math.min(0.092, h * 0.16);      // 심지 높이 9.2 cm(바택 집은 자리 — 아주 짧은 창에서도 순서가 뒤집히지 않게 비율로 나눔)
-    var baseD = [0, PIN * 0.20, PIN * 0.44, PIN * 0.72, PIN, PIN + 0.015, PIN + 0.036, PIN + 0.065, PIN + 0.105, PIN + 0.16, PIN + 0.23, 0.40, 0.56, 0.78, 1.05, 1.38, 1.72, 2.08, 2.40];
+    var baseD = R3E.CURT_FAST
+      ? [0, PIN * 0.5, PIN, PIN + 0.05, PIN + 0.16, 0.50, 1.05, 1.72, 2.40]
+      : [0, PIN * 0.20, PIN * 0.44, PIN * 0.72, PIN, PIN + 0.015, PIN + 0.036, PIN + 0.065, PIN + 0.105, PIN + 0.16, PIN + 0.23, 0.40, 0.56, 0.78, 1.05, 1.38, 1.72, 2.08, 2.40];
     var topLim = Math.min(0.40, h * 0.45);
     var ds = baseD.map(function (db) { return db <= topLim ? db : topLim + (db - topLim) * (h - topLim) / Math.max(0.05, 2.40 - topLim); }).filter(function (d) { return d <= h + 1e-5; });
     if (ds[ds.length - 1] < h - 1e-4) ds.push(h);
     var hr = -1;
     if (hem && h > hem + 0.25) { var dh = h - hem; for (hr = 0; hr < ds.length && ds[hr] < dh; hr++); ds.splice(hr, 0, dh, dh); }
-    var last = ds.length - 1, P = isNabi ? 24 : 18, K = n * P, vCount = (last + 1) * (K + 1);
+    var last = ds.length - 1, P = R3E.CURT_FAST ? (isNabi ? 10 : 8) : (isNabi ? 24 : 18), K = n * P, vCount = (last + 1) * (K + 1);
 
     // 형상기억 빼기: 아래로 갈수록 깊이가 풀리고 주름 뭉침 · 퍼짐이 자연스럽게 생김
     var relMap = { black: 0.50, linen: 0.38, thick: 0.34, chiffon: 0.28 };
@@ -374,8 +376,11 @@
         var lq2 = lamQ[q], rq2 = rQ[q], ab = abQ[q], A_row = ab * rowMul, lK = lamArr[kk];
         var edgeMask = sm01((Math.min(uGlobal, n - uGlobal) - 0.45) / 1.0);
         var irrW = irrAmt * wd * edgeMask;
-        var nAmp = 0.65 * fnoise(uGlobal * 0.68 + d * 0.10 + (k0 || 0), seed) + 0.35 * fnoise(uGlobal * 0.32 + 2.1, seed + 5);
-        var nSh = 0.65 * fnoise(uGlobal * 0.55 + d * 0.08 + (k0 || 0), seed + 13) + 0.35 * fnoise(uGlobal * 0.28 + 4.3, seed + 19);
+        var nAmp = 0, nSh = 0;
+        if (irrW > 0.001) {
+          nAmp = 0.65 * fnoise(uGlobal * 0.68 + d * 0.10 + (k0 || 0), seed) + 0.35 * fnoise(uGlobal * 0.32 + 2.1, seed + 5);
+          nSh = 0.65 * fnoise(uGlobal * 0.55 + d * 0.08 + (k0 || 0), seed + 13) + 0.35 * fnoise(uGlobal * 0.28 + 4.3, seed + 19);
+        }
         var ampK = clamp(1 + 0.72 * nAmp * irrW, 0.18, 1.55);
 
         // 반원통 S-웨이브 단면 (각 주름의 실제 레일 자리 runX[kk] 기준)
@@ -450,21 +455,33 @@
     // 기하적 골 차폐(AO): cos(atan(s)) = 1/sqrt(1 + s^2)로 빠르게 셈(여닫을 때 부드럽게)
     var Wwin = R3E.PROC.win * Math.max(lam, lamMax * 0.7), xArr = sb.xArr, zArr = sb.zArr, sg = pos[K * 3] >= pos[0] ? 1 : -1;
     var aoArr = sb.aoArr, aoSum = 0;
-    for (var ra = 0; ra <= last; ra++) {
-      var oa = ra * (K + 1) * 3;
-      for (var qa = 0; qa <= K; qa++) { xArr[qa] = sg * pos[oa + qa * 3]; zArr[qa] = pos[oa + qa * 3 + 2]; }
-      for (var qb = 0; qb <= K; qb++) {
-        var xq = xArr[qb], zq2 = zArr[qb], sl = 0, sr = 0, dj, dd, t;
-        for (dj = qb - 1; dj >= 0; dj -= 2) {
-          dd = xq - xArr[dj]; if (dd >= Wwin) break;
-          if (zArr[dj] > zq2 && dd > 1e-5) { t = (zArr[dj] - zq2) / dd; if (t > sl) sl = t; }
+    if (R3E.CURT_FAST) {      // 505번(4층): 커튼 끌기 중 주름 AO O(1) 근사(멈춘 뒤 100% 정밀 AO로 복원)
+      for (var ra = 0; ra <= last; ra++) {
+        var oa = ra * (K + 1);
+        for (var qb = 0; qb <= K; qb++) {
+          var vidF = oa + qb;
+          var abF = Math.max(0.015, abQ[qb]);
+          var sky = clamp(0.62 + 0.38 * (pos[vidF * 3 + 2] / abF), 0.18, 1.0);
+          aoArr[vidF] = sky; aoSum += sky;
         }
-        for (dj = qb + 1; dj <= K; dj += 2) {
-          dd = xArr[dj] - xq; if (dd >= Wwin) break;
-          if (zArr[dj] > zq2 && dd > 1e-5) { t = (zArr[dj] - zq2) / dd; if (t > sr) sr = t; }
+      }
+    } else {
+      for (var ra = 0; ra <= last; ra++) {
+        var oa = ra * (K + 1) * 3;
+        for (var qa = 0; qa <= K; qa++) { xArr[qa] = sg * pos[oa + qa * 3]; zArr[qa] = pos[oa + qa * 3 + 2]; }
+        for (var qb = 0; qb <= K; qb++) {
+          var xq = xArr[qb], zq2 = zArr[qb], sl = 0, sr = 0, dj, dd, t;
+          for (dj = qb - 1; dj >= 0; dj -= 2) {
+            dd = xq - xArr[dj]; if (dd >= Wwin) break;
+            if (zArr[dj] > zq2 && dd > 1e-5) { t = (zArr[dj] - zq2) / dd; if (t > sl) sl = t; }
+          }
+          for (dj = qb + 1; dj <= K; dj += 2) {
+            dd = xArr[dj] - xq; if (dd >= Wwin) break;
+            if (zArr[dj] > zq2 && dd > 1e-5) { t = (zArr[dj] - zq2) / dd; if (t > sr) sr = t; }
+          }
+          var sky = (1 / Math.sqrt(1 + sl * sl) + 1 / Math.sqrt(1 + sr * sr)) * 0.5;
+          aoArr[ra * (K + 1) + qb] = sky; aoSum += sky;
         }
-        var sky = (1 / Math.sqrt(1 + sl * sl) + 1 / Math.sqrt(1 + sr * sr)) * 0.5;
-        aoArr[ra * (K + 1) + qb] = sky; aoSum += sky;
       }
     }
     var aoMean = aoSum / vCount, aoS = isSheer ? 0.16 : R3E.PROC.ao, avgTarget = isSheer ? 0.985 : 0.97;
@@ -1289,10 +1306,11 @@
   //  눈에 들어오는 넓이까지 다시 재어(그래픽 카드에서 그림을 거꾸로 읽어 옴) 한 번에 수십 ms — 탭에서 뚝뚝 끊겼다. 넓이는 다 쳤을 때 기준이라 여닫아도 그대로다
   function openGeo() {
     if (!R3E.ALIVE) return;
+    if (R3E.noteCurtDrag) R3E.noteCurtDrag();
     var kd = kindNow();
     if (kd === 'blind') { var ok = true; R3E.WINS.forEach(function (w, j) { var b = R3E.POOL['b' + j]; if (!b || !b.live) { ok = false; return; } blindGeo(b, BB(j), wlen(w.wall)); }); if (!ok) { R3E.layout(); return; } }
     else if (kd) { var gs = groups(); if (gs.some(function (gr, gi) { return !R3E.POOL['c' + gi] || !R3E.POOL['c' + gi].live; })) { R3E.layout(); return; } gs.forEach(function (gr, gi) { curSet(gr, gi, false); }); }
-    paintSheer(); R3E.SUN.dirty = true; R3E.SUN.mv = true; R3E.PBR_OPT.markBounceDirty(); R3E.ltAll(); invalidate();      // 속커튼 덮개 · 창밖 흐린 자리(걷힌 자리는 또렷) · 햇빛 · 새는 빛은 천이 움직인 만큼 다시 — 해 지도는 여닫는 동안 0.1초에 한 번(frame)
+    paintSheer(); if (!R3E.DRAG_OPT || kd === 'blind') { R3E.SUN.dirty = true; R3E.SUN.mv = true; } R3E.PBR_OPT.markBounceDirty(); R3E.ltAll(); invalidate();      // 속커튼 덮개 · 창밖 흐린 자리(걷힌 자리는 또렷) · 햇빛 · 새는 빛은 천이 움직인 만큼 다시(505번: 커튼 끌기 중 해 그림자 중복 갱신 생략)
   }
   // 388번(결정 #630): 실제 커튼 레일(러너) 물리 — 벽 끝(0)은 고정, 중앙 선두(n)를 밀면 앞 주름부터 최소 폭(rMin)으로 뭉쳐 밀리고, 당기면 모인 원단에서 맨 앞 주름부터 최대 폭(rMax)으로 끌려나온다
   function runnerStep(mem, n, dw, wMin, wMax) {
@@ -1347,7 +1365,8 @@
       R3E.BOX_DROP = inBox ? Math.max(0, c.topY - R3E.R.H) : 0;
       R3E.DZF = inBox ? Math.max(0.006, bxi.d - c.zd - 0.005) : 0;
       R3E.SHF = inBox ? Math.max(0.006, bxi.d - c.zs - 0.005) : 0;
-      var pm = procOn() ? 1 : 0, bsk = R3E.C.sopen + '|' + od + '|' + shCloth() + '|' + shWeave() + '|' + pm + '|' + R3E.SHZ[0].toFixed(3) + '|' + R3E.SHF.toFixed(3), bok = R3E.C.open + '|' + od + '|' + c.pok + '|' + !!(R3E.LAYER.drape && R3E.LAYER.drape.blackout === 'full') + '|' + !!(R3E.LAYER.drape && R3E.LAYER.drape.wide) + '|' + pm + '|' + R3E.DZB.toFixed(3) + '|' + R3E.DZF.toFixed(3);      // 381·382·396·404번
+      var cf = R3E.CURT_FAST ? 1 : 0;
+      var pm = procOn() ? 1 : 0, bsk = R3E.C.sopen + '|' + od + '|' + shCloth() + '|' + shWeave() + '|' + pm + '|' + cf + '|' + R3E.SHZ[0].toFixed(3) + '|' + R3E.SHF.toFixed(3), bok = R3E.C.open + '|' + od + '|' + c.pok + '|' + !!(R3E.LAYER.drape && R3E.LAYER.drape.blackout === 'full') + '|' + !!(R3E.LAYER.drape && R3E.LAYER.drape.wide) + '|' + pm + '|' + cf + '|' + R3E.DZB.toFixed(3) + '|' + R3E.DZF.toFixed(3);      // 381·382·396·404·505번
       if (full || st.bs !== bsk) { st.bs = bsk;      // 381·503번(4층): 여닫을 때는 바뀐 겹만 + 지오메트리 제자리 재사용
       var sr, skipShE = !full && !!(st.shE && !st.shE.visible);
       if (one) {      // 396번: 속커튼 한 장(정한 쪽으로 모음) — 기존 레일 러너 물리 그대로

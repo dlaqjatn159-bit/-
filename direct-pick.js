@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['direct-pick.js']='20261533';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['direct-pick.js']='20261534';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // direct-pick.js — 상담의 두 문 1단계: 질문 건너뛰고 구성 + 원단(리담 코드 · 책자 자리 코드 · 필터) 바로 고르기 (499번 · 결정 #790 · #791)
 //  - 손님 화면 보안 원칙(결정 #435 · #554): 공장 책자 이름 · 원단명 · 가격은 검색과 화면 어디에도 노출하지 않음
 //  - concierge.js · space.js 다음에 읽힘
