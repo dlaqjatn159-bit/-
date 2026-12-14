@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['quick-quote.js']='20261523';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['quick-quote.js']='20261524';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 /* ==========================================================================
    Re.dam 직원 전용 독립 '간편 견적' 도구 (quick-quote.js · 493번 · 결정 #783)
    - 방문 전 전화 · 도면용 빠른 계산 전용.

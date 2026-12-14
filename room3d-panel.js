@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261523';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-panel.js']='20261524';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-panel.js — 입체 방 화면 글 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 화면 글 함수 65개(오른쪽 판 · 아래 띠 · 물음 칸 · 숫자 칸 · 마감 칸 · 창밖 · 층 · 샤시 고르기 · 달 · 시간 바퀴 · 손님 화면 글)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -633,11 +633,13 @@
   // ───── 260번: 손님용 — 고를 때 본 후보만 바꿔 걸어 보기(겉지 세 자리 · 속지 네 폭). 크기 · 모양은 손대지 않는다 ─────
   function gFab(c) { return enrichAppFab({ name: c.name || '', shelf: c.shelf || '', hex: hexOk(c.hex), density: c.density || null, gsm: c.gsm || null, blackout: c.blackout || null, blindKind: null, band: null }, c); }      // 422번: shelf 보존
   function guestSetup(G) {
-    R3E.GUEST = { d: G.drape ? G.drape.list : [], s: G.sheer ? G.sheer.list : [], di: G.drape ? G.drape.at : -1, si: G.sheer ? G.sheer.at : -1, last: null, still: !!G.still };
+    var isTop = G.view === 'top';      // 495번: 공간 화면 대각 위 정지 촬영
+    R3E.GUEST = { d: G.drape ? G.drape.list : [], s: G.sheer ? G.sheer.list : [], di: G.drape ? G.drape.at : -1, si: G.sheer ? G.sheer.at : -1, last: null, still: !!G.still, view: isTop ? 'top' : 'eye' };
     R3E.GUEST.d0 = R3E.GUEST.di; R3E.GUEST.s0 = R3E.GUEST.si; R3E.GUEST.last = R3E.GUEST.d.length ? 'drape' : R3E.GUEST.s.length ? 'sheer' : kindNow() === 'sheer' ? 'sheer' : kindNow() === 'blind' ? 'blind' : 'drape';      // 273번: 블라인드 공간은 블라인드
     if (R3E.GUEST.d[R3E.GUEST.di]) R3E.LAYER.drape = gFab(R3E.GUEST.d[R3E.GUEST.di]);
     if (R3E.GUEST.s[R3E.GUEST.si]) { R3E.LAYER.sheer = gFab(R3E.GUEST.s[R3E.GUEST.si]); if (R3E.LVD[R3E.LAYER.sheer.density] != null) R3E.C.sl = R3E.LVD[R3E.LAYER.sheer.density]; }
-    R3E.S.step = 'cur'; R3E.S.q = null; R3E.S.sel = null; R3E.S.view = 'eye'; R3E.V.t = 1; R3E.S.night = false; R3E.S.hideFur = false;
+    R3E.S.step = 'cur'; R3E.S.q = null; R3E.S.sel = null; R3E.S.view = isTop ? 'top' : 'eye'; R3E.V.t = isTop ? 0 : 1; R3E.S.night = false; R3E.S.hideFur = false;
+    if (isTop) { R3E.V.az = G.az != null ? +G.az : 0.62; R3E.V.el = G.el != null ? +G.el : 0.56; R3E.V.rad = R3E.fitRad(); }
     R3E.S.part = kindNow() === 'sheer' ? 'sheer' : 'drape';
     if (R3E.S.wall == null) R3E.S.wall = 0; if (R3E.S.floor == null) R3E.S.floor = 0;      // 색을 못 잰 공간도 그림은 나오게(견본 첫 색)
     R3E.RISE.k = 1; R3E.GLS.k = 1;      // 측정에서 아직 확인하지 않은 크기도 선 방으로 보여 준다(기록 A는 그대로 — 사장님 쪽 입체 방에서는 지금처럼 확인)

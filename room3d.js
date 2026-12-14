@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261523';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261524';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -320,6 +320,7 @@
 .r3d .gok span { border-bottom: 1px solid var(--text); }
 /* 260번: 멈춘 그림(r3d-still) — 화면 밖에서 마무리 화면의 공간 그림 크기로 한 장만 그린다(보이지도 눌리지도 않음) */
 .r3d.r3d-still { left: -20000px; top: 0; right: auto; bottom: auto; width: 520px; height: 350px; opacity: 0; pointer-events: none; }
+.r3d.r3d-still.r3d-still-diag { width: 920px; height: 740px; }      /* 495번: 공간 화면 오른쪽 대각 위 대표 사진 해상도 */
 .r3d.r3d-still .gtop, .r3d.r3d-still .gband, .r3d.r3d-still .gnote, .r3d.r3d-still .r3d-wait { display: none !important; }
 /* 293번: 빛 조절 한 줄 — 달 · 바깥 빛 막대(하늘빛 띠, 가운데 눈금 = 흐린 날) · 해 | 전구(켜기 · 끄기) · 방 조명 빛 색 여섯 칸. 글자 이름표 없이 */
 .r3d .tools [data-night], .r3d .tools [data-night="1"] + .tsep, .r3d .gtop [data-g="day"], .r3d .gtop [data-g="night"], .r3d .lamp { display: none !important; }
@@ -3304,15 +3305,15 @@
   // 260번: 멈춘 그림 한 장 — 마무리 화면의 공간 그림(눈높이, 520 × 350). 열려 있거나 그릴 수 없으면 실패(앱은 그림 칸을 숨김). 한 번에 하나씩
   var stillQ = Promise.resolve(), STILLN = 0;
   function stopErr(m) { var e = new Error(m); e.aborted = true; return e; }      // 그만둔 것(입체 방을 열어서) — 앱은 띠를 좁히지 않고 닫힌 뒤 다시 그림
-  function stillStop() { STILL = 0; if (ENG && ENG.alive()) ENG.stop(); if (ROOT) { ROOT.classList.remove('r3d-still', 'r3d-guest'); if (!OPEN && ROOT.parentNode) ROOT.parentNode.removeChild(ROOT); } }
+  function stillStop() { STILL = 0; if (ENG && ENG.alive()) ENG.stop(); if (ROOT) { ROOT.classList.remove('r3d-still', 'r3d-still-diag', 'r3d-guest'); if (!OPEN && ROOT.parentNode) ROOT.parentNode.removeChild(ROOT); } }
   function still(opts) {
     function run() {
       return new Promise(function (ok, no) {
         if (OPEN) { no(stopErr('입체 방이 열려 있음')); return; }
         var input, my = ++STILLN, t0;
-        try { input = buildInput(opts || {}); var hasDr = input.kind === 'drape' || input.kind === 'double'; var poDef = hasDr && input.pointOpen === 'open' ? 0.88 : (hasDr && input.pointOpen === 'closed' ? 0.2 : 0.7); input.guest = { still: true, drape: (opts && opts.guest && opts.guest.drape) || null, sheer: (opts && opts.guest && opts.guest.sheer) || null, fit: !!(opts && opts.fit), open: opts && opts.open != null ? opts.open : poDef, lt: (opts && opts.lt) || null }; } catch (err) { no(err); return; }
+        try { input = buildInput(opts || {}); var hasDr = input.kind === 'drape' || input.kind === 'double'; var poDef = hasDr && input.pointOpen === 'open' ? 0.88 : (hasDr && input.pointOpen === 'closed' ? 0.2 : 0.7); input.guest = { still: true, view: (opts && opts.view) || 'eye', az: opts && opts.az != null ? opts.az : null, el: opts && opts.el != null ? opts.el : null, drape: (opts && opts.guest && opts.guest.drape) || null, sheer: (opts && opts.guest && opts.guest.sheer) || null, fit: !!(opts && opts.fit), open: opts && opts.open != null ? opts.open : poDef, lt: (opts && opts.lt) || null }; } catch (err) { no(err); return; }
         function end(err, url) { if (STILL === my) stillStop(); if (err) no(err); else ok(url); }
-        ensureStyle(); ensureRoot(); ROOT.classList.add('r3d-guest', 'r3d-still'); STILL = my;
+        ensureStyle(); ensureRoot(); ROOT.classList.add('r3d-guest', 'r3d-still'); if (opts && opts.view === 'top') ROOT.classList.add('r3d-still-diag'); STILL = my;
         if (!ROOT.parentNode) document.body.appendChild(ROOT);
         loadThree().then(function () {
           if (STILL !== my || OPEN) { no(stopErr('그만둠')); return; }

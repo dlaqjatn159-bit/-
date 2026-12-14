@@ -3869,7 +3869,10 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .sp6-act-lg { font-size: 21px; letter-spacing: -0.02em; }
 .sp6-act-soft { color: #524d47; text-decoration-color: #7c756d; }
 .sp6-stage { position: relative; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 12px 28px 16px 8px; background: #f7f5f1; }
-.sp6-canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+.sp6-stage-box { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; cursor: pointer; outline: none; }
+.sp6-still-img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; transition: opacity 0.24s ease; }
+.sp6-still-img.is-loading { opacity: 0.55; }
+.sp6-still-wait { font-size: 14px; color: #524d47; letter-spacing: -0.01em; }
 .sp6-empty { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #f7f5f1; }
 .sp6-empty-brand { position: absolute; top: 28px; left: 48px; }
 .sp6-empty-brand svg { height: 22px; width: auto; }

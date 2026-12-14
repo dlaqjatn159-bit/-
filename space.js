@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261523';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261524';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // space.js — 고객 화면 중심 화면(1-Space): 왼쪽 기둥·공간 칸 그리기·한 톤 밝게/진하게·원단 바꾸기·알림·수정하기 화면 (130-4④에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -215,12 +215,6 @@
 
     // ---- 491번(결정 #784 · 6판 1안-A 고정 초점 휠): 왼쪽 세로 축(368px) + 오른쪽 71% 순수 대각 위 3D 방 모형 ----
     const sp6Esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-    function sp6HexMix(hex, targetHex, t) {
-        const clean = h => (/^#?[0-9a-f]{6}$/i.test(String(h || '')) ? String(h).replace('#', '') : 'e8e4dc');
-        const p = h => { const s = clean(h); return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)]; };
-        const a = p(hex), b = p(targetHex);
-        return `rgb(${Math.round(a[0] + (b[0] - a[0]) * t)},${Math.round(a[1] + (b[1] - a[1]) * t)},${Math.round(a[2] + (b[2] - a[2]) * t)})`;
-    }
     function sp6RoomMeta(r) {
         const dirTxt = windowDirText(windowDirOf(r.windowDir));
         const compKey = roomComp(r) || r.planComp;
@@ -305,166 +299,71 @@
         return h;
     }
 
-    // 491번(결정 #784): 대각 위 3D 투시 방 모형 캔버스(거실 1:1.25 · 깔끔한 벽·바닥 단면, 뒤트임 금지)
-    function drawDiagRoom3D(canvas, r) {
-        if (!canvas || !r) return;
-        const rect = canvas.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
-        canvas.width = Math.round(rect.width * dpr);
-        canvas.height = Math.round(rect.height * dpr);
-        const ctx = canvas.getContext('2d');
-        ctx.scale(dpr, dpr);
-        const cw = rect.width, ch = rect.height;
-        ctx.clearRect(0, 0, cw, ch);
-
-        const rm = r.roomModel || null;
-        const sz = (rm && rm.건축 && rm.건축.크기) || null;
-        const isLiving = (r.roomType === '거실' || /거실/.test(r.name || ''));
-        const W = ((sz && sz.가로) || Number(r.spaceWidth) || Number(r.width) || (isLiving ? 400 : 320)) / 100;
-        const D = ((sz && sz.깊이) || (isLiving ? Math.round(W * 125) : Math.round(W * 105))) / 100;
-        const H = ((sz && sz.천장고) || Number(r.spaceHeight) || Number(r.height) || 235) / 100;
-        const T = 0.14;
-
-        const isLong = D / W > 1.1;
-        const az = isLong ? 0.58 : 0.64, el = isLong ? 0.45 : 0.48;
-        const target = [W * 0.48, H * 0.40, D * (isLong ? 0.45 : 0.48)];
-        const dist = Math.hypot(W, D * 0.96, H * 0.9) * 1.58;
-        const eye = [target[0] + dist * Math.cos(el) * Math.sin(az), target[1] + dist * Math.sin(el), target[2] + dist * Math.cos(el) * Math.cos(az)];
-        const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-        const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-        const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-        const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-        const fwd = norm(sub(target, eye)), right = norm(cross(fwd, [0, 1, 0])), up = cross(right, fwd);
-        const f = (Math.min(cw, ch) * 0.86) / (2 * Math.tan(0.55 / 2));
-        const cx = cw * 0.49, cy = ch * 0.48;
-        const proj = (x, y, z) => {
-            const p = sub([x, y, z], eye);
-            const s = f / Math.max(0.2, dot(p, fwd));
-            return [cx + dot(p, right) * s, cy - dot(p, up) * s];
-        };
-        const poly = (pts, fill, stroke, lw) => {
-            const s = pts.map(([x, y, z]) => proj(x, y, z));
-            ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]);
-            for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]);
-            ctx.closePath();
-            if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-            if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 0.8; ctx.stroke(); }
-        };
-        const seg3 = (a, b, stroke, lw) => {
-            const p0 = proj(a[0], a[1], a[2]), p1 = proj(b[0], b[1], b[2]);
-            ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
-            ctx.strokeStyle = stroke; ctx.lineWidth = lw || 0.8; ctx.stroke();
-        };
-
-        const wallP = roomPart(r, 'wall'), floorP = roomPart(r, 'floor'), sashP = roomPart(r, 'sash');
-        const wallHex = (wallP && wallP.hex) || '#ebe7df';
-        const wallSideHex = sp6HexMix(wallHex, '#2a2723', 0.05);
-        const floorHex = (floorP && floorP.hex) || '#ccb69b';
-        const sashHex = (sashP && sashP.hex) || '#f6f4ef';
-        const inkLine = 'rgba(42, 39, 35, 0.24)', fineLine = 'rgba(42, 39, 35, 0.10)';
-
-        // 바닥 그림자 + 깔끔한 벽·바닥 단면(결정 #784: 뒤트임 없음)
-        poly([[-T, -T, D], [W, -T, D], [W, 0, D], [-T, 0, D]], '#ddd7cd', inkLine, 0.75);
-        poly([[W, -T, -T], [W, -T, D], [W, 0, D], [W, 0, -T]], '#d2cbc0', inkLine, 0.75);
-        poly([[-T, 0, D], [0, 0, D], [0, H, D], [-T, H, D]], '#e2dcd3', inkLine, 0.75);
-        poly([[-T, H, -T], [0, H, -T], [0, H, D], [-T, H, D]], '#f2eee7', inkLine, 0.75);
-        poly([[W, 0, -T], [W, 0, 0], [W, H, 0], [W, H, -T]], '#d5cec3', inkLine, 0.75);
-        poly([[-T, H, -T], [W, H, -T], [W, H, 0], [-T, H, 0]], '#f2eee7', inkLine, 0.75);
-
-        // 바닥 + 마루 결 + 왼쪽 구석 그늘
-        poly([[0, 0, 0], [W, 0, 0], [W, 0, D], [0, 0, D]], floorHex, inkLine, 0.8);
-        const plankN = Math.max(4, Math.round(D / 0.36));
-        for (let i = 1; i < plankN; i++) seg3([0, 0, (D * i) / plankN], [W, 0, (D * i) / plankN], 'rgba(42, 39, 35, 0.06)', 0.7);
-        const dirs = windowDirOf(r.windowDir);
-        const isNorth = dirs.length === 1 && dirs[0] === 'N';
-        const w0 = (rm && rm.건축 && rm.건축.창 && rm.건축.창[0]) || null;
-        const winW = Math.min(W * 0.88, ((w0 && w0.가로) ? w0.가로 / 100 : W * 0.76));
-        const winX0 = Math.max(0.08, (W - winW) / 2), winX1 = Math.min(W - 0.08, winX0 + winW);
-        const winY0 = (w0 && w0.바닥높이 > 0) ? Math.min(H * 0.5, w0.바닥높이 / 100) : (isLiving ? 0.14 : 0.25);
-        const winY1 = Math.min(H - 0.12, (w0 && w0.높이) ? (winY0 + w0.높이 / 100) : (H - 0.16));
-
-        if (!isNorth) {
-            const sd = isLiving ? D * 0.68 : D * 0.52;
-            const sg0 = proj((winX0 + winX1) / 2, 0, 0.05), sg1 = proj((winX0 + winX1) / 2 - 0.25, 0, sd);
-            const sg = ctx.createLinearGradient(sg0[0], sg0[1], sg1[0], sg1[1]);
-            sg.addColorStop(0, 'rgba(255, 250, 238, 0.56)'); sg.addColorStop(0.75, 'rgba(255, 248, 232, 0.20)'); sg.addColorStop(1, 'rgba(255, 248, 232, 0)');
-            poly([[winX0, 0.002, 0.04], [winX1, 0.002, 0.04], [Math.min(W - 0.05, winX1 - 0.2), 0.002, sd], [Math.max(0.05, winX0 - 0.2), 0.002, sd]], sg);
+    // 495번(12-14 사장님 확정): 실제 입체 방(RedamRoom3D.still view:'top')을 대각 위에서 한 장 찍어 방별 캐시로 표시
+    const SP6_STILL_CACHE = new Map();
+    let sp6StillSeq = 0;
+    function sp6StillKey(r) {
+        const mc = r.measuredColor || {}, rm = r.roomModel || null, sz = (rm && rm.건축 && rm.건축.크기) || null;
+        const m = room3dMeasure(r);
+        const ht = (typeof getHouseTaste === 'function' ? getHouseTaste() : null) || {};
+        return JSON.stringify([
+            r.id, r.width, r.height, r.spaceWidth || 0, r.spaceHeight || 0, r.windowDir || '',
+            sz ? [sz.가로, sz.깊이, sz.천장고] : 0,
+            (r.curtains || []).map(c => [c.presetType, c.fabricId, c.colorName, c.width, c.height, c.openDir || '', c.leadBand ? 1 : 0, c.shapeFee ? 1 : 0, c.panes || 0]),
+            mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, mc.sash && mc.sash.hex,
+            r.room3d ? JSON.stringify(r.room3d) : 0,
+            m ? JSON.stringify(m) : 0,
+            ht.view || '', ht.floor || '', ht.mainDir || ''
+        ]);
+    }
+    function sp6RenderStill(r) {
+        const box = document.getElementById('sp6StageBox');
+        const img = document.getElementById('sp6StillImg');
+        const wait = document.getElementById('sp6StillWait');
+        if (!box || !img || !r) return;
+        box.dataset.roomId = String(r.id);
+        const key = sp6StillKey(r);
+        box.dataset.stillKey = key;
+        if (SP6_STILL_CACHE.has(key)) {
+            img.src = SP6_STILL_CACHE.get(key);
+            img.hidden = false;
+            img.classList.remove('is-loading');
+            if (wait) wait.hidden = true;
+            return;
         }
-
-        // 옆 벽 · 앞 벽 + 창문 샷시
-        poly([[0, 0, 0], [0, 0, D], [0, H, D], [0, H, 0]], wallSideHex, inkLine, 0.8);
-        poly([[0, 0, 0], [winX0, 0, 0], [winX0, H, 0], [0, H, 0]], wallHex);
-        poly([[winX1, 0, 0], [W, 0, 0], [W, H, 0], [winX1, H, 0]], wallHex);
-        poly([[winX0, 0, 0], [winX1, 0, 0], [winX1, winY0, 0], [winX0, winY0, 0]], wallHex);
-        poly([[winX0, winY1, 0], [winX1, winY1, 0], [winX1, H, 0], [winX0, H, 0]], wallHex);
-        seg3([0, 0, 0], [0, H, 0], inkLine, 0.9);
-        seg3([0, H, 0], [W, H, 0], inkLine, 0.8);
-
-        const wz = -0.14;
-        const skyT = proj((winX0 + winX1) / 2, winY1, wz), skyB = proj((winX0 + winX1) / 2, winY0, wz);
-        const skyG = ctx.createLinearGradient(skyT[0], skyT[1], skyB[0], skyB[1]);
-        skyG.addColorStop(0, isNorth ? '#d4e0e8' : '#c6dbe8'); skyG.addColorStop(0.65, '#e2ebf0'); skyG.addColorStop(1, '#f0ece4');
-        poly([[winX0, winY0, wz], [winX1, winY0, wz], [winX1, winY1, wz], [winX0, winY1, wz]], skyG);
-        poly([[winX0, winY0, -0.02], [winX1, winY0, -0.02], [winX1, winY1, -0.02], [winX0, winY1, -0.02]], null, sashHex, 3.0);
-        poly([[winX0, winY0, 0], [winX1, winY0, 0], [winX1, winY1, 0], [winX0, winY1, 0]], null, inkLine, 0.9);
-        const paneN = isLiving ? 3 : 2;
-        for (let p = 1; p < paneN; p++) seg3([winX0 + ((winX1 - winX0) * p) / paneN, winY0, -0.02], [winX0 + ((winX1 - winX0) * p) / paneN, winY1, -0.02], sashHex, 2.4);
-
-        // 커튼 · 속지 · 블라인드
-        const curtains = r.curtains || [];
-        const drape = curtains.find(c => c.presetType === 'drape' || c.presetType === 'panel');
-        const sheer = curtains.find(c => c.presetType === 'sheer');
-        const blind = curtains.find(c => c.presetType === 'blind');
-        const z0 = (rm && rm.설치 && rm.설치[0]) || null;
-        const leftClear = (z0 && z0.커튼범위 && z0.커튼범위.왼쪽비움 > 0) ? z0.커튼범위.왼쪽비움 / 100 : 0;
-        const rightClear = (z0 && z0.커튼범위 && z0.커튼범위.오른쪽비움 > 0) ? z0.커튼범위.오른쪽비움 / 100 : 0;
-        const cX0 = Math.max(0.04, leftClear + 0.04), cX1 = Math.min(W - 0.04, W - rightClear - 0.04);
-        const drawPleated = (xA, xB, yB, yT, zBase, amp, folds, baseHex, alpha) => {
-            ctx.save(); ctx.globalAlpha = alpha;
-            const steps = folds * 2, dx = (xB - xA) / steps;
-            for (let i = 0; i < steps; i++) {
-                const xa = xA + i * dx, xb = xA + (i + 1) * dx;
-                const za = zBase + (i % 2 === 0 ? -amp : amp), zb = zBase + (i % 2 === 0 ? amp : -amp);
-                const shade = i % 2 === 0 ? sp6HexMix(baseHex, '#ffffff', 0.14) : sp6HexMix(baseHex, '#2a2723', 0.11);
-                poly([[xa, yB, za], [xb, yB, zb], [xb, yT, zb], [xa, yT, za]], shade, 'rgba(42,39,35,0.05)', 0.4);
-            }
-            ctx.restore();
-        };
-        if (blind) {
-            const bHex = colorFillOf(blind.fabricId, blind.colorName);
-            const pcs = Pricing.panesOf(blind);
-            const totW = pcs.reduce((s, p) => s + (p.w || blind.width || 100) * (p.qty || 1), 0) || 1;
-            let acc = winX0;
-            pcs.forEach(p => {
-                for (let q = 0; q < (p.qty || 1); q++) {
-                    const segW = ((p.w || blind.width || 100) / totW) * (winX1 - winX0);
-                    const bx0 = acc + 0.01, bx1 = Math.min(winX1, acc + segW) - 0.01;
-                    acc += segW;
-                    poly([[bx0, winY0, 0.06], [bx1, winY0, 0.06], [bx1, winY1, 0.06], [bx0, winY1, 0.06]], bHex, 'rgba(42,39,35,0.22)', 0.75);
-                    for (let y = winY0 + 0.06; y < winY1 - 0.08; y += 0.15) {
-                        seg3([bx0 + 0.01, y, 0.064], [bx1 - 0.01, y, 0.064], 'rgba(255,255,255,0.34)', 1.2);
-                    }
-                }
-            });
-        } else {
-            if (sheer) drawPleated(cX0, cX1, 0.02, H - 0.02, 0.065, 0.018, 16, colorFillOf(sheer.fabricId, sheer.colorName), 0.70);
-            if (drape) {
-                const dHex = colorFillOf(drape.fabricId, drape.colorName);
-                const lw = (cX1 - cX0) * (sheer ? 0.24 : 0.42);
-                if (drape.openDir === 'left') {
-                    drawPleated(cX0, Math.min(cX1, cX0 + lw * 1.4), 0.02, H - 0.02, 0.12, 0.026, 7, dHex, 1);
-                } else if (drape.openDir === 'right') {
-                    drawPleated(Math.max(cX0, cX1 - lw * 1.4), cX1, 0.02, H - 0.02, 0.12, 0.026, 7, dHex, 1);
-                } else {
-                    drawPleated(cX0, cX0 + lw, 0.02, H - 0.02, 0.12, 0.026, 5, dHex, 1);
-                    drawPleated(cX1 - lw, cX1, 0.02, H - 0.02, 0.12, 0.026, 5, dHex, 1);
-                }
-            }
+        if (!window.RedamRoom3D || typeof window.RedamRoom3D.still !== 'function') {
+            if (wait) { wait.textContent = '누르면 입체 방이 열립니다'; wait.hidden = false; }
+            return;
         }
-        // 커튼박스
-        poly([[0, H - 0.12, 0.15], [W, H - 0.12, 0.15], [W, H, 0.15], [0, H, 0.15]], '#edeae3', inkLine, 0.75);
-        poly([[0, H, 0], [W, H, 0], [W, H, 0.15], [0, H, 0.15]], '#f3f0ea', fineLine, 0.6);
+        if (!img.hidden && img.src) img.classList.add('is-loading');
+        else if (wait) { wait.textContent = '입체 방을 불러오고 있습니다…'; wait.hidden = false; }
+        const seq = ++sp6StillSeq;
+        const opts = {
+            room: r,
+            items: r.isConfigured ? (r.curtains || []) : [],
+            measure: room3dMeasure(r),
+            fabricOf: room3dFabricOf,
+            view: 'top',
+            open: 0.35
+        };
+        window.RedamRoom3D.still(opts).then(url => {
+            if (!url) return;
+            SP6_STILL_CACHE.set(key, url);
+            if (SP6_STILL_CACHE.size > 10) SP6_STILL_CACHE.delete(SP6_STILL_CACHE.keys().next().value);
+            const curBox = document.getElementById('sp6StageBox');
+            const curImg = document.getElementById('sp6StillImg');
+            const curWait = document.getElementById('sp6StillWait');
+            if (!curBox || !curImg || curBox.dataset.stillKey !== key || seq !== sp6StillSeq) return;
+            curImg.src = url;
+            curImg.hidden = false;
+            curImg.classList.remove('is-loading');
+            if (curWait) curWait.hidden = true;
+        }).catch(() => {
+            const curImg = document.getElementById('sp6StillImg');
+            const curWait = document.getElementById('sp6StillWait');
+            if (curImg) curImg.classList.remove('is-loading');
+            if (curWait && (!curImg || curImg.hidden)) { curWait.textContent = '누르면 입체 방이 열립니다'; curWait.hidden = false; }
+        });
     }
 
     function sp6FillSideSlot(el, r) {
@@ -493,7 +392,7 @@
         el.hidden = !(st.offline || st.pending > 0);
     }
 
-    // 491번(결정 #784 필수 조건): 방 전환 시 왼쪽 글 DOM을 재생성하지 않고 바뀐 값만 제자리 갱신(깜빡임 0)
+    // 491·495번(결정 #784 필수 조건): 방 전환 시 왼쪽 글 DOM을 재생성하지 않고 바뀐 값만 제자리 갱신(깜빡임 0)
     function updateSpaceFocus(roomId, slideDir) {
         const layout = document.getElementById('sp6Layout');
         if (!layout) return false;
@@ -513,11 +412,7 @@
         const swEl = document.getElementById('sp6SwZone');
         if (swEl) swEl.innerHTML = sp6SwZoneHtml(cur);
 
-        const cv = document.getElementById('sp6Canvas');
-        if (cv) {
-            cv.dataset.roomId = String(cur.id);
-            requestAnimationFrame(() => drawDiagRoom3D(cv, cur));
-        }
+        sp6RenderStill(cur);
         sp6SyncOffline();
         return true;
     }
@@ -527,15 +422,16 @@
         const list = state.roomsCart;
         if (!list.length) return;
         const cur = list.find(r => r.id === state.activeSpaceId) || list[0];
-        const cv = document.getElementById('sp6Canvas');
-        if (cv && cur) {
-            cv.dataset.roomId = String(cur.id);
-            cv.onclick = () => {
-                const rid = Number(cv.dataset.roomId) || cur.id;
+        const box = document.getElementById('sp6StageBox');
+        if (box && cur) {
+            box.dataset.roomId = String(cur.id);
+            const openCur = () => {
+                const rid = Number(box.dataset.roomId) || cur.id;
                 if (window.RedamRoom3D && window.concierge.openRoom3D) window.concierge.openRoom3D(rid);
-                else if (window.concierge.editRoom) window.concierge.editRoom(rid);
             };
-            requestAnimationFrame(() => drawDiagRoom3D(cv, cur));
+            box.onclick = openCur;
+            box.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCur(); } };
+            sp6RenderStill(cur);
         }
         const rail = document.getElementById('sp6Rail');
         if (rail && !rail.dataset.bound) {
@@ -569,12 +465,6 @@
         if (!sp6SyncBound) {
             sp6SyncBound = true;
             document.addEventListener('redam-sync-state', sp6SyncOffline);
-            window.addEventListener('resize', () => {
-                const c = document.getElementById('sp6Canvas');
-                if (!c || state.step !== '1-Space') return;
-                const r = state.roomsCart.find(x => x.id === state.activeSpaceId) || state.roomsCart[0];
-                if (r) drawDiagRoom3D(c, r);
-            });
         }
         sp6SyncOffline();
     }
@@ -635,10 +525,10 @@
             + `<div class="sp6-foot">`
             + `<div class="sp6-offline" id="sp6Offline" hidden>인터넷 연결이 잠시 끊겼습니다. 이 기기에 보관하고 있습니다.</div>`
             + `<button type="button" class="sp6-act sp6-act-lg font-serif-kr" id="sp6NextBtn" onclick="${nextAction}">${nextLabel}</button>`
-            + (doneN ? `<button type="button" class="sp6-act sp6-act-soft" onclick="window.concierge.goToCheckout()">최종 제안</button>` : '')
+            + (doneN && nextTodo ? `<button type="button" class="sp6-act sp6-act-soft" onclick="window.concierge.goToCheckout()">최종 제안</button>` : '')
             + `</div>`
             + `</aside>`
-            + `<div class="sp6-stage"><canvas class="sp6-canvas" id="sp6Canvas" role="button" tabindex="0" aria-label="대각 위 방 모형 — 누르면 방 편집 열림"></canvas></div>`
+            + `<div class="sp6-stage"><div class="sp6-stage-box" id="sp6StageBox" role="button" tabindex="0" aria-label="대각 위 입체 방 — 누르면 입체 방 열림"><img class="sp6-still-img" id="sp6StillImg" alt="대각 위 입체 방 모형" hidden><div class="sp6-still-wait" id="sp6StillWait" hidden>입체 방을 불러오고 있습니다…</div></div></div>`
             + `</div></div>`;
     }
     // 수정하기: 크기와 색을 고치는 화면 (상담 내용은 그대로). 고친 값은 "저장"을 눌러야 공간에 들어감

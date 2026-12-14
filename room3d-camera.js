@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-camera.js']='20261523';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-camera.js']='20261524';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-camera.js — 입체 방 카메라와 손잡이 자리 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 카메라와 손잡이 자리 함수 27개(보는 자리 · 눈높이 · 위에서 보기 · 가까이 보기 · 확대 · 화면 위 손잡이를 방 가장자리에 놓기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -51,7 +51,32 @@
   function updateCam() {
     var asp = R3E.SW / R3E.SH, vf = 28 * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * asp), dist = R3E.V.rad / Math.sin(Math.min(vf, hf) / 2);
     R3E.tA.set(0, R3E.R.H * 0.36, 0);
-    R3E.pA.set(dist * Math.cos(R3E.V.el) * Math.sin(R3E.V.az), R3E.tA.y + dist * Math.sin(R3E.V.el), dist * Math.cos(R3E.V.el) * Math.cos(R3E.V.az));
+    if (R3E.GUEST && R3E.GUEST.still && R3E.GUEST.view === 'top') {      // 495번: 공간 크기(W×D×H)가 달라도 8꼭짓점 투시 경계로 화면 80%에 중앙 정렬
+      var az = R3E.V.az, el = R3E.V.el, ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+      var dx = ce * sa, dy = se, dz = ce * ca;
+      var rx = ca, rz = -sa, ux = -sa * se, uy = ce, uz = -ca * se;
+      var hw = R3E.R.W / 2 + 0.08, hd = R3E.R.D / 2 + 0.08, hh = R3E.R.H + 0.06, ty0 = R3E.R.H * 0.44;
+      var pts = [], sx, sy, sz, minU = 1e9, maxU = -1e9, minV = 1e9, maxV = -1e9;
+      for (sx = -1; sx <= 1; sx += 2) for (sy = 0; sy <= 1; sy++) for (sz = -1; sz <= 1; sz += 2) {
+        var px = sx * hw, py = sy * hh - ty0, pz = sz * hd;
+        var pu = px * rx + pz * rz, pv = px * ux + py * uy + pz * uz, pw = px * dx + py * dy + pz * dz;
+        pts.push([pu, pv, pw]);
+        if (pu < minU) minU = pu; if (pu > maxU) maxU = pu;
+        if (pv < minV) minV = pv; if (pv > maxV) maxV = pv;
+      }
+      var midU = (minU + maxU) / 2, midV = (minV + maxV) / 2;
+      R3E.tA.set(midU * rx + midV * ux, ty0 + midV * uy, midU * rz + midV * uz);
+      var fill = 0.80, tanV = Math.tan(vf / 2) * fill, tanH = tanV * asp, need = 3.0;
+      for (var pi = 0; pi < pts.length; pi++) {
+        var du = Math.abs(pts[pi][0] - midU) / tanH + pts[pi][2];
+        var dv = Math.abs(pts[pi][1] - midV) / tanV + pts[pi][2];
+        if (du > need) need = du; if (dv > need) need = dv;
+      }
+      dist = clamp(need, 3.0, 28.0);
+      R3E.pA.set(R3E.tA.x + dist * dx, R3E.tA.y + dist * dy, R3E.tA.z + dist * dz);
+    } else {
+      R3E.pA.set(dist * Math.cos(R3E.V.el) * Math.sin(R3E.V.az), R3E.tA.y + dist * Math.sin(R3E.V.el), dist * Math.cos(R3E.V.el) * Math.cos(R3E.V.az));
+    }
     var pB = eyePos(), vfB = clamp(2 * Math.atan(Math.tan(36 * Math.PI / 180) / asp), 0.6, 1.36), bhMax = 0;
     [0, 1, 2, 3].forEach(function (i) { var b = R3E.bx(i); bhMax = Math.max(bhMax, b.h * b.k); });
     var bz0 = Math.max(pB.z, -R3E.R.D / 2 + (R3E.R.H + bhMax + 0.3 - pB.y) / Math.tan(Math.max(0.2, vfB / 2 - 0.06)), -R3E.R.D / 2 + R3E.R.W / 2 / (Math.tan(vfB / 2) * asp) + 0.2);      // 화면이 옆으로 길면 위아래가, 세로로 길면 양옆이 잘린다 — 창 벽이 천장(커튼박스)부터 바닥까지, 끝에서 끝까지 보일 만큼 더 물러선다
