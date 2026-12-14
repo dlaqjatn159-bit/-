@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261534';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261535';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -66,6 +66,7 @@
 
     var BAKE_A = !/[?&]bakeA=0\b/.test((global.location && global.location.search) || '');      // 505번(4층): 즉석 2차 반사광 굽기(?bakeA=0이면 기존 6면 큐브맵)
     var DRAG_OPT = BAKE_A && !/[?&]dragOpt=0\b/.test((global.location && global.location.search) || '');
+    var AREA_OPT = !/[?&]areaOpt=0\b/.test((global.location && global.location.search) || '');      // 506번(4층): 면광원 셰이더 동적 배열(q[5]) 제거 · 정면 빠른 길(?areaOpt=0이면 기존)
     var radA = (BAKE_A && global.RedamRadiosityA) ? global.RedamRadiosityA.create(THREE) : null;
     var radState = { W: 4.2, D: 3.6, H: 2.4, wins: [], wallHex: '#EEEAE4', floorHex: '#C4A47C', ceilHex: '#EEEAE4', areaGeo: null, rm: 0.6, envInt: 1.0, furnGain: 1.0 };
     var staticCubeRT = null, staticEnvRT = null, staticEnvKey = '';
@@ -139,7 +140,7 @@
       m.onBeforeCompile = function (sh, r) {
         if (f0) f0.call(this, sh, r);
         sh.uniforms.uRedamAO = aoU.uRedamAO; sh.uniforms.uRedamAOInv = aoU.uRedamAOInv; sh.uniforms.uRedamAOK = aoU.uRedamAOK; sh.uniforms.uRedamNite = aoU.uRedamNite; sh.uniforms.uRedamTint = aoU.uRedamTint; if (win) { sh.uniforms.uRedamWinN = winU.uRedamWinN; sh.uniforms.uRedamWinM = winU.uRedamWinM; sh.uniforms.uRedamWinD = winU.uRedamWinD; sh.uniforms.uRedamWinTex = winU.uRedamWinTex; }      // 빛 장부 D3(천 재질은 빼고 — 아래 win)
-        sh.uniforms.uRedamArN = arU.uRedamArN; sh.uniforms.uRedamArP = arU.uRedamArP; sh.uniforms.uRedamArA = arU.uRedamArA; sh.uniforms.uRedamArB = arU.uRedamArB; sh.uniforms.uRedamArL = arU.uRedamArL;      // 빛 장부 9b-2: 면광원(천 재질도 받음)
+        sh.uniforms.uRedamArN = arU.uRedamArN; sh.uniforms.uRedamArP = arU.uRedamArP; sh.uniforms.uRedamArA = arU.uRedamArA; sh.uniforms.uRedamArB = arU.uRedamArB; sh.uniforms.uRedamArL = arU.uRedamArL; if (AREA_OPT) sh.uniforms.uRedamArE = arU.uRedamArE;      // 빛 장부 9b-2: 면광원(천 재질도 받음) · 506번(4층) 사전 계산 법선
         sh.uniforms.uRedamAOS = aoU.uRedamAOS; sh.uniforms.uRedamEmK = aoU.uRedamEmK; if (win) sh.uniforms.uRedamSunTx = sunTxU;      // 빛 장부 9b-1: 구석 그늘 둘레 넓혀 찍은 몫 · 해 그림자 거리 흐림
         if (isRadSurf) {
           var ru = radA.uniforms;
@@ -164,8 +165,25 @@
     // 빛 장부 9b-2(문서 #1113 한계 1 · 2 · 결정 #752): 면광원 — 바닥 햇빛 자국(위로 뿜음)과 천 면(방 쪽으로 뿜음)을 평행사변형 빛 판으로. 자리는 room3d-light.js ltAreas, 세기는 장부(light-core.js areaLights — 많아야 넷, 장부 숫자 하나 = 천 밝기 · 자국 밝기)
     //  셈: 람베르트 다각형 식(받는 면 수평선 아래를 잘라 낸 다각형의 가장자리마다 벡터 형상 계수 — three.js LTC_EdgeVectorFormFactor와 같은 근사, 퍼진 반사만). 몬테카를로 대조 0.1% 안(9b 설계 시험). 내려받는 파일 · LTC 표 없음
     //  그림자가 없으니 퍼진 빛 몫(indirectDiffuse)에 더함 → 구석 그늘(uRedamAO)이 면광원에도 곱해짐. 천 전용 재질(mat3d.js 천 · 블라인드)도 이 고리라 받음. 반사 지도도 같은 재질로 찍혀 면광원이 밝힌 면이 한 번 더 튄 빛으로 들어감(장부 식이 그 몫을 셈)
-    var arU = { uRedamArN: { value: 0 }, uRedamArP: { value: [0, 1, 2, 3].map(function () { return new THREE.Vector3(); }) }, uRedamArA: { value: [0, 1, 2, 3].map(function () { return new THREE.Vector3(); }) }, uRedamArB: { value: [0, 1, 2, 3].map(function () { return new THREE.Vector3(); }) }, uRedamArL: { value: [0, 1, 2, 3].map(function () { return new THREE.Vector3(); }) } };
-    var AR_GLSL = ['uniform float uRedamArN;', 'uniform vec3 uRedamArP[4];', 'uniform vec3 uRedamArA[4];', 'uniform vec3 uRedamArB[4];', 'uniform vec3 uRedamArL[4];',
+    var arU = { uRedamArN: { value: 0 }, uRedamArP: { value: [0, 1, 2, 3].map(function () { return new THREE.Vector3(); }) }, uRedamArA: { value: [0, 1, 2, 3].map(function () { return new THREE.Vector3(); }) }, uRedamArB: { value: [0, 1, 2, 3].map(function () { return new THREE.Vector3(); }) }, uRedamArL: { value: [0, 1, 2, 3].map(function () { return new THREE.Vector3(); }) }, uRedamArE: { value: [0, 1, 2, 3].map(function () { return new THREE.Vector3(); }) } };
+    var AR_GLSL = AREA_OPT ? ['uniform float uRedamArN;', 'uniform vec3 uRedamArP[4];', 'uniform vec3 uRedamArA[4];', 'uniform vec3 uRedamArB[4];', 'uniform vec3 uRedamArL[4];', 'uniform vec3 uRedamArE[4];',
+      'vec3 redamArE(vec3 v1, vec3 v2) { float x = dot(v1, v2), y = abs(x), a = 0.8543985 + (0.4965155 + 0.0145206 * y) * y, b = 3.4175940 + (4.1616724 + y) * y, v = a / b; float t = x > 0.0 ? v : 0.5 * inversesqrt(max(1.0 - x * x, 1e-7)) - v; return cross(v1, v2) * t; }',
+      'void redamArPush(vec3 p, inout vec3 uF, inout vec3 uP, inout vec3 F, inout int cnt) { vec3 u = normalize(p); if (cnt == 0) { uF = u; } else { F += redamArE(uP, u); } uP = u; cnt++; }',
+      'void redamArEdge(vec3 a, vec3 b, float da, float db, inout vec3 uF, inout vec3 uP, inout vec3 F, inout int cnt) { if (da > 0.0) redamArPush(a, uF, uP, F, cnt); if ((da > 0.0) != (db > 0.0)) redamArPush(a + (b - a) * (da / (da - db)), uF, uP, F, cnt); }',
+      'vec3 redamArea(vec3 P, vec3 N) {', '  vec3 s = vec3(0.0);', '  for (int j = 0; j < 4; j++) {', '    if (float(j) >= uRedamArN) break;',
+      '    vec3 c0 = uRedamArP[j] - P;', '    if (dot(uRedamArE[j], c0) >= 0.0) continue;',
+      '    vec3 ea = uRedamArA[j], eb = uRedamArB[j];', '    vec3 v0 = c0, v1 = c0 + ea, v2 = v1 + eb, v3 = c0 + eb;',
+      '    float d0 = dot(v0, N), deA = dot(ea, N), deB = dot(eb, N);', '    float d1 = d0 + deA, d2 = d1 + deB, d3 = d0 + deB;',
+      '    if (d0 > 0.0 && d1 > 0.0 && d2 > 0.0 && d3 > 0.0) {',
+      '      vec3 u0 = normalize(v0), u1 = normalize(v1), u2 = normalize(v2), u3 = normalize(v3);',
+      '      vec3 F = redamArE(u0, u1) + redamArE(u1, u2) + redamArE(u2, u3) + redamArE(u3, u0);',
+      '      s += uRedamArL[j] * abs(dot(F, N));',
+      '    } else if (d0 > 0.0 || d1 > 0.0 || d2 > 0.0 || d3 > 0.0) {',
+      '      vec3 uF = vec3(0.0), uP = vec3(0.0), F = vec3(0.0); int cnt = 0;',
+      '      redamArEdge(v0, v1, d0, d1, uF, uP, F, cnt); redamArEdge(v1, v2, d1, d2, uF, uP, F, cnt);',
+      '      redamArEdge(v2, v3, d2, d3, uF, uP, F, cnt); redamArEdge(v3, v0, d3, d0, uF, uP, F, cnt);',
+      '      if (cnt >= 3) { F += redamArE(uP, uF); s += uRedamArL[j] * abs(dot(F, N)); }',
+      '    }', '  }', '  return s;', '}', ''].join('\n') : ['uniform float uRedamArN;', 'uniform vec3 uRedamArP[4];', 'uniform vec3 uRedamArA[4];', 'uniform vec3 uRedamArB[4];', 'uniform vec3 uRedamArL[4];',
       'vec3 redamArE(vec3 v1, vec3 v2) { float x = dot(v1, v2), y = abs(x), a = 0.8543985 + (0.4965155 + 0.0145206 * y) * y, b = 3.4175940 + (4.1616724 + y) * y, v = a / b; float t = x > 0.0 ? v : 0.5 * inversesqrt(max(1.0 - x * x, 1e-7)) - v; return cross(v1, v2) * t; }',
       'vec3 redamArea(vec3 P, vec3 N) {', '  vec3 s = vec3(0.0);', '  for (int j = 0; j < 4; j++) {', '    if (float(j) >= uRedamArN) break;',
       '    vec3 c0 = uRedamArP[j] - P, ea = uRedamArA[j], eb = uRedamArB[j];', '    if (dot(cross(ea, eb), -c0) <= 0.0) continue;',
@@ -177,7 +195,7 @@
     function setAreas(p, LB, gN) {      // 빛 장부 9b-2: 장부가 고른 면광원을 재질 고리에 — 바닥 자국 = 햇빛 색 × 바닥 색(밝기 1로 맞춤 — 크기는 장부 반사율), 천 면 = 햇빛 색. 밤에 눈이 더 맞춘 몫(gN)도 다른 빛처럼 곱함
       var A = LB && LB.room.areaOn ? LB.room.areas : null, G = p.areaGeo, n = A && G && G.list ? Math.min(4, A.length) : 0, fC = new THREE.Color(p.floorHex || '#C4A47C'), fY = Math.max(1e-4, 0.2126 * fC.r + 0.7152 * fC.g + 0.0722 * fC.b), sc = sunLight.color, k = gN > 1 ? gN : 1;
       arU.uRedamArN.value = n;
-      for (var i = 0; i < n; i++) { var q = G.list[A[i].i], L = A[i].L * k, u = arU.uRedamArL.value[i]; arU.uRedamArP.value[i].fromArray(q.c); arU.uRedamArA.value[i].fromArray(q.a); arU.uRedamArB.value[i].fromArray(q.b); u.set(sc.r * L, sc.g * L, sc.b * L); if (q.k === 'p') u.set(u.x * fC.r / fY, u.y * fC.g / fY, u.z * fC.b / fY); }
+      for (var i = 0; i < n; i++) { var q = G.list[A[i].i], L = A[i].L * k, u = arU.uRedamArL.value[i]; arU.uRedamArP.value[i].fromArray(q.c); arU.uRedamArA.value[i].fromArray(q.a); arU.uRedamArB.value[i].fromArray(q.b); arU.uRedamArE.value[i].crossVectors(arU.uRedamArA.value[i], arU.uRedamArB.value[i]); u.set(sc.r * L, sc.g * L, sc.b * L); if (q.k === 'p') u.set(u.x * fC.r / fY, u.y * fC.g / fY, u.z * fC.b / fY); }
     }
 
     function ensureCube() {
@@ -1341,6 +1359,7 @@
           mode: radA ? 'radiosity_a' : 'cube_pmrem',
           bakeA: !!radA,
           dragOpt: DRAG_OPT,
+          areaOpt: AREA_OPT,
           radStats: radA ? radA.stats() : null,
           cubeRes: CUBE_RES,
           shadowRes: shadowRes,
