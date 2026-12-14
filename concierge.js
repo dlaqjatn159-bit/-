@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261522';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261523';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -1686,7 +1686,6 @@
         // 스크롤 위치 기억 (48번): 1-Space 한 톤 조절이나 화면 갱신 시 스크롤이 맨 위로 튀는 현상 방지
         const prevRightScroll = (state.step === "1-Space") ? (document.querySelector('.dos-right')?.scrollTop || 0) : 0;
         const prevStageScroll = (state.step === "1-Space") ? (document.querySelector('.dos-stage')?.scrollTop || 0) : 0;
-        const prevMsrScroll = (state.step === "1-Space-Edit") ? (document.querySelector('.msr-stage')?.scrollTop || 0) : 0;
 
         const currentCust = getClientName();
         // "수정"으로 들어온 공간: 지난번에 고른 답을 색 빠진 회색으로 표시 (새 공간에는 표시 없음. 주황·빛 테두리는 "추천" 전용). 누를 수는 있음
@@ -2088,10 +2087,7 @@
                 html += cz.spaceHtml(currentCust);
                 break;
 
-            // [중심 화면 › 수정하기] 크기와 벽·바닥 색만 고침 (고른 원단은 그대로)
-            case "1-Space-Edit":
-                html += cz.spaceEditHtml();
-                break;
+            // (494번) 옛 1-Space-Edit 제거됨
 
             // [다음 공간] 268번(결정 #419): 짓기로 만든 공간을 마친 뒤 — 폰에서 잰 공간 중 남은 것을 고르면 다시 짓기부터, 다 마쳤으면 최종 제안. 뒤에는 방금 마친 방(buildBg)
             case "1.9-Next-Room": {
@@ -2157,10 +2153,7 @@
                 if (st) st.scrollTop = prevStageScroll;
             }
         }
-        if (state.step === "1-Space-Edit" && prevMsrScroll) {
-            const msr = document.querySelector('.msr-stage');
-            if (msr) msr.scrollTop = prevMsrScroll;
-        }
+        // (494번) 옛 1-Space-Edit 스크롤 복원 제거됨
         if (state.step === "4-Fabric-Queue") {
             cz.bindColorDecks();     // 색상 카드 밀어 넘기기 연결
             // "찾는 중" 화면을 거치지 않고 열렸을 때(뒤로 가기 등): 사진 주소를 찾은 뒤 넣음
@@ -2485,37 +2478,7 @@
             if (state.step === "1-Space" && cz.updateSpaceFocus && cz.updateSpaceFocus(roomId, nextIdx >= prevIdx ? 1 : -1)) return;      // 491번(결정 #784): 방 전환 시 왼쪽 글 깜빡임 방지
             render();
         },
-        toggleSpaceViewMode: function() {
-            state.spaceViewAll = !state.spaceViewAll;
-            render();
-        },
-        // ---- 중심 화면 › 수정하기 ----
-        editRoom: function(roomId) {
-            const r = state.roomsCart.find(x => x.id === roomId);
-            if (!r) return;
-            const size = roomSize(r) || { w: 340, h: 235 };
-            state.editingRoomId = r.id;
-            state.editingRoom = {
-                id: r.id, name: r.name, editOnly: true, items: [],
-                sizeMode: r.sizeMode || 'full',
-                spaceWidth: r.spaceWidth || size.w,
-                spaceHeight: r.spaceHeight || size.h,
-                partWidth: r.sizeMode === 'part' ? size.w : null,
-                partHeight: r.sizeMode === 'part' ? size.h : null,
-                width: size.w, height: size.h,
-                panes: roomPanesNow(r),      // 216번
-                floorTone: r.floorTone, wallTone: r.wallTone, diagnosed: r.diagnosed, cardParts: r.cardParts ? Object.assign({}, r.cardParts) : null, colorSrc: r.colorSrc || null,
-                measuredColor: r.measuredColor ? JSON.parse(JSON.stringify(r.measuredColor)) : null,
-                windowDir: windowDirOf(r.windowDir)
-            };
-            state.editingRoom.snap = editSnap(state.editingRoom);      // 343번: 처음 모습 — 뒤로 때 고친 것이 있는지 봄
-            goToStep("1-Space-Edit");
-        },
-        // 수정하기 맨 위 공간 이름 (151번): 치는 동안은 따로 들고 있다가 "저장"에서 들어감. 다시 그리지 않음(글자 치는 중 칸이 닫히지 않게)
-        editRoomName: function(v) {
-            if (state.editingRoom && state.editingRoom.editOnly) state.editingRoom.nameDraft = String(v == null ? '' : v);
-        },
-        editNameFocus: function() { hideKeypadDirectly(); },      // 크기 숫자판이 열려 있으면 닫음
+        // (494번 · 결정 #785 안전핀 ③) 옛 toggleSpaceViewMode · 수정하기(editRoom~saveRoomEdit) 제거 — 방 모형 서랍으로 일원화
         // 원단 화면에서 못 잰 벽·바닥 재기 (92번): 다 재면 원단 추천으로. "지금은 못 재요"면 카드로 넘기지 않고 같은 안내에 머묾
         measureForFabric: function(part) {
             const ed = state.editingRoom;
@@ -2530,34 +2493,7 @@
                 render();
             }, function() { render(); });
         },
-        // 벽·바닥 다시 재기: 공간 추가 때와 같은 색 재기 화면 (그 부분만). "지금은 못 재요"면 바닥·벽 카드 화면으로
-        editRoomColor: function(part) {
-            const ed = state.editingRoom;
-            if (!ed || !ed.editOnly) return;
-            openMeasure(ed.name, part, '이 색으로', '', function(mc) {
-                const old = ed.measuredColor || {};
-                const next = withBridge(part === 'wall' ? mc.wall : old.wall, part === 'floor' ? mc.floor : old.floor, old.bridgeK,
-                    hasFurniture(mc) ? mc.furniture : old.furniture, mc.sash || old.sash);      // 한쪽만 다시 재도 비율은 그대로 · 가구 · 샷시는 새것, 아니면 그대로 (37번 · 384번)
-                setRoomColor(ed, next);
-                if (ed.cardParts) delete ed.cardParts[part];      // 이제 그 부분은 잰 색
-                // 집 기본 색에서 한쪽만 다시 쟀으면 "벽만/바닥만 따로 잰 색", 아니면 "이 공간에서 잰 색"
-                ed.colorSrc = (ed.colorSrc === 'house' || ed.colorSrc === part) ? part : (next.wall && next.floor ? 'measured' : null);
-                render();
-            }, function() { goToStep(part === 'wall' ? "2-Base-Wall" : "2-Base-Floor"); });
-        },
-        // 수정하기의 가구 (66번): 'add' 찍어 담기 · 'del' 빼기 · 'open' 종류 칩 펼치기 · 'kind' 종류 바꾸기. 벽·바닥 색은 그대로
-        editFur: function(act, i, n) {
-            const ed = state.editingRoom;
-            if (!ed || !ed.editOnly || !window.RoomColor) return;
-            if (act === 'open') { ed.furOpen = i >= 0 ? i : null; render(); return; }
-            ed.furOpen = null;
-            RoomColor.furListEdit(ed.measuredColor && ed.measuredColor.furniture, act, i, n, ed.name, function(list) {
-                if (state.editingRoom !== ed) return;
-                ed.measuredColor = RoomColor.withFurniture(ed.measuredColor, list);
-                render();
-            });
-        },
-        // 중심 화면 공간 카드의 [+ 가구] (66번): 상담 전·후 언제든 가구 하나를 찍어 바로 담음 (빼기·종류 바꾸기는 수정하기에서)
+        // 중심 화면 공간 카드의 [+ 가구] (66번): 상담 전·후 언제든 가구 하나를 찍어 바로 담음
         addFurniture: function(roomId) {
             const r = state.roomsCart.find(x => x.id === roomId);
             if (!r || !window.RoomColor) return;
@@ -2570,54 +2506,6 @@
                 cz.spaceToast(`${r2.name}: 가구를 담았습니다`);
                 render();
             });
-        },
-        editRoomUseHouse: function() {
-            const ed = state.editingRoom, house = houseColor();
-            if (!ed || !house) return;
-            setRoomColor(ed, withBridge(house.wall, house.floor, house.bridgeK, ed.measuredColor && ed.measuredColor.furniture, (ed.measuredColor && ed.measuredColor.sash) || house.sash));      // 벽·바닥만 집 기본 색으로, 이 공간 가구 · 샷시는 그대로
-            ed.colorSrc = 'house';
-            ed.cardParts = null;
-            render();
-        },
-        saveRoomEdit: function() {
-            const ed = state.editingRoom, r = state.roomsCart.find(x => x.id === state.editingRoomId);
-            if (!ed || !r) return;
-            const isPart = ed.sizeMode === 'part' && ((ed.partWidth > 0) || (ed.width > 0));
-            const sW = Number(ed.spaceWidth || ed.width) || r.spaceWidth || r.width;
-            const sH = Number(ed.spaceHeight || ed.height) || r.spaceHeight || r.height;
-            const pW = Number(isPart ? (ed.partWidth || ed.width) : sW) || r.width;
-            const pH = Number(isPart ? (ed.partHeight || ed.height) : sH) || r.height;
-            r.sizeMode = isPart ? 'part' : 'full';
-            r.spaceWidth = sW;
-            r.spaceHeight = sH;
-            r.width = pW;
-            r.height = pH;
-            r.panes = Pricing.cleanPanes(ed.panes);      // 216번
-            r.floorTone = ed.floorTone; r.wallTone = ed.wallTone; r.measuredColor = ed.measuredColor || null;
-            r.cardParts = ed.cardParts || null;
-            r.colorSrc = ed.colorSrc || null;
-            r.windowDir = windowDirOf(ed.windowDir);
-            // 공간 이름 (151번): 비우면 원래 이름, 다른 공간과 같으면 뒤에 번호. 커튼 이름표("거실 겉지")의 앞부분도 같이 바꿔 견적서까지 새 이름으로
-            const wantName = String(ed.nameDraft == null ? r.name : ed.nameDraft).trim().slice(0, 12);
-            if (wantName && wantName !== r.name) {
-                const otherNames = new Set(state.roomsCart.filter(x => x.id !== r.id).map(x => x.name));
-                let newName = wantName, nameNo = 2;
-                while (otherNames.has(newName)) newName = `${wantName} ${nameNo++}`;
-                const oldName = r.name;
-                if (!r.roomType) r.roomType = roomTypeOf(r);      // 옛 공간: 이름으로 알던 종류(침실·구성 추천)를 먼저 남김
-                r.name = newName;
-                (r.curtains || []).forEach(c => { if (c.label && c.label.startsWith(oldName)) c.label = newName + c.label.slice(oldName.length); });
-            }
-            // 첫 공간(집 기본 색을 잰 공간)을 다시 쟀으면 집 기본 색도 따라감
-            if (state.house && state.house.roomId === r.id && r.measuredColor && r.measuredColor.wall && r.measuredColor.floor) state.house = houseOf(r.measuredColor, r.id);
-            // 상담을 마친 공간: 커튼 크기도 같이 바꾸고 금액을 다시 셈 (고른 원단·옵션은 그대로)
-            if (r.isConfigured) {
-                r.curtains.forEach(c => { c.width = r.width; c.height = r.height; if (c.presetType === 'blind') c.panes = r.panes ? JSON.parse(JSON.stringify(r.panes)) : undefined; c.calc = calculateV1ItemPrice(c); });      // 216번: 블라인드 나눔도 같이
-                r.subtotal = r.curtains.reduce((s, c) => s + ((c.calc && c.calc.curtainSubtotal) || 0), 0);
-                syncToV1MasterRooms();
-            }
-            state.editingRoom = null;
-            backToSpace();
         },
         // ---- 수정하기 내 창 구성 전환 (48번): 이중 커튼 ↔ 속지 ↔ 겉지 ↔ 블라인드 ----
         switchComposition: function(targetType) {
@@ -3159,7 +3047,6 @@
             if (!(await askConfirm(`'${room.name}' 공간을 삭제할까요?`, { danger: true }))) return;
             state.roomsCart = state.roomsCart.filter(r => r.id !== roomId);
             syncToV1MasterRooms();
-            if (state.step === "1-Space-Edit") { state.editingRoom = null; backToSpace(); return; }     // 수정하기 화면의 "이 공간 삭제"
             render();
         },
         // 직원 화면(B)에서 바꾼 공간·품목·시공비를 고객 화면에 반영 (B가 기준)

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261522';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261523';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // space.js — 고객 화면 중심 화면(1-Space): 왼쪽 기둥·공간 칸 그리기·한 톤 밝게/진하게·원단 바꾸기·알림·수정하기 화면 (130-4④에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -211,72 +211,7 @@
             ['tex', has('drape') && r.ownTaste ? r.ownTex : null]
         ].filter(([k, v]) => v && ANSWER_SAY[k][v] && (!keys || keys.includes(k))).map(([k, v]) => ({ key: k, text: ANSWER_SAY[k][v] }));
     }
-    // ---- 246번: 중심 화면 왼쪽 창가 장면 (결정 #282 B '빛 하나') — 작은 조각보 자리. 지금 고른 공간 하나를 그림 ----
-    //  조각 자리는 시안 해보기_창가장면_1116_시안.html PIECES 그대로([왼, 위, 폭, 높이] %). 방은 살짝 가라앉히고 창 하나에만 빛
-    //  못 잰 벽·바닥은 빗금(아직 모름), 가구 색이 없으면 소파 없음. 원단을 고르기 전 = 맨 창(봉·레일만) → 고르면 속지가 닫히고 겉지가 펼쳐지고 블라인드가 내려옴
-    //  같은 공간에서 모습이 바뀌면 지난 모습에서 움직여 감(자리 0.95초 · 색 0.7초), 공간을 바꾸면 움직임 없이 바로
-    const SCENE_KEYS = ['wall', 'glow', 'glass', 'sill', 'floor', 'patch', 'blind', 'sheer', 'drapeL', 'drapeR', 'rod', 'head', 'sofaBack', 'sofaSeat', 'shade'];
-    const SCENE_STRIPES = 'repeating-linear-gradient(180deg, rgba(255,255,255,0) 0 5px, rgba(255,255,255,0.42) 5px 9px)';      // 블라인드 줄(솔리드 · 쉬어)
-    let sceneMemo = null;      // { roomId, look } — 지난번에 그린 모습 (같은 공간이면 여기서부터 움직임)
-    function sceneShade(hex, dl) {      // 밝기만 dl만큼 (Lab L)
-        const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || ''), RC = window.RoomColor;
-        if (!m || !RC || !RC.rgbToLab || !RC.labToHex) return hex;
-        const l = RC.rgbToLab(parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16));
-        return RC.labToHex(l.L + dl, l.a, l.b);
-    }
-    function sceneLook(r) {
-        const wallP = roomPart(r, 'wall'), floorP = roomPart(r, 'floor');
-        const wall = wallP && wallP.hex, floor = floorP && floorP.hex;
-        const furs = (r.measuredColor && Array.isArray(r.measuredColor.furniture)) ? r.measuredColor.furniture.filter(f => f && f.stay !== false && (f.hex || typeof f.L === 'number')) : [];
-        const fur = furs.length ? (furs[0].hex || (window.RoomColor ? RoomColor.labToHex(furs[0].L, furs[0].a, furs[0].b) : null)) : null;
-        const items = r.isConfigured ? (r.curtains || []) : [];
-        const has = k => r.isConfigured ? items.some(c => c.presetType === k) : planHas(r, k);      // 고르기 전엔 정한 구성으로 봉·레일만
-        const itemOf = k => items.find(c => c.presetType === k) || null;
-        const fillOf = c => (!c || !c.fabricId || (typeof sampleBlindFabric === 'function' && sampleBlindFabric(c.fabricId))) ? null : colorFillOf(c.fabricId, c.colorName);
-        const fab = c => { const f = fillOf(c); return f ? { c: f } : { img: HATCH }; };      // 색을 모르면 빗금
-        const sheer = itemOf('sheer'), drape = itemOf('drape'), blind = itemOf('blind');
-        const filtered = !!(sheer || blind);      // 창을 덮는 속지·블라인드가 있으면 빛이 걸러짐
-        const P = (rect, o) => Object.assign({ r: rect, o: 1, c: '', img: '', sh: '' }, o || {});
-        const rodC = wall ? sceneShade(wall, -28) : '#9a9087';
-        const blindFill = blind ? fillOf(blind) : null;
-        return {
-            wall: P([0, 0, 100, 75], wall ? { c: wall } : { img: HATCH }),
-            glow: P([8, -14, 96, 104], { img: `radial-gradient(ellipse 46% 48% at 50% 48%, rgba(255,252,243,${filtered ? 0.4 : 0.55}) 0%, rgba(255,252,243,0) 100%)` }),
-            glass: P([37, 11, 38, 56], { c: '#FFFDF7', img: 'radial-gradient(ellipse 70% 60% at 50% 42%, #FFFFFF 0%, #FFFCF4 45%, #F3EEE4 100%)', sh: `0 0 70px 30px rgba(255,251,240,${filtered ? 0.45 : 0.7})` }),
-            sill: P([35, 66.4, 42, 1.4], { c: wall ? sceneShade(wall, 3) : '#f3efe8' }),
-            floor: P([0, 75, 100, 25], floor ? { c: floor } : { img: HATCH }),
-            patch: P([30, 75, 58, 25], { img: `linear-gradient(180deg, rgba(255,250,236,${filtered ? 0.32 : 0.5}) 0%, rgba(255,250,236,0) 100%)` }),
-            blind: P([37, 11, 38, blind ? 40 : 0], blind ? (blindFill ? { c: blindFill, img: SCENE_STRIPES } : { img: HATCH }) : { o: 0 }),
-            sheer: P(sheer ? (drape ? [38, 9, 36, 66] : [30, 7, 52, 69]) : (has('drape') ? [38, 9, 0, 66] : [30, 7, 0, 69]), sheer ? Object.assign(fab(sheer), { o: 0.78 }) : { o: 0 }),
-            drapeL: P(drape ? [30, 7, 10, 69] : [30, 7, 0, 69], drape ? fab(drape) : { o: 0 }),
-            drapeR: P(drape ? [72, 7, 10, 69] : [82, 7, 0, 69], drape ? fab(drape) : { o: 0 }),
-            rod: P([28, 6, 56, 0.9], { c: rodC, o: (has('sheer') || has('drape')) ? 1 : 0 }),
-            head: P([36, 9.6, 40, 1.8], { c: blindFill ? sceneShade(blindFill, -12) : rodC, o: has('blind') ? 1 : 0 }),
-            sofaBack: P([-4, 63, 33, 11], fur ? { c: sceneShade(fur, -4) } : { o: 0 }),
-            sofaSeat: P([-4, 70, 35, 11], fur ? { c: fur } : { o: 0 }),
-            shade: P([0, 0, 100, 100], { img: 'radial-gradient(ellipse 75% 85% at 56% 42%, rgba(60,44,30,0) 0%, rgba(60,44,30,0) 45%, rgba(60,44,30,0.10) 75%, rgba(60,44,30,0.22) 100%)' })
-        };
-    }
-    function sceneStyle(p) {
-        return `left:${p.r[0]}%;top:${p.r[1]}%;width:${p.r[2]}%;height:${p.r[3]}%;opacity:${p.o};background-color:${p.c || 'transparent'};`
-            + (p.img ? `background-image:${p.img};` : '') + (p.sh ? `box-shadow:${p.sh};` : '');      // 빈 background-image면 CSS의 주름 무늬가 보임
-    }
-    function sceneSettle(look) {      // 지난 모습으로 그린 뒤 지금 모습으로 바꿈 → CSS 움직임
-        const box = document.getElementById('dosScene');
-        if (!box) return;
-        void box.offsetWidth;      // 지난 모습을 한 번 계산시킨 뒤에 바꿔야 움직임이 생김
-        box.querySelectorAll('[data-k]').forEach(el => { const p = look[el.dataset.k]; if (p) el.setAttribute('style', sceneStyle(p)); });
-    }
-    function sceneHtml(r) {
-        if (!r) return '';
-        const now = sceneLook(r);
-        const same = !!(sceneMemo && sceneMemo.roomId === r.id);      // 공간을 바꾸면 움직임 없이 바로
-        const from = same ? sceneMemo.look : now;
-        sceneMemo = { roomId: r.id, look: now };
-        if (same && JSON.stringify(from) !== JSON.stringify(now)) requestAnimationFrame(() => sceneSettle(now));      // 화면을 다 넣은 뒤(render의 innerHTML 다음)
-        return '<div class="dos-scene" id="dosScene" aria-hidden="true">'
-            + SCENE_KEYS.map(k => `<i class="dsc-p dsc-${k}" data-k="${k}" style="${sceneStyle(from[k])}"></i>`).join('') + '</div>';
-    }
+    // (494번 · 결정 #785 안전핀 ③) 옛 납작 네모 창가 그림(sceneLook·sceneHtml) 제거 — 6판 대각 위 3D 방 모형으로 일원화
 
     // ---- 491번(결정 #784 · 6판 1안-A 고정 초점 휠): 왼쪽 세로 축(368px) + 오른쪽 71% 순수 대각 위 3D 방 모형 ----
     const sp6Esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -721,62 +656,7 @@
         return btns.length ? `<div class="dos-rsay dos-panes font-serif-kr"><span class="dos-panes-k">손잡이</span>${btns.join('<i aria-hidden="true">·</i>')}</div>` : '';
     }
 
-    function spaceEditHtml() {
-        const ed = state.editingRoom, r = state.roomsCart.find(x => x.id === state.editingRoomId);
-        if (!ed || !r) return '';
-        if (!ed.sizeMode) ed.sizeMode = (r.sizeMode || 'full');
-        const isPart = ed.sizeMode === 'part';
-        const curW = isPart ? (ed.partWidth != null ? ed.partWidth : ed.width) : (ed.spaceWidth != null ? ed.spaceWidth : ed.width);
-        const curH = isPart ? (ed.partHeight != null ? ed.partHeight : ed.height) : (ed.spaceHeight != null ? ed.spaceHeight : ed.height);
-        const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-        const row = (k, part) => {
-            const p = roomPart(ed, part);
-            return `<div class="dos-wfrow"><span class="dos-wfk">${k}</span><i style="background:${p ? p.hex : HATCH}"></i><span class="dos-wfn">${p ? esc(p.name) : '아직 측정하지 않았습니다'}</span>${hexCode(p)}`
-                + `<button type="button" class="ed-btn" onclick="window.concierge.editRoomColor('${part}')">${p ? '다시 측정' : '측정하기'}</button></div>`;
-        };
-        const house = houseColor();
-        let h = '<div class="msr-stage msr-edit">';      // 공간 이름 · 수정하기는 왼쪽 위 뒤로 가기에 (73번)
-        h += `<input type="text" class="ed-name font-serif-kr" value="${esc(ed.nameDraft != null ? ed.nameDraft : r.name)}" maxlength="12" enterkeyhint="done" autocomplete="off" aria-label="공간 이름" onfocus="window.concierge.editNameFocus()" oninput="window.concierge.editRoomName(this.value)" onkeydown="if(event.key==='Enter')this.blur()">`;      // 151번: 누르면 바로 고침, "저장"에서 들어감
-        h += '<div class="msr-mode-switch" role="tablist" aria-label="크기 측정 모드">' +
-            `<button type="button" class="msr-mode-btn font-serif-kr ${!isPart ? 'is-active' : ''}" onclick="window.concierge.setSizeMode('full')">전체</button>` +
-            `<button type="button" class="msr-mode-btn font-serif-kr ${isPart ? 'is-active' : ''}" onclick="window.concierge.setSizeMode('part')">부분</button>` +
-            '</div>';
-        if (isPart && ((ed.spaceWidth || ed.width) > 0 || (ed.spaceHeight || ed.height) > 0)) {
-            h += `<p class="msr-space-ref font-serif-kr">공간 전체 크기: <b>${ed.spaceWidth || ed.width || 0} × ${ed.spaceHeight || ed.height || 0}cm</b></p>`;
-        }
-        h += '<div class="msr-grid">' +
-            msrBoxHtml('width', '가로', curW) +
-            msrBoxHtml('height', '높이', curH) +      // 303번: 결정 #413
-            '</div>'; // 41번, 43번
-        h += paneBlockHtml(ed);      // 216번: 블라인드 여러 장 줄 (저장을 눌러야 공간에 들어감)
-        h += `<div class="ed-color">${row('벽', 'wall')}${row('바닥', 'floor')}`;
-        if (house) h += '<button type="button" class="ed-sub" onclick="window.concierge.editRoomUseHouse()">집 기본 색으로 맞추기</button>';
-        // 가구 (66번): 벽·바닥과 따로 찍어 더하고 빼기 · 종류 바꾸기. 저장을 눌러야 공간에 들어감
-        if (window.RoomColor && RoomColor.furEditorHtml) {
-            h += `<div class="dos-wfrow ed-fur"><span class="dos-wfk">가구</span>${RoomColor.furEditorHtml(ed.measuredColor && ed.measuredColor.furniture, 'window.concierge.editFur(', typeof ed.furOpen === 'number' ? ed.furOpen : -1, 'ed-fur-edit')}</div>`;
-        }
-        h += '</div>' + dirPickerHtml();
-        // 창 구성 선택 (48번): 상담을 마친 공간이면 이중 커튼 · 속지만 · 겉지만 · 블라인드로 즉시/스마트하게 변경
-        if (r.isConfigured) {
-            const curComp = roomComp(r) || 'double';
-            h += '<div class="ed-comp"><span class="ed-comp-k">구성</span><div class="ed-comp-btns">';
-            [
-                ['double', '이중 커튼'],
-                ['sheer_only', '속커튼만'],
-                ['drape_only', '겉커튼만'],
-                ['blind_only', '블라인드']
-            ].forEach(([k, txt]) => {
-                const on = (curComp === k);
-                h += `<button type="button" class="ed-comp-btn font-serif-kr${on ? ' on' : ''}" onclick="window.concierge.switchComposition('${k}')">${txt}</button>`;
-            });
-            h += '</div></div>';      // 구성 설명 줄은 뺌 (73번, 사장님이 말로)
-        }
-        if (r.isConfigured) h += '<p class="q-sub ed-note">고른 원단은 그대로 두고, 바뀐 색이나 구성으로 다시 살펴봅니다.</p>';
-        h += '<div class="ed-acts font-serif-kr"><button type="button" class="msr-add" onclick="window.concierge.saveRoomEdit()">저장</button>';
-        h += `<button type="button" class="ed-sub" onclick="window.concierge.deleteRoom(${r.id})">이 공간 삭제</button></div>`;
-        h += '</div>';
-        return h;
-    }
+    // (494번 · 결정 #785 안전핀 ③) 옛 '수정하기' 화면(spaceEditHtml) 제거 — 방 모형 조절 서랍(openZoneSheet)으로 일원화
 
     // ---- 258번: 입체 방(room3d.js) — 공간 화면의 '입체 방' 단추로 엶. 돌려받은 것 가운데 품목에 쓰는 것은 손으로 바꾼 가로 · 세로(cm 차이)와 속지 리드밴드뿐, 나머지는 r.room3d에만 ----
     function room3dFabricOf(c, noPrev) {      // 품목 하나 → 입체 방에 걸 원단 { 이름, 책자정리코드, 색, 비침, 블라인드 종류, 콤비 띠(m), 이전 원단(prev) }
@@ -1015,7 +895,7 @@
     window.concierge.openZoneSheet = openZoneSheet;      // 492번: 방 모형 현장 예외 조절 서랍
     window.concierge.closeZoneSheet = closeZoneSheet;
     window.concierge.applyZoneSheet = applyZoneSheet;
-    Object.assign(cz, { shortFabName, swapCurtain, spaceToast, spaceHtml, spaceEditHtml, updateSpaceFocus, afterSpaceRender, syncRoomModelAndSave, restoreCurtains, room3dFabricOf, room3dMeasure });      // 260·491·492번: 6판 공간 화면 · 방 모형 저장
+    Object.assign(cz, { shortFabName, swapCurtain, spaceToast, spaceHtml, updateSpaceFocus, afterSpaceRender, syncRoomModelAndSave, restoreCurtains, room3dFabricOf, room3dMeasure });      // 260·491·492·494번: 6판 공간 화면 · 방 모형 저장
     Object.assign(window.concierge, {
         swapCurtain: function(roomId, idx, fabricId, color, why) { swapCurtain(roomId, idx, fabricId, color, false, why); },
         dropCurtain: function(roomId, idx) { dropCurtain(roomId, idx); },      // 165번
