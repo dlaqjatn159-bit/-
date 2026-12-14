@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabric-db.js']='20261530';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabric-db.js']='20261531';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // fabric-db.js — 원단 목록 읽고 쓰기 — 엑셀 칸 읽기 · 자동 분류 · 사장님 분류 덮어쓰기 · 저장 · 되돌리기 · 중복 정리 · 합치기 · 단가표 가져오기 · 비공개 팩
 //  정리 4단계(12-09): data.js에서 줄을 그대로 옮겨 옴(내용은 안 바뀜). 자료 · 상담 상태(FABRIC_DB · rooms …)는 data.js.
@@ -890,13 +890,39 @@ async function applyImportedRows(dataRows, sourceName) {      // 254번
     return res.fabrics.length;
 }
 
-function handleFabricFileUpload(event) {
+// 502번(4층): 엑셀(XLSX) · CSV(PapaParse) 읽기 도구는 파일을 올릴 때만 지연 로딩(앱 첫 로딩 부담 제거)
+const __redamExtScriptLoads = {};
+function ensureExternalScript(url, isReady) {
+    if (isReady()) return Promise.resolve();
+    if (__redamExtScriptLoads[url]) return __redamExtScriptLoads[url];
+    __redamExtScriptLoads[url] = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = url;
+        s.async = true;
+        s.onload = () => (isReady() ? resolve() : reject(new Error('도구 초기화 실패')));
+        s.onerror = () => { delete __redamExtScriptLoads[url]; reject(new Error('네트워크 오류')); };
+        document.head.appendChild(s);
+    });
+    return __redamExtScriptLoads[url];
+}
+function ensureXLSX() {
+    return ensureExternalScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', () => typeof XLSX !== 'undefined');
+}
+function ensurePapa() {
+    return ensureExternalScript('https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js', () => typeof Papa !== 'undefined');
+}
+
+async function handleFabricFileUpload(event) {
     const file = event.target.files[0];
+    event.target.value = '';
     if (!file) return;
     const lower = file.name.toLowerCase();
 
     if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
-        if (typeof XLSX === 'undefined') { showToast("엑셀 읽기 도구를 불러오지 못했습니다. 인터넷 연결을 확인하거나 CSV로 저장해 올려주세요.", "error"); event.target.value = ''; return; }
+        try { await ensureXLSX(); } catch (e) {
+            showToast("엑셀 읽기 도구를 불러오지 못했습니다. 인터넷 연결을 확인하거나 CSV로 저장해 올려주세요.", "error");
+            return;
+        }
         const reader = new FileReader();
         reader.onload = async function (e) {      // 254번: 단가표 창을 기다림
             try {
@@ -910,6 +936,10 @@ function handleFabricFileUpload(event) {
         };
         reader.readAsArrayBuffer(file);
     } else {
+        try { await ensurePapa(); } catch (e) {
+            showToast("CSV 읽기 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.", "error");
+            return;
+        }
         Papa.parse(file, {
             header: false,
             skipEmptyLines: 'greedy',
@@ -920,7 +950,6 @@ function handleFabricFileUpload(event) {
             error: function (err) { showToast(`CSV 파일 읽기 오류: ${err.message}`, "error"); }
         });
     }
-    event.target.value = '';
 }
 
 // ==============================================================

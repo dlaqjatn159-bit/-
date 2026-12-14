@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261530';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261531';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -1050,6 +1050,22 @@
       };
     }
 
+    function resetSession() {      // 502번(4층): 방 닫기·전환 시 셰이더·고정 RT·PMREM은 유지하고 세션 상태·타이머·임시 자원만 초기화(재컴파일·누수 0)
+      if (gtao.timer) { clearTimeout(gtao.timer); gtao.timer = 0; }
+      if (bounceLater) { clearTimeout(bounceLater); bounceLater = 0; }
+      for (var dk in gtao.depthAT) gtao.depthAT[dk].dispose();
+      gtao.depthAT = {};
+      gtao.baked = false; gtao.needBake = false; gtao.alpha = 0; gtao.lastSig = '';
+      if (aoU && aoU.uRedamAOK) aoU.uRedamAOK.value = 0;
+      if (envRT) { envRT.dispose(); envRT = null; scene.environment = null; }
+      bounceDirty = true;
+      bounceT = 0;
+      lastLightSig = '';
+      dragging = false;
+      shadowDirty = false;
+      lastSyncArgs = null;
+    }
+
     function disposeAll() {
       disposeGTAOResources();
       if (envRT) { envRT.dispose(); envRT = null; scene.environment = null; }
@@ -1084,6 +1100,7 @@
       gtaoShadowSwap: gtaoShadowSwap,
       captureHighResPhoto: captureHighResPhoto,
       disposeGTAOResources: disposeGTAOResources,
+      resetSession: resetSession,      // 502번(4층): 방 닫기·전환 시 셰이더·고정 RT 재사용
       disposeAll: disposeAll,
       stats: function () {
         return {

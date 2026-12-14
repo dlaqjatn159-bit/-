@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261530';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['mat3d.js']='20261531';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // mat3d.js — 입체 방 통합 실내 재질 공장 (425번 · 문서 #1014 1단계)
 //  천(겉지·속지·롤·콤비·우드·알루) · 벽/천장 · 바닥 · 가구/가전 · 건축 부자재 5종을 종류별 한 곳에서 생성한다.
 //  천 재질은 MeshPhysicalMaterial 표준 sheen(원단 실측 MEASURED / f.optics 연동) + ΔE≈0 선형 밉맵 타일 + 418번 속지 광학 투과를 통합한다.
@@ -658,14 +658,20 @@
       rMap.colorSpace = THREE.NoColorSpace; rMap.generateMipmaps = true; rMap.minFilter = THREE.LinearMipmapLinearFilter; rMap.magFilter = THREE.LinearFilter;
       rMap.wrapS = rMap.wrapT = THREE.RepeatWrapping; rMap.anisotropy = maxAniso; rMap.needsUpdate = true;
 
-      var entry = { colorMap: cMap, normalMap: nMap, roughnessMap: rMap, tileM: rec.weave.tileCm / 100, deltaE: +fd.deltaE.toFixed(2), meanHex: lin2hx(fd.finalMean[0], fd.finalMean[1], fd.finalMean[2]), targetHex: lin2hx(fd.targetLin[0], fd.targetLin[1], fd.targetLin[2]), recipe: rec };
+      var entry = { _key: key, _disposed: false, colorMap: cMap, normalMap: nMap, roughnessMap: rMap, tileM: rec.weave.tileCm / 100, deltaE: +fd.deltaE.toFixed(2), meanHex: lin2hx(fd.finalMean[0], fd.finalMean[1], fd.finalMean[2]), targetHex: lin2hx(fd.targetLin[0], fd.targetLin[1], fd.targetLin[2]), recipe: rec };      // 502번(4층): 원단 재질 캐시와 LRU 동기화·폐기 감지용 표시
       tileCache.set(key, entry);
       if (tileCache.size > MAX_TILES) {
         var oldK = tileCache.keys().next().value, oldE = tileCache.get(oldK);
-        if (oldE) { oldE.colorMap.dispose(); oldE.normalMap.dispose(); oldE.roughnessMap.dispose(); }
+        if (oldE) { oldE._disposed = true; oldE.colorMap.dispose(); oldE.normalMap.dispose(); oldE.roughnessMap.dispose(); }
         tileCache.delete(oldK);
       }
       return entry;
+    }
+
+    function touchTiles(entry) {      // 502번(4층): 재질 캐시 적중 시 연결된 타일도 최근 사용 순으로 갱신
+      if (!entry || entry._disposed || !entry._key || !tileCache.has(entry._key)) return;
+      var v = tileCache.get(entry._key);
+      if (v === entry) { tileCache.delete(entry._key); tileCache.set(entry._key, v); }
     }
 
     // 실크 직물 벽지 PBR 캐시 (최대 4개)
@@ -1210,11 +1216,13 @@
         mat.userData.weaveKey = wk;
         var wInfo = WV.list[wk], wRel = cl((wInfo.hSd || 0.25) / 0.25, 0.25, 1.6);      // 사진 결 대비(풀달 0.09 · 루피 0.38)로 원단마다 결 깊이가 다르게
         if (WV.on.n) weaveTex(wk, 'n', function (t) {
+          if (mat.userData && mat.userData._disposed) return;      // 502번(4층): 캐시에서 밀려난 재질은 비동기 갱신 생략
           var ns = cl(0.62 * wRel * (WV.nStr || 1), 0.0, 3.0);
           mat.normalMap = t; mat.normalScale.set(ns, ns); mat.roughnessMap = null; mat.roughness = cl(s.roughness, 0.3, 1.0);
           lU.uWeaveT.value = WV.on.t ? 1.0 : 0.0; mat.needsUpdate = true;
         });
         if (WV.on.c && rec.category === 'drape') weaveTex(wk, 'c', function (t) {
+          if (mat.userData && mat.userData._disposed) return;      // 502번(4층): 캐시에서 밀려난 재질은 비동기 갱신 생략
           var tl = hx2lin(tiles.targetHex);
           mat.map = t; mat.color.setRGB(tl[0] * 2, tl[1] * 2, tl[2] * 2, THREE.LinearSRGBColorSpace); lU.uMacroBreak.value = 0.0; mat.needsUpdate = true;
         });
@@ -1251,7 +1259,7 @@
     }
 
     function disposeAll() {
-      tileCache.forEach(function (e) { e.colorMap.dispose(); e.normalMap.dispose(); e.roughnessMap.dispose(); });
+      tileCache.forEach(function (e) { e._disposed = true; e.colorMap.dispose(); e.normalMap.dispose(); e.roughnessMap.dispose(); });
       tileCache.clear();
       wallCache.forEach(function (e) { e.map.dispose(); e.normalMap.dispose(); });
       wallCache.clear();
@@ -1270,6 +1278,7 @@
       normalizeRecipe: normalizeRecipe,
       recipeFromLayer: recipeFromLayer,
       getTiles: getTiles,
+      touchTiles: touchTiles,      // 502번(4층): 원단 재질 캐시 적중 시 타일 LRU 갱신
       getWallpaperPBR: getWallpaperPBR,
       floorPBRMaps: floorPBRMaps,
       floorEnvIntensity: floorEnvIntensity,

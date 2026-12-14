@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261530';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261531';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1197,7 +1197,15 @@
       shOpt.active = true; shOpt.maxLvl = maxLvl;
     }
 
+    function resetSession() {      // 502번(4층): 방 닫기·전환 시 셰이더·고정 RT·텍스처 캐시 유지, 세션 상태만 초기화
+      LIGHT3D.resetSession();
+      shOpt.active = false;
+      sharedU.uSheerOptOn.value = 0.0;
+      sharedU.uBgSharp.value = sharedU.uBgMed.value = sharedU.uBgWide.value = null;
+    }
+
     function disposeAll() {
+      if (typeof clearFabMatCache === 'function') clearFabMatCache();
       MAT3D.disposeAll();
       LIGHT3D.disposeAll();
       ['bgRT', 'tmpRT', 'medRT', 'wideRT'].forEach(function (k) { if (shOpt[k]) { shOpt[k].dispose(); shOpt[k] = null; } });
@@ -1205,15 +1213,18 @@
       if (shOpt.bMat) { shOpt.bMat.dispose(); shOpt.bMat = null; }
       if (shOpt.kMat) { shOpt.kMat.dispose(); shOpt.kMat = null; shOpt.kScene = null; }      // 밤 고침
       shOpt.bgW = shOpt.bgH = shOpt.blW = shOpt.blH = 0; shOpt.active = false; sharedU.uSheerOptOn.value = 0.0;
+      sharedU.uBgSharp.value = sharedU.uBgMed.value = sharedU.uBgWide.value = null;
+      if (typeof WALLS !== 'undefined' && WALLS) WALLS.forEach(function (w) { if (w && w.p) w.p.hex = null; });
+      if (typeof ceilP !== 'undefined' && ceilP) ceilP.hex = null;
     }
 
     return {
       IS_TABLET: IS_TABLET, mat3d: MAT3D, light3d: LIGHT3D,
       resolveOptics: MAT3D.resolveOptics, normalizeRecipe: MAT3D.normalizeRecipe, recipeFromLayer: MAT3D.recipeFromLayer,
-      getTiles: MAT3D.getTiles, getWallpaperPBR: MAT3D.getWallpaperPBR, getTapeTex: MAT3D.getTapeTex,
+      getTiles: MAT3D.getTiles, touchTiles: MAT3D.touchTiles, getWallpaperPBR: MAT3D.getWallpaperPBR, getTapeTex: MAT3D.getTapeTex,
       createMat: MAT3D.createFabricMat, createCombiSheerBandMat: MAT3D.createCombiSheerBandMat,
       arch: MAT3D.arch, createSurfaceMat: MAT3D.createSurfaceMat, floorPBRMaps: MAT3D.floorPBRMaps, floorEnvIntensity: MAT3D.floorEnvIntensity, makeFurnMat: MAT3D.makeFurnMat,
-      syncLights: syncLights, setDragging: setDragging, markShadowDirty: markShadowDirty, markBounceDirty: markBounceDirty, updateBounceEnv: updateBounceEnv, getExposure: getExposure, setGtaoEnabled: setGtaoEnabled, isGtaoEnabled: isGtaoEnabled, getGtaoAlpha: getGtaoAlpha, prepareGTAO: prepareGTAO, bakeGTAO: bakeGTAO, compositeGTAO: compositeGTAO, gtaoLateBegin: gtaoLateBegin, gtaoLateEnd: gtaoLateEnd, gtaoShadowSwap: gtaoShadowSwap, captureHighResPhoto: captureHighResPhoto, renderSheerBackdrop: renderSheerBackdrop, disposeAll: disposeAll,
+      syncLights: syncLights, setDragging: setDragging, markShadowDirty: markShadowDirty, markBounceDirty: markBounceDirty, updateBounceEnv: updateBounceEnv, getExposure: getExposure, setGtaoEnabled: setGtaoEnabled, isGtaoEnabled: isGtaoEnabled, getGtaoAlpha: getGtaoAlpha, prepareGTAO: prepareGTAO, bakeGTAO: bakeGTAO, compositeGTAO: compositeGTAO, gtaoLateBegin: gtaoLateBegin, gtaoLateEnd: gtaoLateEnd, gtaoShadowSwap: gtaoShadowSwap, captureHighResPhoto: captureHighResPhoto, renderSheerBackdrop: renderSheerBackdrop, resetSession: resetSession, disposeAll: disposeAll,
       stats: function () { var ms = MAT3D.stats(), ls = LIGHT3D.stats(); return { tablet: IS_TABLET, dpr: renderer.getPixelRatio(), shadowRes: ls.shadowRes, tiles: ms.tiles, walls: ms.walls, mat3d: ms, light3d: ls, envRebuilds: ls.bounceRebuilds, bounceRebuilds: ls.bounceRebuilds, dragging: ls.dragging, sheerOpt: shOpt.active, sheerBlurLvl: shOpt.maxLvl, sheerBg: [shOpt.bgW, shOpt.bgH] }; }
     };
   })();
@@ -1610,7 +1621,7 @@
   var CGAP = 0.022;
   var cam = new THREE.PerspectiveCamera(28, 1.6, 0.05, 6000);      // 420번: 바깥 무대 세트(하늘 4500m · 먼 산 3200m) 정합
   var idCam = new THREE.PerspectiveCamera(48.8, 1.6, 0.05, 60);      // 눈높이 넓이를 재는 눈
-  var RTW = 192, RTH = 120, rt = new THREE.WebGLRenderTarget(RTW, RTH), buf = new Uint8Array(RTW * RTH * 4);
+  var RTW = 192, RTH = 120, rt = null, buf = null, BOARD_ON = false;      // 502번(4층): 444번 숨긴 조각보용 RT·버퍼 지연 생성(평소 미할당)
 
   function flat(hex, o) { var m = new THREE.MeshBasicMaterial({ color: new THREE.Color(hex), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); if (o) for (var k in o) m[k] = o[k]; return m; }
   // 425번: 건축 부자재 재질은 통합 재질 공장 PBR_OPT.arch(mat3d.js)에서 일괄 생성
@@ -2024,6 +2035,7 @@
     return out;
   }
   function measure() {
+    if (!rt) { rt = new THREE.WebGLRenderTarget(RTW, RTH); buf = new Uint8Array(RTW * RTH * 4); }      // 502번(4층): 조각보 복구 시에만 할당
     var p = eyePos(); idCam.position.copy(p); idCam.lookAt(p.x, p.y - 0.18, p.z - 3); idCam.updateMatrixWorld();
     var prev = new THREE.Color(); renderer.getClearColor(prev); var prevA = renderer.getClearAlpha();
     renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1);
@@ -2035,6 +2047,44 @@
     renderer.setRenderTarget(null); renderer.setClearColor(prev, prevA);
   }
   var TIER = [0.24, 0.13];
+  var FAB_MAT_CACHE = new Map(), MAX_FAB_MATS = 24;      // 502번(4층): 후보 1~3안 전환·방 재열기용 슬롯별 원단 재질 LRU 캐시(상한 24 · 누수 0)
+  function isMatStale(m) { return !m || !m.userData || !!m.userData._disposed || !!(m.userData.pbrTiles && m.userData.pbrTiles._disposed); }
+  function isFabMatBound(mat) {
+    for (var pk in POOL) {
+      var po = POOL[pk]; if (!po) continue;
+      if ((po.l && po.l.m && po.l.m.material === mat) || (po.r && po.r.m && po.r.m.material === mat) || (po.sh && po.sh.material === mat) || (po.m && po.m.material === mat) || (po.sm && po.sm.material === mat) || po.mat2 === mat) return true;
+    }
+    return false;
+  }
+  function getCachedFabMat(cacheKey, createFn) {
+    var hit = FAB_MAT_CACHE.get(cacheKey);
+    if (hit) {
+      if (!isMatStale(hit)) {
+        FAB_MAT_CACHE.delete(cacheKey);
+        FAB_MAT_CACHE.set(cacheKey, hit);
+        if (hit.userData.pbrTiles && PBR_OPT.touchTiles) PBR_OPT.touchTiles(hit.userData.pbrTiles);
+        return hit;
+      }
+      FAB_MAT_CACHE.delete(cacheKey);
+      if (hit.userData && !hit.userData._disposed) { hit.userData._disposed = true; hit.dispose(); }
+    }
+    var mat = createFn();
+    FAB_MAT_CACHE.set(cacheKey, mat);
+    if (FAB_MAT_CACHE.size > MAX_FAB_MATS) {
+      var keys = Array.from(FAB_MAT_CACHE.keys());
+      for (var i = 0; i < keys.length && FAB_MAT_CACHE.size > MAX_FAB_MATS; i++) {
+        var ek = keys[i], em = FAB_MAT_CACHE.get(ek);
+        if (em === mat || isFabMatBound(em)) continue;
+        FAB_MAT_CACHE.delete(ek);
+        if (em && em.userData && !em.userData._disposed) { em.userData._disposed = true; em.dispose(); }
+      }
+    }
+    return mat;
+  }
+  function clearFabMatCache() {
+    FAB_MAT_CACHE.forEach(function (m) { if (m && m.userData && !m.userData._disposed) { m.userData._disposed = true; m.dispose(); } });
+    FAB_MAT_CACHE.clear();
+  }
   // ───── 그림에 반영 ─────
   function paintRoom(anim) {
     var wh = surfHex('wall'), fh = surfHex('floor');
@@ -2054,22 +2104,23 @@
         if (o.live && dr && cur) {
           var dFab = LAYER.drape, dRec = PBR_OPT.recipeFromLayer(dFab, 'drape');
           var dSig = JSON.stringify([dRec.id, dRec.baseHex, dRec.surface, dRec.gloss, dRec.weave, dRec.optics, dRec.light]);
-          [o.l, o.r].forEach(function (dp) {
-            if (dp.pbrSig === dSig && dp.m.material && dp.m.material.userData.pbrManaged) return;
-            if (dp.m.material && dp.m.material.userData.pbrManaged) dp.m.material.dispose();
-            dp.m.material = PBR_OPT.createMat(dRec, { hasFoldAO: true }); dp.pbrSig = dSig;
+          [['l', o.l], ['r', o.r]].forEach(function (pair) {
+            var side = pair[0], dp = pair[1];
+            if (dp.pbrSig === dSig && dp.m.material && dp.m.material.userData.pbrManaged && !isMatStale(dp.m.material)) return;
+            dp.m.material = getCachedFabMat(key + ':' + side + '|' + dSig, function () { return PBR_OPT.createMat(dRec, { hasFoldAO: true }); });
+            dp.pbrSig = dSig;
           });
         } else {
-          [o.l, o.r].forEach(function (dp) { if (dp.m.material !== dp.p.mat) { if (dp.m.material && dp.m.material.userData.pbrManaged) dp.m.material.dispose(); dp.m.material = dp.p.mat; dp.pbrSig = ''; } });
+          [o.l, o.r].forEach(function (dp) { if (dp.m.material !== dp.p.mat) { dp.m.material = dp.p.mat; dp.pbrSig = ''; } });
         }
         if (o.live && sh) {
           var sFab = LAYER.sheer || { hex: sheerHex(), name: '속커튼' }, sl0 = lvNow(), sRec = PBR_OPT.recipeFromLayer(sFab, 'sheer', sl0);
           var sSig = JSON.stringify([sRec.id, sRec.baseHex, sRec.weave, sRec.light]);
-          if (o.shPbrSig !== sSig || !o.sh.material.userData.pbrManaged) {
-            if (o.sh.material && o.sh.material.userData.pbrManaged) o.sh.material.dispose();
-            o.sh.material = PBR_OPT.createMat(sRec, { hasFoldAO: true }); o.shPbrSig = sSig;
+          if (o.shPbrSig !== sSig || !o.sh.material.userData.pbrManaged || isMatStale(o.sh.material)) {
+            o.sh.material = getCachedFabMat(key + ':sh|' + sSig, function () { return PBR_OPT.createMat(sRec, { hasFoldAO: true }); });
+            o.shPbrSig = sSig;
           }
-        } else if (o.sh.material !== o.shBase) { if (o.sh.material && o.sh.material.userData.pbrManaged) o.sh.material.dispose(); o.sh.material = o.shBase; o.shPbrSig = ''; }
+        } else if (o.sh.material !== o.shBase) { o.sh.material = o.shBase; o.shPbrSig = ''; }
         if (o.shE) o.shE.visible = !(o.sh.material && o.sh.material.userData && o.sh.material.userData.pbrManaged);      // 419번: 광학 PBR 속지 중앙·가장자리 검은 윤곽선 제거
       } else {
         o.m.visible = o.cas.visible = o.zone.visible = o.live && bl; o.m2.visible = o.live && bl && o.band;
@@ -2077,25 +2128,24 @@
         if (o.live && bl && cur) {
           var bFab = LAYER.blind, bCat = bkNow(), bRec = PBR_OPT.recipeFromLayer(bFab, bCat);
           var bSig = JSON.stringify([bRec.id, bRec.category, bRec.baseHex, bRec.weave, bRec.pat, bRec.surface, bRec.gloss, bRec.light]);
-          if (o.pbrSig !== bSig) {
+          var bStale = SLAT[bCat] ? isMatStale(o.sm.material) : (isMatStale(o.m.material) || isMatStale(o.sm.material));
+          if (o.pbrSig !== bSig || bStale) {
             o.pbrSig = bSig;
             if (SLAT[bCat]) {
-              if (o.sm.material && o.sm.material.userData.pbrManaged) o.sm.material.dispose();
-              o.sm.material = PBR_OPT.createMat(bRec, { hasFoldAO: false }); o.sm.material.vertexColors = bCat === 'wood';      // 485번: 우드 날개마다 밝기(꼭짓점 색 slK) — 전엔 꺼져 있어 날개가 모두 같은 색
-              if (o.m.material && o.m.material.userData.pbrManaged) { o.m.material.dispose(); o.m.material = o.p.mat; }
+              o.sm.material = getCachedFabMat(key + ':bsm|' + bSig, function () { var m = PBR_OPT.createMat(bRec, { hasFoldAO: false }); m.vertexColors = bCat === 'wood'; return m; });      // 485·502번: 우드 날개마다 밝기(꼭짓점 색 slK) + 캐시 재사용
+              if (o.m.material !== o.p.mat) o.m.material = o.p.mat;
+              if (o.mat2 !== o.mat2Base) { o.mat2 = o.mat2Base; o.m2.material = o.mat2; o.m4.material = o.mat2; }
             } else {
-              if (o.m.material && o.m.material.userData.pbrManaged) o.m.material.dispose();
-              o.m.material = PBR_OPT.createMat(bRec, { hasFoldAO: false });
-              if (o.sm.material && o.sm.material.userData.pbrManaged) o.sm.material.dispose();
-              o.sm.material = K_BAND_COPY(bRec);
-              if (o.mat2 && o.mat2.userData.pbrManaged) o.mat2.dispose();
-              o.mat2 = PBR_OPT.createCombiSheerBandMat(bRec); o.m2.material = o.mat2; o.m4.material = o.mat2;
+              o.m.material = getCachedFabMat(key + ':bm|' + bSig, function () { return PBR_OPT.createMat(bRec, { hasFoldAO: false }); });
+              o.sm.material = getCachedFabMat(key + ':bsmc|' + bSig, function () { return K_BAND_COPY(bRec); });
+              o.mat2 = getCachedFabMat(key + ':b2|' + bSig, function () { return PBR_OPT.createCombiSheerBandMat(bRec); });
+              o.m2.material = o.mat2; o.m4.material = o.mat2;
             }
           }
         } else {
-          if (o.m.material && o.m.material.userData.pbrManaged) { o.m.material.dispose(); o.m.material = o.p.mat; }
-          if (o.sm.material && o.sm.material.userData.pbrManaged) { o.sm.material.dispose(); o.sm.material = o.ps.mat; }
-          if (o.mat2 && o.mat2.userData.pbrManaged) { o.mat2.dispose(); o.mat2 = o.mat2Base; o.m2.material = o.mat2; o.m4.material = o.mat2; }
+          if (o.m.material !== o.p.mat) o.m.material = o.p.mat;
+          if (o.sm.material !== o.ps.mat) o.sm.material = o.ps.mat;
+          if (o.mat2 !== o.mat2Base) { o.mat2 = o.mat2Base; o.m2.material = o.mat2; o.m4.material = o.mat2; }
           o.pbrSig = '';
         }
         o.m.layers.set(o.m.material && o.m.material.transparent ? 5 : 0);      // 420번: 비침 롤스크린은 바깥 다음 Layer 5에서 합성
@@ -2209,7 +2259,7 @@
       else if (cur.comp === 'drape') S.part = 'drape';
     }
     MEMI = { d: !!(LAYER.drape && LAYER.drape.shape), s: !!(LAYER.sheer && LAYER.sheer.shape) };
-    if (doRender !== false) { openGeo(); sharesDirty = true; render(); }
+    if (doRender !== false) { if (kindKey() === lastKind) openGeo(); sharesDirty = true; render(); }      // 502번(4층): 구성이 바뀌면 render()의 layout()이 전체를 다시 지으므로 선행 openGeo() 생략
   }
   function cmpSwitch(idx) {
     if (!CMP.on || idx < 0 || idx >= CMP.list.length) return;
@@ -2322,8 +2372,9 @@
     if (kn !== lastKind) { lastKind = kn; layout(); }      // 구성이 바뀌면 레일 · 블라인드 자리를 다시 짓는다
     normPart(); syncOpen(); syncZoom(); lampGo(anim);
     paintRoom(anim !== false);
-    if (sharesDirty) { measure(); sharesDirty = false; }
-    paintRoom(anim !== false); paintBoard(); paintUI();
+    if (sharesDirty) { sharesDirty = false; if (BOARD_ON) measure(); }      // 502번(4층): 444번 숨긴 조각보 readPixels 스톨 · paintRoom 2중 실행 제거
+    if (BOARD_ON) paintBoard();
+    paintUI();
   }
   // ───── 담기 · 되돌리기 · 공간 바꾸기 ─────
   function pack(full) {
@@ -2374,7 +2425,8 @@
       renderer.setRenderTarget(wrt); outReady.render(renderer, cam, renderer.toneMappingExposure, true, 1);
       renderer.setRenderTarget(null); outReady.render(renderer, cam, renderer.toneMappingExposure, false, 1); wrt.dispose();
     }
-    PBR_OPT.updateBounceEnv({ H: R.H, WALLS: WALLS, WG: WG, ceil: ceil, furRoot: furRoot, hemDim: hemDim, dimW: dimW, dimD: dimD, outside: outReady, hasGlass: hasGl, moving: tweens.length > 0 || opMv }, !!QUICK);      // 450번 moving — 짓는 움직임 중이면 6면 다시 찍기에 간격      // 426번: 실제 방 6면 CubeCamera→PMREM 반사광
+    var dragMv = !!(drag && (drag.type === 'fur' || drag.type === 'win') && drag.moved);
+    PBR_OPT.updateBounceEnv({ H: R.H, WALLS: WALLS, WG: WG, ceil: ceil, furRoot: furRoot, hemDim: hemDim, dimW: dimW, dimD: dimD, outside: outReady, hasGlass: hasGl, moving: tweens.length > 0 || opMv || dragMv }, !!QUICK);      // 450·502번 moving — 짓기·커튼·가구/창 끌기 중이면 6면 다시 찍기에 간격(손 떼면 최종 1회 갱신)      // 426번: 실제 방 6면 CubeCamera→PMREM 반사광
     PBR_OPT.renderSheerBackdrop({ POOL: POOL, furRoot: furRoot, hemDim: hemDim, scene: scene, cam: cam, outside: outReady, hasGlass: hasGl });      // 418·420번: 속지 뒤 3D 샷시·난간·창밖 무대 세트 통째 흐림 패스
     var gtaoSceneSig = [C.open.toFixed(3), C.sopen.toFixed(3), C.slit.toFixed(3), S.items.length, S.hideFur, kindNow(), V.t.toFixed(2), RISE.k.toFixed(2), S.items.map(function (o) { return o.x.toFixed(2) + ',' + o.z.toFixed(2) + ',' + (+o.rot || 0).toFixed(2) + ',' + o.w + ',' + o.d + ',' + o.h + (o.grow != null ? 'g' : ''); }).join(';')].join('|');      // #275: 가구 자리 · 돌림 · 크기가 바뀌어도 다시 찍음
     var gtaoSt = PBR_OPT.prepareGTAO({ cam: cam, now: now, w: SW, h: SH, quick: !!QUICK, calm: !!CALM, moving: tweens.length > 0 || !!LT.flow || !!(drag && drag.type === 'look'), hemDim: hemDim, sceneSig: gtaoSceneSig, ceilY: R.H, coveK: LMP.coveK || 0, roomW: R.W * FL.w, roomD: R.D * FL.d });      /* 빛 장부 9b-1: 방 모양 구석 그늘(light3d.js redamBoxOcc) */      // 427번: 정지 200ms 뒤 1장 베이크 · 260ms 페이드인
@@ -2912,9 +2964,8 @@
     if (raf) { cancelAnimationFrame(raf); raf = 0; } OPDUE = false; if (SUN.later) { clearTimeout(SUN.later); SUN.later = 0; }      // 381번: 기다리던 여닫기 · 해 지도도 푼다
     tweens.length = 0; clearTimeout(advT); if (NUDGE) { clearTimeout(NUDGE.t); NUDGE = null; } if (drag) endDrag(); PINCH.clear(); pinch0 = null; glideId++; GT = null; BEAT = false;
     if (RO) RO.disconnect(); else window.removeEventListener('resize', resize);
-    for (var pk in POOL) { var po = POOL[pk]; if (!po) continue; ['l', 'r'].forEach(function (sd) { var d = po[sd]; if (d && d.m && d.m.material && d.m.material.userData.pbrManaged) { d.m.material.dispose(); d.m.material = d.p.mat; d.pbrSig = ''; } }); if (po.sh && po.sh.material && po.sh.material.userData.pbrManaged) { po.sh.material.dispose(); po.sh.material = po.shBase; po.shPbrSig = ''; } if (po.m && po.m.material && po.m.material.userData.pbrManaged) { po.m.material.dispose(); po.m.material = po.p.mat; } if (po.sm && po.sm.material && po.sm.material.userData.pbrManaged) { po.sm.material.dispose(); po.sm.material = po.ps.mat; } if (po.mat2 && po.mat2.userData.pbrManaged) { po.mat2.dispose(); po.mat2 = po.mat2Base; po.m2.material = po.mat2; po.m4.material = po.mat2; } po.pbrSig = ''; po.pbrBandSig = ''; }
-    WALLS.forEach(function (w) { w.p.hex = null; }); ceilP.hex = null;
-    PBR_OPT.disposeAll();
+    for (var pk in POOL) { var po = POOL[pk]; if (!po) continue; ['l', 'r'].forEach(function (sd) { var d = po[sd]; if (d && d.m && d.m.material !== d.p.mat) { d.m.material = d.p.mat; d.pbrSig = ''; } }); if (po.sh && po.sh.material !== po.shBase) { po.sh.material = po.shBase; po.shPbrSig = ''; } if (po.m && po.m.material !== po.p.mat) po.m.material = po.p.mat; if (po.sm && po.sm.material !== po.ps.mat) po.sm.material = po.ps.mat; if (po.mat2 && po.mat2 !== po.mat2Base) { po.mat2 = po.mat2Base; po.m2.material = po.mat2; po.m4.material = po.mat2; } po.pbrSig = ''; po.pbrBandSig = ''; }      // 502번(4층): 원단 재질은 FAB_MAT_CACHE(LRU)에 보관해 재열기·3방 촬영 시 셰이더 재컴파일 방지
+    PBR_OPT.resetSession();      // 502번(4층): 셰이더·고정 RT·텍스처 캐시 유지, 세션 상태·타이머·임시 자원만 정리
   }
   function info() { var m = renderer.info.memory; return { geometries: m.geometries, textures: m.textures, programs: (renderer.info.programs || []).length, raf: !!raf, tweens: tweens.length, alive: ALIVE, furs: furRoot.children.length }; }
   // ───── 368번: 바닥 무늬(AI 할 일 #194 · 결정 #577) — 무늬 모양은 마루 사진에서, 색은 잰 값으로 ─────

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabrics.js']='20261530';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['fabrics.js']='20261531';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // fabrics.js — 직원 화면 › 원단: 원단 분류(톤·분위기) 편집·원단 색상 관리·되돌리기/중복 정리 버튼·원단 사진 확인·기기 사진 (130-2에서 app.js에서 떼어 냄)
 
 // ==============================================================
@@ -229,8 +229,9 @@ function renderDupCleanButton() {
     fo.style.display = cnt ? 'inline-flex' : 'none';
 }
 
-function handleColorFileUpload(event) {
+async function handleColorFileUpload(event) {      // 502번(4층): 엑셀·CSV 읽기 도구 지연 로딩
     const file = event.target.files[0];
+    event.target.value = '';
     if (!file) return;
     const finish = (rows) => {
         const res = importColorRows(rows);
@@ -256,7 +257,7 @@ function handleColorFileUpload(event) {
     };
     const lower = file.name.toLowerCase();
     if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
-        if (typeof XLSX === 'undefined') { showToast('엑셀 읽기 도구를 불러오지 못했습니다. CSV로 저장해 올려 주세요.', 'error'); event.target.value = ''; return; }
+        try { await ensureXLSX(); } catch (e) { showToast('엑셀 읽기 도구를 불러오지 못했습니다. CSV로 저장해 올려 주세요.', 'error'); return; }
         const reader = new FileReader();
         reader.onload = e => {
             try {
@@ -266,9 +267,9 @@ function handleColorFileUpload(event) {
         };
         reader.readAsArrayBuffer(file);
     } else {
+        try { await ensurePapa(); } catch (e) { showToast('CSV 읽기 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', 'error'); return; }
         Papa.parse(file, { header: false, skipEmptyLines: 'greedy', complete: r => finish(r.data), error: err => showToast('CSV 읽기 오류: ' + err.message, 'error') });
     }
-    event.target.value = '';
 }
 
 // ---- 사진 ----

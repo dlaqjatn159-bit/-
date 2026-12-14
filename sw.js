@@ -4,7 +4,7 @@
    - 외부 도구(Tailwind·아이콘·글꼴 등): 처음 한 번 받아 저장해 두고 이후엔 저장본 사용
    ========================================================================== */
 // 앱 버전: 바꾸면 탭이 새 서비스 워커를 받아 앱 파일을 다시 받아 둠 (CACHE 이름은 그대로 — 바꾸면 미리 받아 둔 사진까지 지워짐)
-const BUILD = '20261530';
+const BUILD = '20261531';
 const CACHE = 'redam-app-v1';
 const SCOPE = self.registration.scope;
 
@@ -72,6 +72,8 @@ async function precache() {
         .forEach(f => urls.add(new URL('photos/texture/weave/' + encodeURIComponent(f), SCOPE).href));
     urls.add('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js');      // 258번: 입체 방 그림 엔진(열 때 불러옴) · 367번: r187 모듈
     urls.add('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js');        // 367번: 위 모듈이 함께 부르는 것(index.html importmap이 min으로 바꿔 부름)
+    urls.add('https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js');          // 502번(4층): CSV 읽기 도구(지연 로딩 · 오프라인 지원)
+    urls.add('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');              // 502번(4층): 엑셀 읽기 도구(지연 로딩 · 오프라인 지원)
 
     // 직원 화면 "시험" 칸 파일(열 때 불러옴, 89번)도 미리 받아 둠
     urls.add(new URL('fake-guest.js?v=' + BUILD, SCOPE).href);
