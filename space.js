@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261519';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261520';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // space.js — 고객 화면 중심 화면(1-Space): 왼쪽 기둥·공간 칸 그리기·한 톤 밝게/진하게·원단 바꾸기·알림·수정하기 화면 (130-4④에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -278,250 +278,433 @@
             + SCENE_KEYS.map(k => `<i class="dsc-p dsc-${k}" data-k="${k}" style="${sceneStyle(from[k])}"></i>`).join('') + '</div>';
     }
 
-    // ---- 중심 화면(1-Space): 왼쪽 여백 기둥(집 전체 호흡·공간 목차·액션) + 오른쪽 '한 공간씩 크게 보기' 작업대 (+ 전체 한눈에 전환, 77번) ----
+    // ---- 491번(결정 #784 · 6판 1안-A 고정 초점 휠): 왼쪽 세로 축(368px) + 오른쪽 71% 순수 대각 위 3D 방 모형 ----
+    const sp6Esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    function sp6HexMix(hex, targetHex, t) {
+        const clean = h => (/^#?[0-9a-f]{6}$/i.test(String(h || '')) ? String(h).replace('#', '') : 'e8e4dc');
+        const p = h => { const s = clean(h); return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)]; };
+        const a = p(hex), b = p(targetHex);
+        return `rgb(${Math.round(a[0] + (b[0] - a[0]) * t)},${Math.round(a[1] + (b[1] - a[1]) * t)},${Math.round(a[2] + (b[2] - a[2]) * t)})`;
+    }
+    function sp6RoomMeta(r) {
+        const dirTxt = windowDirText(windowDirOf(r.windowDir));
+        const compKey = roomComp(r) || r.planComp;
+        const compTxt = COMP_NAMES[compKey] || '';
+        const size = roomSize(r);
+        const blind = (r.curtains || []).find(c => c.presetType === 'blind');
+        let dimTxt = size ? `${size.w} × ${size.h}cm` : '';
+        if (blind && Array.isArray(blind.panes) && blind.panes.length > 1) {
+            const ws = blind.panes.map(p => p.w).filter(Boolean);
+            if (ws.length > 1) dimTxt = `${ws.join(' · ')} × ${size ? size.h : blind.height}cm`;
+        }
+        return [dirTxt ? dirTxt + '향' : '', compTxt, dimTxt].filter(Boolean).join(' · ');
+    }
+    function sp6DotsHtml(r) {
+        if (r.isConfigured && r.curtains && r.curtains.length) {
+            return r.curtains.map(c => `<i style="background:${colorFillOf(c.fabricId, c.colorName)}"></i>`).join('');
+        }
+        return `<i class="is-empty" style="background:${HATCH}"></i>`;
+    }
+    function sp6SwZoneHtml(r) {
+        const esc = sp6Esc;
+        let h = '';
+        if (r.isConfigured && r.curtains && r.curtains.length) {
+            r.curtains.forEach((c, i) => {
+                const baseFabName = (typeof ticketBookName === 'function') ? ticketBookName(c) : ((c.calc && c.calc.fabName) || c.label || '원단');
+                const colLbl = (c.fabricId && c.colorName && typeof custColorName === 'function') ? custColorName(c.fabricId, c.colorName) : '';
+                const showCol = colLbl && !baseFabName.endsWith(colLbl);
+                const subParts = [kindSay(c)];
+                if (c.pleatType && c.presetType !== 'blind') subParts.push(c.pleatType);
+                if (window.Pricing.shapeOn(c, FABRIC_DB)) subParts.push('형상기억');
+                if (c.leadBand) subParts.push('리드밴드');
+                if (c.hotelFit) subParts.push('리담 핏');
+                const swStyle = fabricFillStyle(c.fabricId, c.colorName);
+                const clickFn = c.presetType === 'blind'
+                    ? `window.concierge.openRoom3D(${r.id})`
+                    : `openSpaceMore(${r.id}, ${i})`;
+                h += `<div class="sp6-sw-row">`
+                    + `<button type="button" class="sp6-sw-btn" onclick="${clickFn}">`
+                    + `<span class="sp6-sw-chip" style="${swStyle}"></span>`
+                    + `<span class="sp6-sw-tx"><span class="sp6-sw-nm">${esc(baseFabName)}${showCol ? ' ' + esc(colLbl) : ''}</span>`
+                    + `<span class="sp6-sw-sub">${esc(subParts.join(' · '))}</span></span>`
+                    + `</button>`
+                    + `<button type="button" class="sp6-sw-drop" onclick="window.concierge.dropCurtain(${r.id}, ${i})" aria-label="${esc(kindSay(c))} 빼기">빼기</button>`
+                    + `</div>`;
+            });
+        } else {
+            const dim = roomSize(r);
+            h += `<button type="button" class="sp6-sw-btn" onclick="window.concierge.flowNext()">`
+                + `<span class="sp6-sw-chip is-empty" style="background:${HATCH}"></span>`
+                + `<span class="sp6-sw-tx"><span class="sp6-sw-nm">원단 고르기</span>`
+                + `<span class="sp6-sw-sub">${dim ? esc(`${dim.w} × ${dim.h}cm`) : '크기 · 원단 살펴보기'}</span></span>`
+                + `</button>`;
+        }
+        // 둘째 후보 바꿔 보기(167번)
+        if (r.altLine && !r.altBuilding) {
+            const altNo = r.altLine.lineNo || (r.lineNo === 1 ? 2 : 1);
+            const altC = (r.altLine.curtains || [])[0];
+            const altHex = altC ? colorFillOf(altC.fabricId, altC.colorName) : '#e5dfd6';
+            const altLbl = lineName(r.altLine) || '다른 후보';
+            h += `<button type="button" class="sp6-alt-btn" onclick="window.concierge.selectLine(${r.id}, ${altNo})">`
+                + `<span class="sp6-alt-l"><i style="background:${altHex}"></i><span>${esc(altLbl)}</span></span>`
+                + `<span class="sp6-alt-r">바꿔 보기</span>`
+                + `</button>`;
+        }
+        // 블라인드 손잡이 전환(216번)
+        const ci = (r.curtains || []).findIndex(c => c.presetType === 'blind');
+        if (ci >= 0) {
+            const cb = r.curtains[ci], W = Number(cb.width) || 0;
+            const HAND = { L: '좌', R: '우' };
+            const pcs = Pricing.panesOf(cb);
+            if (pcs.length) {
+                h += `<div class="sp6-hand-row">`;
+                pcs.forEach((p, pi) => {
+                    const pw = p.w == null ? W : p.w;
+                    h += `<button type="button" class="sp6-hand-btn num" onclick="window.concierge.flipPaneHand(${r.id}, ${ci}, ${pi})">`
+                        + `<span>손잡이</span><strong>${pw} ${HAND[p.hand] || '우'}</strong>`
+                        + `</button>`;
+                });
+                h += `</div>`;
+            }
+        }
+        return h;
+    }
+
+    // 491번(결정 #784): 대각 위 3D 투시 방 모형 캔버스(거실 1:1.25 · 깔끔한 벽·바닥 단면, 뒤트임 금지)
+    function drawDiagRoom3D(canvas, r) {
+        if (!canvas || !r) return;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        const cw = rect.width, ch = rect.height;
+        ctx.clearRect(0, 0, cw, ch);
+
+        const rm = r.roomModel || null;
+        const sz = (rm && rm.건축 && rm.건축.크기) || null;
+        const isLiving = (r.roomType === '거실' || /거실/.test(r.name || ''));
+        const W = ((sz && sz.가로) || Number(r.spaceWidth) || Number(r.width) || (isLiving ? 400 : 320)) / 100;
+        const D = ((sz && sz.깊이) || (isLiving ? Math.round(W * 125) : Math.round(W * 105))) / 100;
+        const H = ((sz && sz.천장고) || Number(r.spaceHeight) || Number(r.height) || 235) / 100;
+        const T = 0.14;
+
+        const isLong = D / W > 1.1;
+        const az = isLong ? 0.58 : 0.64, el = isLong ? 0.45 : 0.48;
+        const target = [W * 0.48, H * 0.40, D * (isLong ? 0.45 : 0.48)];
+        const dist = Math.hypot(W, D * 0.96, H * 0.9) * 1.58;
+        const eye = [target[0] + dist * Math.cos(el) * Math.sin(az), target[1] + dist * Math.sin(el), target[2] + dist * Math.cos(el) * Math.cos(az)];
+        const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+        const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+        const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        const fwd = norm(sub(target, eye)), right = norm(cross(fwd, [0, 1, 0])), up = cross(right, fwd);
+        const f = (Math.min(cw, ch) * 0.86) / (2 * Math.tan(0.55 / 2));
+        const cx = cw * 0.49, cy = ch * 0.48;
+        const proj = (x, y, z) => {
+            const p = sub([x, y, z], eye);
+            const s = f / Math.max(0.2, dot(p, fwd));
+            return [cx + dot(p, right) * s, cy - dot(p, up) * s];
+        };
+        const poly = (pts, fill, stroke, lw) => {
+            const s = pts.map(([x, y, z]) => proj(x, y, z));
+            ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]);
+            for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]);
+            ctx.closePath();
+            if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+            if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 0.8; ctx.stroke(); }
+        };
+        const seg3 = (a, b, stroke, lw) => {
+            const p0 = proj(a[0], a[1], a[2]), p1 = proj(b[0], b[1], b[2]);
+            ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
+            ctx.strokeStyle = stroke; ctx.lineWidth = lw || 0.8; ctx.stroke();
+        };
+
+        const wallP = roomPart(r, 'wall'), floorP = roomPart(r, 'floor'), sashP = roomPart(r, 'sash');
+        const wallHex = (wallP && wallP.hex) || '#ebe7df';
+        const wallSideHex = sp6HexMix(wallHex, '#2a2723', 0.05);
+        const floorHex = (floorP && floorP.hex) || '#ccb69b';
+        const sashHex = (sashP && sashP.hex) || '#f6f4ef';
+        const inkLine = 'rgba(42, 39, 35, 0.24)', fineLine = 'rgba(42, 39, 35, 0.10)';
+
+        // 바닥 그림자 + 깔끔한 벽·바닥 단면(결정 #784: 뒤트임 없음)
+        poly([[-T, -T, D], [W, -T, D], [W, 0, D], [-T, 0, D]], '#ddd7cd', inkLine, 0.75);
+        poly([[W, -T, -T], [W, -T, D], [W, 0, D], [W, 0, -T]], '#d2cbc0', inkLine, 0.75);
+        poly([[-T, 0, D], [0, 0, D], [0, H, D], [-T, H, D]], '#e2dcd3', inkLine, 0.75);
+        poly([[-T, H, -T], [0, H, -T], [0, H, D], [-T, H, D]], '#f2eee7', inkLine, 0.75);
+        poly([[W, 0, -T], [W, 0, 0], [W, H, 0], [W, H, -T]], '#d5cec3', inkLine, 0.75);
+        poly([[-T, H, -T], [W, H, -T], [W, H, 0], [-T, H, 0]], '#f2eee7', inkLine, 0.75);
+
+        // 바닥 + 마루 결 + 왼쪽 구석 그늘
+        poly([[0, 0, 0], [W, 0, 0], [W, 0, D], [0, 0, D]], floorHex, inkLine, 0.8);
+        const plankN = Math.max(4, Math.round(D / 0.36));
+        for (let i = 1; i < plankN; i++) seg3([0, 0, (D * i) / plankN], [W, 0, (D * i) / plankN], 'rgba(42, 39, 35, 0.06)', 0.7);
+        const dirs = windowDirOf(r.windowDir);
+        const isNorth = dirs.length === 1 && dirs[0] === 'N';
+        const w0 = (rm && rm.건축 && rm.건축.창 && rm.건축.창[0]) || null;
+        const winW = Math.min(W * 0.88, ((w0 && w0.가로) ? w0.가로 / 100 : W * 0.76));
+        const winX0 = Math.max(0.08, (W - winW) / 2), winX1 = Math.min(W - 0.08, winX0 + winW);
+        const winY0 = (w0 && w0.바닥높이 > 0) ? Math.min(H * 0.5, w0.바닥높이 / 100) : (isLiving ? 0.14 : 0.25);
+        const winY1 = Math.min(H - 0.12, (w0 && w0.높이) ? (winY0 + w0.높이 / 100) : (H - 0.16));
+
+        if (!isNorth) {
+            const sd = isLiving ? D * 0.68 : D * 0.52;
+            const sg0 = proj((winX0 + winX1) / 2, 0, 0.05), sg1 = proj((winX0 + winX1) / 2 - 0.25, 0, sd);
+            const sg = ctx.createLinearGradient(sg0[0], sg0[1], sg1[0], sg1[1]);
+            sg.addColorStop(0, 'rgba(255, 250, 238, 0.56)'); sg.addColorStop(0.75, 'rgba(255, 248, 232, 0.20)'); sg.addColorStop(1, 'rgba(255, 248, 232, 0)');
+            poly([[winX0, 0.002, 0.04], [winX1, 0.002, 0.04], [Math.min(W - 0.05, winX1 - 0.2), 0.002, sd], [Math.max(0.05, winX0 - 0.2), 0.002, sd]], sg);
+        }
+
+        // 옆 벽 · 앞 벽 + 창문 샷시
+        poly([[0, 0, 0], [0, 0, D], [0, H, D], [0, H, 0]], wallSideHex, inkLine, 0.8);
+        poly([[0, 0, 0], [winX0, 0, 0], [winX0, H, 0], [0, H, 0]], wallHex);
+        poly([[winX1, 0, 0], [W, 0, 0], [W, H, 0], [winX1, H, 0]], wallHex);
+        poly([[winX0, 0, 0], [winX1, 0, 0], [winX1, winY0, 0], [winX0, winY0, 0]], wallHex);
+        poly([[winX0, winY1, 0], [winX1, winY1, 0], [winX1, H, 0], [winX0, H, 0]], wallHex);
+        seg3([0, 0, 0], [0, H, 0], inkLine, 0.9);
+        seg3([0, H, 0], [W, H, 0], inkLine, 0.8);
+
+        const wz = -0.14;
+        const skyT = proj((winX0 + winX1) / 2, winY1, wz), skyB = proj((winX0 + winX1) / 2, winY0, wz);
+        const skyG = ctx.createLinearGradient(skyT[0], skyT[1], skyB[0], skyB[1]);
+        skyG.addColorStop(0, isNorth ? '#d4e0e8' : '#c6dbe8'); skyG.addColorStop(0.65, '#e2ebf0'); skyG.addColorStop(1, '#f0ece4');
+        poly([[winX0, winY0, wz], [winX1, winY0, wz], [winX1, winY1, wz], [winX0, winY1, wz]], skyG);
+        poly([[winX0, winY0, -0.02], [winX1, winY0, -0.02], [winX1, winY1, -0.02], [winX0, winY1, -0.02]], null, sashHex, 3.0);
+        poly([[winX0, winY0, 0], [winX1, winY0, 0], [winX1, winY1, 0], [winX0, winY1, 0]], null, inkLine, 0.9);
+        const paneN = isLiving ? 3 : 2;
+        for (let p = 1; p < paneN; p++) seg3([winX0 + ((winX1 - winX0) * p) / paneN, winY0, -0.02], [winX0 + ((winX1 - winX0) * p) / paneN, winY1, -0.02], sashHex, 2.4);
+
+        // 커튼 · 속지 · 블라인드
+        const curtains = r.curtains || [];
+        const drape = curtains.find(c => c.presetType === 'drape' || c.presetType === 'panel');
+        const sheer = curtains.find(c => c.presetType === 'sheer');
+        const blind = curtains.find(c => c.presetType === 'blind');
+        const z0 = (rm && rm.설치 && rm.설치[0]) || null;
+        const leftClear = (z0 && z0.커튼범위 && z0.커튼범위.왼쪽비움 > 0) ? z0.커튼범위.왼쪽비움 / 100 : 0;
+        const rightClear = (z0 && z0.커튼범위 && z0.커튼범위.오른쪽비움 > 0) ? z0.커튼범위.오른쪽비움 / 100 : 0;
+        const cX0 = Math.max(0.04, leftClear + 0.04), cX1 = Math.min(W - 0.04, W - rightClear - 0.04);
+        const drawPleated = (xA, xB, yB, yT, zBase, amp, folds, baseHex, alpha) => {
+            ctx.save(); ctx.globalAlpha = alpha;
+            const steps = folds * 2, dx = (xB - xA) / steps;
+            for (let i = 0; i < steps; i++) {
+                const xa = xA + i * dx, xb = xA + (i + 1) * dx;
+                const za = zBase + (i % 2 === 0 ? -amp : amp), zb = zBase + (i % 2 === 0 ? amp : -amp);
+                const shade = i % 2 === 0 ? sp6HexMix(baseHex, '#ffffff', 0.14) : sp6HexMix(baseHex, '#2a2723', 0.11);
+                poly([[xa, yB, za], [xb, yB, zb], [xb, yT, zb], [xa, yT, za]], shade, 'rgba(42,39,35,0.05)', 0.4);
+            }
+            ctx.restore();
+        };
+        if (blind) {
+            const bHex = colorFillOf(blind.fabricId, blind.colorName);
+            const pcs = Pricing.panesOf(blind);
+            const totW = pcs.reduce((s, p) => s + (p.w || blind.width || 100) * (p.qty || 1), 0) || 1;
+            let acc = winX0;
+            pcs.forEach(p => {
+                for (let q = 0; q < (p.qty || 1); q++) {
+                    const segW = ((p.w || blind.width || 100) / totW) * (winX1 - winX0);
+                    const bx0 = acc + 0.01, bx1 = Math.min(winX1, acc + segW) - 0.01;
+                    acc += segW;
+                    poly([[bx0, winY0, 0.06], [bx1, winY0, 0.06], [bx1, winY1, 0.06], [bx0, winY1, 0.06]], bHex, 'rgba(42,39,35,0.22)', 0.75);
+                    for (let y = winY0 + 0.06; y < winY1 - 0.08; y += 0.15) {
+                        seg3([bx0 + 0.01, y, 0.064], [bx1 - 0.01, y, 0.064], 'rgba(255,255,255,0.34)', 1.2);
+                    }
+                }
+            });
+        } else {
+            if (sheer) drawPleated(cX0, cX1, 0.02, H - 0.02, 0.065, 0.018, 16, colorFillOf(sheer.fabricId, sheer.colorName), 0.70);
+            if (drape) {
+                const dHex = colorFillOf(drape.fabricId, drape.colorName);
+                const lw = (cX1 - cX0) * (sheer ? 0.24 : 0.42);
+                if (drape.openDir === 'left') {
+                    drawPleated(cX0, Math.min(cX1, cX0 + lw * 1.4), 0.02, H - 0.02, 0.12, 0.026, 7, dHex, 1);
+                } else if (drape.openDir === 'right') {
+                    drawPleated(Math.max(cX0, cX1 - lw * 1.4), cX1, 0.02, H - 0.02, 0.12, 0.026, 7, dHex, 1);
+                } else {
+                    drawPleated(cX0, cX0 + lw, 0.02, H - 0.02, 0.12, 0.026, 5, dHex, 1);
+                    drawPleated(cX1 - lw, cX1, 0.02, H - 0.02, 0.12, 0.026, 5, dHex, 1);
+                }
+            }
+        }
+        // 커튼박스
+        poly([[0, H - 0.12, 0.15], [W, H - 0.12, 0.15], [W, H, 0.15], [0, H, 0.15]], '#edeae3', inkLine, 0.75);
+        poly([[0, H, 0], [W, H, 0], [W, H, 0.15], [0, H, 0.15]], '#f3f0ea', fineLine, 0.6);
+    }
+
+    function sp6FillSideSlot(el, r) {
+        if (!el) return;
+        const btn = el.querySelector('.sp6-slot-btn');
+        if (!r) {
+            el.setAttribute('aria-hidden', 'true');
+            if (btn) { btn.hidden = true; btn.removeAttribute('data-room-id'); }
+            return;
+        }
+        el.removeAttribute('aria-hidden');
+        if (btn) {
+            btn.hidden = false;
+            btn.dataset.roomId = String(r.id);
+            const nm = btn.querySelector('.sp6-slot-nm');
+            const dots = btn.querySelector('.sp6-dots');
+            if (nm) nm.textContent = r.name || '';
+            if (dots) dots.innerHTML = sp6DotsHtml(r);
+        }
+    }
+
+    function sp6SyncOffline() {
+        const el = document.getElementById('sp6Offline');
+        if (!el) return;
+        const st = (window.redamRoomSync && window.redamRoomSync.status) ? window.redamRoomSync.status() : { offline: navigator.onLine === false, pending: 0 };
+        el.hidden = !(st.offline || st.pending > 0);
+    }
+
+    // 491번(결정 #784 필수 조건): 방 전환 시 왼쪽 글 DOM을 재생성하지 않고 바뀐 값만 제자리 갱신(깜빡임 0)
+    function updateSpaceFocus(roomId, slideDir) {
+        const layout = document.getElementById('sp6Layout');
+        if (!layout) return false;
+        const list = state.roomsCart;
+        const idx = list.findIndex(r => r.id === roomId);
+        if (idx < 0) return false;
+        const cur = list[idx];
+        sp6FillSideSlot(document.getElementById('sp6SlotPrev'), idx > 0 ? list[idx - 1] : null);
+        sp6FillSideSlot(document.getElementById('sp6SlotNext1'), idx + 1 < list.length ? list[idx + 1] : null);
+        sp6FillSideSlot(document.getElementById('sp6SlotNext2'), idx + 2 < list.length ? list[idx + 2] : null);
+
+        const nmEl = document.getElementById('sp6FocusName');
+        const metaEl = document.getElementById('sp6FocusMeta');
+        if (nmEl) nmEl.textContent = cur.name || '';
+        if (metaEl) metaEl.textContent = sp6RoomMeta(cur);
+
+        const swEl = document.getElementById('sp6SwZone');
+        if (swEl) swEl.innerHTML = sp6SwZoneHtml(cur);
+
+        const cv = document.getElementById('sp6Canvas');
+        if (cv) {
+            cv.dataset.roomId = String(cur.id);
+            requestAnimationFrame(() => drawDiagRoom3D(cv, cur));
+        }
+        sp6SyncOffline();
+        return true;
+    }
+
+    let sp6WheelLock = 0, sp6TouchY0 = null, sp6SyncBound = false;
+    function afterSpaceRender() {
+        const list = state.roomsCart;
+        if (!list.length) return;
+        const cur = list.find(r => r.id === state.activeSpaceId) || list[0];
+        const cv = document.getElementById('sp6Canvas');
+        if (cv && cur) {
+            cv.dataset.roomId = String(cur.id);
+            cv.onclick = () => {
+                const rid = Number(cv.dataset.roomId) || cur.id;
+                if (window.RedamRoom3D && window.concierge.openRoom3D) window.concierge.openRoom3D(rid);
+                else if (window.concierge.editRoom) window.concierge.editRoom(rid);
+            };
+            requestAnimationFrame(() => drawDiagRoom3D(cv, cur));
+        }
+        const rail = document.getElementById('sp6Rail');
+        if (rail && !rail.dataset.bound) {
+            rail.dataset.bound = '1';
+            rail.addEventListener('click', e => {
+                const btn = e.target && e.target.closest('.sp6-slot-btn');
+                if (!btn || btn.hidden || !btn.dataset.roomId) return;
+                window.concierge.selectSpaceRoom(Number(btn.dataset.roomId));
+            });
+            rail.addEventListener('wheel', e => {
+                if (Math.abs(e.deltaY) < 8) return;
+                e.preventDefault();
+                const now = Date.now();
+                if (now - sp6WheelLock < 180) return;
+                sp6WheelLock = now;
+                const ls = state.roomsCart, ci = ls.findIndex(x => x.id === state.activeSpaceId);
+                const ni = ci + (e.deltaY > 0 ? 1 : -1);
+                if (ni >= 0 && ni < ls.length) window.concierge.selectSpaceRoom(ls[ni].id);
+            }, { passive: false });
+            rail.addEventListener('touchstart', e => { sp6TouchY0 = e.touches && e.touches[0] ? e.touches[0].clientY : null; }, { passive: true });
+            rail.addEventListener('touchend', e => {
+                if (sp6TouchY0 == null) return;
+                const dy = (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : sp6TouchY0) - sp6TouchY0;
+                sp6TouchY0 = null;
+                if (Math.abs(dy) < 28) return;
+                const ls = state.roomsCart, ci = ls.findIndex(x => x.id === state.activeSpaceId);
+                const ni = ci + (dy < 0 ? 1 : -1);
+                if (ni >= 0 && ni < ls.length) window.concierge.selectSpaceRoom(ls[ni].id);
+            }, { passive: true });
+        }
+        if (!sp6SyncBound) {
+            sp6SyncBound = true;
+            document.addEventListener('redam-sync-state', sp6SyncOffline);
+            window.addEventListener('resize', () => {
+                const c = document.getElementById('sp6Canvas');
+                if (!c || state.step !== '1-Space') return;
+                const r = state.roomsCart.find(x => x.id === state.activeSpaceId) || state.roomsCart[0];
+                if (r) drawDiagRoom3D(c, r);
+            });
+        }
+        sp6SyncOffline();
+    }
+
     function spaceHtml(currentCust) {
         spaceEntries = (typeof finderEntries === 'function') ? finderEntries() : [];
-        const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+        const esc = sp6Esc;
         const list = state.roomsCart, doneN = list.filter(r => r.isConfigured).length;
-        const fresh = state.justFilledRoomId, freshIdx = state.justFilledIdx;        // 방금 원단을 고른 공간(한 톤 바꾸기면 그 칸만): 색 칸이 차오르는 움직임
+        const fresh = state.justFilledRoomId;
         if (fresh != null) state.activeSpaceId = fresh;
         state.justFilledRoomId = null; state.justFilledIdx = null;
         if (!state.activeSpaceId || !list.some(r => r.id === state.activeSpaceId)) {
             const firstTodo = list.find(r => !r.isConfigured);
             state.activeSpaceId = (firstTodo || list[0] || {}).id || null;
         }
-        const isAllMode = !!state.spaceViewAll;
-        const flowNow = flowPeek(), started = doneN > 0 || list.some(r => askedRoom(r));      // 119번: 길잡이가 다음에 할 일
-        const fillCls = (r, i) => (r.id === fresh && (freshIdx == null || freshIdx === i)) ? ' fill-in' : '';
-        // 168번: 품목 칸 하나 (한 줄·두 줄 공간이 같이 씀). mode — 'one' 한 줄 공간 · 'cur' 두 줄 공간의 지금 줄(칩을 누르면 그 줄을 고름)
-        //  · 'alt' 다른 줄(칸을 누르면 그 줄로. 버튼은 자리만 남기고 안 보임 — 두 줄 높이가 같게) · 'still' 만드는 중일 때 다른 줄(누르지 않음)
-        const itemHtml = (r, c, i, mode, no) => {
-            const live = mode === 'one' || mode === 'cur';
-            const opts = [];
-            if (window.Pricing.shapeOn(c, FABRIC_DB)) opts.push('형상기억');      // 248번
-            if (c.leadBand) opts.push('리드밴드');
-            if (c.hotelFit) opts.push('리담 핏');      // 230번
-            const tones = c.presetType === 'blind' ? null : toneNeighbors(c);
-            const toneBtn = (e, word, step) => `<button type="button"${e && live ? ` onclick="window.concierge.toneSwap(${r.id}, ${i}, '${e.key.replace(/'/g, "\\'")}', ${step})"` : ' disabled'}><i style="background:${e ? e.hex : '#eee8df'}"></i><span>${word}</span></button>`;
-            const isBlindDupe = c.presetType === 'blind' && (c.calc?.fabName || c.label || '').includes('블라인드');
-            const baseFabName = (typeof ticketBookName === 'function') ? ticketBookName(c) : ((c.calc && c.calc.fabName) || c.label || '원단');
-            const colLbl = (c.fabricId && c.colorName && typeof custColorName === 'function') ? custColorName(c.fabricId, c.colorName) : '';      // 182번
-            const showColLbl = colLbl && !baseFabName.endsWith(colLbl);
-            const fc = live ? fillCls(r, i) : '', swStyle = fabricFillStyle(c.fabricId, c.colorName);
-            let s = mode === 'alt' ? `<div class="dos-item" role="button" onclick="window.concierge.selectLine(${r.id}, ${no})">` : '<div class="dos-item">';
-            s += '<div class="dos-item-main">';
-            s += mode === 'cur' ? `<button type="button" class="dos-sw${fc}" style="${swStyle}" onclick="window.concierge.selectLine(${r.id}, ${no})" aria-label="${esc(lineName(r))}"></button>` : `<div class="dos-sw${fc}" style="${swStyle}"></div>`;
-            s += `<div class="dos-txt"><button type="button" class="dos-redit dos-drop"${live ? ` onclick="window.concierge.dropCurtain(${r.id}, ${i})"` : ' disabled'}>빼기</button>`;      // 168번: 빼기는 칸 오른쪽 위 구석 (165번: 묻지 않고 빼고 알림에 되돌리기)
-            s += isBlindDupe ? '' : `<div class="dos-kind">${kindSay(c)}</div>`;
-            s += `<div class="dos-fab font-serif-kr"><span class="dos-fname">${esc(baseFabName)}</span>${showColLbl ? `<span class="dos-fcolor">${esc(colLbl)}</span>` : ''}${opts.length ? `<em class="dos-fopts">· ${opts.join(' · ')}</em>` : ''}</div>`;
-            if (c.presetType !== 'blind') {      // 블라인드는 더 보기·밝게/진하게가 없음
-                s += '<div class="dos-item-sub">';
-                s += `<button type="button" class="dos-more"${live ? ` onclick="openSpaceMore(${r.id}, ${i})"` : ' disabled'}>더 보기</button>`;
-                if (tones) s += `<div class="dos-tone">${toneBtn(tones.lighter, '밝게', 1)}${toneBtn(tones.darker, '진하게', -1)}</div>`;      // 168번: "한 톤" 뺌 — 앞의 색 점이 뜻을 보여 줌
-                s += '</div>';
-            }
-            s += '</div></div></div>';
-            return s;
-        };
-
-        let h = `<div class="dos-stage"><div class="dos-sheet${isAllMode ? ' is-all-mode' : ' is-single-mode'}">`;
-        h += '<div class="dos-left">';
-        h += '<div class="dos-top font-serif-kr"><h1 data-staff-hold>' + redamLogoSVG() + '</h1></div>'; // 42번: 빛과 공간 제거
-        // 246번: 상담 중 조각보 자리에 지금 고른 공간의 창가 장면(결정 #282 B). 최종 제안 표지 조각보는 그대로(final.js)
-        if (list.length) h += sceneHtml(list.find(r => r.id === state.activeSpaceId) || list[0]);
-        // 133번(재검토 A3): 로고 아래 "○○ 고객님의 공간" 이름표는 뺌 — 레이아웃이 설명하게
-        // 161번: 담은 품목이 모두 실물 견본(우드·색 못 잰 블라인드)이면 "찾았습니다"라 하지 않음
-        const allSample = doneN && list.filter(r => r.isConfigured).every(r => (r.curtains || []).length && r.curtains.every(c => typeof sampleBlindFabric === 'function' && sampleBlindFabric(c.fabricId)));
-        h += allSample ? '<h2 class="dos-lead font-serif-kr">실물 샘플로<br>함께 고르겠습니다</h2>'
-           : doneN ? '<h2 class="dos-lead font-serif-kr">공간마다 알맞은<br>원단을 찾았습니다</h2>' // 42번: 사족 설명 제거
-                   : '<h2 class="dos-lead font-serif-kr">먼저 크기와 색을<br>함께 살펴보겠습니다</h2>';
-        // 맨 위 공간 전체 색 띠: 칸을 누르면 그 공간으로 이동 (77번)
-        const strip = list.length ? list.map(r => {
-            const isSel = !isAllMode && r.id === state.activeSpaceId;
-            const inner = r.isConfigured && r.curtains.length
-                ? r.curtains.map((c, i) => `<i class="${fillCls(r, i).trim()}" style="background:${colorFillOf(c.fabricId, c.colorName)}"></i>`).join('')
-                : `<i style="background:${HATCH}"></i>`;
-            return `<button type="button" class="dos-strip-seg${isSel ? ' is-active' : ''}" style="flex:${r.isConfigured && r.curtains.length ? r.curtains.length : 1}" onclick="window.concierge.selectSpaceRoom(${r.id})" aria-label="${esc(r.name)} 보기">${inner}</button>`;
-        }).join('') : `<i style="background:${HATCH}"></i>`;
-        h += `<div class="dos-house"><div class="dos-house-strip">${strip}</div>`;
-        // 121번: 로고 아래 "우리 집 취향" 줄은 뺌 (포인트가 공간마다라 집 전체 이름표가 맞지 않음)
-        if (list.length) {
-            h += '<div class="dos-nav-list">';
-            list.forEach(r => {
-                const isSel = !isAllMode && r.id === state.activeSpaceId;
-                const swDots = r.isConfigured && r.curtains.length
-                    ? r.curtains.map(c => `<i style="background:${colorFillOf(c.fabricId, c.colorName)}"></i>`).join('')
-                    : `<i class="is-empty" style="background:${HATCH}"></i>`;
-                h += `<button type="button" class="dos-nav-item font-serif-kr${isSel ? ' is-active' : ''}" onclick="window.concierge.selectSpaceRoom(${r.id})">`
-                    + `<span class="dos-nav-nm">${esc(r.name)}</span>`
-                    + `<span class="dos-nav-dots">${swDots}</span>`
-                    + `</button>`;
-            });
-            h += '</div>';
-        }
-        h += '</div></div>';
-
-        h += '<div class="dos-right">';
-        if (list.length > 1) {
-            h += `<div class="dos-view-bar"><button type="button" class="dos-view-toggle" onclick="window.concierge.toggleSpaceViewMode()">${isAllMode ? '한 공간씩 크게 보기' : '전체 한눈에 보기'}</button></div>`;
-        }
-        // 121번: 아직 공간이 없으면 오른쪽에 "+ 공간 추가" 버튼 하나만 · 133번: 그 위에 흙빛 점 하나(빈 종이에 점 하나, 소책자 표지와 같은 얼굴)
+        // 0곳 빈 첫 화면(결정 #784): 종이 바탕 정중앙 흙빛 점 하나 + '+ 공간 추가'
         if (!list.length) {
-            h += '<section class="dos-room dos-add dos-first"><i class="dos-first-dot" aria-hidden="true"></i><button type="button" class="txt-cta font-serif-kr" onclick="window.concierge.startNewRoomSelection()">+ 공간 추가</button></section>';
+            return `<div class="sp6-shell"><section class="sp6-empty" aria-label="빈 공간 화면">`
+                + `<div class="sp6-empty-brand" data-staff-hold>${redamLogoSVG()}</div>`
+                + `<span class="sp6-empty-dot" aria-hidden="true"></span>`
+                + `<button type="button" class="sp6-empty-cta font-serif-kr" onclick="window.concierge.startNewRoomSelection()">+ 공간 추가</button>`
+                + `</section></div>`;
         }
-        const visibleRooms = isAllMode ? list : list.filter(r => r.id === state.activeSpaceId);
-        visibleRooms.forEach(r => {
-            const wall = roomPart(r, 'wall'), floor = roomPart(r, 'floor'), size = roomSize(r);
-            const dirTxt = windowDirText(windowDirOf(r.windowDir));
-            const metaParts = [dirTxt ? dirTxt + '향' : '', size ? `${size.w} × ${size.h}cm` : ''].filter(Boolean).join(' · '); // 41번: 남향 및 크기 옆 배치
-            const boxH = isAllMode ? 54 : 84, floorH = isAllMode ? 11 : 16, aboveH = boxH - floorH;
-            h += `<section class="dos-room${isAllMode ? '' : ' is-hero'}">`;
-            h += `<div class="dos-rhead font-serif-kr"><span class="dos-rname">${esc(r.name)}${metaParts ? `<small class="dos-rmeta">${esc(metaParts)}</small>` : ''}</span>` // 41번: 이중커튼 삭제, 크기를 남향 옆으로
-                + `<span class="dos-rhead-r">${(window.RoomColor && RoomColor.openFurniture && furCount(r) < RoomColor.FUR_MAX) ? `<button type="button" class="dos-redit" onclick="window.concierge.addFurniture(${r.id})">+ 가구</button>` : ''}${r.isConfigured && !r.altLine ? `<button type="button" class="dos-redit" onclick="window.concierge.addAltLine(${r.id})">+ 다른 구성 더하기</button>` : ''}${size && window.RedamRoom3D ? `<button type="button" class="dos-redit" onclick="window.concierge.openRoom3D(${r.id})">입체 방</button>` : ''}<button type="button" class="dos-redit" onclick="window.concierge.editRoom(${r.id})">수정하기</button></span></div>`;      // 151번: 상담 전 공간에도
-            if (!isAllMode) h += paneChipsHtml(r);      // 216번: 블라인드 장 크기 — 누르면 손잡이 좌 ↔ 우
-            const says = answerSay(r, r.altLine ? ['lightBlock', 'privacy'] : null);      // 166번: 손님 답 한 줄 — 낱말마다 그 질문으로 고치기 · 170번: 두 줄 공간은 공간 답(빛·시선)만
-            if (says.length) h += `<div class="dos-rsay font-serif-kr">${says.map(s => `<button type="button" onclick="window.concierge.fixAnswer(${r.id}, '${s.key}')">${esc(s.text)}</button>`).join('<i aria-hidden="true">·</i>')}</div>`;
-            const furs = (r.measuredColor && Array.isArray(r.measuredColor.furniture)) ? r.measuredColor.furniture.filter(f => f && f.hex) : [];
-            const dark = hex => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return false; const n = parseInt(m[1], 16); return ((n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) < 120; };
-            const seg = (k, bg, f, cls) => `<div class="${(dark(bg) ? 'is-dark ' : '') + (cls || '')}" style="flex:${f};background:${bg || '#dfdbd4'}"><span>${esc(k)}</span></div>`;
-            const wHex = wall && wall.hex ? wall.hex : '#f2eee8';
-            const fHex = floor && floor.hex ? floor.hex : '#e5ddcf';
 
-            // 부분 치수가 있어서 벽이 남는 경우에만 벽 연결 및 비율 계산 (43번)
-            const sW = Number(r.spaceWidth) || 0, cW = Number(r.width) || 0;
-            const sH = Number(r.spaceHeight) || 0, cH = Number(r.height) || 0;
-            const isPartMode = r.sizeMode === 'part' || r.sizeMode === 'partial';
-            const hasPartialW = (sW > 0 && cW > 0 && sW > cW);
-            const hasPartialH = (sH > 0 && cH > 0 && sH > cH);
-            const isPartial = isPartMode || hasPartialW || hasPartialH;
+        const idx = Math.max(0, list.findIndex(r => r.id === state.activeSpaceId));
+        const cur = list[idx];
+        const prev = idx > 0 ? list[idx - 1] : null;
+        const next1 = idx + 1 < list.length ? list[idx + 1] : null;
+        const next2 = idx + 2 < list.length ? list[idx + 2] : null;
+        const flowNow = flowPeek(), started = doneN > 0 || list.some(r => askedRoom(r));
+        const nextTodo = list.find(r => !r.isConfigured);
+        const nextLabel = nextTodo
+            ? (flowNow && flowNow.kind === 'fabric' ? `${esc(flowNow.room.name)} 원단 고르기 →` : (started ? '이어서 상담하기 →' : '질문 시작하기 →'))
+            : '최종 제안 보기 →';
+        const nextAction = nextTodo ? 'window.concierge.flowNext()' : 'window.concierge.goToCheckout()';
+        const sideSlot = (idAttr, room) => `<div class="sp6-slot-side" id="${idAttr}"${room ? '' : ' aria-hidden="true"'}>`
+            + `<button type="button" class="sp6-slot-btn font-serif-kr"${room ? ` data-room-id="${room.id}"` : ' hidden'}>`
+            + `<span class="sp6-slot-nm">${room ? esc(room.name) : ''}</span>`
+            + `<span class="sp6-dots" aria-hidden="true">${room ? sp6DotsHtml(room) : ''}</span>`
+            + `</button></div>`;
 
-            const TOTAL_FLEX = 10.0;
-            let curtTotalFlex = 8.8; // 전체 모드 기본: 커튼이 88% 차지 (시원한 전체 창)
-            let wallSideFlex = 0.6;  // 양옆 벽은 6%씩
-            let baseWallHeight = 0;  // 전체 모드: 바닥까지 닿음 (하단 벽 없음)
-
-            if (isPartial) {
-                if (hasPartialW) {
-                    // 가로가 줄어들면 가운데 커튼이 비례적으로 폭이 줄어듦 (43번)
-                    const curtRatio = Math.max(0.18, Math.min(0.85, cW / sW));
-                    curtTotalFlex = TOTAL_FLEX * curtRatio;
-                    wallSideFlex = (TOTAL_FLEX - curtTotalFlex) / 2;
-                } else if (isPartMode) {
-                    curtTotalFlex = 6.0;
-                    wallSideFlex = 2.0;
-                }
-                if (hasPartialH) {
-                    // 높이가 다를 때만(커튼이 바닥까지 닿지 않을 때만) 하단 벽 연결 (43번 · 76·77번)
-                    const wallHRatio = Math.max(0.12, Math.min(0.55, (sH - cH) / sH));
-                    baseWallHeight = Math.round(aboveH * wallHRatio);
-                } else {
-                    baseWallHeight = 0; // 높이가 같으면 바닥까지 닿으므로 하단 벽 절대 연결 안 됨!
-                }
-            }
-
-            let topSegs = '';
-            if (r.isConfigured && r.curtains.length) {
-                if (r.curtains.length === 2 && r.curtains.some(c => c.presetType === 'sheer') && r.curtains.some(c => c.presetType === 'drape')) {
-                    const drape = r.curtains.find(c => c.presetType === 'drape'), sheer = r.curtains.find(c => c.presetType === 'sheer');
-                    const dFill = colorFillOf(drape.fabricId, drape.colorName), sFill = colorFillOf(sheer.fabricId, sheer.colorName);
-                    const drapeFlex = curtTotalFlex * 0.25;
-                    const sheerFlex = curtTotalFlex * 0.5;
-                    topSegs += seg('벽', wHex, wallSideFlex);
-                    topSegs += seg('겉커튼', dFill, drapeFlex, fillCls(r, 0));
-                    topSegs += seg('속커튼', sFill, sheerFlex, fillCls(r, 1));
-                    topSegs += seg('겉커튼', dFill, drapeFlex, fillCls(r, 0));
-                    topSegs += seg('벽', wHex, wallSideFlex);
-                } else if (r.curtains.length === 1) {
-                    const c0 = r.curtains[0], k = kindSay(c0);
-                    topSegs += seg('벽', wHex, wallSideFlex);
-                    topSegs += seg(k, colorFillOf(c0.fabricId, c0.colorName), curtTotalFlex, fillCls(r, 0));
-                    topSegs += seg('벽', wHex, wallSideFlex);
-                } else {
-                    topSegs += seg('벽', wHex, wallSideFlex);
-                    const eachFlex = curtTotalFlex / r.curtains.length;
-                    r.curtains.forEach((c, i) => { topSegs += seg(kindSay(c), colorFillOf(c.fabricId, c.colorName), eachFlex, fillCls(r, i)); });
-                    topSegs += seg('벽', wHex, wallSideFlex);
-                }
-            } else {
-                topSegs += seg('벽', wHex, TOTAL_FLEX);      // 가구는 아래에서 바닥 위에 세움 (67번)
-            }
-            const midWindowH = baseWallHeight > 0 ? (aboveH - baseWallHeight) : aboveH;
-            const wallBaseHtml = baseWallHeight > 0 ? `<div class="arch-wall-base" style="height:${baseWallHeight}px;background:${wHex}"></div>` : '';
-            // 가구: 이름 없이 색 상자로 바닥 위에 세워 커튼 앞에 둠. 양옆 벽에 붙여 왼쪽·오른쪽 번갈아 (67번)
-            let furHtml = '';
-            if (furs.length) {
-                const ABOVE = aboveH, FLOOR = floorH, curtH = ABOVE - baseWallHeight;
-                const sideP = wallSideFlex / TOTAL_FLEX * 100, areaP = 100 - sideP * 2;
-                const FUR_W = { 소파: 24, 침대: 24, '식탁·책상': 16, '붙박이장·수납장': 16, 책장: 10, '이불·침구': 20, 기타: 10 };
-                const FUR_TALL = { '붙박이장·수납장': true, 책장: true };
-                const kinds = furs.map(f => furLabelOf(f.n));
-                const stand = furs.map((f, i) => ({ f, k: kinds[i] })).filter(x => x.k !== '러그·카펫');
-                const sum = stand.reduce((a, x) => a + (FUR_W[x.k] || 10), 0);
-                const scale = sum ? Math.min(1, 50 / sum, (areaP - 2) / sum) : 1;
-                let curL = sideP, curR = sideP;
-                stand.forEach((x, i) => {
-                    const w = (FUR_W[x.k] || 10) * scale;
-                    const ht = FUR_TALL[x.k] ? Math.round(ABOVE * 2 / 3) : x.k === '이불·침구' ? Math.max(7, Math.round(curtH / 4)) : Math.max(12, Math.round(curtH / 2));
-                    const pos = i % 2 === 0 ? `left:${curL.toFixed(1)}%` : `right:${curR.toFixed(1)}%`;
-                    if (i % 2 === 0) curL += w; else curR += w;
-                    furHtml += `<i class="arch-fur" style="${pos};width:${w.toFixed(1)}%;height:${ht}px;bottom:${FLOOR}px;background:${x.f.hex}"></i>`;
-                });
-                furs.forEach((f, i) => { if (kinds[i] === '러그·카펫') furHtml += `<i class="arch-fur is-rug" style="left:${(sideP + 4).toFixed(1)}%;width:30%;height:4px;bottom:4px;background:${f.hex}"></i>`; });
-            }
-            h += `<div class="arch-layer-box" style="height:${boxH}px"><div class="arch-mid-window${furHtml ? ' has-fur' : ''}" style="height:${midWindowH}px">${topSegs}</div>${wallBaseHtml}<div class="arch-bot-floor${dark(fHex) ? ' is-dark' : ''}" style="height:${floorH}px;background:${fHex}"><span>바닥</span></div>${furHtml}</div>`;
-            // 168번: 두 줄 공간 — 줄마다 품목 칸 한 줄(줄 번호 순서 그대로, 고르거나 바꿔도 자리는 그대로)
-            //  칩을 누르면 그 줄을 고름(그림·답 한 줄·머리 크기가 그 줄로) · 고른 줄은 왼쪽 흙빛 세로선, 다른 줄은 흐리게(칩과 이름만) · 아직 안 고름이면 둘 다 선명, 세로선 없음
-            if (r.altLine) {
-                const building = r.altBuilding || !r.isConfigured, pending = building || !!r.pickPending;
-                const sizeOf = o => { const s = roomSize(o); return s ? `${s.w} × ${s.h}cm` : ''; };
-                const sizeDiff = !building && sizeOf(r) !== sizeOf(r.altLine);      // 두 줄 크기가 다를 때만 줄마다 작게 (같으면 머리 줄 하나)
-                const rows = [{ o: r, cur: true }, { o: r.altLine, cur: false }].sort((a, b) => (a.o.lineNo || 1) - (b.o.lineNo || 1));
-                const lineSay = (o, cur) => {      // 170번: 줄마다 그 줄의 느낌·결 — 본체 줄은 눌러서 고치고, 다른 줄은 글만
-                    const v = cur ? r : Object.assign({}, r, o);      // 예전 둘째 줄(취향 칸 없음)은 본체 값 (168번 putLine과 같게)
-                    const says = answerSay(v, ['pres', 'sheer', 'tex']);
-                    if (!says.length) return '';
-                    return `<div class="dos-rsay dos-lsay font-serif-kr">${says.map(s => cur ? `<button type="button" onclick="window.concierge.fixAnswer(${r.id}, '${s.key}')">${esc(s.text)}</button>` : `<span>${esc(s.text)}</span>`).join('<i aria-hidden="true">·</i>')}</div>`;
-                };
-                h += '<div class="dos-lines2">';
-                rows.forEach(({ o, cur }) => {
-                    const no = o.lineNo || 1;
-                    if (cur && building) {      // 만드는 중: 빗금 칩만 (누르면 이어서 만들기, 구석 [빼기]는 만들던 줄 빼기)
-                        h += `<div class="dos-items-wrap is-building">${lineSay(r, true)}<div class="dos-item"><div class="dos-item-main"><button type="button" class="dos-sw" style="background:${HATCH}" onclick="window.concierge.flowNext()" aria-label="이어서 상담하기"></button><div class="dos-txt"><button type="button" class="dos-redit dos-drop" onclick="window.concierge.dropLine(${r.id}, ${no})">빼기</button></div></div></div></div>`;
-                        return;
-                    }
-                    h += `<div class="dos-items-wrap${cur ? (pending ? ' is-cur' : ' is-cur is-on') : (building ? ' is-alt is-still' : (pending ? ' is-alt' : ' is-alt is-dim'))}">`;
-                    h += lineSay(o, cur);      // 170번
-                    (o.curtains || []).forEach((c, i) => { h += itemHtml(r, c, i, cur ? 'cur' : (building ? 'still' : 'alt'), no); });
-                    if (sizeDiff) h += `<small class="dos-line-size">${esc(sizeOf(o))}</small>`;
-                    h += '</div>';
-                });
-                h += '</div></section>';
-                return;
-            }
-            if (!r.isConfigured) {
-                h += '</section>';      // 133번(재검토 A3): "상담하고 나면 … 채워집니다" 설명 문장은 뺌
-                return;
-            }
-            // 중심 화면에서는 이유 설명 문장("벽과 바닥의 중간 톤으로 골랐어요…")을 빼서 여백과 원단 스와치에 집중 (77번 사장님 확정 — 이유는 최종 제안 쇼룸 시트에만)
-            h += `<div class="dos-items-wrap${r.curtains.length >= 2 ? ' is-pair' : ' is-one'}">`;
-            r.curtains.forEach((c, i) => { h += itemHtml(r, c, i, 'one'); });
-            h += '</div></section>';
-        });
-        if (isAllMode) {
-            h += '<section class="dos-room dos-add"><button type="button" class="dos-addbtn font-serif-kr" onclick="window.concierge.startNewRoomSelection()">+ 공간 추가</button></section>';
-        }
-        h += '</div>';
-
-        // 아래 버튼: 남은 공간이 있으면 "상담 시작 / 다음 공간 상담하기", 모두 끝났으면 "최종 제안 보기". 가로 대화면에서는 왼쪽 기둥 하단에 고정 (40-1)
-        const next = list.find(r => !r.isConfigured);
-        h += '<div class="dos-acts"><div class="dos-main font-serif-kr">';
-        // 152번: 공간 하나를 질문 → 구성 → 취향 → 원단 → 마무리까지 하고 여기로. 다음 공간은 공간 칸을 누르거나 이 버튼으로
-        if (next) h += `<button type="button" class="dos-act is-main" onclick="window.concierge.flowNext()">${flowNow && flowNow.kind === 'fabric' ? `${esc(flowNow.room.name)} 원단 고르기` : (started ? '이어서 상담하기' : '질문 시작하기')} →</button>`;      // 133번(재검토 A5): 첫 화면 "상담 시작"과 이름이 겹쳐 다음에 나올 것(질문)을 말함
-        if (doneN) h += `<button type="button" class="dos-act${next ? '' : ' is-main'}" onclick="window.concierge.goToCheckout()">최종 제안 보기${next ? '' : ' →'}</button>`;
-        if (list.length) h += '<button type="button" class="dos-act dos-act-add" onclick="window.concierge.startNewRoomSelection()">+ 공간 추가</button>';      // 133번(재검토 A4): 빈 화면엔 오른쪽 하나만
-        h += '</div></div>';
-        h += '</div></div>';
-        return h;
+        return `<div class="sp6-shell"><div class="sp6-layout" id="sp6Layout">`
+            + `<aside class="sp6-left" aria-label="우리 집 공간 목록">`
+            + `<div class="sp6-wheel-zone">`
+            + `<div class="sp6-brand" data-staff-hold>${redamLogoSVG()}</div>`
+            + `<div class="sp6-rail" id="sp6Rail" role="region" aria-label="공간 선택 레일">`
+            + sideSlot('sp6SlotPrev', prev)
+            + `<div class="sp6-slot-focus">`
+            + `<div class="sp6-focus-row"><span class="sp6-focus-dot" aria-hidden="true"></span><h1 class="sp6-focus-name font-serif-kr" id="sp6FocusName">${esc(cur.name)}</h1></div>`
+            + `<div class="sp6-focus-meta num" id="sp6FocusMeta">${esc(sp6RoomMeta(cur))}</div>`
+            + `</div>`
+            + sideSlot('sp6SlotNext1', next1)
+            + sideSlot('sp6SlotNext2', next2)
+            + `</div>`
+            + `<button type="button" class="sp6-add-btn" onclick="window.concierge.startNewRoomSelection()">+ 공간 추가</button>`
+            + `</div>`
+            + `<div class="sp6-sw-zone" id="sp6SwZone">${sp6SwZoneHtml(cur)}</div>`
+            + `<div class="sp6-foot">`
+            + `<div class="sp6-offline" id="sp6Offline" hidden>인터넷 연결이 잠시 끊겼습니다. 이 기기에 보관하고 있습니다.</div>`
+            + `<button type="button" class="sp6-act sp6-act-lg font-serif-kr" id="sp6NextBtn" onclick="${nextAction}">${nextLabel}</button>`
+            + (doneN ? `<button type="button" class="sp6-act sp6-act-soft" onclick="window.concierge.goToCheckout()">최종 제안</button>` : '')
+            + `</div>`
+            + `</aside>`
+            + `<div class="sp6-stage"><canvas class="sp6-canvas" id="sp6Canvas" role="button" tabindex="0" aria-label="대각 위 방 모형 — 누르면 방 편집 열림"></canvas></div>`
+            + `</div></div>`;
     }
     // 수정하기: 크기와 색을 고치는 화면 (상담 내용은 그대로). 고친 값은 "저장"을 눌러야 공간에 들어감
     // 216번: 공간 화면 블라인드 장 — "손잡이  100 × 240 좌 · 230 × 240 우 · 100 × 240 우", 크기를 누르면 좌 ↔ 우 (기본 우). 블라인드가 없는 공간은 빈 글
@@ -701,7 +884,7 @@
         if (idx >= 0 && typeof openSpaceMore === 'function') openSpaceMore(r.id, idx);      // 원단 바꾸기 — 겉지 · 속지는 더 보기(원단 고르기), 블라인드는 공간 화면에 머문다
     }
     window.concierge.openRoom3D = openRoom3D;      // 258번: 공간 머리의 '입체 방' 단추
-    Object.assign(cz, { shortFabName, swapCurtain, spaceToast, spaceHtml, spaceEditHtml, restoreCurtains, room3dFabricOf, room3dMeasure });      // 260번: room3d… 는 마무리 화면의 공간 그림 · 손님용 입체 방      // concierge.js가 부름 (165번: restoreCurtains)
+    Object.assign(cz, { shortFabName, swapCurtain, spaceToast, spaceHtml, spaceEditHtml, updateSpaceFocus, afterSpaceRender, restoreCurtains, room3dFabricOf, room3dMeasure });      // 260·491번: 6판 공간 화면 부분 갱신 · 후처리      // concierge.js가 부름 (165번: restoreCurtains)
     Object.assign(window.concierge, {
         swapCurtain: function(roomId, idx, fabricId, color, why) { swapCurtain(roomId, idx, fabricId, color, false, why); },
         dropCurtain: function(roomId, idx) { dropCurtain(roomId, idx); },      // 165번

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261519';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261520';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -2145,8 +2145,9 @@
             try { cz.playFabricSeek(seekStage, label, state.currentItemIndex > 0, open, () => { state.seeking = false; }); }
             catch (e) { open(); }      // 문제가 생겨도 원단 화면은 열림
         } else state.seeking = false;
-        // 스크롤 복원 (48번)
+        // 스크롤 복원 (48번) · 491번: 6판 공간 화면 캔버스 · 레일 이벤트 바인딩
         if (state.step === "1-Space") {
+            if (cz.afterSpaceRender) cz.afterSpaceRender();
             if (prevRightScroll) {
                 const el = document.querySelector('.dos-right');
                 if (el) el.scrollTop = prevRightScroll;
@@ -2476,9 +2477,12 @@
         },
         // ---- 중심 화면: 공간 목차 선택 · 한 공간 크게 보기 ↔ 전체 한눈에 전환 (77번) ----
         selectSpaceRoom: function(roomId) {
+            const prevIdx = state.roomsCart.findIndex(r => r.id === state.activeSpaceId);
+            const nextIdx = state.roomsCart.findIndex(r => r.id === roomId);
             state.activeSpaceId = roomId;
             state.pickedSpaceId = roomId;      // 178번: 손님이 직접 누른 공간 — 길잡이(이어서 상담하기)가 이 공간부터
             state.spaceViewAll = false;
+            if (state.step === "1-Space" && cz.updateSpaceFocus && cz.updateSpaceFocus(roomId, nextIdx >= prevIdx ? 1 : -1)) return;      // 491번(결정 #784): 방 전환 시 왼쪽 글 깜빡임 방지
             render();
         },
         toggleSpaceViewMode: function() {
