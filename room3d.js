@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261526';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261527';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1363,7 +1363,7 @@
     sink:    { name: '싱크대',  w: 2.4,  d: 0.6,  h: 0.85, at: [0, -9], def: [2, 1], win: true,      // 344번: 아래장(높이 = 상판 높이) · 위장은 둘째 줄. win: 처음에 고른 창 밑에 놓임
                sizes: [[{ n: '길이 1.2 m', w: 1.2 }, { n: '길이 1.8 m', w: 1.8 }, { n: '길이 2.4 m', w: 2.4 }, { n: '길이 3.0 m', w: 3.0 }],
                        [{ n: '위장 없음' }, { n: '위장 있음' }]] },
-    aircon:  { name: '에어컨',  w: 0.38, d: 0.30, h: 1.92, at: [9, -9] },
+    aircon:  { name: '에어컨',  w: 0.34, d: 0.24, h: 1.84, at: [9, -9] },      // 498번: 요즘 슬림 스탠드 비율
     // 352번(결정 #562 · 화면 확인 #50 시안): 새 종류 — 모양 · 규격은 SHAPES(모양마다 규격). w · d · h는 첫 모양의 첫 규격. front: 처음 놓을 때 그 가구 앞에 · on: 처음 놓을 때 그 가구 자리에
     ctable:  { name: '소파 테이블', w: 1.05, d: 0.7, h: 0.435, at: [0, 0], front: 'sofa' },
     tv:      { name: 'TV',      w: 1.446, d: 0.03, h: 0.829, at: [-9, 0], on: 'cab' },
@@ -1952,9 +1952,9 @@
     display: [{ n: '높은 책장', b: dispShelf },
       { n: '네모 칸 책장', b: shelfCube, sizes: [[{ n: '4 × 4', sub: '1.47 m', w: 1.47, d: 0.39, h: 1.47 }, { n: '2 × 4', sub: '0.77 m', w: 0.77, d: 0.39, h: 1.47 }]] },
       { n: '낮은 책장', b: dispShelf, sizes: [[{ n: '80', sub: '0.8 m', w: 0.8, d: 0.285, h: 1.14 }, { n: '118', sub: '1.18 m', w: 1.18, d: 0.285, h: 1.14 }]] }],
-    aircon: [{ n: '타워형', b: acTower, round: false, sizes: [[{ n: '기본', sub: '38 × 30 × 192 cm', w: 0.38, d: 0.30, h: 1.92 }]] },
+    aircon: [{ n: '타워형', b: acTower, round: false, sizes: [[{ n: '슬림 기본', sub: '34 × 24 × 184 cm', w: 0.34, d: 0.24, h: 1.84 }]] },      // 498번: 요즘 슬림 스탠드·천장 1-Way 비율
       { n: '벽걸이형', b: acWall, round: false, wallHi: true, lift: 1.85, sizes: [[{ n: '6평형 84', sub: '84 × 20 × 31 cm', w: 0.84, d: 0.20, h: 0.31 }, { n: '7평형 80', sub: '80 × 24 × 31 cm', w: 0.80, d: 0.24, h: 0.31 }]] },
-      { n: '천장형', b: acCeil, round: false, ceil: true, sizes: [[{ n: '거실 대형 148', sub: '148 × 50 cm', w: 1.48, d: 0.50, h: 0.032 }, { n: '방 중형 120', sub: '120 × 50 cm', w: 1.20, d: 0.50, h: 0.032 }]] }],
+      { n: '천장형', b: acCeil, round: false, ceil: true, sizes: [[{ n: '거실 대형 130', sub: '130 × 36 cm', w: 1.30, d: 0.36, h: 0.016 }, { n: '방 중형 100', sub: '100 × 34 cm', w: 1.00, d: 0.34, h: 0.016 }]] }],
     tv: [{ n: '벽걸이', b: tvWall, lift: 0.62, sizes: [[{ n: '65인치', sub: '1.45 m', w: 1.446, d: 0.03, h: 0.829 }, { n: '75인치', sub: '1.67 m', w: 1.67, d: 0.03, h: 0.957 }, { n: '85인치', sub: '1.89 m', w: 1.892, d: 0.03, h: 1.082 }]] },
       { n: '받침 스탠드', b: tvStand, sizes: [[{ n: '65인치', sub: '1.45 m', w: 1.446, d: 0.3, h: 0.829 }, { n: '75인치', sub: '1.67 m', w: 1.67, d: 0.3, h: 0.957 }, { n: '85인치', sub: '1.89 m', w: 1.892, d: 0.3, h: 1.082 }]] },
       { n: '이동식', b: tvMove, sizes: [[{ n: '이동식 27인치', sub: '높이 1.18 m', w: 0.621, d: 0.397, h: 1.18, k: 'sbm' }, { n: '이젤 55인치', sub: '높이 1.24 m', w: 1.255, d: 0.483, h: 1.237, k: 'easel' }]] }],
@@ -3276,7 +3276,7 @@
     if (STILL) stillStop();      // 260번: 그리던 멈춘 그림은 그만(다음에 다시)
     OPTS = opts || {}; OPEN = true; var tk = ++TOKEN, input;
     ensureStyle(); ensureRoot();
-    ROOT.classList.remove('r3d-still'); ROOT.classList.toggle('r3d-guest', !!OPTS.guest); ROOT.setAttribute('aria-label', OPTS.guest || OPTS.finish ? '공간' : '입체 방');      // 260번: 손님용(손님 화면은 '공간')
+    ROOT.classList.remove('r3d-still', 'r3d-still-diag'); ROOT.classList.toggle('r3d-guest', !!OPTS.guest); ROOT.setAttribute('aria-label', OPTS.guest || OPTS.finish ? '공간' : '입체 방');      // 260·498번: 손님용(손님 화면은 '공간')
     setWait('load', (OPTS.guest || OPTS.finish ? '공간을' : '입체 방을') + ' 준비하고 있습니다');      // 260번: 손님 화면은 '공간'
     document.body.appendChild(ROOT);
     document.addEventListener('keydown', onKeyDoc); window.addEventListener('blur', onBlur);
@@ -3303,38 +3303,59 @@
   function back() { if (!OPEN) return; if (ENG && ENG.alive()) ENG.back(); else close(); }      // 앱의 ← (app.js handleBack)
   function isOpen() { return OPEN; }
   // 260번: 멈춘 그림 한 장 — 마무리 화면의 공간 그림(눈높이, 520 × 350). 열려 있거나 그릴 수 없으면 실패(앱은 그림 칸을 숨김). 한 번에 하나씩
-  var stillQ = Promise.resolve(), STILLN = 0;
-  function stopErr(m) { var e = new Error(m); e.aborted = true; return e; }      // 그만둔 것(입체 방을 열어서) — 앱은 띠를 좁히지 않고 닫힌 뒤 다시 그림
-  function stillStop() { STILL = 0; if (ENG && ENG.alive()) ENG.stop(); if (ROOT) { ROOT.classList.remove('r3d-still', 'r3d-still-diag', 'r3d-guest'); if (!OPEN && ROOT.parentNode) ROOT.parentNode.removeChild(ROOT); } }
+  var stillQ = Promise.resolve(), STILLN = 0, STILL_BG = 0, STILL_HIGH = 0, STILL_ABORT = null;      // 498번: 백그라운드 미리 찍기 즉시 양보용
+  function stopErr(m) { var e = new Error(m); e.aborted = true; return e; }      // 그만둔 것(입체 방을 열어서 · 우선 촬영 양보) — 앱은 띠를 좁히지 않고 닫힌 뒤 다시 그림
+  function stillStop() {
+    var ab = STILL_ABORT; STILL_ABORT = null;
+    STILL = 0; STILL_BG = 0;
+    if (ENG && ENG.alive()) ENG.stop();
+    if (ROOT) { ROOT.classList.remove('r3d-still', 'r3d-still-diag', 'r3d-guest'); if (!OPEN && ROOT.parentNode) ROOT.parentNode.removeChild(ROOT); }
+    if (ab) ab();
+  }
   function still(opts) {
+    var isBg = !!(opts && opts.bg);
+    if (!isBg) {
+      STILL_HIGH++;
+      if (STILL && STILL_BG === STILL) stillStop();      // 498번: 사용자가 보고 싶은 방 촬영이 들어오면 백그라운드 미리 찍기 즉시 양보
+    }
     function run() {
       return new Promise(function (ok, no) {
-        if (OPEN) { no(stopErr('입체 방이 열려 있음')); return; }
-        var input, my = ++STILLN, t0;
+        if (OPEN || (isBg && STILL_HIGH > 0)) { no(stopErr(OPEN ? '입체 방이 열려 있음' : '우선 촬영 양보')); return; }
+        var input, my = ++STILLN, t0, finished = false;
+        function finishOne(err, url) {
+          if (finished) return;
+          finished = true;
+          if (STILL === my) { STILL_ABORT = null; stillStop(); }
+          if (err) no(err); else ok(url);
+        }
         try { input = buildInput(opts || {}); var hasDr = input.kind === 'drape' || input.kind === 'double'; var poDef = hasDr && input.pointOpen === 'open' ? 0.88 : (hasDr && input.pointOpen === 'closed' ? 0.2 : 0.7); input.guest = { still: true, view: (opts && opts.view) || 'eye', az: opts && opts.az != null ? opts.az : null, el: opts && opts.el != null ? opts.el : null, drape: (opts && opts.guest && opts.guest.drape) || null, sheer: (opts && opts.guest && opts.guest.sheer) || null, fit: !!(opts && opts.fit), open: opts && opts.open != null ? opts.open : poDef, lt: (opts && opts.lt) || null }; } catch (err) { no(err); return; }
-        function end(err, url) { if (STILL === my) stillStop(); if (err) no(err); else ok(url); }
-        ensureStyle(); ensureRoot(); ROOT.classList.add('r3d-guest', 'r3d-still'); if (opts && opts.view === 'top') ROOT.classList.add('r3d-still-diag'); STILL = my;
+        ensureStyle(); ensureRoot(); ROOT.classList.add('r3d-guest', 'r3d-still'); if (opts && opts.view === 'top') ROOT.classList.add('r3d-still-diag');
+        STILL = my; STILL_BG = isBg ? my : 0; STILL_ABORT = function () { finishOne(stopErr('그만둠')); };
         if (!ROOT.parentNode) document.body.appendChild(ROOT);
         loadThree().then(function () {
-          if (STILL !== my || OPEN) { no(stopErr('그만둠')); return; }
+          if (finished || STILL !== my || OPEN || (isBg && STILL_HIGH > 0)) { finishOne(stopErr('그만둠')); return; }
           if (!ENG) { try { ENG = makeEngine(ROOT); } catch (err) { ENG = null; } }
-          if (!ENG) { end(new Error('입체 그림을 그릴 수 없음')); return; }
-          try { ENG.start(input, null); } catch (err) { end(err); return; }
+          if (!ENG) { finishOne(new Error('입체 그림을 그릴 수 없음')); return; }
+          try { ENG.start(input, null); } catch (err) { finishOne(err); return; }
           t0 = Date.now();
           (function wait() {
-            if (STILL !== my || OPEN) { no(stopErr('그만둠')); return; }
-            if (ENG.settled() || Date.now() - t0 > 5000) { var url = null; try { url = ENG.snap(opts && opts.hq ? { hq: true, longEdge: opts.longEdge || 1600 } : null); } catch (err) { url = null; } end(url && url.length > 2000 ? null : new Error('그림이 비었음'), url); }
-            else setTimeout(wait, 60);
+            if (finished || STILL !== my || OPEN || (isBg && STILL_HIGH > 0)) { finishOne(stopErr('그만둠')); return; }
+            if (ENG.settled() || Date.now() - t0 > 5000) { var url = null; try { url = ENG.snap(opts && opts.hq ? { hq: true, longEdge: opts.longEdge || 1600 } : null); } catch (err) { url = null; } finishOne(url && url.length > 2000 ? null : new Error('그림이 비었음'), url); }
+            else setTimeout(wait, 25);      // 498번: 정지 촬영 완료 대기 간격 단축(60ms → 25ms)
           })();
-        }, function (err) { end(err || new Error('그림 엔진을 받지 못함')); });
+        }, function (err) { finishOne(err || new Error('그림 엔진을 받지 못함')); });
       });
     }
-    var p = stillQ.then(run, run); stillQ = p.catch(function () {}); return p;
+    var p = stillQ.then(run, run);
+    if (!isBg) { var dec = function () { STILL_HIGH = Math.max(0, STILL_HIGH - 1); }; p.then(dec, dec); }
+    stillQ = p.catch(function () {});
+    return p;
   }
+  function warm() { return loadThree().catch(function () {}); }      // 498번: 홈 진입 전 Three.js 엔진 사전 로드
   function stats() { var s = { open: OPEN, inBody: !!(ROOT && ROOT.parentNode), roots: document.querySelectorAll('.r3d').length, styles: document.querySelectorAll('#r3d-style').length, engine: !!ENG }, i, k; if (ENG) { i = ENG.info(); for (k in i) s[k] = i[k]; } return s; }      // 시험용 — 열고 닫기를 되풀이해도 늘지 않는지
   function resign(pack, room, items) { if (pack && typeof pack === 'object') { pack.sig = sigOf(room); pack.seed = seedOf(items); } return pack; }      // 완료로 앱의 크기를 바꾼 뒤 공간 화면이 부름 — 바뀐 크기를 '그대로'로 적어 다음에 되살린다
   window.RedamWeave = { css: weaveCss, of: weaveOf };      // 375번: 원단 고르기 견본 칩 · 카드 바탕(fabric-pick.js)이 씀
   function setLayer(ly, fObj) { if (OPEN && ENG && ENG.alive() && ENG.setLayer) ENG.setLayer(ly, fObj); }
   function capturePhotoApi(opts) { return OPEN && ENG && ENG.alive() && ENG.capturePhoto ? ENG.capturePhoto(opts) : null; }
-  window.RedamRoom3D = { open: open, still: still, capturePhoto: capturePhotoApi, close: close, isOpen: isOpen, back: back, setLayer: setLayer, stats: stats, resign: resign, _peek: function () { return ENG && ENG.alive() ? ENG.peek() : null; } };
+  window.RedamRoom3D = { open: open, still: still, warm: warm, capturePhoto: capturePhotoApi, close: close, isOpen: isOpen, back: back, setLayer: setLayer, stats: stats, resign: resign, _peek: function () { return ENG && ENG.alive() ? ENG.peek() : null; } };
 })();

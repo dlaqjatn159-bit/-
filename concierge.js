@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261526';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261527';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -2167,6 +2167,9 @@
             const st = document.querySelector('.fin-stage');
             if (st && lastRenderedStep !== "7-Final-Dossier") st.scrollTop = 0;
         }
+        if ((state.step === "0-Welcome" || state.step === "0-Start" || state.step === "1.9-Next-Room") && state.roomsCart.length && cz.prefetchSpaceStills) {
+            cz.prefetchSpaceStills(700);      // 498번: 홈(1-Space) 진입 전 유휴 시간에 입체 방 대각 촬영 미리 찍기
+        }
     }
 
     // 최종 제안(도록·조각보·쇼룸·종이 쪽 넘기기)은 final.js로 옮김 (130-4③). 여기서는 cz.이름(…)으로 부름(AI 할 일 #274)
@@ -3095,6 +3098,7 @@
                 if (mEd) { state.activeSpaceId = mEd.id; state.editingRoom = null; state.step = "1-Space"; }
             }
             if (state.step === "0-Welcome" || state.step === "1-Space" || state.step === "7-Final-Dossier") render();
+            if (state.roomsCart.length && state.step !== "7-Final-Dossier" && cz.prefetchSpaceStills) cz.prefetchSpaceStills(600);      // 498번: 상담 불러오기 · 직원 화면 복귀 직후 미리 찍기
         },
         // 402번(#243 · 결정 #666): 직원 상담란에서 특정 공간(둘째 후보 비교 등)을 고객 공간 화면으로 바로 열기
         focusSpaceByName: function(roomName, masterRooms, installFee) {

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261526';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261527';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // space.js — 고객 화면 중심 화면(1-Space): 왼쪽 기둥·공간 칸 그리기·한 톤 밝게/진하게·원단 바꾸기·알림·수정하기 화면 (130-4④에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -299,22 +299,216 @@
         return h;
     }
 
-    // 495번(12-14 사장님 확정): 실제 입체 방(RedamRoom3D.still view:'top')을 대각 위에서 한 장 찍어 방별 캐시로 표시
+    // 495·498번: 실제 입체 방(RedamRoom3D.still view:'top') 대각 촬영 — L1 메모리(32장 LRU) + L2 IndexedDB(40장 영구 캐시) + 이웃 방 백그라운드 미리 찍기
     const SP6_STILL_CACHE = new Map();
-    let sp6StillSeq = 0;
+    const SP6_STILL_INFLIGHT = new Map();
+    const SP6_L1_MAX = 32;
+    const SP6_L2_MAX = 40;
+    let sp6StillSeq = 0, sp6FgBusy = 0, sp6PrefetchTimer = 0, sp6PrefetchRunning = false;
+    function sp6BuildTag() { return (typeof REDAM_BUILD === 'string' && REDAM_BUILD) ? REDAM_BUILD : 'dev'; }
+    function sp6HashKey(str) {
+        let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+        for (let i = 0; i < str.length; i++) {
+            const c = str.charCodeAt(i);
+            h1 = Math.imul(h1 ^ c, 0x01000193);
+            h2 = Math.imul(h2 ^ c, 0x85ebca6b);
+        }
+        return 'b' + sp6BuildTag() + '_' + (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+    }
+    function sp6L1Get(key) {
+        if (!SP6_STILL_CACHE.has(key)) return null;
+        const url = SP6_STILL_CACHE.get(key);
+        SP6_STILL_CACHE.delete(key);
+        SP6_STILL_CACHE.set(key, url);
+        return url;
+    }
+    function sp6L1Set(key, url) {
+        if (!url) return;
+        if (SP6_STILL_CACHE.has(key)) SP6_STILL_CACHE.delete(key);
+        SP6_STILL_CACHE.set(key, url);
+        while (SP6_STILL_CACHE.size > SP6_L1_MAX) SP6_STILL_CACHE.delete(SP6_STILL_CACHE.keys().next().value);
+    }
+    const SP6_STILL_DB = (() => {
+        const DB = 'redam_sp6_stills', STORE = 'stills';
+        let dbp = null;
+        function open() {
+            if (dbp) return dbp;
+            if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+            dbp = new Promise(res => {
+                try {
+                    const rq = indexedDB.open(DB, 1);
+                    rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains(STORE)) rq.result.createObjectStore(STORE, { keyPath: 'k' }); };
+                    rq.onsuccess = () => res(rq.result);
+                    rq.onerror = () => res(null);
+                } catch (e) { res(null); }
+            });
+            return dbp;
+        }
+        function get(key) {
+            return open().then(db => {
+                if (!db) return null;
+                return new Promise(res => {
+                    try {
+                        const tx = db.transaction(STORE, 'readonly');
+                        const rq = tx.objectStore(STORE).get(key);
+                        rq.onsuccess = () => {
+                            const rec = rq.result;
+                            res(rec && typeof rec.url === 'string' && rec.url.length > 2000 ? rec.url : null);
+                        };
+                        rq.onerror = () => res(null);
+                    } catch (e) { res(null); }
+                });
+            }).catch(() => null);
+        }
+        function put(key, url) {
+            if (!url || url.length <= 2000) return;
+            const curB = sp6BuildTag();
+            open().then(db => {
+                if (!db) return;
+                try {
+                    const tx = db.transaction(STORE, 'readwrite');
+                    const st = tx.objectStore(STORE);
+                    st.put({ k: key, url, ts: Date.now(), b: curB });
+                    const rqAll = st.getAll();
+                    rqAll.onsuccess = () => {
+                        const all = Array.isArray(rqAll.result) ? rqAll.result : [];
+                        const stale = all.filter(x => x && x.b !== curB);
+                        stale.forEach(x => { try { st.delete(x.k); } catch (e) {} });
+                        const fresh = all.filter(x => x && x.b === curB);
+                        if (fresh.length > SP6_L2_MAX) {
+                            fresh.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+                            for (let i = 0; i < fresh.length - SP6_L2_MAX; i++) {
+                                try { st.delete(fresh[i].k); } catch (e) {}
+                            }
+                        }
+                    };
+                } catch (e) {}
+            }).catch(() => {});
+        }
+        return { get, put };
+    })();
     function sp6StillKey(r) {
         const mc = r.measuredColor || {}, rm = r.roomModel || null, sz = (rm && rm.건축 && rm.건축.크기) || null;
+        const z0 = (rm && rm.설치 && rm.설치[0]) || null;
         const m = room3dMeasure(r);
         const ht = (typeof getHouseTaste === 'function' ? getHouseTaste() : null) || {};
-        return JSON.stringify([
-            r.id, r.width, r.height, r.spaceWidth || 0, r.spaceHeight || 0, r.windowDir || '',
+        const items = r.isConfigured ? (r.curtains || []) : [];
+        const raw = JSON.stringify([
+            r.name || '', r.roomType || '', r.isConfigured ? 1 : 0,
+            r.width || 0, r.height || 0, r.spaceWidth || 0, r.spaceHeight || 0, r.windowDir || '',
+            r.floorTone || '', r.wallTone || '',
             sz ? [sz.가로, sz.깊이, sz.천장고] : 0,
-            (r.curtains || []).map(c => [c.presetType, c.fabricId, c.colorName, c.width, c.height, c.openDir || '', c.leadBand ? 1 : 0, c.shapeFee ? 1 : 0, c.panes || 0]),
+            z0 ? [z0.구성 || '', z0.커튼범위 ? [z0.커튼범위.왼쪽비움 || 0, z0.커튼범위.오른쪽비움 || 0, z0.커튼범위.바닥띄움] : 0, z0.블라인드범위 ? z0.블라인드범위.다는방식 || '' : 0] : 0,
+            items.map(c => [c.presetType, c.fabricId, c.colorName, c.width, c.height, c.openDir || '', c.pleatType || '', c.leadBand ? 1 : 0, c.shapeFee ? 1 : 0, c.panes || 0, c.pok || 0, c.woodRibbon ? 1 : 0, c.wood35 ? 1 : 0, c.woodRound ? 1 : 0]),
             mc.wall && mc.wall.hex, mc.floor && mc.floor.hex, mc.sash && mc.sash.hex,
             r.room3d ? JSON.stringify(r.room3d) : 0,
             m ? JSON.stringify(m) : 0,
-            ht.view || '', ht.floor || '', ht.mainDir || ''
+            ht.view || '', ht.floor || '', ht.mainDir || '', ht.sash || '', ht.mold === false ? 0 : 1, ht.rail === false ? 0 : 1
         ]);
+        return sp6HashKey(raw);
+    }
+    function sp6CaptureRoom(r, isBg) {
+        const key = sp6StillKey(r);
+        const hit = sp6L1Get(key);
+        if (hit) return Promise.resolve(hit);
+        const exist = SP6_STILL_INFLIGHT.get(key);
+        if (exist) {
+            if (isBg || !exist.bg) return exist.p;
+            return exist.p.then(url => url || sp6CaptureRoom(r, false));
+        }
+        if (!window.RedamRoom3D || typeof window.RedamRoom3D.still !== 'function') return Promise.resolve(null);
+        const opts = {
+            room: r,
+            items: r.isConfigured ? (r.curtains || []) : [],
+            measure: room3dMeasure(r),
+            fabricOf: room3dFabricOf,
+            view: 'top',
+            open: 0.35,
+            bg: !!isBg
+        };
+        const p = window.RedamRoom3D.still(opts).then(url => {
+            if (!url) return null;
+            sp6L1Set(key, url);
+            SP6_STILL_DB.put(key, url);
+            return url;
+        }).catch(() => null);
+        const entry = { p, bg: !!isBg };
+        SP6_STILL_INFLIGHT.set(key, entry);
+        const clean = () => { if (SP6_STILL_INFLIGHT.get(key) === entry) SP6_STILL_INFLIGHT.delete(key); };
+        p.then(clean, clean);
+        return p;
+    }
+    function sp6PrefetchAllowed() {
+        if (typeof document !== 'undefined' && document.hidden) return false;
+        if (!window.RedamRoom3D || typeof window.RedamRoom3D.still !== 'function' || (window.RedamRoom3D.isOpen && window.RedamRoom3D.isOpen())) return false;
+        if (!Array.isArray(state.roomsCart) || !state.roomsCart.length) return false;
+        return state.step === '1-Space' || state.step === '0-Welcome' || state.step === '0-Start' || state.step === '1.9-Next-Room';
+    }
+    function sp6PrefetchOrder() {
+        const list = state.roomsCart || [];
+        if (!list.length) return [];
+        const ci0 = list.findIndex(x => x.id === state.activeSpaceId);
+        const ci = ci0 >= 0 ? ci0 : 0;
+        const out = [list[ci]];
+        for (let d = 1; d < list.length; d++) {
+            if (ci + d < list.length) out.push(list[ci + d]);
+            if (ci - d >= 0) out.push(list[ci - d]);
+        }
+        return out;
+    }
+    function sp6RunPrefetch() {
+        sp6PrefetchTimer = 0;
+        if (sp6PrefetchRunning || sp6FgBusy > 0 || !sp6PrefetchAllowed()) return;
+        sp6PrefetchRunning = true;
+        const order = sp6PrefetchOrder();
+        (async () => {
+            try {
+                for (let i = 0; i < order.length; i++) {
+                    if (sp6FgBusy > 0 || !sp6PrefetchAllowed()) return;
+                    const room = order[i];
+                    if (!room) continue;
+                    const key = sp6StillKey(room);
+                    if (sp6L1Get(key)) continue;
+                    const l2 = await SP6_STILL_DB.get(key);
+                    if (l2) { sp6L1Set(key, l2); continue; }
+                    if (sp6FgBusy > 0 || !sp6PrefetchAllowed()) return;
+                    const url = await sp6CaptureRoom(room, true);
+                    if (!url) return;
+                    // 현재 홈에서 우연히 같은 방을 보고 있다면 즉시 반영
+                    const curBox = document.getElementById('sp6StageBox');
+                    const curImg = document.getElementById('sp6StillImg');
+                    const curWait = document.getElementById('sp6StillWait');
+                    if (curBox && curImg && curBox.dataset.stillKey === key) {
+                        curImg.src = url;
+                        curImg.hidden = false;
+                        curImg.classList.remove('is-loading');
+                        if (curWait) curWait.hidden = true;
+                    }
+                    sp6PrefetchRunning = false;
+                    prefetchSpaceStills(220);
+                    return;
+                }
+            } finally {
+                sp6PrefetchRunning = false;
+            }
+        })();
+    }
+    function prefetchSpaceStills(delayMs) {
+        if (!sp6PrefetchAllowed()) return;
+        if (window.RedamRoom3D && typeof window.RedamRoom3D.warm === 'function') window.RedamRoom3D.warm();
+        if (sp6PrefetchTimer) clearTimeout(sp6PrefetchTimer);
+        sp6PrefetchTimer = setTimeout(sp6RunPrefetch, delayMs != null ? delayMs : 260);
+    }
+    function sp6ApplyStillDom(key, seq, url) {
+        const curBox = document.getElementById('sp6StageBox');
+        const curImg = document.getElementById('sp6StillImg');
+        const curWait = document.getElementById('sp6StillWait');
+        if (!curBox || !curImg || curBox.dataset.stillKey !== key || seq !== sp6StillSeq) return false;
+        curImg.src = url;
+        curImg.hidden = false;
+        curImg.classList.remove('is-loading');
+        if (curWait) curWait.hidden = true;
+        return true;
     }
     function sp6RenderStill(r) {
         const box = document.getElementById('sp6StageBox');
@@ -324,45 +518,46 @@
         box.dataset.roomId = String(r.id);
         const key = sp6StillKey(r);
         box.dataset.stillKey = key;
-        if (SP6_STILL_CACHE.has(key)) {
-            img.src = SP6_STILL_CACHE.get(key);
+        const hit = sp6L1Get(key);
+        if (hit) {
+            img.src = hit;
             img.hidden = false;
             img.classList.remove('is-loading');
             if (wait) wait.hidden = true;
+            prefetchSpaceStills(220);
             return;
         }
         if (!window.RedamRoom3D || typeof window.RedamRoom3D.still !== 'function') {
             if (wait) { wait.textContent = '누르면 입체 방이 열립니다'; wait.hidden = false; }
             return;
         }
-        if (!img.hidden && img.src) img.classList.add('is-loading');
-        else if (wait) { wait.textContent = '입체 방을 불러오고 있습니다…'; wait.hidden = false; }
         const seq = ++sp6StillSeq;
-        const opts = {
-            room: r,
-            items: r.isConfigured ? (r.curtains || []) : [],
-            measure: room3dMeasure(r),
-            fabricOf: room3dFabricOf,
-            view: 'top',
-            open: 0.35
-        };
-        window.RedamRoom3D.still(opts).then(url => {
-            if (!url) return;
-            SP6_STILL_CACHE.set(key, url);
-            if (SP6_STILL_CACHE.size > 10) SP6_STILL_CACHE.delete(SP6_STILL_CACHE.keys().next().value);
+        SP6_STILL_DB.get(key).then(cachedUrl => {
             const curBox = document.getElementById('sp6StageBox');
             const curImg = document.getElementById('sp6StillImg');
             const curWait = document.getElementById('sp6StillWait');
             if (!curBox || !curImg || curBox.dataset.stillKey !== key || seq !== sp6StillSeq) return;
-            curImg.src = url;
-            curImg.hidden = false;
-            curImg.classList.remove('is-loading');
-            if (curWait) curWait.hidden = true;
-        }).catch(() => {
-            const curImg = document.getElementById('sp6StillImg');
-            const curWait = document.getElementById('sp6StillWait');
-            if (curImg) curImg.classList.remove('is-loading');
-            if (curWait && (!curImg || curImg.hidden)) { curWait.textContent = '누르면 입체 방이 열립니다'; curWait.hidden = false; }
+            if (cachedUrl) {
+                sp6L1Set(key, cachedUrl);
+                sp6ApplyStillDom(key, seq, cachedUrl);
+                prefetchSpaceStills(220);
+                return;
+            }
+            if (!curImg.hidden && curImg.src) curImg.classList.add('is-loading');
+            else if (curWait) { curWait.textContent = '입체 방을 불러오고 있습니다…'; curWait.hidden = false; }
+            sp6FgBusy++;
+            sp6CaptureRoom(r, false).then(url => {
+                sp6FgBusy = Math.max(0, sp6FgBusy - 1);
+                if (url) {
+                    sp6ApplyStillDom(key, seq, url);
+                } else {
+                    const cImg = document.getElementById('sp6StillImg');
+                    const cWait = document.getElementById('sp6StillWait');
+                    if (cImg) cImg.classList.remove('is-loading');
+                    if (cWait && (!cImg || cImg.hidden)) { cWait.textContent = '누르면 입체 방이 열립니다'; cWait.hidden = false; }
+                }
+                prefetchSpaceStills(280);
+            });
         });
     }
 
@@ -785,7 +980,7 @@
     window.concierge.openZoneSheet = openZoneSheet;      // 492번: 방 모형 현장 예외 조절 서랍
     window.concierge.closeZoneSheet = closeZoneSheet;
     window.concierge.applyZoneSheet = applyZoneSheet;
-    Object.assign(cz, { shortFabName, swapCurtain, spaceToast, spaceHtml, updateSpaceFocus, afterSpaceRender, syncRoomModelAndSave, restoreCurtains, room3dFabricOf, room3dMeasure });      // 260·491·492·494번: 6판 공간 화면 · 방 모형 저장
+    Object.assign(cz, { shortFabName, swapCurtain, spaceToast, spaceHtml, updateSpaceFocus, afterSpaceRender, prefetchSpaceStills, syncRoomModelAndSave, restoreCurtains, room3dFabricOf, room3dMeasure });      // 260·491·492·494·498번: 6판 공간 화면 · 대각 촬영 미리 찍기 · 방 모형 저장
     Object.assign(window.concierge, {
         swapCurtain: function(roomId, idx, fabricId, color, why) { swapCurtain(roomId, idx, fabricId, color, false, why); },
         dropCurtain: function(roomId, idx) { dropCurtain(roomId, idx); },      // 165번

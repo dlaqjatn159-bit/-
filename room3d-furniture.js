@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-furniture.js']='20261526';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-furniture.js']='20261527';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-furniture.js — 입체 방 가구 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 가구 함수 80개(소파 · 침대 · 식탁 · 의자 · 책상 · 수납장 · 에어컨 · TV · 냉장고 · 스탠드 모양 만들기 · 놓기 · 돌리기 · 부딪힘)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -356,23 +356,23 @@
     for (i = 1; i < cols; i++) A.box(t, h - 2 * o, d - 0.004, -w / 2 + o + (w - 2 * o) * i / cols, h / 2, 0);
     for (i = 1; i < rows; i++) A.box(w - 2 * o, t, d - 0.004, 0, o + (h - 2 * o) * i / rows, 0);
   }
-  // 393번: 에어컨 3종 — ① 타워형(LG 오브제 타워: 둥근 모서리 슬림 바디 + 상부 양쪽 세로 토출구 슬릿 + LED 표시부 + 상하 분할) ② 벽걸이형(84×20×31 cm, 벽 상단 장착) ③ 천장형(LG 1-Way 148×50 / 120×50 cm)
+  // 393·498번: 에어컨 3종 — ① 슬림 타워형(34×24×184 cm · 리세스 받침 + 슬림 바디 + 얇은 전면 패널 + 가는 세로 슬릿 + 미니멀 LED) ② 벽걸이형(84×20×31 cm) ③ 초슬림 천장형 1-Way(130×36 / 100×34 × 1.6 cm)
   function acTower(A, it) {
-    var w = it.w, d = it.d, h = Math.max(0.25, it.h), baseH = Math.min(0.022, h * 0.12), bodyH = Math.max(0.12, h - baseH - 0.008), r = Math.min(w, d) * 0.15, z = d / 2 + 0.002;
-    A.box(w - 0.024, baseH, d - 0.024, 0, baseH / 2, 0, { c: 'leg' });
-    A.add(new R3E.THREE.ExtrudeGeometry(acRR(Math.max(0.06, w - 0.006), Math.max(0.06, d - 0.006), r), { depth: bodyH, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 1, curveSegments: 8 }), 0, h - 0.004, 0, { rx: Math.PI / 2 });
-    var yDiv = Math.max(baseH + 0.06, h * 0.36);
-    var slitH = Math.max(0.10, h * 0.52), slitW = clamp(w * 0.072, 0.020, 0.036), slitX = w / 2 - Math.max(0.038, w * 0.125), slitY = yDiv + (h - yDiv) * 0.50;
+    var w = it.w, d = it.d, h = Math.max(0.25, it.h), baseH = Math.min(0.020, h * 0.10), bodyH = Math.max(0.12, h - baseH - 0.006);
+    var dBack = d * 0.78, wBack = w * 0.92, zBack = -d / 2 + dBack / 2, r = Math.min(wBack, dBack) * 0.22;
+    var dFront = Math.max(0.028, d * 0.24), zFront = d / 2 - dFront / 2, z = d / 2 + 0.001;
+    A.box(w * 0.78, baseH, d * 0.74, 0, baseH / 2, -d * 0.04, { c: 'leg' });
+    A.add(new R3E.THREE.ExtrudeGeometry(acRR(Math.max(0.06, wBack), Math.max(0.06, dBack), r), { depth: bodyH, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 1, curveSegments: 8 }), 0, h - 0.003, zBack, { rx: Math.PI / 2, c: 'soft' });
+    A.box(w, bodyH, dFront, 0, baseH + bodyH / 2, zFront);
+    var yDiv = Math.max(baseH + 0.06, h * 0.34);
+    var slitH = Math.max(0.10, (h - yDiv) * 0.74), slitW = clamp(w * 0.044, 0.011, 0.018), slitX = w / 2 - Math.max(0.028, w * 0.11), slitY = yDiv + (h - yDiv) * 0.50;
     [-1, 1].forEach(function (s) {
-      A.box(slitW, slitH, 0.008, s * slitX, slitY, d / 2 + 0.001, { c: 'vent' });
-      A.seam(s * slitX, slitY - slitH * 0.45, d / 2 + 0.006, s * slitX, slitY + slitH * 0.45, d / 2 + 0.006);
+      A.box(slitW, slitH, 0.006, s * slitX, slitY, d / 2 - 0.001, { c: 'vent' });
     });
-    // 상단 중앙 디지털 온도 표시부
-    A.box(Math.min(0.052, w * 0.15), 0.020, 0.003, 0, yDiv + (h - yDiv) * 0.72, z + 0.001, { c: 'led' });
-    // 상·하단 패널 분할선(앞면 + 양쪽 측면 · 베벨 포함 외면 바깥 2mm)
-    A.seam(-w / 2 + r * 0.5, yDiv, z, w / 2 - r * 0.5, yDiv, z);
-    A.seam(-w / 2 - 0.002, yDiv, -d / 2 + r, -w / 2 - 0.002, yDiv, d / 2 - r);
-    A.seam(w / 2 + 0.002, yDiv, -d / 2 + r, w / 2 + 0.002, yDiv, d / 2 - r);
+    // 상단 중앙 미니멀 디지털 온도 표시부
+    A.box(Math.min(0.036, w * 0.10), 0.014, 0.003, 0, yDiv + (h - yDiv) * 0.74, z + 0.001, { c: 'led' });
+    // 상·하단 전면 패널 분할선
+    A.seam(-w / 2 + 0.012, yDiv, z, w / 2 - 0.012, yDiv, z);
   }
   function acWall(A, it) {
     var w = it.w, d = it.d, h = Math.min(Math.max(0.18, it.h), Math.min(0.45, Math.max(0.20, R3E.R.H - 0.50)));      // 393번: 스탠드 실측 치수(1.9m)에서 전환해도 천장 관통 방지
@@ -390,22 +390,21 @@
     A.nosh = true;
   }
   function acCeil(A, it) {
-    var w = it.w, d = it.d, t = Math.max(0.024, Math.min(0.045, it.h || 0.032)), yb = R3E.R.H - t, r = Math.min(w, d) * 0.11;
-    // 천장 밀착 둥근 모서리 1-Way 판넬(LG 휘센 스타일)
+    var w = it.w, d = it.d, t = Math.max(0.012, Math.min(0.020, it.h || 0.016)), yb = R3E.R.H - t, r = Math.min(w, d) * 0.08;
+    // 498번: 천장 밀착 초슬림 1-Way 매립 판넬
     A.add(new R3E.THREE.ExtrudeGeometry(acRR(w, d, r), { depth: t, bevelEnabled: false, curveSegments: 8 }), 0, R3E.R.H, 0, { rx: Math.PI / 2 });
-    // 앞쪽 긴 1-Way 어두운 토출구 홈 + 중앙 흰색 풍향 날개(베인)
-    var vz = d * 0.25;
-    A.box(w * 0.84, 0.005, d * 0.20, 0, yb - 0.0015, vz, { c: 'vent' });
-    A.box(w * 0.80, 0.007, d * 0.11, 0, yb - 0.0055, vz, { rx: 0.20, c: 'soft' });
-    // 뒤쪽 가로 흡입 그릴 + 촘촘한 그릴 줄 + 중앙 분할선 + 우측 상태 표시등
-    var gz = -d * 0.21, gw = w * 0.82, gd = d * 0.28;
-    A.box(gw, 0.004, gd, 0, yb - 0.001, gz, { c: 'grill' });
-    for (var gi = -2; gi <= 2; gi++) {
-      var lz = gz + gi * (gd * 0.18);
-      A.seam(-gw * 0.48, yb - 0.004, lz, gw * 0.48, yb - 0.004, lz);
+    // 앞쪽 좁고 긴 1-Way 토출구 홈 + 슬림 풍향 날개(베인)
+    var vz = d * 0.27;
+    A.box(w * 0.88, 0.004, d * 0.13, 0, yb - 0.0015, vz, { c: 'vent' });
+    A.box(w * 0.86, 0.004, d * 0.09, 0, yb - 0.0035, vz, { rx: 0.14, c: 'soft' });
+    // 뒤쪽 정갈한 가로 흡입 그릴 + 얇은 그릴 줄 + 우측 상태 표시등
+    var gz = -d * 0.20, gw = w * 0.86, gd = d * 0.18;
+    A.box(gw, 0.003, gd, 0, yb - 0.0015, gz, { c: 'grill' });
+    for (var gi = -1; gi <= 1; gi++) {
+      var lz = gz + gi * (gd * 0.24);
+      A.seam(-gw * 0.48, yb - 0.0035, lz, gw * 0.48, yb - 0.0035, lz);
     }
-    A.seam(-w * 0.44, yb - 0.002, 0.01, w * 0.44, yb - 0.002, 0.01);
-    A.box(0.020, 0.004, 0.012, w * 0.41, yb - 0.002, d * 0.12, { c: 'vent' });
+    A.box(0.016, 0.003, 0.009, w * 0.41, yb - 0.0015, d * 0.11, { c: 'vent' });
     A.nosh = true;
   }
   // TV · 벽걸이(두께 2.8, 바닥에서 62 — 밑에 수납장이 있으면 그 위 12 cm) · 받침 스탠드(거실장 위 · 가운데 받침) · 이동식(둥근 받침 27인치 · 네 발 이젤 55인치). 화면은 늘 짙은 회색

@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['furn3d.js']='20261526';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['furn3d.js']='20261527';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // furn3d.js — 입체 방 고도화 2·4단계(409번 · 411번 · 결정 #670): 전체 15종(41개 모양) 3D 가구·가전 정밀 조형 + 실시간 3D 구석 그림자(AO) + 5종 공용 PBR 재질
 //  좌표계(room3d.js와 동일): X = 폭(-w/2..+w/2), Y = 높이(바닥 0..+h), Z = 앞뒤(등/벽쪽 -d/2, 앞/사람쪽 +d/2), 단위 m
 (function (global) {
@@ -733,15 +733,19 @@
         }
       }
     } else if (it.type === 'aircon') {
-      // 411번: 에어컨 3종 (오브제 타워형 · 벽걸이형 · 천장형 1-Way)
+      // 411·498번: 에어컨 3종 (슬림 오브제 타워형 · 벽걸이형 · 초슬림 천장형 1-Way)
       if (shIdx === 0) {
-        var hA = Math.max(0.25, h), baseH = Math.min(0.026, hA * 0.12), yDiv = Math.max(baseH + 0.06, hA * 0.36), rA = Math.min(w, d) * 0.18;
-        add(mkRoundCol(THREE, w - 0.026, baseH, d - 0.026, rA * 0.8, 0.003), 'leg', 0, baseH * 0.5, 0);
-        add(mkRoundCol(THREE, w, yDiv - baseH - 0.003, d, rA, 0.004), 'main', 0, baseH + (yDiv - baseH) * 0.5, 0);
-        add(mkRoundCol(THREE, w, hA - yDiv - 0.003, d, rA, 0.005), 'main', 0, yDiv + (hA - yDiv) * 0.5, 0);
-        var slH = Math.max(0.10, hA * 0.52), slW = clamp(w * 0.072, 0.020, 0.036), slX = w * 0.5 - Math.max(0.042, w * 0.13), slY = yDiv + (hA - yDiv) * 0.50;
-        [-1, 1].forEach(function (sd0) { add(mkBevelBox(THREE, slW, slH, 0.012, 0.003, 1), 'vent', sd0 * slX, slY, d * 0.5 - 0.001); });
-        add(mkBevelBox(THREE, Math.min(0.054, w * 0.15), 0.022, 0.005, 0.002, 1), 'led', 0, yDiv + (hA - yDiv) * 0.72, d * 0.5 + 0.001);
+        var hA = Math.max(0.25, h), baseH = Math.min(0.020, hA * 0.10), yDiv = Math.max(baseH + 0.06, hA * 0.34);
+        var dBack = d * 0.78, wBack = w * 0.92, zBack = -d * 0.5 + dBack * 0.5, rB = Math.min(wBack, dBack) * 0.22;
+        var dFront = Math.max(0.028, d * 0.24), zFront = d * 0.5 - dFront * 0.5, rF = Math.min(w, dFront) * 0.34;
+        add(mkRoundCol(THREE, w * 0.78, baseH, d * 0.74, rB * 0.7, 0.002), 'leg', 0, baseH * 0.5, -d * 0.04);
+        add(mkRoundCol(THREE, wBack, Math.max(0.10, hA - baseH - 0.004), dBack, rB, 0.004), 'soft', 0, baseH + (hA - baseH) * 0.5, zBack);
+        add(mkRoundCol(THREE, w, Math.max(0.04, yDiv - baseH - 0.005), dFront, rF, 0.003), 'main', 0, baseH + (yDiv - baseH) * 0.5, zFront);
+        add(mkRoundCol(THREE, w, Math.max(0.06, hA - yDiv - 0.005), dFront, rF, 0.003), 'main', 0, yDiv + (hA - yDiv) * 0.5, zFront);
+        add(mkBevelBox(THREE, w * 0.94, 0.004, 0.006, 0.001, 1), 'vent', 0, yDiv, d * 0.5 - 0.003);
+        var slH = Math.max(0.10, (hA - yDiv) * 0.74), slW = clamp(w * 0.044, 0.011, 0.018), slX = w * 0.5 - Math.max(0.028, w * 0.11), slY = yDiv + (hA - yDiv) * 0.50;
+        [-1, 1].forEach(function (sd0) { add(mkBevelBox(THREE, slW, slH, 0.006, 0.002, 1), 'vent', sd0 * slX, slY, d * 0.5 - 0.002); });
+        add(mkBevelBox(THREE, Math.min(0.036, w * 0.10), 0.014, 0.004, 0.0015, 1), 'led', 0, yDiv + (hA - yDiv) * 0.74, d * 0.5 + 0.0005);
       } else if (shIdx === 1) {
         nosh = true;
         var hW = Math.min(Math.max(0.18, h), Math.min(0.45, Math.max(0.20, RH - 0.50))), yTopW = Math.min(RH - 0.16, 2.26), y0W = Math.max(0.45, yTopW - hW), uhW = hW * 0.75, lhW = hW - uhW;
@@ -754,12 +758,13 @@
         add(mkBevelBox(THREE, 0.056, 0.022, 0.005, 0.002, 1), 'vent', w * 0.32, y0W + hW * 0.50, d * 0.5 + 0.001);
       } else {
         nosh = true;
-        var tC = Math.max(0.024, Math.min(0.045, h || 0.032)), ybC = RH - tC;
-        add(mkRoundCol(THREE, w, tC, d, Math.min(w, d) * 0.12, 0.004), 'main', 0, RH - tC * 0.5, 0);
-        add(mkBevelBox(THREE, w * 0.84, 0.006, d * 0.20, 0.002, 1), 'vent', 0, ybC - 0.002, d * 0.25);
-        var vnC = mkBevelBox(THREE, w * 0.80, 0.007, d * 0.11, 0.002, 1); vnC.rotateX(0.20);
-        add(vnC, 'soft', 0, ybC - 0.006, d * 0.25);
-        add(mkBevelBox(THREE, w * 0.82, 0.005, d * 0.28, 0.002, 1), 'grill', 0, ybC - 0.002, -d * 0.21);
+        var tC = Math.max(0.012, Math.min(0.020, h || 0.016)), ybC = RH - tC;      // 498번: 천장 밀착 초슬림 1-Way 매립 패널
+        add(mkRoundCol(THREE, w, tC, d, Math.min(w, d) * 0.08, 0.002), 'main', 0, RH - tC * 0.5, 0);
+        add(mkBevelBox(THREE, w * 0.94, 0.003, d * 0.86, 0.001, 1), 'soft', 0, ybC - 0.0005, 0);
+        add(mkBevelBox(THREE, w * 0.88, 0.004, d * 0.13, 0.001, 1), 'vent', 0, ybC - 0.0015, d * 0.27);
+        var vnC = mkBevelBox(THREE, w * 0.86, 0.004, d * 0.09, 0.001, 1); vnC.rotateX(0.14);
+        add(vnC, 'soft', 0, ybC - 0.0035, d * 0.27);
+        add(mkBevelBox(THREE, w * 0.86, 0.003, d * 0.18, 0.001, 1), 'grill', 0, ybC - 0.0015, -d * 0.20);
       }
     } else if (it.type === 'tv') {
       // 411번: TV 3종 (벽걸이 · 받침 스탠드 · 이동식 스탠바이미/이젤)
@@ -901,7 +906,7 @@
     });
     // 터치·드래그·넓이 측정용 경량 히트박스 1개 (layers 1 — 411번: 벽걸이·천장형 높이 일치)
     var lift = ctx.lift || 0, hy = lift + it.h * 0.5;
-    if (it.type === 'aircon' && ctx.shIdx === 2) hy = (ctx.roomH || 2.35) - Math.max(0.03, it.h) * 0.5;
+    if (it.type === 'aircon' && ctx.shIdx === 2) hy = (ctx.roomH || 2.35) - Math.max(0.016, it.h) * 0.5;      // 498번: 초슬림 천장형 높이 일치
     else if (it.type === 'aircon' && ctx.shIdx === 1) hy = Math.min((ctx.roomH || 2.35) - 0.16, 2.26) - Math.min(0.45, Math.max(0.18, it.h)) * 0.5;
     else if (it.type === 'tv' && ctx.shIdx === 0) hy = Math.min(Math.max(0.62, (it.sup || 0) + 0.12), (ctx.roomH || 2.35) - it.h - 0.05) + it.h * 0.5;
     else if (it.type === 'tv' && ctx.shIdx === 1) hy = (it.sup || 0) + 0.06 + it.h * 0.5;

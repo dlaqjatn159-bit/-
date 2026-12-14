@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['store.js']='20261526';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['store.js']='20261527';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // store.js — 저장 핵심(코드 정리 2단계 · 문서 #1021 · AI 할 일 #274)
 //  앱이 이 기기(브라우저 저장소)에 남기는 것은 모두 여기 한 곳을 지나갑니다. 다른 파일은 localStorage를 직접 부르지 않고 RedamStore만 부릅니다.
 //  get · set · remove는 브라우저 저장소를 그대로 부릅니다(실패하면 예전처럼 오류가 그대로 나감 — 부르는 쪽의 try가 받음). 동작은 정리 전과 같습니다.
@@ -57,7 +57,7 @@
     redam_fake_guest_colors_v1: { 뜻: '시험 손님: 고친 벽 · 바닥 색', 팩: '안 담음', 서버: false },
     redam_fake_guest_field_v1: { 뜻: '시험 손님: 현장 비교 무리', 팩: '안 담음', 서버: false },
     redam_fake_guest_expect_v1: { 뜻: '시험 손님: 원단별 예상', 팩: '안 담음', 서버: false }
-    // 참고: 원단 사진 = IndexedDB 'redam_photos'(fabric-photos.js) · 앱 파일 = 서비스 워커 저장소(sw.js) · 껍데기 앱 저장소는 앱 쪽(redamAppStore)
+    // 참고: 원단 사진 = IndexedDB 'redam_photos'(fabric-photos.js) · 입체 방 대각 미리보기 캐시 = IndexedDB 'redam_sp6_stills'(space.js, 498번) · 앱 파일 = 서비스 워커 저장소(sw.js) · 껍데기 앱 저장소는 앱 쪽(redamAppStore)
   };
   var unknown = {};
   function note(k) { if (!KEYS[k]) unknown[k] = (unknown[k] || 0) + 1; }
