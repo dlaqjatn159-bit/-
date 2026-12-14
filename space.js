@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261520';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261521';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // space.js — 고객 화면 중심 화면(1-Space): 왼쪽 기둥·공간 칸 그리기·한 톤 밝게/진하게·원단 바꾸기·알림·수정하기 화면 (130-4④에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -689,7 +689,7 @@
             + sideSlot('sp6SlotPrev', prev)
             + `<div class="sp6-slot-focus">`
             + `<div class="sp6-focus-row"><span class="sp6-focus-dot" aria-hidden="true"></span><h1 class="sp6-focus-name font-serif-kr" id="sp6FocusName">${esc(cur.name)}</h1></div>`
-            + `<div class="sp6-focus-meta num" id="sp6FocusMeta">${esc(sp6RoomMeta(cur))}</div>`
+            + `<button type="button" class="sp6-focus-meta sp6-meta-btn num" id="sp6FocusMeta" onclick="window.concierge.openZoneSheet()">${esc(sp6RoomMeta(cur))}</button>`
             + `</div>`
             + sideSlot('sp6SlotNext1', next1)
             + sideSlot('sp6SlotNext2', next2)
@@ -876,6 +876,7 @@
             }
             if (r.room3d && window.RedamRoom3D.resign) window.RedamRoom3D.resign(r.room3d, r, r.isConfigured ? r.curtains : []);      // 바뀐 크기를 '그대로'로 — 다음에 열면 이어서
         }
+        syncRoomModelAndSave(r);      // 492번: 방 모형 갱신 · 서버 자동 저장
         syncToV1MasterRooms();
         if (typeof saveDraftTick === 'function') saveDraftTick();      // 입체 방에서 한 일은 길어서 — 3초 저장을 기다리지 않고 바로 남김
         const go = res.goFabric, idx = (go && go !== 'blind') ? r.curtains.findIndex(x => x.presetType === go) : -1;
@@ -883,8 +884,138 @@
         if (touched) spaceToast(`${r.name}: 입체 방에서 바꾼 것을 넣었습니다`);
         if (idx >= 0 && typeof openSpaceMore === 'function') openSpaceMore(r.id, idx);      // 원단 바꾸기 — 겉지 · 속지는 더 보기(원단 고르기), 블라인드는 공간 화면에 머문다
     }
+    // 492번(결정 #782 A3 · #785): 방 모형 갱신 + 서버 자동 저장(일시 끊김 보호 포함)
+    function syncRoomModelAndSave(r) {
+        if (!r || !window.RedamRoomModel) return;
+        const RM = window.RedamRoomModel;
+        const fresh = RM.fromLegacyRoom(r, { id: r.serverId || null, 고친때: r.serverUpdatedAt || null });
+        if (r.roomModel && r.roomModel.설치 && r.roomModel.설치[0]) {
+            const oldZ = r.roomModel.설치[0];
+            if (oldZ.커튼범위) {
+                fresh.설치[0].커튼범위.왼쪽비움 = oldZ.커튼범위.왼쪽비움 || 0;
+                fresh.설치[0].커튼범위.오른쪽비움 = oldZ.커튼범위.오른쪽비움 || 0;
+                fresh.설치[0].커튼범위.바닥띄움 = oldZ.커튼범위.바닥띄움 != null ? oldZ.커튼범위.바닥띄움 : 1;
+            }
+            if (oldZ.블라인드범위) {
+                fresh.설치[0].블라인드범위.다는방식 = oldZ.블라인드범위.다는방식 || '창밖덮기';
+            }
+        }
+        r.roomModel = fresh;
+        if (window.redamRoomSync && window.redamRoomSync.saveRooms) {
+            window.redamRoomSync.saveRooms({ rooms: [r.roomModel], partial: true }).then(res => {
+                if (res && res.ok && res.data && Array.isArray(res.data.공간)) {
+                    const hit = res.data.공간.find(x => x.id === r.serverId || x.이름 === r.name);
+                    if (hit) {
+                        r.serverId = hit.id;
+                        r.serverUpdatedAt = hit.고친때 || null;
+                        if (r.roomModel && r.roomModel.meta) {
+                            r.roomModel.meta.id = hit.id;
+                            r.roomModel.meta.고친때 = hit.고친때 || null;
+                        }
+                    }
+                }
+            }).catch(() => {});
+        }
+    }
+
+    // 492번: 방 모형 현장 예외 조절 서랍(이름 · 에어컨 비움 · 책상 위 바닥 띄움 · 블라인드 매립/덮기 → toQuoteItems 단일 경로 반영)
+    function closeZoneSheet() {
+        const bg = document.getElementById('sp6ZoneSheetBg');
+        if (bg) bg.remove();
+    }
+    function openZoneSheet(roomId) {
+        const rid = roomId != null ? roomId : state.activeSpaceId;
+        const r = state.roomsCart.find(x => x.id === rid);
+        if (!r || !window.RedamRoomModel) return;
+        closeZoneSheet();
+        const RM = window.RedamRoomModel;
+        if (!r.roomModel) r.roomModel = RM.fromLegacyRoom(r, { id: r.serverId || null, 고친때: r.serverUpdatedAt || null });
+        const m = RM.normalizeRoomModel(r.roomModel);
+        const z = m.설치[0];
+        const isBlind = z.구성 === '블라인드';
+        const esc = sp6Esc;
+        const bg = document.createElement('div');
+        bg.id = 'sp6ZoneSheetBg';
+        bg.className = 'sp6-sheet-bg';
+        bg.onclick = e => { if (e.target === bg) closeZoneSheet(); };
+        bg.innerHTML = `<div class="sp6-sheet" role="dialog" aria-modal="true" aria-label="방 모형 조절">`
+            + `<div class="sp6-sheet-h"><h2 class="font-serif-kr">${esc(r.name)} · 방 모형</h2><button type="button" class="sp6-act sp6-act-soft" onclick="window.concierge.closeZoneSheet()">닫기</button></div>`
+            + `<div class="sp6-sheet-body">`
+            + `<label class="sp6-field"><span>공간 이름</span><input type="text" id="sp6EdName" value="${esc(r.name)}" maxlength="30"></label>`
+            + `<div class="sp6-field-row">`
+            + `<label class="sp6-field"><span>벽 가로 (cm)</span><input type="number" id="sp6EdW" value="${m.건축.크기.가로}" min="50" max="800"></label>`
+            + `<label class="sp6-field"><span>천장·박스 높이 (cm)</span><input type="number" id="sp6EdH" value="${m.건축.크기.천장고}" min="100" max="600"></label>`
+            + `</div>`
+            + (isBlind
+                ? `<label class="sp6-field"><span>블라인드 다는 방식</span><select id="sp6EdMount"><option value="창밖덮기"${z.블라인드범위.다는방식 !== '창틀안매립' ? ' selected' : ''}>창 밖 덮기(기본)</option><option value="창틀안매립"${z.블라인드범위.다는방식 === '창틀안매립' ? ' selected' : ''}>창틀 안 매립</option></select></label>`
+                : `<div class="sp6-field-row">`
+                  + `<label class="sp6-field"><span>왼쪽 비움 (에어컨 등, cm)</span><input type="number" id="sp6EdL" value="${z.커튼범위.왼쪽비움 || 0}" min="0" max="300"></label>`
+                  + `<label class="sp6-field"><span>오른쪽 비움 (cm)</span><input type="number" id="sp6EdR" value="${z.커튼범위.오른쪽비움 || 0}" min="0" max="300"></label>`
+                  + `</div>`
+                  + `<label class="sp6-field"><span>바닥 띄움 (책상·침대 위 끊김, 기본 1cm)</span><input type="number" id="sp6EdFloor" value="${z.커튼범위.바닥띄움 != null ? z.커튼범위.바닥띄움 : 1}" min="0" max="200"></label>`)
+            + `<div class="sp6-sheet-acts">`
+            + `<button type="button" class="sp6-act sp6-act-lg font-serif-kr" onclick="window.concierge.applyZoneSheet(${r.id})">방 모형에 적용</button>`
+            + `<button type="button" class="sp6-act sp6-act-soft" onclick="window.concierge.closeZoneSheet();window.concierge.openRoom3D(${r.id})">입체 방 열기</button>`
+            + `</div></div></div>`;
+        document.body.appendChild(bg);
+    }
+    function applyZoneSheet(roomId) {
+        const r = state.roomsCart.find(x => x.id === roomId);
+        if (!r || !window.RedamRoomModel) return;
+        const RM = window.RedamRoomModel;
+        const m = RM.normalizeRoomModel(r.roomModel || RM.fromLegacyRoom(r, { id: r.serverId || null }));
+        const z = m.설치[0];
+        const nm = String((document.getElementById('sp6EdName') || {}).value || '').trim();
+        const W = Math.max(50, Math.min(800, Math.round(Number((document.getElementById('sp6EdW') || {}).value) || m.건축.크기.가로)));
+        const H = Math.max(100, Math.min(600, Math.round(Number((document.getElementById('sp6EdH') || {}).value) || m.건축.크기.천장고)));
+        if (nm) { r.name = nm; m.meta.이름 = nm; }
+        m.건축.크기.가로 = W;
+        m.건축.크기.천장고 = H;
+        if (m.건축.벽 && m.건축.벽[0]) { m.건축.벽[0].길이 = W; m.건축.벽[0].높이 = H; }
+        if (z.구성 === '블라인드') {
+            const mt = (document.getElementById('sp6EdMount') || {}).value;
+            z.블라인드범위.다는방식 = mt === '창틀안매립' ? '창틀안매립' : '창밖덮기';
+        } else {
+            z.커튼범위.기준 = '벽전체';
+            z.커튼범위.위기준 = '박스최저';
+            z.커튼범위.왼쪽비움 = Math.max(0, Math.round(Number((document.getElementById('sp6EdL') || {}).value) || 0));
+            z.커튼범위.오른쪽비움 = Math.max(0, Math.round(Number((document.getElementById('sp6EdR') || {}).value) || 0));
+            z.커튼범위.바닥띄움 = Math.max(0, Math.round(Number((document.getElementById('sp6EdFloor') || {}).value) || 1));
+        }
+        const v = RM.validateRoomModel(m);
+        if (!v.ok) { spaceToast(v.errors[0]); return; }
+        r.roomModel = m;
+        // 방 모형 → 견적 품목 단일 변환기(toQuoteItems)로 크기 자동 갱신
+        const derived = RM.toQuoteItems(m, { roomId: r.id });
+        if (derived.length) {
+            r.width = derived[0].width;
+            r.height = derived[0].height;
+            r.spaceWidth = W;
+            r.spaceHeight = H;
+            if (Array.isArray(r.curtains) && r.curtains.length) {
+                r.curtains.forEach(c => {
+                    const match = derived.find(d => d.presetType === c.presetType) || derived[0];
+                    c.width = match.width;
+                    c.height = match.height;
+                    if (c.presetType === 'blind' && match.panes !== undefined) c.panes = match.panes;
+                    c.calc = calculateV1ItemPrice(c);
+                });
+                r.subtotal = r.curtains.reduce((s, c) => s + ((c.calc && c.calc.curtainSubtotal) || 0), 0);
+            }
+        }
+        closeZoneSheet();
+        syncRoomModelAndSave(r);
+        syncToV1MasterRooms();
+        if (typeof saveDraftTick === 'function') saveDraftTick();
+        if (state.step === '1-Space' && !updateSpaceFocus(r.id, 0)) render();
+        spaceToast(`${r.name}: 방 모형과 견적 크기를 함께 맞췄습니다`);
+    }
+
     window.concierge.openRoom3D = openRoom3D;      // 258번: 공간 머리의 '입체 방' 단추
-    Object.assign(cz, { shortFabName, swapCurtain, spaceToast, spaceHtml, spaceEditHtml, updateSpaceFocus, afterSpaceRender, restoreCurtains, room3dFabricOf, room3dMeasure });      // 260·491번: 6판 공간 화면 부분 갱신 · 후처리      // concierge.js가 부름 (165번: restoreCurtains)
+    window.concierge.openZoneSheet = openZoneSheet;      // 492번: 방 모형 현장 예외 조절 서랍
+    window.concierge.closeZoneSheet = closeZoneSheet;
+    window.concierge.applyZoneSheet = applyZoneSheet;
+    Object.assign(cz, { shortFabName, swapCurtain, spaceToast, spaceHtml, spaceEditHtml, updateSpaceFocus, afterSpaceRender, syncRoomModelAndSave, restoreCurtains, room3dFabricOf, room3dMeasure });      // 260·491·492번: 6판 공간 화면 · 방 모형 저장
     Object.assign(window.concierge, {
         swapCurtain: function(roomId, idx, fabricId, color, why) { swapCurtain(roomId, idx, fabricId, color, false, why); },
         dropCurtain: function(roomId, idx) { dropCurtain(roomId, idx); },      // 165번

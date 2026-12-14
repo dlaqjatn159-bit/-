@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261520';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261521';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -3090,6 +3090,7 @@
                 roomTarget.height = Number(state.editingRoom.height) || roomTarget.height;
                 state.justFilledRoomId = roomTarget.id;      // 중심 화면에서 이 공간의 색 칸이 차오름
 
+                if (cz.syncRoomModelAndSave) cz.syncRoomModelAndSave(roomTarget);      // 492번: 방 모형 갱신 · 서버 자동 저장
                 syncToV1MasterRooms();
             }
             if (roomTarget && state.buildFlowId === roomTarget.id) {      // 268번(결정 #419): 짓기로 만든 공간을 마치면 공간 목록 대신 '다음 공간'으로 — 뒤에는 방금 마친 방(마무리 화면의 그림)
