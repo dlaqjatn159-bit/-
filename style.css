@@ -4007,5 +4007,33 @@ button.dos-sw { display: block; padding: 0; border: 0; -webkit-appearance: none;
 .dp-foot-tx { font-size: 15px; color: #2a2723; min-width: 0; word-break: keep-all; }
 .dp-foot-tx .muted { color: #57524c; font-size: 14px; }
 .dp-main-foot .dp-primary { width: auto; min-width: 248px; padding: 0 22px; flex: none; }
+/* 501번(결정 #735): 사장님 전용 추천 진단 (직원 화면 상담란 · 견적란에만 표시 · 손님 화면 미노출) */
+.staff-diag-box, .staff-diag-item { margin-top: 8px; padding: 9px 11px; border-radius: 10px; border: 1px solid #e5dfd5; background: #faf8f4; font-size: 12px; color: #2a2723; }
+.staff-diag-box.is-warn, .staff-diag-item.is-warn { border-color: #e7b9a8; background: #fdf6f3; }
+.staff-diag-box.is-note, .staff-diag-item.is-note { border-color: #e6d5b2; background: #fdfaf2; }
+.staff-diag-box.is-ok, .staff-diag-item.is-ok { border-color: #cfe0d3; background: #f5faf6; }
+.staff-diag-hd { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.staff-diag-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.3; }
+.staff-diag-badge.is-ok { background: #dcfce7; color: #166534; }
+.staff-diag-badge.is-note { background: #fef3c7; color: #92400e; }
+.staff-diag-badge.is-warn { background: #fee2e2; color: #991b1b; }
+.staff-diag-ttl { font-weight: 700; color: #2a2723; font-size: 12px; }
+.staff-diag-priv { margin-left: auto; font-size: 10px; color: #78716c; }
+.staff-diag-sub { padding-top: 6px; margin-top: 6px; border-top: 1px dashed rgba(42, 39, 35, 0.12); }
+.staff-diag-sub:first-of-type { padding-top: 0; margin-top: 0; border-top: 0; }
+.staff-diag-sub-hd { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; font-size: 12px; }
+.staff-diag-sub-hd strong { font-weight: 700; color: #2a2723; }
+.staff-diag-sub-hd em { font-style: normal; color: #57534e; font-size: 11px; }
+.staff-diag-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.staff-diag-list li { display: flex; align-items: baseline; gap: 6px; line-height: 1.45; }
+.staff-diag-list li b { flex: none; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: rgba(42, 39, 35, 0.07); color: #44403c; }
+.staff-diag-list li.is-warn b { background: #fecaca; color: #991b1b; }
+.staff-diag-list li.is-note b { background: #fde68a; color: #92400e; }
+.staff-diag-list li.is-ok b { background: #bbf7d0; color: #166534; }
+.staff-diag-list li span { color: #2a2723; word-break: keep-all; }
+.staff-diag-alt { margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(42, 39, 35, 0.08); display: flex; align-items: center; gap: 6px; font-size: 11px; color: #57534e; }
+.staff-diag-alt i { width: 13px; height: 13px; border-radius: 3px; border: 0.5px solid rgba(42, 39, 35, 0.25); flex: none; display: inline-block; }
+.staff-diag-alt b { color: #2a2723; font-weight: 700; }
+.staff-diag-alt.is-same { color: #166534; }
 
 
