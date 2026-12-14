@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-input.js']='20261535';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d-input.js']='20261536';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d-input.js — 입체 방 손 조작 묶음(코드 정리 4단계 · 문서 #1021 · AI 할 일 #274)
 //  room3d.js 엔진에서 손 조작 함수 36개(누르기 · 끌기 · 손잡이 옮기기 · 1 cm 단추 · 두 손가락 · 글쇠 · 고르기 · 다음 차례 · 되돌리기)를 옮겨 왔습니다. 함수 글은 그대로입니다.
 //  상태 값은 엔진에 그대로 있고, 여기서는 R3E.이름으로 읽고 씁니다(R3E = 엔진이 넘겨주는 창구 — 다른 묶음의 함수도 R3E로 부릅니다).
@@ -301,6 +301,7 @@
   function pinchDist() { var it = R3E.PINCH.values(), a = it.next().value, b = it.next().value; return a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 0; }
   function endDrag() { try { endDrag0(); } finally { R3E.drag = null; } }      // 369번: 뒷정리가 어긋나도 붙잡은 손가락은 꼭 놓는다
   function endDrag0() {
+    var wasLook = !!(R3E.drag && R3E.drag.type === 'look');      // 507번(4층): 회전 종료 시 정밀 속지 배경 즉시 복원
     if (R3E.drag && (R3E.drag.type === 'fur' || R3E.drag.type === 'rot' || R3E.drag.type === 'grip')) R3E.PBR_OPT.markBounceDirty();
     if (R3E.drag && R3E.drag.type === 'grip') {
       R3E.hgAct(''); R3E.hgWake(1400); R3E.PBR_OPT.markShadowDirty();
@@ -312,6 +313,7 @@
     if (R3E.drag && R3E.drag.chip) R3E.drag.chip.classList.remove('lifted');
     R3E.canvas.style.cursor = '';
     R3E.drag = null;
+    if (wasLook) invalidate();
   }
   // 293번 · 390번: 빛 조절 — 막대는 손가락을 그대로 따라오고, 달·해 캡슐은 누르면 즉시 · 잡고 옆으로 밀면 스르르 흐름
   function dnTarget(dx, btnKey) {      // 미는 방향 우선(왼쪽=밤 · 오른쪽=낮), 이미 그 상태면 잡은 단추 쪽으로

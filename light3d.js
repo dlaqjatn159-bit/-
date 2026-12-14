@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261535';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['light3d.js']='20261536';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // light3d.js — 입체 방 실제 방 반사광(CubeCamera → PMREM) · 단일 노출/조명 제어 · 오프라인 자립형 경량 GTAO · 3000px 고화질 사진 촬영 (426·427·428번 · 문서 #1014 2~4단계)
 //  - 외부 CDN addons 없이 Three.js 내장 DepthTexture + Horizon GTAO + 깊이 인식 양방향 블러로 오프라인 100% 동작한다.
 //  - 화면 회전·드래그·애니메이션 중에는 구석 그늘 비용 0ms, 멈춘 뒤 200ms 후 1장 계산 → 260ms 스르르 페이드인 → 완전 정지(재렌더 0회).
@@ -67,6 +67,7 @@
     var BAKE_A = !/[?&]bakeA=0\b/.test((global.location && global.location.search) || '');      // 505번(4층): 즉석 2차 반사광 굽기(?bakeA=0이면 기존 6면 큐브맵)
     var DRAG_OPT = BAKE_A && !/[?&]dragOpt=0\b/.test((global.location && global.location.search) || '');
     var AREA_OPT = !/[?&]areaOpt=0\b/.test((global.location && global.location.search) || '');      // 506번(4층): 면광원 셰이더 동적 배열(q[5]) 제거 · 정면 빠른 길(?areaOpt=0이면 기존)
+    var SHEER_VTX = !/[?&]sheerVtx=0\b/.test((global.location && global.location.search) || '');      // 507번(4층): 광학 속지 면광원 계산을 꼭짓점 셰이더로 이동(?sheerVtx=0이면 기존 화소 계산)
     var radA = (BAKE_A && global.RedamRadiosityA) ? global.RedamRadiosityA.create(THREE) : null;
     var radState = { W: 4.2, D: 3.6, H: 2.4, wins: [], wallHex: '#EEEAE4', floorHex: '#C4A47C', ceilHex: '#EEEAE4', areaGeo: null, rm: 0.6, envInt: 1.0, furnGain: 1.0 };
     var staticCubeRT = null, staticEnvRT = null, staticEnvKey = '';
@@ -136,6 +137,7 @@
       if (!m || !m.isMeshStandardMaterial || m.userData.rAO === m.onBeforeCompile || m.depthWrite === false || m.colorWrite === false || (m.transparent && m.opacity < 0.85)) return;
       var f0 = m.onBeforeCompile, key0 = m.customProgramCacheKey(), win = m.userData.matKind !== 'fabric' && !m.userData.redamCloth;      // 빛 장부 D3: 천 · 블라인드 자신(mat3d.js 천 재질 · room3d-curtain.js redamCloth 표시)은 창 투과 지도를 안 곱함 — 지도는 천을 지나간 빛이 닿는 곳에, 천 자신의 밝기는 장부 천 밝기 숫자로 묶을 F 몫
       var isRadSurf = !!(radA && m.userData.redamRoomSurf);
+      var isSheerVtx = !!(SHEER_VTX && m.userData && m.userData.pbrU && m.userData.pbrU.uSheerOptMode && m.userData.pbrU.uSheerOptMode.value > 0.5);      // 507번(4층): 광학 속지는 면광원을 꼭짓점 셰이더에서 앞·뒤 법선 모두 계산해 화소 레지스터 스필 제거
       var radSurfK = m.envMapIntensity != null ? m.envMapIntensity : 0.48;
       m.onBeforeCompile = function (sh, r) {
         if (f0) f0.call(this, sh, r);
@@ -149,15 +151,19 @@
           sh.uniforms.uRadHalf = ru.uRadHalf; sh.uniforms.uRadGrid = ru.uRadGrid;
           sh.uniforms.uRadSurfK = { value: radSurfK };
         }
-        var fs = AR_GLSL + (win ? '' : 'varying vec3 vRedamWP;\n') + 'uniform sampler2D uRedamAO;\nuniform vec2 uRedamAOInv;\nuniform float uRedamAOK;\nuniform float uRedamAOS;\nuniform vec4 uRedamNite;\nuniform vec3 uRedamTint;\nuniform float uRedamEmK;\n#define REDAM_NITE\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', NITE_GLSL + '\n#include <tonemapping_fragment>\n' + NITE_GLSL2).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= 1.0 - uRedamEmK * step(abs(totalEmissiveRadiance.r - totalEmissiveRadiance.g) + abs(totalEmissiveRadiance.g - totalEmissiveRadiance.b), 1e-4);').replace('#include <aomap_fragment>', AR_MAIN + '#include <aomap_fragment>\n\tif (uRedamAOK > 0.002) reflectedLight.indirectDiffuse *= pow(mix(1.0, texture2D(uRedamAO, (gl_FragCoord.xy * uRedamAOInv - 0.5) * uRedamAOS + 0.5).r, uRedamAOK), 2.2);');
+        var arHeadF = isSheerVtx ? 'varying vec3 vRedamArF;\nvarying vec3 vRedamArB;\n' : AR_GLSL;
+        var arMainF = isSheerVtx ? 'reflectedLight.indirectDiffuse += (gl_FrontFacing ? vRedamArF : vRedamArB) * material.diffuseColor;\n' : AR_MAIN;
+        var fs = arHeadF + (win ? '' : 'varying vec3 vRedamWP;\n') + 'uniform sampler2D uRedamAO;\nuniform vec2 uRedamAOInv;\nuniform float uRedamAOK;\nuniform float uRedamAOS;\nuniform vec4 uRedamNite;\nuniform vec3 uRedamTint;\nuniform float uRedamEmK;\n#define REDAM_NITE\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', NITE_GLSL + '\n#include <tonemapping_fragment>\n' + NITE_GLSL2).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= 1.0 - uRedamEmK * step(abs(totalEmissiveRadiance.r - totalEmissiveRadiance.g) + abs(totalEmissiveRadiance.g - totalEmissiveRadiance.b), 1e-4);').replace('#include <aomap_fragment>', arMainF + '#include <aomap_fragment>\n\tif (uRedamAOK > 0.002) reflectedLight.indirectDiffuse *= pow(mix(1.0, texture2D(uRedamAO, (gl_FragCoord.xy * uRedamAOInv - 0.5) * uRedamAOS + 0.5).r, uRedamAOK), 2.2);');
         if (isRadSurf) {
           fs = RAD_GLSL + fs.replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', 'iblIrradiance += redamRadIrradiance() * uRadSurfK;'));
         }
         sh.fragmentShader = fs;
-        sh.vertexShader = 'varying vec3 vRedamWP;\n' + (isRadSurf ? 'varying vec3 vRedamWN;\n' : '') + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\n\tvRedamWP = worldPosition.xyz;\n#else\n\tvRedamWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif' + (isRadSurf ? '\n\tvRedamWN = normalize(mat3(modelMatrix) * objectNormal);' : ''));      // 빛 장부 D3: 방 자리(창 투과 지도용) + 505번 법선
+        var arHeadV = isSheerVtx ? (AR_GLSL + 'varying vec3 vRedamArF;\nvarying vec3 vRedamArB;\n') : '';
+        var arMainV = isSheerVtx ? '\n\tvec3 rArWN0 = mat3(modelMatrix) * objectNormal; vec3 rArWN = length(rArWN0) > 1e-6 ? normalize(rArWN0) : vec3(0.0, 0.0, 1.0);\n\tif (uRedamArN > 0.5) { vRedamArF = redamArea(vRedamWP, rArWN); vRedamArB = redamArea(vRedamWP, -rArWN); } else { vRedamArF = vec3(0.0); vRedamArB = vec3(0.0); }' : '';
+        sh.vertexShader = arHeadV + 'varying vec3 vRedamWP;\n' + (isRadSurf ? 'varying vec3 vRedamWN;\n' : '') + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\n\tvRedamWP = worldPosition.xyz;\n#else\n\tvRedamWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif' + (isRadSurf ? '\n\tvRedamWN = normalize(mat3(modelMatrix) * objectNormal);' : '') + arMainV);      // 빛 장부 D3: 방 자리(창 투과 지도용) + 505번 법선 + 507번 속지 꼭짓점 면광원
         if (win) sh.fragmentShader = WIN_GLSL + sh.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('directionalLightShadow = directionalLightShadows[ i ];', 'directionalLightShadow = directionalLightShadows[ i ];\n\t\t#if UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= redamWinT();\n\t\tdirectionalLightShadow.shadowRadius = redamSunR(directionalLightShadow.shadowRadius);\n\t\t#endif'));      // 빛 장부 D3: 그림자 드리우는 등은 햇빛 등 하나(0번) — 커튼 면을 곧게 지나는 몫만큼
       };
-      m.customProgramCacheKey = function () { return key0 + '|redamAO|A' + (win ? '|W' : '') + (isRadSurf ? '|RAD' : ''); };      // 빛 장부 9b-2: |A 면광원 · 505번 |RAD
+      m.customProgramCacheKey = function () { return key0 + '|redamAO|A' + (win ? '|W' : '') + (isRadSurf ? '|RAD' : '') + (isSheerVtx ? '|AV' : ''); };      // 빛 장부 9b-2: |A 면광원 · 505번 |RAD · 507번 |AV
       m.userData.rAO = m.onBeforeCompile; m.needsUpdate = true;
     }
     var sunTxU = { value: 0 };      // 빛 장부 9b-1: 해 그림자 지도 한 칸 크기(m) — 해 그림자 거리 흐림(redamSunR)
@@ -1360,6 +1366,7 @@
           bakeA: !!radA,
           dragOpt: DRAG_OPT,
           areaOpt: AREA_OPT,
+          sheerVtx: SHEER_VTX,
           radStats: radA ? radA.stats() : null,
           cubeRes: CUBE_RES,
           shadowRes: shadowRes,

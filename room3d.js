@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261535';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['room3d.js']='20261536';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // room3d.js — 입체 방(258번): 공간 하나를 선과 납작한 색의 모형으로 — 측정(폰에서 잰 값 확인) · 선택(고른 원단을 걸어 보고 크기 · 밑단 · 여닫기 · 블라인드 모양).
 //  시안 19판(Claude outputs/시안/입체방_1124/19판.html)을 앱 모듈로 옮김. 공간 화면의 '입체 방' 단추가 window.RedamRoom3D.open()으로 연다(space.js).
 //  금액: 이 파일은 금액을 셈하지 않는다. 완료 때 돌려주는 값 가운데 앱이 품목에 쓰는 것은 '손으로 바꾼 가로 · 세로(cm 차이)'와 '속지 리드밴드'뿐 — 나머지는 공간의 room3d 칸에만 남는다.
@@ -1095,13 +1095,15 @@
     function gtaoShadowSwap() { return LIGHT3D.gtaoShadowSwap(); }
     function captureHighResPhoto(ctx) { return LIGHT3D.captureHighResPhoto(ctx); }
 
-    // 418·503번: 속지 뒤 장면(3D 샷시·난간·창밖·벽) 오프스크린 캡처 + 5탭 선형 가우시안 분리 블러 + 정지/커튼끌기 캐시
-    var shOpt = { bgRT: null, tmpRT: null, medRT: null, wideRT: null, bScene: null, bCam: null, bMat: null, bGeo: null, bgW: 0, bgH: 0, blW: 0, blH: 0, active: false, maxLvl: 0, baseSig: '', fullSig: '', dbSize: new THREE.Vector2(), clr: new THREE.Color() };
-    function ensureSheerOpt(dbW, dbH, highRes, hf) {      // 밤 고침: hf — 방 불 끈 밤은 판을 반쪽 실수로(8비트면 어두운 값이 1/255 계단 — 노출 6이면 화면에서 한 계단이 약 40/255로 커져 속지가 얼룩 · 지글거림). 낮 · 방 불 켬은 전처럼 8비트
+    // 418·503·507번: 속지 뒤 장면(3D 샷시·난간·창밖·벽) 오프스크린 캡처 + 5탭 선형 가우시안 분리 블러 + 정지/커튼끌기 캐시 + 회전 중 경량 RT 재사용
+    var SHEER_BG_OPT = !/[?&]sheerBgOpt=0\b/.test((typeof location !== 'undefined' && location.search) || '');      // 507번(4층): 회전 중 속지 뒤 흐린 배경 경량화(?sheerBgOpt=0이면 기존)
+    var shOpt = { bgRT: null, tmpRT: null, medRT: null, wideRT: null, mBgRT: null, mTmpRT: null, mMedRT: null, mWideRT: null, bScene: null, bCam: null, bMat: null, bGeo: null, bgW: 0, bgH: 0, blW: 0, blH: 0, mBgW: 0, mBgH: 0, mBlW: 0, mBlH: 0, active: false, maxLvl: 0, baseSig: '', fullSig: '', dbSize: new THREE.Vector2(), clr: new THREE.Color() };
+    function ensureSheerOpt(dbW, dbH, highRes, hf, fast) {      // 밤 고침: hf — 방 불 끈 밤은 판을 반쪽 실수로(8비트면 어두운 값이 1/255 계단 — 노출 6이면 화면에서 한 계단이 약 40/255로 커져 속지가 얼룩 · 지글거림). 낮 · 방 불 켬은 전처럼 8비트
       var ty = hf ? THREE.HalfFloatType : THREE.UnsignedByteType;
-      var capW = highRes ? 1440 : 720, capH = highRes ? 960 : 480;
-      var bgW = Math.min(capW, Math.max(256, Math.round(dbW * 0.5))), bgH = Math.min(capH, Math.max(160, Math.round(dbH * 0.5)));
-      var blW = Math.max(128, Math.round(bgW * 0.5)), blH = Math.max(80, Math.round(bgH * 0.5));
+      var capW = highRes ? 1440 : (fast ? 360 : 720), capH = highRes ? 960 : (fast ? 240 : 480);
+      var scale = fast ? 0.25 : 0.5;
+      var bgW = Math.min(capW, Math.max(fast ? 192 : 256, Math.round(dbW * scale))), bgH = Math.min(capH, Math.max(fast ? 120 : 160, Math.round(dbH * scale)));
+      var blW = Math.max(fast ? 96 : 128, Math.round(bgW * 0.5)), blH = Math.max(fast ? 60 : 80, Math.round(bgH * 0.5));
       if (!shOpt.bMat) {
         shOpt.bCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
         shOpt.bScene = new THREE.Scene();
@@ -1122,6 +1124,21 @@
         });
         shOpt.bScene.add(new THREE.Mesh(shOpt.bGeo, shOpt.bMat));
       }
+      if (fast) {
+        if (!shOpt.mBgRT || shOpt.mBgW !== bgW || shOpt.mBgH !== bgH || shOpt.mBgRT.texture.type !== ty) {
+          if (shOpt.mBgRT) shOpt.mBgRT.dispose();
+          shOpt.mBgRT = new THREE.WebGLRenderTarget(bgW, bgH, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: ty, depthBuffer: true, stencilBuffer: true });
+          shOpt.mBgW = bgW; shOpt.mBgH = bgH; shOpt.baseSig = ''; shOpt.fullSig = '';
+        }
+        if (!shOpt.mMedRT || shOpt.mBlW !== blW || shOpt.mBlH !== blH || shOpt.mMedRT.texture.type !== ty) {
+          ['mTmpRT', 'mMedRT', 'mWideRT'].forEach(function (k) {
+            if (shOpt[k]) shOpt[k].dispose();
+            shOpt[k] = new THREE.WebGLRenderTarget(blW, blH, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: ty, depthBuffer: false, stencilBuffer: false });
+          });
+          shOpt.mBlW = blW; shOpt.mBlH = blH; shOpt.baseSig = ''; shOpt.fullSig = '';
+        }
+        return { bgRT: shOpt.mBgRT, tmpRT: shOpt.mTmpRT, medRT: shOpt.mMedRT, wideRT: shOpt.mWideRT, blW: shOpt.mBlW, blH: shOpt.mBlH };
+      }
       if (!shOpt.bgRT || shOpt.bgW !== bgW || shOpt.bgH !== bgH || shOpt.bgRT.texture.type !== ty) {
         if (shOpt.bgRT) shOpt.bgRT.dispose();
         shOpt.bgRT = new THREE.WebGLRenderTarget(bgW, bgH, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: ty, depthBuffer: true, stencilBuffer: true });
@@ -1134,10 +1151,11 @@
         });
         shOpt.blW = blW; shOpt.blH = blH; shOpt.baseSig = ''; shOpt.fullSig = '';
       }
+      return { bgRT: shOpt.bgRT, tmpRT: shOpt.tmpRT, medRT: shOpt.medRT, wideRT: shOpt.wideRT, blW: shOpt.blW, blH: shOpt.blH };
     }
-    function blurStep(srcTex, dstRT, dx, dy) {
+    function blurStep(srcTex, dstRT, dx, dy, bw, bh) {
       shOpt.bMat.uniforms.uTex.value = srcTex;
-      shOpt.bMat.uniforms.uDir.value.set(dx / shOpt.blW, dy / shOpt.blH);
+      shOpt.bMat.uniforms.uDir.value.set(dx / (bw || shOpt.blW), dy / (bh || shOpt.blH));
       renderer.setRenderTarget(dstRT);
       renderer.render(shOpt.bScene, shOpt.bCam);
     }
@@ -1155,19 +1173,20 @@
       var dbW = Math.max(1, ctx.width || shOpt.dbSize.x), dbH = Math.max(1, ctx.height || shOpt.dbSize.y);
       var exN = LIGHT3D.getExposure(), nW = exN.nightW || 0;      // 밤 고침: 방 불 끈 밤 어둠에 맞춘 정도(light3d.js — 낮 · 방 불 켬 0)
       var fK = (ctx.outside && ctx.hasGlass && nW > 0.001) ? Math.pow(cl(exN.outExp / Math.max(exN.roomExp, 1e-3), 0, 1), nW) : 1.0;
-      ensureSheerOpt(dbW, dbH, !!ctx.highRes, nW > 0.001);
+      var fast = !!(SHEER_BG_OPT && !ctx.highRes && ctx.orbiting);      // 507번(4층): 화면 회전 중에만 경량 RT·4패스 블러 사용, 멈추면 즉시 원본 복원
+      var rts = ensureSheerOpt(dbW, dbH, !!ctx.highRes, nW > 0.001, fast);
       var c0 = ctx.cam, bReb = LIGHT3D.stats().bounceRebuilds;
       var baseSig = [
-        dbW, dbH, nW > 0.001 ? 1 : 0, maxLvl >= 1.5 ? 2 : 1, ctx.hasGlass ? 1 : 0, ctx.outside ? 1 : 0,
+        dbW, dbH, nW > 0.001 ? 1 : 0, maxLvl >= 1.5 ? 2 : 1, ctx.hasGlass ? 1 : 0, ctx.outside ? 1 : 0, fast ? 1 : 0,
         c0.position.x.toFixed(4), c0.position.y.toFixed(4), c0.position.z.toFixed(4),
         c0.quaternion.x.toFixed(5), c0.quaternion.y.toFixed(5), c0.quaternion.z.toFixed(5), c0.quaternion.w.toFixed(5),
         (c0.fov || 28).toFixed(2), (c0.aspect || 1).toFixed(4), fK.toFixed(4), ctx.bgSig || ''
       ].join('|');
       var fullSig = baseSig + '|' + bReb;
-      if (!ctx.highRes && shOpt.bgRT && ((ctx.moving && shOpt.baseSig === baseSig) || (!ctx.moving && shOpt.fullSig === fullSig))) {      // 503번(4층): 카메라·창밖·노출 불변(정지·커튼끌기) 시 0ms 캐시 적중
-        sharedU.uBgSharp.value = shOpt.bgRT.texture;
-        sharedU.uBgMed.value = shOpt.medRT.texture;
-        sharedU.uBgWide.value = shOpt.wideRT.texture;
+      if (!ctx.highRes && rts.bgRT && ((ctx.moving && shOpt.baseSig === baseSig) || (!ctx.moving && shOpt.fullSig === fullSig))) {      // 503번(4층): 카메라·창밖·노출 불변(정지·커튼끌기) 시 0ms 캐시 적중
+        sharedU.uBgSharp.value = rts.bgRT.texture;
+        sharedU.uBgMed.value = rts.medRT.texture;
+        sharedU.uBgWide.value = rts.wideRT.texture;
         sharedU.uSheerInvRes.value.set(1 / dbW, 1 / dbH);
         sharedU.uSheerOptOn.value = 1.0;
         shOpt.active = true; shOpt.maxLvl = maxLvl;
@@ -1186,7 +1205,7 @@
       sharedU.uBgSharp.value = sharedU.uBgMed.value = sharedU.uBgWide.value = null;      // 418번 보완: 비침 롤스크린(sheerGap)이 찍는 중인 bgRT를 다시 읽는 오류 막기
       ctx.cam.layers.set(0);
       renderer.autoClear = false;
-      renderer.setRenderTarget(shOpt.bgRT);
+      renderer.setRenderTarget(rts.bgRT);
       renderer.clear(true, true, true);
       renderer.render(ctx.scene, ctx.cam);
       if (ctx.outside && ctx.hasGlass) ctx.outside.render(renderer, ctx.cam, renderer.toneMappingExposure, true);      // 420번: 속지 뒤 3D 바깥 무대 세트도 함께 캡처
@@ -1197,21 +1216,22 @@
         }
       }
       for (var hi = 0; hi < hidden.length; hi++) hidden[hi].visible = true;
-      blurStep(shOpt.bgRT.texture, shOpt.tmpRT, 1.35, 0);
-      blurStep(shOpt.tmpRT.texture, shOpt.medRT, 0, 1.35);
-      blurStep(shOpt.medRT.texture, shOpt.tmpRT, 2.8, 0);
-      blurStep(shOpt.tmpRT.texture, shOpt.wideRT, 0, 2.8);
-      if (maxLvl >= 1.5) {
-        blurStep(shOpt.wideRT.texture, shOpt.tmpRT, 4.6, 0);
-        blurStep(shOpt.tmpRT.texture, shOpt.wideRT, 0, 4.6);
+      blurStep(rts.bgRT.texture, rts.tmpRT, 1.35, 0, rts.blW, rts.blH);
+      blurStep(rts.tmpRT.texture, rts.medRT, 0, 1.35, rts.blW, rts.blH);
+      var wRad = fast && maxLvl >= 1.5 ? 3.6 : 2.8;
+      blurStep(rts.medRT.texture, rts.tmpRT, wRad, 0, rts.blW, rts.blH);
+      blurStep(rts.tmpRT.texture, rts.wideRT, 0, wRad, rts.blW, rts.blH);
+      if (!fast && maxLvl >= 1.5) {
+        blurStep(rts.wideRT.texture, rts.tmpRT, 4.6, 0, rts.blW, rts.blH);
+        blurStep(rts.tmpRT.texture, rts.wideRT, 0, 4.6, rts.blW, rts.blH);
       }
       renderer.setRenderTarget(null);
       renderer.setClearColor(shOpt.clr, prevA);
       renderer.autoClear = prevAC;
       renderer.shadowMap.needsUpdate = prevSm;
-      sharedU.uBgSharp.value = shOpt.bgRT.texture;
-      sharedU.uBgMed.value = shOpt.medRT.texture;
-      sharedU.uBgWide.value = shOpt.wideRT.texture;
+      sharedU.uBgSharp.value = rts.bgRT.texture;
+      sharedU.uBgMed.value = rts.medRT.texture;
+      sharedU.uBgWide.value = rts.wideRT.texture;
       sharedU.uSheerInvRes.value.set(1 / dbW, 1 / dbH);
       sharedU.uSheerOptOn.value = 1.0;
       shOpt.active = true; shOpt.maxLvl = maxLvl;
@@ -1229,11 +1249,11 @@
       if (typeof clearFabMatCache === 'function') clearFabMatCache();
       MAT3D.disposeAll();
       LIGHT3D.disposeAll();
-      ['bgRT', 'tmpRT', 'medRT', 'wideRT'].forEach(function (k) { if (shOpt[k]) { shOpt[k].dispose(); shOpt[k] = null; } });
+      ['bgRT', 'tmpRT', 'medRT', 'wideRT', 'mBgRT', 'mTmpRT', 'mMedRT', 'mWideRT'].forEach(function (k) { if (shOpt[k]) { shOpt[k].dispose(); shOpt[k] = null; } });
       if (shOpt.bGeo) { shOpt.bGeo.dispose(); shOpt.bGeo = null; }
       if (shOpt.bMat) { shOpt.bMat.dispose(); shOpt.bMat = null; }
       if (shOpt.kMat) { shOpt.kMat.dispose(); shOpt.kMat = null; shOpt.kScene = null; }      // 밤 고침
-      shOpt.bgW = shOpt.bgH = shOpt.blW = shOpt.blH = 0; shOpt.active = false; shOpt.baseSig = ''; shOpt.fullSig = ''; sharedU.uSheerOptOn.value = 0.0;
+      shOpt.bgW = shOpt.bgH = shOpt.blW = shOpt.blH = shOpt.mBgW = shOpt.mBgH = shOpt.mBlW = shOpt.mBlH = 0; shOpt.active = false; shOpt.baseSig = ''; shOpt.fullSig = ''; sharedU.uSheerOptOn.value = 0.0;
       sharedU.uBgSharp.value = sharedU.uBgMed.value = sharedU.uBgWide.value = null;
       if (typeof WALLS !== 'undefined' && WALLS) WALLS.forEach(function (w) { if (w && w.p) w.p.hex = null; });
       if (typeof ceilP !== 'undefined' && ceilP) ceilP.hex = null;
@@ -2458,7 +2478,7 @@
     var shMv = tweens.length > 0 || opMv || dragMv;
     PBR_OPT.updateBounceEnv({ W: R.W * FL.w, D: R.D * FL.d, H: R.H, WINS: WINS, wallHex: surfHex('wall'), floorHex: surfHex('floor'), WALLS: WALLS, WG: WG, ceil: ceil, POOL: POOL, furRoot: furRoot, hemDim: hemDim, dimW: dimW, dimD: dimD, outside: outReady, hasGlass: hasGl, moving: shMv }, !!QUICK);      // 450·502·503·505번 moving + POOL 직접 순회 + 해법 A
     var sheerBgSig = [scnNow(), flrNow(), (+LT.out || 0).toFixed(3), (+LT.wxv || 0).toFixed(2), (+moDraw()).toFixed(2), (+hrDraw()).toFixed(2), (+LT.onv || 0).toFixed(3), (+LT.covev || 0).toFixed(3), (+LT.brv || 0).toFixed(2), (+LT.kv || 0).toFixed(2), A.dir, C.sash, C.rail ? 1 : 0, C.mold ? 1 : 0, C.ver ? 1 : 0, R.W, R.D, R.H, (+FL.w || 0).toFixed(3), (+FL.d || 0).toFixed(3), (+RISE.k || 0).toFixed(3), (+GLS.k || 0).toFixed(3), surfHex('wall'), surfHex('floor'), BOXES.map(function (b) { return (b.on ? 1 : 0) + ':' + (+b.k || 0).toFixed(2) + ':' + b.h + ':' + b.d; }).join(','), WINS.map(function (w) { return w.wall + ',' + (+w.x || 0).toFixed(2) + ',' + (+w.w || 0).toFixed(2) + ',' + (+w.sill || 0).toFixed(2) + ',' + (+w.top || 0).toFixed(2); }).join(';')].join('|');
-    PBR_OPT.renderSheerBackdrop({ POOL: POOL, furRoot: furRoot, hemDim: hemDim, scene: scene, cam: cam, outside: outReady, hasGlass: hasGl, moving: shMv, bgSig: sheerBgSig });      // 418·420·503번: 속지 뒤 3D 샷시·난간·창밖 무대 세트 통째 흐림 패스(캐시 적중 시 0ms)
+    PBR_OPT.renderSheerBackdrop({ POOL: POOL, furRoot: furRoot, hemDim: hemDim, scene: scene, cam: cam, outside: outReady, hasGlass: hasGl, moving: shMv, orbiting: !!(drag && drag.type === 'look'), bgSig: sheerBgSig });      // 418·420·503·507번: 속지 뒤 3D 샷시·난간·창밖 무대 세트 통째 흐림 패스(캐시 적중 시 0ms · 회전 중 경량 RT)
     var gtaoStaticSig = [S.items.length, S.hideFur, kindNow(), V.t.toFixed(2), RISE.k.toFixed(2), S.items.map(function (o) { return o.x.toFixed(2) + ',' + o.z.toFixed(2) + ',' + (+o.rot || 0).toFixed(2) + ',' + o.w + ',' + o.d + ',' + o.h + (o.grow != null ? 'g' : ''); }).join(';')].join('|');      // #275: 가구 자리 · 돌림 · 크기가 바뀌어도 다시 찍음
     var gtaoCurtSig = [C.open.toFixed(3), C.sopen.toFixed(3), C.slit.toFixed(3)].join('|');
     var curtMoving = !!(opMv || CURT_FAST || tweens.length > 0 || (drag && drag.type === 'grip' && (drag.id === 'co' || drag.id === 'cl')));
