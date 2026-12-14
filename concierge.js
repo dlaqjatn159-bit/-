@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261527';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['concierge.js']='20261528';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // RE.DAM CONCIERGE V2 INTERACTION CONTROLLER (ZERO COMPROMISE ENGINE)
 // ==============================================================
@@ -2754,6 +2754,17 @@
             goToStep(stepAfterComp(ed));
         },
         flowNext: function() { flowNext(); },
+        startRecommendFor: function(roomId) {      // 499번: 특정 공간에서 '추천으로 찾기'를 눌렀을 때 그 공간의 추천 흐름 바로 시작
+            const r = state.roomsCart.find(x => x.id === roomId);
+            if (!r) { flowNext(); return; }
+            state.activeSpaceId = r.id;
+            state.pickedSpaceId = r.id;
+            if (!r.isConfigured) { flowNext(); return; }
+            const ed = loadEditing(r);
+            ed.flow = true;
+            ed.askCards = !(roomPart(r, 'wall') && roomPart(r, 'floor'));
+            flowGo(ed.askCards ? "2-Base-Floor" : "2-Base-Block", ed, r.id);
+        },
         fixAnswer: function(roomId, key) { fixAnswer(roomId, key); },      // 166번
         addAltLine: function(roomId) { addAltLine(roomId); },      // 167번
         // 기법 고르기 (120번): 고른 기법(빈칸 = 맡김)으로 원단 3장. 뒤로 가면 이 화면으로 돌아와 다른 기법을 고를 수 있음

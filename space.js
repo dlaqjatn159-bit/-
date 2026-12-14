@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261527';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['space.js']='20261528';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // space.js — 고객 화면 중심 화면(1-Space): 왼쪽 기둥·공간 칸 그리기·한 톤 밝게/진하게·원단 바꾸기·알림·수정하기 화면 (130-4④에서 concierge.js에서 떼어 냄). concierge.js·fabric-pick.js 다음에 읽힘
 
 (function() {
@@ -260,13 +260,20 @@
                     + `<button type="button" class="sp6-sw-drop" onclick="window.concierge.dropCurtain(${r.id}, ${i})" aria-label="${esc(kindSay(c))} 빼기">빼기</button>`
                     + `</div>`;
             });
+            h += `<button type="button" class="sp6-quick-swap" onclick="window.concierge.openDirectPick(${r.id})">다른 원단 · 구성 바로 고르기</button>`;      // 499번: 채워진 방에서도 샘플북·리담 코드로 즉시 변경
         } else {
-            const dim = roomSize(r);
-            h += `<button type="button" class="sp6-sw-btn" onclick="window.concierge.flowNext()">`
-                + `<span class="sp6-sw-chip is-empty" style="background:${HATCH}"></span>`
-                + `<span class="sp6-sw-tx"><span class="sp6-sw-nm">원단 고르기</span>`
-                + `<span class="sp6-sw-sub">${dim ? esc(`${dim.w} × ${dim.h}cm`) : '크기 · 원단 살펴보기'}</span></span>`
-                + `</button>`;
+            h += `<div class="sp6-entry-pair">`      // 499번(결정 #790 · #791): 비어 있는 방의 두 갈래 입구(추천 / 원단 바로 고르기)
+                + `<button type="button" class="sp6-entry-btn" onclick="window.concierge.startRecommendFor(${r.id})">`
+                + `<span class="sp6-entry-mark">추천</span>`
+                + `<span class="sp6-entry-tx"><span class="sp6-entry-nm">추천으로 찾기</span>`
+                + `<span class="sp6-entry-sub">질문으로 어울리는 원단 찾기</span></span>`
+                + `<span class="sp6-entry-arr" aria-hidden="true">→</span></button>`
+                + `<button type="button" class="sp6-entry-btn" onclick="window.concierge.openDirectPick(${r.id})">`
+                + `<span class="sp6-entry-mark is-direct">바로</span>`
+                + `<span class="sp6-entry-tx"><span class="sp6-entry-nm">원단 바로 고르기</span>`
+                + `<span class="sp6-entry-sub">샘플북 · 리담 코드로 바로 선택</span></span>`
+                + `<span class="sp6-entry-arr" aria-hidden="true">→</span></button>`
+                + `</div>`;
         }
         // 둘째 후보 바꿔 보기(167번)
         if (r.altLine && !r.altBuilding) {
