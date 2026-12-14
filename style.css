@@ -682,6 +682,47 @@ body[data-finder-only] .staff-nav .badge { display: none; }
 .staff-topbar { display: none; }
 .staff-view, .staff-pane { display: none; }
 .staff-view.on, .staff-pane.on { display: block; }
+/* 493번(결정 #783): 직원 전용 독립 간편 견적 도구 */
+.qq-wrap { display: flex; flex-direction: column; gap: 1rem; }
+.qq-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: 0.9rem 1rem; }
+.qq-presets { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.qq-btn { min-height: 44px; padding: 0 0.9rem; border-radius: 0.75rem; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.qq-btn.is-accent { background: #92400e; border-color: #92400e; color: #fff; }
+.qq-btn.is-ghost { background: #f8fafc; color: #64748b; }
+.qq-note { font-size: 0.78rem; color: #64748b; margin: 0; }
+.qq-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: start; }
+@media (min-width: 1180px) { .qq-grid { grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); } }
+.qq-rows { display: flex; flex-direction: column; gap: 0.9rem; }
+.qq-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: 1rem; display: flex; flex-direction: column; gap: 0.85rem; }
+.qq-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.qq-name { flex: 1 1 130px; min-height: 44px; padding: 0 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.65rem; font-weight: 700; color: #0f172a; }
+.qq-kind { min-height: 44px; padding: 0 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.65rem; font-weight: 700; color: #334155; background: #f8fafc; }
+.qq-row-acts { display: flex; gap: 0.35rem; margin-left: auto; }
+.qq-mini-btn { min-height: 40px; padding: 0 0.7rem; border-radius: 0.55rem; border: 1px solid #cbd5e1; background: #fff; font-size: 0.78rem; font-weight: 700; color: #475569; cursor: pointer; }
+.qq-mini-btn.is-del { color: #b91c1c; border-color: #fecaca; }
+.qq-mini-btn:disabled { opacity: 0.4; cursor: default; }
+.qq-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+@media (min-width: 640px) { .qq-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.qq-field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; color: #475569; font-weight: 600; }
+.qq-field.is-wide { grid-column: 1 / -1; }
+.qq-field input, .qq-field select { min-height: 44px; padding: 0 0.65rem; border: 1px solid #cbd5e1; border-radius: 0.65rem; font-size: 0.88rem; color: #0f172a; background: #fff; }
+.qq-opts { display: flex; flex-wrap: wrap; gap: 0.85rem; }
+.qq-chk { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; font-size: 0.82rem; font-weight: 600; color: #334155; cursor: pointer; }
+.qq-chk input { width: 18px; height: 18px; }
+.qq-card-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding-top: 0.65rem; border-top: 1px solid #f1f5f9; }
+.qq-qty { font-size: 0.8rem; color: #64748b; }
+.qq-sub { font-size: 1.05rem; color: #1e293b; }
+.qq-summary { background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: 1.15rem; display: flex; flex-direction: column; gap: 0.75rem; position: sticky; top: 1rem; }
+.qq-summary h2 { margin: 0; font-size: 1.1rem; color: #0f172a; }
+.qq-sum-line { display: flex; justify-content: space-between; font-size: 0.86rem; color: #475569; }
+.qq-sum-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.qq-sum-inputs label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; color: #475569; }
+.qq-sum-inputs input, .qq-sum-inputs select { min-height: 44px; padding: 0 0.65rem; border: 1px solid #cbd5e1; border-radius: 0.65rem; font-size: 0.86rem; color: #0f172a; background: #fff; }
+.qq-sum-total { display: flex; align-items: baseline; justify-content: space-between; padding-top: 0.75rem; border-top: 1px solid #e2e8f0; }
+.qq-sum-total strong { font-size: 1.45rem; color: #78350f; }
+.qq-sum-total small { font-size: 0.85rem; margin-left: 0.15rem; }
+.qq-copy-btn { min-height: 48px; border-radius: 0.75rem; border: none; background: #1e1b4b; color: #fff; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+.qq-toast { margin: 0; font-size: 0.8rem; color: #0f766e; text-align: center; font-weight: 600; }
 .staff-h1 { font-size: 1.5rem; font-weight: 500; line-height: 1.2; color: var(--brand-dark); }
 .staff-sub { margin: 0.2rem 0 1.1rem; font-size: 0.8rem; color: var(--brand-muted); }
 .staff-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem; margin-bottom: 1.1rem; }

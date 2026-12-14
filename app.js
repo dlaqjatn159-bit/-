@@ -1,4 +1,4 @@
-(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261521';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
+(function(g){(g.REDAM_FILES=g.REDAM_FILES||{})['app.js']='20261522';})(typeof window!=='undefined'?window:globalThis); // 파일 버전 표시 (파일이 서로 맞는지 확인용)
 // ==============================================================
 // app.js — 화면 전환(고객 / 직원), 직원 PIN, 직원 화면(견적 입력)
 // ==============================================================
@@ -22,7 +22,7 @@ window.onerror = function(msg, url, lineNo) {
 let appMode = 'customer';   // 'customer'(고객 화면) | 'staff'(직원 화면)
 
 // 파일 버전 확인: GitHub에 올린 파일 중 예전 버전이 섞여 있으면 화면 맨 위에 알려 줍니다.
-const REDAM_BUILD = '20261521';
+const REDAM_BUILD = '20261522';
 function checkFileVersions() {
     const expected = ['logo.js', 'pricing.js', 'costing.js', 'color-core.js', 'light-core.js', 'data.js', 'fabric-traits.js', 'fabric-db.js', 'recommend.js', 'fabric-photos.js', 'fabric-colors.js', 'color-plan.js', 'redam-no.js', 'room-model.js', 'calculator.js', 'concierge.js', 'intro.js', 'fabric-pick.js', 'color-pick.js', 'space.js', 'final.js', 'app.js', 'more.js', 'survey.js', 'ticket.js', 'color-dict.js', 'fabrics.js', 'finder.js', 'settings.js', 'book-order.js', 'room-color.js', 'weave-list.js', 'mat3d.js', 'light3d.js', 'furn3d.js', 'outside3d.js', 'room3d-light.js', 'room3d-curtain.js', 'room3d-build.js', 'room3d-furniture.js', 'room3d-panel.js', 'room3d-camera.js', 'room3d-input.js', 'room3d.js', 'booking.js', 'contract-send.js', 'contract-flow.js', 'store.js'];      // 409·420·489번: 입체 방 · 공용 방 모형(room-model.js) 버전 확인 목록
     const reg = window.REDAM_FILES || {};
@@ -244,6 +244,7 @@ function showStaffView(view) {
     if (view !== 'fabric') hideDbPrices();
     if (view === 'survey') renderSurvey();      // 상담란 (설문) 렌더링 (115번)
     if (view === 'fabric') renderFinder();      // 분류·색상을 고친 뒤 돌아와도 새 값으로 보이게, 열 때마다 다시 그림
+    if (view === 'quick') openQuickQuote();      // 493번: 방 모형과 분리된 독립 간편 견적 도구
     if (view === 'test') openFakeGuest();
     if (view === 'colorguide') openColorGuide();
     window.scrollTo(0, 0);
@@ -264,6 +265,15 @@ function openColorGuide() {
     s.src = 'color-guide.js?v=' + REDAM_BUILD;
     s.onload = () => window.ColorGuide && window.ColorGuide.open();
     s.onerror = () => { const o = document.getElementById('cgGrid'); if (o) o.textContent = '색 기법 파일을 불러오지 못했습니다. 인터넷을 확인하고 다시 열어 주세요.'; };
+    document.head.appendChild(s);
+}
+// 간편 견적 칸 (493번 · 결정 #783): 처음 열 때만 quick-quote.js를 불러옴 (방 모형과 완전 분리)
+function openQuickQuote() {
+    if (window.QuickQuote) { window.QuickQuote.open(); return; }
+    const s = document.createElement('script');
+    s.src = 'quick-quote.js?v=' + REDAM_BUILD;
+    s.onload = () => window.QuickQuote && window.QuickQuote.open();
+    s.onerror = () => { const o = document.getElementById('quickQuoteRoot'); if (o) o.textContent = '간편 견적 파일을 불러오지 못했습니다. 인터넷을 확인하고 다시 열어 주세요.'; };
     document.head.appendChild(s);
 }
 // 원단 메뉴의 탭 6개: 찾기(find) · 색 사전(dict, 직원 전용 색 이름) · 원단 목록(list) · 분류(tag) · 색상(color) · 사진(photo)
